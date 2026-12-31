@@ -46,11 +46,10 @@ import {
   tagRowCounts,
 } from "./src/lib/db/migrate/sql-row-counts";
 import {
-  SQUASHED_LINE_TIP,
-  SQUASHED_PG,
-  SQUASHED_SQLITE,
-  type SquashedLine,
-} from "./src/lib/db/migrate/squashed-lines";
+  BRIDGE_PG,
+  BRIDGE_SQLITE,
+  BRIDGE_TAG,
+} from "./src/lib/db/migrate/bridge-line";
 import { writeStamp } from "./src/lib/utils/clock";
 
 function log(
@@ -95,14 +94,8 @@ function readSimulationPresetsFile(): SimulationPresetsFile {
 }
 
 // ---------------------------------------------------------------------------
-// Squash upgrade detection + backup (PostgreSQL)
+// The pre-upgrade backup (PostgreSQL)
 // ---------------------------------------------------------------------------
-
-type SquashResult = {
-  backupPath: string | null;
-  schemaVersion: string | null;
-  wasSquash: boolean;
-};
 
 /** How many pre-upgrade backups to keep in the backup directory (newest first). */
 const PRE_UPGRADE_BACKUPS_KEPT = 5;
@@ -167,8 +160,7 @@ export function preUpgradeBackupTables(present: ReadonlySet<string>) {
 
 /**
  * Export a JSON snapshot of every preUpgradeBackupTables table and write it to
- * disk — the safety net before any schema change (squash or normal
- * upgrade). Same "pre-upgrade-backup-*.json" format from every call site.
+ * disk (`pre-upgrade-backup-*.json`) — the safety net before any schema change.
  *
  * Read in one REPEATABLE READ, READ ONLY transaction so all tables come
  * from the same moment. Only a table that doesn't exist yet (added by the
@@ -299,10 +291,6 @@ export function snapshotColumns(
   );
 }
 
-/** A snapshot's columns in the form the database's are read in. */
-const asSets = (m: Map<string, string[]>) =>
-  new Map([...m].map(([table, cols]) => [table, new Set(cols)]));
-
 /** What a snapshot has that the database doesn't ("table" or "table.column"). */
 export function missingFromSnapshot(
   expected: Map<string, string[]>,
@@ -331,172 +319,62 @@ function columnMap(
   return m;
 }
 
-/**
- * Where an existing database's schema is, by the journal: the last entry
- * whose file hash is recorded, else the last entry whose snapshot's tables
- * and columns are all present and none of the columns it drops is (a
- * journal cleared by a failed run), else — the baseline's schema — the
- * squashed line's tip. The label restore transforms key on: a database not
- * yet past a drop must never be labelled at or after it, or its backup
- * would skip the restore step that removes the dropped column. An entry
- * that changes no column is passed over: the columns can't show that its
- * data was converted, so a restore converts it again, as the replay does.
- */
-export function schemaLabel(
-  journal: Journal,
-  migrationsFolder: string,
-  recordedHashes: Set<string>,
-  actual: Map<string, Set<string>>,
-  crypto: typeof import("crypto"),
-): string {
-  const { lastAppliedTag } = pendingJournalEntries(
-    journal,
-    migrationsFolder,
-    recordedHashes,
-    crypto,
-  );
-  if (lastAppliedTag) return lastAppliedTag;
-  for (const entry of [...journal.entries].reverse()) {
-    if (entry.idx === 0) break;
-    const at = snapshotColumns(migrationsFolder, entry.idx);
-    if (missingFromSnapshot(at, actual).length > 0) continue;
-    const before = snapshotColumns(migrationsFolder, entry.idx - 1);
-    if (
-      missingFromSnapshot(at, asSets(before)).length === 0 &&
-      missingFromSnapshot(before, asSets(at)).length === 0
-    )
-      continue;
-    const dropped = [...before].some(([table, cols]) => {
-      const kept = at.get(table);
-      return cols.some((c) => !kept?.includes(c) && actual.get(table)?.has(c));
-    });
-    if (!dropped) return entry.tag;
-  }
-  return SQUASHED_LINE_TIP;
-}
+/** Where an install is: no household tables; on this journal; or at the end of
+ *  the bridge's line, which the baseline replaced, to be moved onto this journal. */
+export type InstallState = "fresh" | "current" | "bridge";
 
-/** Whether the database is at the schema of a journal entry past the
- *  baseline, and provably not at the baseline's: it holds the entry's every
- *  table and column, none of what the entry lost since the baseline, and the
- *  two schemas differ. */
-function isPastBaseline(
-  journal: Journal,
-  migrationsFolder: string,
-  actual: Map<string, Set<string>>,
-): boolean {
-  const [baseline, ...later] = journal.entries;
-  if (!baseline) return false;
-  const base = snapshotColumns(migrationsFolder, baseline.idx);
-  return later.some((entry) => {
-    const at = snapshotColumns(migrationsFolder, entry.idx);
-    if (missingFromSnapshot(at, actual).length > 0) return false;
-    const lost = missingFromSnapshot(base, asSets(at));
-    const gained = missingFromSnapshot(at, asSets(base));
-    const stillMissing = new Set(missingFromSnapshot(base, actual));
-    return (
-      lost.length + gained.length > 0 && lost.every((m) => stillMissing.has(m))
-    );
-  });
-}
-
-/** Refuse a database a newer Ledgr upgraded: it records every entry of
- *  this journal plus a migration this journal doesn't have. A replay would
- *  rewrite its journal and the newer image would then fail on every start. */
-function assertNotFromNewerRelease(
-  journal: Journal,
-  migrationsFolder: string,
-  recordedHashes: Set<string>,
-  crypto: typeof import("crypto"),
-): void {
-  const own = new Set<string>();
-  for (const entry of journal.entries) {
-    const h = fileHash(crypto, `${migrationsFolder}/${entry.tag}.sql`);
-    if (h === null) continue;
-    if (!recordedHashes.has(h)) return;
-    own.add(h);
-  }
-  const unknown = [...recordedHashes].filter((h) => !own.has(h)).length;
-  if (unknown === 0) return;
-  throw new UpgradePathError(
-    `This database was upgraded by a newer Ledgr: it records ${unknown} migration(s) this release doesn't have. Restore the pre-upgrade backup, or run the newer image. Nothing has been changed.`,
-  );
-}
-
-/** Where an install is: no household tables; on this journal (or its record
- *  was lost past the baseline); or at the end of the line the baseline
- *  replaced, to be moved onto this journal. */
-export type InstallState = "fresh" | "currentLine" | "squashedLine";
-
-const VIA_LINE_TIP =
-  "start Ledgr v0.11.3 once so it brings the database up to date, then start this release. Nothing has been changed.";
+/** The words of each refusal (docs/OPS.md § Migration squashes). */
+const NOT_THROUGH_BRIDGE =
+  "This database hasn't been through Ledgr v0.12.8. This version opens only data that v0.12.8 or a later v0.12 has converted. Start v0.12.8 once on this database, then start this version again. If v0.12.8 asks for an earlier version, start that one first. If a newer Ledgr last used this database, start that version instead, or restore your last backup. Nothing has been changed.";
+const FROM_NEWER =
+  "This database was upgraded by a newer Ledgr. Start that version again. To go back to this one, restore the backup made before the upgrade. Nothing has been changed.";
+const MIXED_RECORD =
+  "This database's record mixes two versions of Ledgr. That happens when a backup is restored over a database that wasn't empty. Restore the backup into an empty database. Nothing has been changed.";
+const incomplete = (names: readonly string[]) =>
+  `This database is missing something every Ledgr v0.12.8 database has: ${names.join(", ")}. Restore a backup made before it went missing. Nothing has been changed.`;
 
 /**
  * Where an install is, by the migrations it recorded; anything else is
- * refused here, before any backup or change. The old line's record must be
- * complete: its last tags convert data, so a database short of them can hold
- * every table and column of the baseline. Shape decides only for a database
- * with nothing recorded, and only past the baseline (isPastBaseline).
- * v0.11.3 can't repair that one: it lacks tables v0.11.3 requires.
+ * refused here, before any backup or change. The bridge's record must be
+ * complete: its migrations convert data and some change no column, so the
+ * tables can't show that they ran. That is also why a lost record is refused.
  */
 export function installState(
   journal: Journal,
   migrationsFolder: string,
-  recordedHashes: Set<string>,
+  recordedHashes: ReadonlySet<string>,
   actual: Map<string, Set<string>>,
   crypto: typeof import("crypto"),
-  { line, older }: SquashedLine,
+  bridge: ReadonlySet<string>,
 ): InstallState {
   if (!actual.has("people")) return "fresh";
-  const onThisJournal = journal.entries.some((entry) => {
-    const h = fileHash(crypto, `${migrationsFolder}/${entry.tag}.sql`);
-    return h !== null && recordedHashes.has(h);
-  });
-  const lineHashes = Object.keys(line);
-  const applied = lineHashes.filter((h) => recordedHashes.has(h));
-  if (onThisJournal) {
-    if (applied.length > 0)
-      throw new UpgradePathError(
-        "This database's migration record mixes this release with an older one, as when a backup is restored over a database that wasn't emptied. Restore the backup into an empty database. Nothing has been changed.",
-      );
-    assertNotFromNewerRelease(
-      journal,
-      migrationsFolder,
-      recordedHashes,
-      crypto,
-    );
-    return "currentLine";
-  }
-  const recorded = [...recordedHashes];
-  if (
-    recorded.length === 0 &&
-    isPastBaseline(journal, migrationsFolder, actual)
-  )
-    return "currentLine";
-
-  const unknown = recorded.length - applied.length;
-  if (applied.length === lineHashes.length) {
-    if (unknown === 0) return "squashedLine";
-    throw new UpgradePathError(
-      `This database records ${unknown} migration(s) no release this Ledgr knows has. Restore the pre-upgrade backup, or run the image that last used this database. Nothing has been changed.`,
-    );
-  }
-  const inOrder = applied.every((h, i) => h === lineHashes[i]);
-  const olderRelease = recorded.findLast((h) => Object.hasOwn(older, h));
-  const schema =
-    unknown === 0 && inOrder
-      ? line[applied.at(-1) ?? ""]
-      : olderRelease && older[olderRelease];
-  if (schema)
-    throw new UpgradePathError(
-      `This database is from an older Ledgr (schema ${schema}). This release upgrades from v0.11.3 only: ${unknown > 0 ? "if v0.11.3 asks for an earlier release, start that one first. Then " : ""}${VIA_LINE_TIP}`,
-    );
-  if (unknown === 0)
-    throw new UpgradePathError(
-      `This database's migration record is incomplete, so this release can't tell which Ledgr last migrated it. To repair it, ${VIA_LINE_TIP}`,
-    );
-  throw new UpgradePathError(
-    "This Ledgr doesn't know the version that last used this database. If it was a newer Ledgr, start that version again. To go back to this one, restore the backup made before the upgrade. Only if the database is from before v0.11.3: start Ledgr v0.11.3 once, then this version. Nothing has been changed.",
+  const own = journal.entries.map((entry) =>
+    fileHash(crypto, `${migrationsFolder}/${entry.tag}.sql`),
   );
+  const applied = own.filter((h) => h !== null && recordedHashes.has(h));
+  const ofBridge = [...bridge].filter((h) => recordedHashes.has(h));
+  const unknown = [...recordedHashes].filter(
+    (h) => !own.includes(h) && !bridge.has(h),
+  );
+  // Until a baseline replaces them, the bridge's migrations are this journal's too.
+  if (own.some((h) => h !== null && bridge.has(h))) {
+    if (ofBridge.length < bridge.size || unknown.length > 0)
+      throw new UpgradePathError(NOT_THROUGH_BRIDGE);
+    return "current";
+  }
+  if (applied.length > 0) {
+    if (ofBridge.length > 0) throw new UpgradePathError(MIXED_RECORD);
+    if (unknown.length === 0) return "current";
+    if (applied.length === own.length) throw new UpgradePathError(FROM_NEWER);
+  } else if (ofBridge.length === bridge.size && unknown.length === 0) {
+    const missing = missingFromSnapshot(
+      snapshotColumns(migrationsFolder, journal.entries[0]!.idx),
+      actual,
+    );
+    if (missing.length > 0) throw new UpgradePathError(incomplete(missing));
+    return "bridge";
+  }
+  throw new UpgradePathError(NOT_THROUGH_BRIDGE);
 }
 
 /** Index names of a journal entry's drizzle snapshot. */
@@ -517,17 +395,14 @@ function snapshotIndexes(migrationsFolder: string, idx: number): string[] {
 }
 
 /**
- * After a squash replay: every table, column and index of the snapshot of
- * `last`, the latest entry unless named. Indexes too because the replay
- * skips a unique violation — a CREATE UNIQUE INDEX over duplicate rows would
- * otherwise be skipped silently.
+ * Every table, column and index of the snapshot of `last`, the latest entry
+ * unless named.
  */
 function assertSchemaComplete(
   journal: Journal,
   migrationsFolder: string,
   actual: Map<string, Set<string>>,
   actualIndexes: Set<string>,
-  step: "Squash replay" | "Migration",
   last = journal.entries.at(-1),
 ): void {
   if (!last) return;
@@ -539,7 +414,7 @@ function assertSchemaComplete(
   ];
   if (missing.length > 0)
     throw new Error(
-      `${step} left the schema incomplete (missing ${missing.slice(0, 8).join(", ")}) — rolled back, nothing changed.`,
+      `Migration left the schema incomplete (missing ${missing.slice(0, 8).join(", ")}) — rolled back, nothing changed.`,
     );
 }
 
@@ -554,13 +429,7 @@ function warnIfSchemaIncomplete(
   actualIndexes: Set<string>,
 ): void {
   try {
-    assertSchemaComplete(
-      journal,
-      migrationsFolder,
-      actual,
-      actualIndexes,
-      "Migration",
-    );
+    assertSchemaComplete(journal, migrationsFolder, actual, actualIndexes);
   } catch (err) {
     log("error", "schema_incomplete", {
       error: err instanceof Error ? err.message : String(err),
@@ -590,46 +459,18 @@ async function pgColumns(
   return columnMap(rows);
 }
 
-async function installStatePg(
-  pool: import("pg").Pool,
-  migrationsFolder: string,
-): Promise<InstallState> {
-  const client = await pool.connect();
-  try {
-    return installState(
-      readJournal(migrationsFolder),
-      migrationsFolder,
-      await pgRecordedHashes(client),
-      await pgColumns(client),
-      nodeCrypto,
-      SQUASHED_PG,
-    );
-  } finally {
-    client.release();
-  }
-}
-
-// "Already done" AND "already moved past" are both benign when replaying a
-// migration whose hash isn't recorded against a database that may already be
-// past it — which happens only in a squash replay. Anywhere else the same
-// errors mean the migration didn't do its job, and skipping them recorded it
-// as applied anyway. A migration that creates something that already exists
-// (duplicate_*) is as expected as one that references a column/table a later
-// migration already renamed or dropped (undefined_column/undefined_table).
+// What the baseline creates is already in a database from the bridge. Its
+// replay skips only that. Anywhere else the same errors mean a migration
+// didn't do its job.
 const IGNORABLE_PG_CODES = new Set([
-  "42701", // duplicate_column
-  "42P07", // duplicate_table
-  "42710", // duplicate_object (index, constraint, etc.)
-  "42704", // undefined_object (DROP CONSTRAINT/INDEX on missing object)
-  "23505", // unique_violation
-  "42703", // undefined_column — already renamed/dropped by a later migration
-  "42P01", // undefined_table — already renamed/dropped by a later migration
+  "42P07", // duplicate_table (a table or an index)
+  "42710", // duplicate_object (a constraint)
 ]);
 
-/** Squash replay only: run one migration file's statements inside the
+/** The baseline over a database from the bridge: its statements inside the
  *  caller's transaction, each under a savepoint so an ignorable error skips
- *  only that statement. The replay checks the whole schema afterwards. */
-async function replayStatementsPg(
+ *  only that statement. The caller checks the whole schema afterwards. */
+async function replayBaselinePg(
   client: import("pg").PoolClient,
   sql: string,
 ): Promise<void> {
@@ -667,8 +508,7 @@ async function applyStatementsPg(
 }
 
 /** A tag's data converter (migration-converters.ts) on PostgreSQL, inside
- *  the caller's transaction: pending loop and squash replay alike.
- *  `upgradeDay` is the run's one clock read. */
+ *  the caller's transaction. `upgradeDay` is the run's one clock read. */
 async function convertPg(
   client: import("pg").PoolClient,
   tag: string,
@@ -699,159 +539,147 @@ async function createPgMigrationsTable(
   );
 }
 
+/** What a start has to run, by where the install is (installState). */
+type PendingRun = {
+  journal: Journal;
+  state: InstallState;
+  /** The schema the database is at now: its pre-upgrade backup's label. */
+  from: string;
+  /** The tags to run, in order. */
+  tags: ReadonlySet<string>;
+};
+
+/** Refuses an install this release can't upgrade; else what to run. Only an install on this
+ *  journal keeps its record: a new one has none of its own, and one from the bridge starts a
+ *  new one at the baseline. */
+function pendingRun(
+  migrationsFolder: string,
+  recordedHashes: Set<string>,
+  actual: Map<string, Set<string>>,
+  bridge: ReadonlySet<string>,
+): PendingRun {
+  const journal = readJournal(migrationsFolder);
+  const state = installState(
+    journal,
+    migrationsFolder,
+    recordedHashes,
+    actual,
+    nodeCrypto,
+    bridge,
+  );
+  const { pendingTags, lastAppliedTag } = pendingJournalEntries(
+    journal,
+    migrationsFolder,
+    state === "current" ? recordedHashes : new Set(),
+    nodeCrypto,
+  );
+  return {
+    journal,
+    state,
+    from: lastAppliedTag ?? BRIDGE_TAG,
+    tags: new Set(pendingTags),
+  };
+}
+
+/** Names the backup a failed upgrade left, for the log. */
+function logUpgradeFailed(err: unknown, backupPath: string | null): void {
+  log("error", "upgrade_failed", {
+    error: err instanceof Error ? err.message : String(err),
+    ...(backupPath
+      ? {
+          message: `Nothing was changed; a backup was written to ${backupPath} before the failure.`,
+          backupPath,
+        }
+      : {}),
+  });
+}
+
 /**
- * Move a database onto this journal: one at the end of the squashed line
- * (installState), or one whose record doesn't match the journal (more rows
- * than entries, none recorded or no migration table but tables present, or
- * a recorded hash that differs). This:
- * 1. writes a pre-upgrade backup (always — none means stop),
- * 2. in ONE transaction: clears __drizzle_migrations, replays the journal,
- *    records each hash, and checks every table, column and index of the
- *    latest snapshot exists.
- * The replay skips "already done" errors (savepoints). From the squashed
- * line only the baseline is replayed so, then checked; the entries after it
- * are new to the database and apply strictly.
- * Any failure rolls the whole thing back and stops the migration — nothing
- * is half done, and the previous image still runs against the database.
- * After this, the pre-apply loop and Drizzle's migrate() are no-ops.
+ * Brings the schema to the journal's newest entry: refuses, backs up (none
+ * written means stop), then runs every pending migration in ONE transaction
+ * and checks each table, column and index of the newest snapshot before it
+ * commits. Any failure rolls all of it back and stops the start, so the
+ * previous image still runs against the database.
+ *
+ * A database from the bridge has everything the baseline creates, so the
+ * baseline's replay skips what exists and is checked on its own; every other
+ * migration runs strictly. Returns the backup's path, or null when none was
+ * needed.
  */
-async function handleSquashUpgrade(
-  pool: import("pg").Pool,
+async function upgradePg(
+  client: import("pg").PoolClient,
   migrationsFolder: string,
   upgradeDay: Date,
-  state: InstallState,
-): Promise<SquashResult> {
-  const client = await pool.connect();
-  let backupPathBeforeFailure: string | null = null;
-  try {
-    const { rows: tableCheck } = await client.query(
-      `SELECT EXISTS (
-        SELECT 1 FROM information_schema.tables
-        WHERE table_schema = 'drizzle' AND table_name = '__drizzle_migrations'
-      ) AS exists`,
+): Promise<string | null> {
+  const { journal, state, from, tags } = pendingRun(
+    migrationsFolder,
+    await pgRecordedHashes(client),
+    await pgColumns(client),
+    BRIDGE_PG,
+  );
+  const assertComplete = async (last?: Journal["entries"][number]) =>
+    assertSchemaComplete(
+      journal,
+      migrationsFolder,
+      await pgColumns(client),
+      await pgIndexes(client),
+      last,
     );
-    const actual = await pgColumns(client);
-    if (!tableCheck[0]?.exists) {
-      if (!actual.has("people"))
-        return { backupPath: null, schemaVersion: null, wasSquash: false };
-      // An install whose migration table was dropped: a cleared journal.
-      await createPgMigrationsTable(client);
-    }
-
-    const recordedHashes = await pgRecordedHashes(client);
-    const { rows: countRows } = await client.query(
-      "SELECT count(*)::int AS count FROM drizzle.__drizzle_migrations",
+  if (tags.size === 0) {
+    warnIfSchemaIncomplete(
+      journal,
+      migrationsFolder,
+      await pgColumns(client),
+      await pgIndexes(client),
     );
-    const appliedCount: number = countRows[0]?.count ?? 0;
-    const journal = readJournal(migrationsFolder);
-    const journalCount = journal.entries.length;
-    const crypto = await import("crypto");
-
-    // Besides the squashed line, three cases trigger a replay:
-    //   1. The record and the tables disagree — none recorded with the
-    //      household's tables present (a cleared journal), or some recorded
-    //      without them (the tables were dropped, the record kept).
-    //   2. appliedCount > journalCount — rows of no entry.
-    //   3. Hash mismatch — as many rows as entries, but the first
-    //      `appliedCount` entries' file hashes aren't all recorded (an
-    //      edited unreleased migration). Entries beyond appliedCount are new
-    //      and go through the normal pre-apply path.
-    const fromSquashedLine = state === "squashedLine";
-    const needsRecovery =
-      fromSquashedLine ||
-      (appliedCount === 0) !== (state === "fresh") ||
-      appliedCount > journalCount ||
-      (appliedCount > 0 &&
-        journal.entries.slice(0, appliedCount).some((entry) => {
-          const h = fileHash(crypto, `${migrationsFolder}/${entry.tag}.sql`);
-          return h !== null && !recordedHashes.has(h);
-        }));
-    if (!needsRecovery)
-      return { backupPath: null, schemaVersion: null, wasSquash: false };
-
-    const schemaVersion = fromSquashedLine
-      ? SQUASHED_LINE_TIP
-      : schemaLabel(journal, migrationsFolder, recordedHashes, actual, crypto);
-    log("info", "squash_upgrade_start", {
-      appliedMigrations: appliedCount,
-      journalMigrations: journalCount,
-      schemaVersion,
-    });
-
-    // 1. Backup — never clear the journal without one.
-    const backupPath = await writePreMigrationBackupPg(client, schemaVersion);
-    backupPathBeforeFailure = backupPath;
-    requireBackupOrAbort(backupPath);
-
-    // 2. Clear, replay, record, check — all or nothing.
-    await client.query("BEGIN");
-    try {
-      await client.query("DELETE FROM drizzle.__drizzle_migrations");
-      for (const entry of journal.entries) {
-        const sqlPath = path.resolve(`${migrationsFolder}/${entry.tag}.sql`);
-        if (!fs.existsSync(sqlPath)) continue;
-        const sql = fs.readFileSync(sqlPath, "utf-8");
-        await convertPg(client, entry.tag, "beforeSql", upgradeDay);
-        if (fromSquashedLine && entry.idx > 0)
-          await applyStatementsPg(client, sql);
-        else await replayStatementsPg(client, sql);
-        if (fromSquashedLine && entry.idx === 0)
-          assertSchemaComplete(
-            journal,
-            migrationsFolder,
-            await pgColumns(client),
-            await pgIndexes(client),
-            "Squash replay",
-            entry,
-          );
-        await convertPg(client, entry.tag, "afterSql", upgradeDay);
-        await client.query(
-          "INSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES ($1, $2)",
-          [
-            crypto.createHash("sha256").update(sql).digest("hex"),
-            String(entry.when),
-          ],
-        );
-        log("info", "squash_migration_applied", { tag: entry.tag });
-      }
-      assertSchemaComplete(
-        journal,
-        migrationsFolder,
-        await pgColumns(client),
-        await pgIndexes(client),
-        "Squash replay",
-      );
-      await client.query("COMMIT");
-    } catch (txErr) {
-      await client.query("ROLLBACK").catch(() => {});
-      throw txErr;
-    }
-
-    log("info", "squash_upgrade_complete", {
-      schemaVersion,
-      removedEntries: appliedCount,
-    });
-    return { backupPath, schemaVersion, wasSquash: true };
-  } catch (err) {
-    log("error", "squash_upgrade_failed", {
-      error: err instanceof Error ? err.message : String(err),
-      ...(backupPathBeforeFailure
-        ? {
-            message: `Nothing was changed; a backup was written to ${backupPathBeforeFailure} before the failure.`,
-            backupPath: backupPathBeforeFailure,
-          }
-        : {}),
-    });
-    throw err;
-  } finally {
-    client.release();
+    return null;
   }
+
+  let backupPath: string | null = null;
+  if (state !== "fresh") {
+    log("info", "pre_migration_backup_start", { pending: [...tags], from });
+    backupPath = await writePreMigrationBackupPg(client, from);
+    requireBackupOrAbort(backupPath);
+  }
+
+  await client.query("BEGIN");
+  try {
+    await createPgMigrationsTable(client);
+    if (state !== "current")
+      await client.query("DELETE FROM drizzle.__drizzle_migrations");
+    for (const entry of journal.entries.filter((e) => tags.has(e.tag))) {
+      const sql = fs.readFileSync(
+        path.resolve(`${migrationsFolder}/${entry.tag}.sql`),
+        "utf-8",
+      );
+      await convertPg(client, entry.tag, "beforeSql", upgradeDay);
+      if (state === "bridge" && entry.idx === 0) {
+        await replayBaselinePg(client, sql);
+        await assertComplete(entry);
+      } else await applyStatementsPg(client, sql);
+      await convertPg(client, entry.tag, "afterSql", upgradeDay);
+      await client.query(
+        "INSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES ($1, $2)",
+        [
+          nodeCrypto.createHash("sha256").update(sql).digest("hex"),
+          String(entry.when),
+        ],
+      );
+      log("info", "migration_applied", { tag: entry.tag });
+    }
+    await assertComplete();
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK").catch(() => {});
+    logUpgradeFailed(err, backupPath);
+    throw err;
+  }
+  return backupPath;
 }
 
 /**
  * Journal entries whose migration file hash isn't recorded yet, and the tag
- * of the last entry that is (the schema the database is at now — the
- * backup's schemaVersion, which restore transforms key on).
+ * of the last entry that is (the schema the database is at now).
  */
 export function pendingJournalEntries(
   journal: { entries: { tag: string }[] },
@@ -926,132 +754,18 @@ export async function migratePostgresSchema() {
   const upgradeDay = writeStamp();
 
   try {
-    // Refuse a database this release can't upgrade before anything else —
-    // outside the squash, so nothing can swallow it.
-    const state = await installStatePg(pool, "./drizzle");
-
-    // Move a database from the squashed line, or with a record that doesn't
-    // match, onto this journal. Backs up, then clears the record and replays
-    // the journal in one transaction — so the pre-apply loop and Drizzle's
-    // migrate() below become no-ops.
-    const squash = await handleSquashUpgrade(
-      pool,
-      "./drizzle",
-      upgradeDay,
-      state,
-    );
-    let backupPath = squash.backupPath;
-
-    // Apply pending migrations here, before Drizzle's migrate(): strictly, in
-    // one transaction, with the schema checked before commit (below). Drizzle's
-    // migrator commits each file on its own and checks nothing afterwards;
-    // running first means migrate() below is always a no-op. Databases that
-    // still carry pre-squash history went through the squash replay above.
-    const journal = JSON.parse(
-      fs.readFileSync(path.resolve("./drizzle/meta/_journal.json"), "utf-8"),
-    );
-    const preClient = await pool.connect();
+    // Before Drizzle's migrate(), which commits each file on its own and
+    // checks nothing afterwards.
+    let backupPath: string | null;
+    const upgradeClient = await pool.connect();
     try {
-      // Ensure drizzle schema + migrations table exist (migrate() normally does
-      // this, but we need it before our pre-apply step).
-      await createPgMigrationsTable(preClient);
-
-      const { rows: recorded } = await preClient.query(
-        "SELECT hash FROM drizzle.__drizzle_migrations",
-      );
-      const recordedHashes = new Set(
-        recorded.map((r: { hash: string }) => r.hash),
-      );
-      const crypto = await import("crypto");
-
-      // Back up before changing an existing install's schema — every
-      // upgrade, not only squashes. Fresh installs (no app tables yet)
-      // have nothing to lose. Refuse to migrate if no backup could be
-      // written: the container then fails to start with the database
-      // untouched, and the previous image still runs against it.
-      const pending = pendingJournalEntries(
-        journal,
-        "./drizzle",
-        recordedHashes,
-        crypto,
-      );
-      if (pending.pendingTags.length > 0 && !backupPath) {
-        const { rows: probe } = await preClient.query(
-          `SELECT EXISTS (SELECT 1 FROM information_schema.tables
-             WHERE table_schema = 'public' AND table_name = 'people') AS exists`,
-        );
-        if (probe[0]?.exists) {
-          log("info", "pre_migration_backup_start", {
-            pending: pending.pendingTags,
-            from: pending.lastAppliedTag,
-          });
-          backupPath = await writePreMigrationBackupPg(
-            preClient,
-            // The label restore transforms key on — never "unknown", which
-            // the import path rejects.
-            schemaLabel(
-              journal,
-              "./drizzle",
-              recordedHashes,
-              await pgColumns(preClient),
-              crypto,
-            ),
-          );
-          requireBackupOrAbort(backupPath);
-        }
-      }
-
-      // Every pending migration in one transaction, strictly, then the
-      // schema checked against the latest snapshot before commit: a failed
-      // statement or a missing table/column rolls all of them back and
-      // records nothing (the container then stops with the database as it
-      // was).
-      if (pending.pendingTags.length > 0) {
-        await preClient.query("BEGIN");
-        try {
-          for (const entry of journal.entries) {
-            const sqlPath = path.resolve(`./drizzle/${entry.tag}.sql`);
-            if (!fs.existsSync(sqlPath)) continue;
-            const sql = fs.readFileSync(sqlPath, "utf-8");
-            const hash = crypto.createHash("sha256").update(sql).digest("hex");
-            if (recordedHashes.has(hash)) continue;
-            await convertPg(preClient, entry.tag, "beforeSql", upgradeDay);
-            await applyStatementsPg(preClient, sql);
-            await convertPg(preClient, entry.tag, "afterSql", upgradeDay);
-            await preClient.query(
-              "INSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES ($1, $2)",
-              [hash, String(entry.when)],
-            );
-            log("info", "migration_applied", { tag: entry.tag });
-          }
-          assertSchemaComplete(
-            journal,
-            "./drizzle",
-            await pgColumns(preClient),
-            await pgIndexes(preClient),
-            "Migration",
-          );
-          await preClient.query("COMMIT");
-        } catch (txErr) {
-          await preClient.query("ROLLBACK").catch(() => {});
-          throw txErr;
-        }
-      } else {
-        // Nothing pending: still compare with the snapshot, but only report
-        // — drift alone never blocks a start (see warnIfSchemaIncomplete).
-        warnIfSchemaIncomplete(
-          journal,
-          "./drizzle",
-          await pgColumns(preClient),
-          await pgIndexes(preClient),
-        );
-      }
+      backupPath = await upgradePg(upgradeClient, "./drizzle", upgradeDay);
     } finally {
-      preClient.release();
+      upgradeClient.release();
     }
 
-    // Drizzle's own migrate() — always a no-op after the pre-apply
-    // above, but retained as a safety net for any edge cases.
+    // Drizzle's own migrate() — always a no-op after upgradePg, but
+    // retained as a safety net for any edge cases.
     const db = drizzle(pool);
     await migrate(db, { migrationsFolder: "./drizzle" });
 
@@ -1290,164 +1004,22 @@ function sqliteColumns(sqlite: SqliteDb): Map<string, Set<string>> {
   );
 }
 
-/** Squash replay only: an error meaning the statement is already done (or
- *  already moved past), the SQLite twin of IGNORABLE_PG_CODES. */
-const isIgnorableSqliteError = (err: unknown): boolean =>
-  [
-    "already exists",
-    "duplicate column",
-    "no such column",
-    "no such table",
-    "no such index",
-  ].some((m) => ((err as Error).message ?? "").includes(m));
-
-const sqliteColumnNames = (sqlite: SqliteDb, table: string): string[] =>
-  (
-    sqlite.prepare(`PRAGMA table_info("${table}")`).all() as { name: string }[]
-  ).map((c) => c.name);
-
-/** What a replayed recreate of `table` at journal entry `idx` may drop and
- *  how a database before that entry looks: the columns its own entry drops,
- *  every column any snapshot of the journal gives the table, and the
- *  columns later entries add to it. */
-export type RecreateShape = {
-  tag: string;
-  ownDrops: ReadonlySet<string>;
-  known: ReadonlySet<string>;
-  /** Per later entry, the columns its snapshot has beyond this entry's. */
-  laterAdds: readonly ReadonlySet<string>[];
-};
-
-function recreateShape(
-  journal: Journal,
-  migrationsFolder: string,
-  entry: { idx: number; tag: string },
-  table: string,
-): RecreateShape {
-  const columnsAt = (idx: number) =>
-    snapshotColumns(migrationsFolder, idx).get(table) ?? [];
-  const own = new Set(columnsAt(entry.idx));
-  return {
-    tag: entry.tag,
-    ownDrops: new Set(
-      entry.idx > 0 ? columnsAt(entry.idx - 1).filter((c) => !own.has(c)) : [],
-    ),
-    known: new Set(journal.entries.flatMap((e) => columnsAt(e.idx))),
-    laterAdds: journal.entries
-      .filter((e) => e.idx > entry.idx)
-      .map((e) => new Set(columnsAt(e.idx).filter((c) => !own.has(c)))),
-  };
-}
-
-/** Squash replay only: a recreate skipped over a column no snapshot knows
- *  (a hand edit) on a database provably not past the entry (it still holds
- *  a column the entry drops, or holds no later entry's added columns, each
- *  later entry adding some) would record a change it never made, so the
- *  replay is refused. */
-export function refuseUnknownColumnSkip(
-  table: string,
-  present: readonly string[],
-  lost: readonly string[],
-  shape: RecreateShape,
-): string[] {
-  const unknown = lost.filter((c) => !shape.known.has(c));
-  if (unknown.length === 0) return unknown;
-  const has = new Set(present);
-  const beforeEntry =
-    [...shape.ownDrops].some((c) => has.has(c)) ||
-    (shape.laterAdds.length > 0 &&
-      shape.laterAdds.every(
-        (adds) => adds.size > 0 && [...adds].some((c) => !has.has(c)),
-      ));
-  if (beforeEntry)
-    throw new UpgradePathError(
-      `Table ${table} has column(s) no Ledgr release made (${unknown.join(", ")}), and this database is before ${shape.tag}, whose change to ${table} can't be applied over them. Remove the column(s) or restore a backup, then start again. Nothing has been changed.`,
-    );
-  return unknown;
-}
-
-/** Squash replay only: a table recreate runs as a unit under a savepoint
- *  and drops only the columns its own journal entry drops. It is skipped
- *  whole when a statement is already done or X has another column
- *  `__new_X` lacks (a warning when no snapshot knows that column); any
- *  other error, or refuseUnknownColumnSkip, stops the replay. */
-function replayRecreateSqlite(
-  sqlite: SqliteDb,
-  table: string,
-  statements: string[],
-  shape: RecreateShape,
-): void {
-  sqlite.exec("SAVEPOINT replay_recreate");
-  let skipped: string | null = null;
-  let unknown: string[] = [];
-  try {
-    sqlite.exec(statements[0]!);
-    const kept = new Set(sqliteColumnNames(sqlite, `__new_${table}`));
-    const present = sqliteColumnNames(sqlite, table);
-    const lost = present.filter((c) => !kept.has(c) && !shape.ownDrops.has(c));
-    if (lost.length > 0) {
-      unknown = refuseUnknownColumnSkip(table, present, lost, shape);
-      skipped = `would drop ${lost.join(", ")}`;
-    } else for (const stmt of statements.slice(1)) sqlite.exec(stmt);
-  } catch (err) {
-    if (!isIgnorableSqliteError(err)) throw err; // the replay rolls back
-    skipped = (err as Error).message;
-  }
-  if (skipped !== null) {
-    sqlite.exec("ROLLBACK TO SAVEPOINT replay_recreate");
-    log(unknown.length > 0 ? "warn" : "info", "squash_recreate_skipped", {
-      table,
-      reason: skipped,
-      ...(unknown.length > 0 ? { unknownColumns: unknown } : {}),
-    });
-  }
-  sqlite.exec("RELEASE SAVEPOINT replay_recreate");
-}
-
-/** Squash replay only: run journal entry `idx`'s statements inside the
- *  caller's transaction, skipping what is already done; a table recreate
- *  replays as a unit (replayRecreateSqlite). The replay checks the whole
- *  schema afterwards. */
-function replayStatementsSqlite(
-  sqlite: SqliteDb,
-  sql: string,
-  journal: Journal,
-  migrationsFolder: string,
-  entry: { idx: number; tag: string },
-): void {
-  const statements = sql
+/** The SQLite twin of replayBaselinePg. SQLite skips a failed statement on
+ *  its own, so no savepoint is needed. */
+function replayBaselineSqlite(sqlite: SqliteDb, sql: string): void {
+  for (const stmt of sql
     .split("--> statement-breakpoint")
-    .map((s: string) => s.replace(/^(\s*--[^\n]*\n)*/, "").trim())
-    .filter(Boolean);
-  for (let i = 0; i < statements.length; i++) {
-    const table = /^CREATE TABLE `__new_([^`]+)`/.exec(statements[i]!)?.[1];
-    const end = table
-      ? statements.findIndex(
-          (s, j) =>
-            j > i &&
-            s.startsWith(
-              `ALTER TABLE \`__new_${table}\` RENAME TO \`${table}\``,
-            ),
-        )
-      : -1;
-    if (table && end > i) {
-      replayRecreateSqlite(
-        sqlite,
-        table,
-        statements.slice(i, end + 1),
-        recreateShape(journal, migrationsFolder, entry, table),
-      );
-      i = end;
-    } else
-      try {
-        sqlite.exec(statements[i]!);
-      } catch (err) {
-        if (!isIgnorableSqliteError(err)) throw err;
-      }
-  }
+    .map((s: string) => s.trim())
+    .filter(Boolean))
+    try {
+      sqlite.exec(stmt);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      if (!message.includes("already exists")) throw err;
+    }
 }
 
-/** One SQLite migration transaction (pending or replay) with foreign keys
+/** One SQLite migration transaction with foreign keys
  *  off: the pragma is a no-op inside a transaction, so a migration file's
  *  own PRAGMA foreign_keys=OFF does nothing, and a table recreate's DROP
  *  TABLE of a parent would fail or cascade-delete its children. Before
@@ -1542,117 +1114,80 @@ function sqliteIndexes(sqlite: SqliteDb): Set<string> {
 const CREATE_SQLITE_MIGRATIONS_TABLE =
   "CREATE TABLE IF NOT EXISTS __drizzle_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, hash TEXT NOT NULL, created_at NUMERIC)";
 
-/**
- * SQLite twin of handleSquashUpgrade (see its docblock): same detection,
- * backup first (an exact VACUUM INTO copy), then clear + replay + record +
- * check in one transaction; any failure rolls back and stops.
- */
-function handleSQLiteSquashUpgrade(
+/** The SQLite twin of upgradePg (see its docblock); its backup is an exact
+ *  VACUUM INTO copy. */
+function upgradeSqlite(
   sqlite: SqliteDb,
   migrationsFolder: string,
   upgradeDay: Date,
-  state: InstallState,
 ): string | null {
-  const tableExists = sqlite
-    .prepare(
-      "SELECT 1 FROM sqlite_master WHERE type='table' AND name='__drizzle_migrations'",
-    )
-    .get();
-  const actual = sqliteColumns(sqlite);
-  if (!tableExists) {
-    if (!actual.has("people")) return null;
-    // An install whose migration table was dropped: a cleared journal.
-    sqlite.exec(CREATE_SQLITE_MIGRATIONS_TABLE);
+  const { journal, state, from, tags } = pendingRun(
+    migrationsFolder,
+    sqliteRecordedHashes(sqlite),
+    sqliteColumns(sqlite),
+    BRIDGE_SQLITE,
+  );
+  const assertComplete = (last?: Journal["entries"][number]) =>
+    assertSchemaComplete(
+      journal,
+      migrationsFolder,
+      sqliteColumns(sqlite),
+      sqliteIndexes(sqlite),
+      last,
+    );
+  if (tags.size === 0) {
+    warnIfSchemaIncomplete(
+      journal,
+      migrationsFolder,
+      sqliteColumns(sqlite),
+      sqliteIndexes(sqlite),
+    );
+    return null;
   }
 
-  const recordedHashes = sqliteRecordedHashes(sqlite);
-  const appliedCount = (
-    sqlite.prepare("SELECT count(*) AS n FROM __drizzle_migrations").get() as {
-      n: number;
-    }
-  ).n;
-  const journal = readJournal(migrationsFolder);
-  const journalCount = journal.entries.length;
-  // eslint-disable-next-line @typescript-eslint/no-require-imports -- dynamic require in SQLite dialect
-  const crypto = require("crypto") as typeof import("crypto");
+  let backupPath: string | null = null;
+  if (state !== "fresh") {
+    log("info", "pre_migration_backup_start", {
+      pending: [...tags],
+      from,
+      dialect: "sqlite",
+    });
+    backupPath = writePreMigrationBackupSqlite(sqlite);
+    requireBackupOrAbort(backupPath);
+  }
 
-  // The same cases as handleSquashUpgrade.
-  const fromSquashedLine = state === "squashedLine";
-  const needsRecovery =
-    fromSquashedLine ||
-    (appliedCount === 0) !== (state === "fresh") ||
-    appliedCount > journalCount ||
-    (appliedCount > 0 &&
-      journal.entries.slice(0, appliedCount).some((entry) => {
-        const h = fileHash(crypto, `${migrationsFolder}/${entry.tag}.sql`);
-        return h !== null && !recordedHashes.has(h);
-      }));
-  if (!needsRecovery) return null;
-
-  const schemaVersion = fromSquashedLine
-    ? SQUASHED_LINE_TIP
-    : schemaLabel(journal, migrationsFolder, recordedHashes, actual, crypto);
-  log("info", "sqlite_squash_upgrade_start", {
-    appliedMigrations: appliedCount,
-    journalMigrations: journalCount,
-    schemaVersion,
-  });
-
-  // 1. Backup — never clear the journal without one.
-  const backupPath = writePreMigrationBackupSqlite(sqlite);
-  requireBackupOrAbort(backupPath);
-
-  // 2. Clear, replay, record, check — all or nothing.
   try {
     sqliteMigrationTransaction(sqlite, () => {
-      sqlite.prepare("DELETE FROM __drizzle_migrations").run();
-      for (const entry of journal.entries) {
-        const sqlPath = path.resolve(`${migrationsFolder}/${entry.tag}.sql`);
-        if (!fs.existsSync(sqlPath)) continue;
-        const sql = fs.readFileSync(sqlPath, "utf-8");
+      sqlite.exec(CREATE_SQLITE_MIGRATIONS_TABLE);
+      if (state !== "current")
+        sqlite.prepare("DELETE FROM __drizzle_migrations").run();
+      for (const entry of journal.entries.filter((e) => tags.has(e.tag))) {
+        const sql = fs.readFileSync(
+          path.resolve(`${migrationsFolder}/${entry.tag}.sql`),
+          "utf-8",
+        );
         convertSqlite(sqlite, entry.tag, "beforeSql", upgradeDay);
-        if (fromSquashedLine && entry.idx > 0)
-          applyStatementsSqlite(sqlite, sql);
-        else
-          replayStatementsSqlite(sqlite, sql, journal, migrationsFolder, entry);
-        if (fromSquashedLine && entry.idx === 0)
-          assertSchemaComplete(
-            journal,
-            migrationsFolder,
-            sqliteColumns(sqlite),
-            sqliteIndexes(sqlite),
-            "Squash replay",
-            entry,
-          );
+        if (state === "bridge" && entry.idx === 0) {
+          replayBaselineSqlite(sqlite, sql);
+          assertComplete(entry);
+        } else applyStatementsSqlite(sqlite, sql);
         convertSqlite(sqlite, entry.tag, "afterSql", upgradeDay);
         sqlite
           .prepare(
             "INSERT INTO __drizzle_migrations (hash, created_at) VALUES (?, ?)",
           )
           .run(
-            crypto.createHash("sha256").update(sql).digest("hex"),
+            nodeCrypto.createHash("sha256").update(sql).digest("hex"),
             String(entry.when),
           );
-        log("info", "squash_migration_applied", { tag: entry.tag });
+        log("info", "migration_applied", { tag: entry.tag, dialect: "sqlite" });
       }
-      assertSchemaComplete(
-        journal,
-        migrationsFolder,
-        sqliteColumns(sqlite),
-        sqliteIndexes(sqlite),
-        "Squash replay",
-      );
+      assertComplete();
     });
   } catch (err) {
-    log("error", "squash_upgrade_failed", {
-      error: err instanceof Error ? err.message : String(err),
-      message: `Nothing was changed; a backup was written to ${backupPath} before the failure.`,
-      backupPath,
-    });
+    logUpgradeFailed(err, backupPath);
     throw err;
   }
-
-  log("info", "sqlite_squash_upgrade_complete", { schemaVersion });
   return backupPath;
 }
 
@@ -1696,113 +1231,11 @@ function applySqliteSchema(sqlite: SqliteDb) {
   const { migrate } = require("drizzle-orm/better-sqlite3/migrator");
   /* eslint-enable @typescript-eslint/no-require-imports */
 
-  // Refuse a database this release can't upgrade before anything else.
-  const state = installState(
-    readJournal("./drizzle-sqlite"),
-    "./drizzle-sqlite",
-    sqliteRecordedHashes(sqlite),
-    sqliteColumns(sqlite),
-    nodeCrypto,
-    SQUASHED_SQLITE,
-  );
-
   // The run's one clock read: the day every converter sees.
-  const upgradeDay = writeStamp();
+  const backupPath = upgradeSqlite(sqlite, "./drizzle-sqlite", writeStamp());
 
-  // Handle squash upgrade before running Drizzle's migrate()
-  let backupPath = handleSQLiteSquashUpgrade(
-    sqlite,
-    "./drizzle-sqlite",
-    upgradeDay,
-    state,
-  );
-
-  // Apply pending migrations strictly, as on PostgreSQL (see the pre-apply
-  // there). Databases that still carry pre-squash history went through the
-  // squash replay above.
-  {
-    const journal = JSON.parse(
-      fs.readFileSync(
-        path.resolve("./drizzle-sqlite/meta/_journal.json"),
-        "utf-8",
-      ),
-    );
-    sqlite.exec(CREATE_SQLITE_MIGRATIONS_TABLE);
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const crypto = require("crypto") as typeof import("crypto");
-    const appliedHashes = new Set(
-      (
-        sqlite.prepare("SELECT hash FROM __drizzle_migrations").all() as {
-          hash: string;
-        }[]
-      ).map((r) => r.hash),
-    );
-
-    // Same rule as PostgreSQL: back up an existing install before changing
-    // its schema, and don't migrate without a backup.
-    const pending = pendingJournalEntries(
-      journal,
-      "./drizzle-sqlite",
-      appliedHashes,
-      crypto,
-    );
-    const hasAppTables = !!sqlite
-      .prepare(
-        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'people'",
-      )
-      .get();
-    if (pending.pendingTags.length > 0 && !backupPath && hasAppTables) {
-      log("info", "pre_migration_backup_start", {
-        pending: pending.pendingTags,
-        from: pending.lastAppliedTag,
-        dialect: "sqlite",
-      });
-      backupPath = writePreMigrationBackupSqlite(sqlite);
-      requireBackupOrAbort(backupPath);
-    }
-
-    // Same rule as PostgreSQL: every pending migration in one transaction,
-    // strictly, with the schema checked before commit.
-    if (pending.pendingTags.length > 0)
-      sqliteMigrationTransaction(sqlite, () => {
-        for (const entry of journal.entries) {
-          const sqlPath = path.resolve(`./drizzle-sqlite/${entry.tag}.sql`);
-          if (!fs.existsSync(sqlPath)) continue;
-          const sql = fs.readFileSync(sqlPath, "utf-8");
-          const hash = crypto.createHash("sha256").update(sql).digest("hex");
-          if (appliedHashes.has(hash)) continue;
-          convertSqlite(sqlite, entry.tag, "beforeSql", upgradeDay);
-          applyStatementsSqlite(sqlite, sql);
-          convertSqlite(sqlite, entry.tag, "afterSql", upgradeDay);
-          sqlite
-            .prepare(
-              "INSERT INTO __drizzle_migrations (hash, created_at) VALUES (?, ?)",
-            )
-            .run(hash, String(entry.when));
-          log("info", "migration_applied", {
-            tag: entry.tag,
-            dialect: "sqlite",
-          });
-        }
-        assertSchemaComplete(
-          journal,
-          "./drizzle-sqlite",
-          sqliteColumns(sqlite),
-          sqliteIndexes(sqlite),
-          "Migration",
-        );
-      });
-    else
-      warnIfSchemaIncomplete(
-        journal,
-        "./drizzle-sqlite",
-        sqliteColumns(sqlite),
-        sqliteIndexes(sqlite),
-      );
-  }
-
-  // Drizzle's own migrate() — always a no-op after the pre-apply
-  // above, but retained as a safety net.
+  // Drizzle's own migrate() — always a no-op after upgradeSqlite, but
+  // retained as a safety net.
   const db = drizzle(sqlite);
   migrate(db, { migrationsFolder: "./drizzle-sqlite" });
   log("info", "migrations_applied", { dialect: "sqlite", path: sqlite.name });

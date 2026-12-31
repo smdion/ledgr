@@ -8,6 +8,8 @@ import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as schema from "../schema";
 import { isPostgres } from "../dialect";
 import { installBackupDialect } from "./backup-dialect";
+import { BackupRefusal } from "./backup-refusal";
+import { opensBackup, savedVersionNotOpened } from "./backup-version";
 import {
   importBackupPg,
   importBackupSqlite,
@@ -170,6 +172,8 @@ export async function restoreVersion(
     .where(eq(schema.stateVersions.id, versionId));
 
   if (!version) throw new Error(`Version ${versionId} not found`);
+  if (!opensBackup(version.schemaVersion, CURRENT_SCHEMA_VERSION))
+    throw new BackupRefusal(savedVersionNotOpened(versionId));
 
   const tableDatas = await database
     .select()

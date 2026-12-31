@@ -12,6 +12,7 @@ import {
 } from "../migrate/v0112-retirement-one-source";
 import { asBool, isRow, jsonObject } from "../migrate/converter-rows";
 import { BackupRefusal } from "./backup-refusal";
+import { BACKUP_NOT_OPENED, opensBackup } from "./backup-version";
 import { fillCountsAs } from "./restore-counts-as";
 import { restoreLinks } from "./restore-links";
 import { convertRestoredBackup } from "./restore-conversions";
@@ -320,8 +321,6 @@ export const KNOWN_SCHEMA_VERSIONS = [
   // V07_SCHEMA_TAGS above (shared with schemaEra()).
   ...V08_SCHEMA_TAGS,
 ] as const;
-
-type KnownSchemaVersion = (typeof KNOWN_SCHEMA_VERSIONS)[number];
 
 /**
  * Maps SQLite journal tags to their PG equivalents so the cumulative
@@ -928,11 +927,8 @@ export function transformBackupToCurrentSchema(
   // The install's own version is the journal head, whatever it reads as.
   const current = label === currentVersion;
   const schemaVersion = current ? TAGS_SINCE_V09.at(-1)! : label;
-  if (!KNOWN_SCHEMA_VERSIONS.includes(schemaVersion as KnownSchemaVersion)) {
-    throw new BackupRefusal(
-      `This Ledgr doesn't know this backup's version (${schemaVersion}). A newer Ledgr probably made it: import it with that version. Nothing has been changed.`,
-    );
-  }
+  if (!opensBackup(label, currentVersion))
+    throw new BackupRefusal(BACKUP_NOT_OPENED);
 
   log("info", "backup_transform_start", {
     from: schemaVersion,
