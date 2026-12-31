@@ -777,7 +777,7 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
     const { sent, notes } = await wagesBefore(false, false);
     if (sent !== undefined) throw new Error(`sent ${JSON.stringify(sent)}`);
     expect(notes.filter((n) => n.includes("OldCo"))).toEqual([
-      "The job at OldCo (ended 2026-02-28) has no salary in the active Salary Profile, so the Projection counts its pay this year as $0. Add its salary in Profiles → Salary.",
+      "The job at OldCo (ended 2026-02-28) has no salary in the active Salary Profile, so the Projection counts its pay as $0. Add its salary in Profiles → Salary.",
     ]);
   });
 
