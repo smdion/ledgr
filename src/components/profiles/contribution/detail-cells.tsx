@@ -32,7 +32,8 @@ function DetailAccountCell({
 }: DetailRowProps) {
   return (
     <td className="text-secondary py-1.5 pr-3 pl-4">
-      <span className="flex items-center gap-1.5">
+      {/* On a phone the marks go under the name and wrap, so none runs into the next column. */}
+      <span className="flex flex-wrap items-center gap-x-1.5">
         <span
           className={`${isProfileDisabled ? "line-through" : ""} ${hasActiveName ? "text-amber-600" : ""}`}
         >
@@ -45,7 +46,7 @@ function DetailAccountCell({
         )}
         {!ad.liveIsActive && (
           <span
-            className="text-micro shrink-0 font-medium text-amber-500"
+            className="text-micro font-medium text-amber-500"
             title="This account isn't a funding target — any value set for it here has no effect. Restore it from the profile editor."
           >
             not a funding target
@@ -55,9 +56,7 @@ function DetailAccountCell({
           isPayrollDeducted: ad.liveIsPayroll,
           fromBonus: af?.fromBonus,
         }) && (
-          <span className="text-micro text-faint shrink-0">
-            also from bonus checks
-          </span>
+          <span className="text-micro text-faint">also from bonus checks</span>
         )}
       </span>
     </td>
