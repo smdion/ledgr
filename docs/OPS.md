@@ -26,6 +26,7 @@ A version is deployed before it is released, so a deploy problem is fixed on the
 ## Backups
 
 - **On startup** the migrator writes a JSON backup before applying any migration, in the data volume (`/app/data`, or `LEDGR_BACKUP_DIR`).
+- **After an upgrade** the server converts each saved version an older release wrote before it takes a request, and first writes the original to the same folder (`saved-version-<id>-<when it was saved>-<its schema version>.json`, which the Versions page can import). One it can't convert stays as it was, with a `saved_version_not_converted` line in the log.
 - **On demand:** the Versions page exports and imports backups; `pnpm backup:export` / `pnpm backup:import` do the same headless (`--dry-run` to check an import first). They and `pnpm db:migrate` read `.env` from the working directory (a variable already set wins). An export stops, writing nothing, when the database isn't on the checkout's version: the file would be labelled with the wrong one. It fails, naming the table, when a table can't be read; backup files are written owner-only (`0600`).
 - **In a container:** the image has no `pnpm` or scripts, so export from the Versions page (or run `pnpm backup:export` from a checkout pointed at the same database).
 - **Keep `ENCRYPTION_KEY` with the backups.** A backup holds the integration credentials encrypted under the key in use when it was made; restored under another key, they don't decrypt and each integration must be set up again.

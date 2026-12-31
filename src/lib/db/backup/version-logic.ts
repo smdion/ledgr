@@ -68,19 +68,35 @@ type VersionResult = {
   createdAt: Date;
 };
 
+/** What the Versions page says a version holds. */
+export function versionSize(tables: Record<string, unknown[]>) {
+  const lists = Object.values(tables);
+  return {
+    tableCount: lists.length,
+    totalRows: lists.reduce((sum, rows) => sum + rows.length, 0),
+    sizeEstimateBytes: Buffer.byteLength(JSON.stringify(lists), "utf8"),
+  };
+}
+
+/** Stores a version's tables, one row for each. */
+export async function insertVersionTables(
+  tx: Pick<NodePgDatabase<typeof schema>, "insert">,
+  versionId: number,
+  tables: Record<string, unknown[]>,
+) {
+  for (const [tableName, rows] of Object.entries(tables))
+    await tx
+      .insert(schema.stateVersionTables)
+      .values({ versionId, tableName, rowCount: rows.length, data: rows });
+}
+
 export async function createVersion(
   database: NodePgDatabase<typeof schema>,
   input: CreateVersionInput,
 ): Promise<VersionResult> {
   // Read all tables from one snapshot + write the version in one transaction
   const result = await database.transaction(async (tx) => {
-    const tableData = Object.entries(await readVersionTables(tx)).map(
-      ([tableName, rows]) => ({ tableName, rows, rowCount: rows.length }),
-    );
-
-    const totalRows = tableData.reduce((sum, t) => sum + t.rowCount, 0);
-    const jsonStr = JSON.stringify(tableData.map((t) => t.rows));
-    const sizeEstimate = Buffer.byteLength(jsonStr, "utf8");
+    const tables = await readVersionTables(tx);
 
     const rows = await tx
       .insert(schema.stateVersions)
@@ -89,24 +105,13 @@ export async function createVersion(
         description: input.description ?? null,
         versionType: input.type,
         schemaVersion: CURRENT_SCHEMA_VERSION,
-        tableCount: tableData.length,
-        totalRows,
-        sizeEstimateBytes: sizeEstimate,
+        ...versionSize(tables),
         createdBy: input.createdBy,
       })
       .returning();
 
     const version = rows[0]!;
-
-    for (const td of tableData) {
-      await tx.insert(schema.stateVersionTables).values({
-        versionId: version.id,
-        tableName: td.tableName,
-        rowCount: td.rowCount,
-        data: td.rows as unknown[],
-      });
-    }
-
+    await insertVersionTables(tx, version.id, tables);
     return version;
   }, ONE_SNAPSHOT);
 

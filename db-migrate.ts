@@ -27,6 +27,7 @@ import { VERSION_TABLE_NAMES } from "./src/lib/db/backup/version-tables";
 import { loadEnvFile } from "./src/lib/db/env-file";
 import { MigrationRefusal } from "./src/lib/db/migrate/converter-refusal";
 import {
+  resolveWritableBackupDir,
   restrictBackupFile,
   writeBackupFile,
 } from "./src/lib/db/backup/backup-file";
@@ -102,47 +103,6 @@ type SquashResult = {
   schemaVersion: string | null;
   wasSquash: boolean;
 };
-
-/**
- * First directory that actually accepts a write, from an ordered candidate
- * list. The pre-upgrade backup is the safety net before a destructive
- * squash / DROP, so "the directory exists" is not enough: in a container
- * with a read-only rootfs `/app/data` can be present but not a writable
- * mount, and `writeFileSync` there throws EROFS.
- *
- *  1. `LEDGR_BACKUP_DIR` — point this at a writable volume mount in the
- *     deployment (what a read-only-rootfs container needs).
- *  2. `/app/data` — the default data directory; works when it IS a writable
- *     mount.
- *  3. `/tmp` — last resort that still beats no backup: it survives the
- *     migration run (long enough for an operator to copy the file out),
- *     just not a container restart. Usually a tmpfs even on a read-only
- *     rootfs.
- *  4. `.` — local/dev.
- *
- * Returns `null` only when every candidate rejects a probe write — a
- * genuinely unwritable environment, which the callers log at error level.
- */
-function resolveWritableBackupDir(): string | null {
-  const candidates = [
-    process.env.LEDGR_BACKUP_DIR,
-    "/app/data",
-    "/tmp",
-    ".",
-  ].filter((d): d is string => !!d && d.trim().length > 0);
-  for (const dir of candidates) {
-    try {
-      fs.mkdirSync(dir, { recursive: true });
-      const probe = path.join(dir, `.pre-upgrade-backup-probe-${process.pid}`);
-      fs.writeFileSync(probe, "");
-      fs.unlinkSync(probe);
-      return dir;
-    } catch {
-      // not writable — try the next candidate
-    }
-  }
-  return null;
-}
 
 /** How many pre-upgrade backups to keep in the backup directory (newest first). */
 const PRE_UPGRADE_BACKUPS_KEPT = 5;

@@ -12,6 +12,7 @@ import { versionRestoreConverterCases } from "./version-restore-converter-cases"
 import { backupJsonValueCases } from "./backup-json-values-cases";
 import { sameVersionRestoreCases } from "./same-version-restore-cases";
 import { fullHouseholdRestoreCases } from "./full-household-restore-cases";
+import { savedVersionConversionCases } from "./saved-version-conversion-cases";
 import {
   closedSetImportCases,
   danglingReferenceCases,
@@ -41,6 +42,10 @@ describe("a backup at this version through the ladder (SQLite)", () => {
 
 describe("a full household through a restore (SQLite)", () => {
   fullHouseholdRestoreCases(fresh);
+});
+
+describe("saved versions converted at the server's start (SQLite)", () => {
+  savedVersionConversionCases(fresh);
 });
 
 describe("JSON values on import and restore (SQLite)", () => {
