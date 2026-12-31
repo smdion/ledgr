@@ -36,7 +36,6 @@ import {
 import type { BackupData } from "@/lib/db/backup/backup-writer";
 import { tablesLostOnRestore } from "@/lib/db/backup/restore-data-loss";
 import { admin } from "../fixtures/restore-callers";
-import { seedClosedYears } from "../helpers/history-seed";
 
 type TestCtx = Awaited<ReturnType<typeof createTestCaller>>;
 
@@ -306,57 +305,6 @@ describe("Backup Round-Trip (real version-logic)", () => {
     const newId = await seedPerson(a.db, "After Restore", "1995-01-01");
     expect(newId).toBeGreaterThan(maxId);
   });
-
-  it("a v0.11.1 backup lists no budget changes as lost: its restore rebuilds them from the per-person rows", async () => {
-    // The backup: budget changes still stored per person, no changes table.
-    const [person] = a.db.select().from(sqliteSchema.people).all();
-    const backup = await exportBackup(a.rawDb);
-    backup.schemaVersion = "0024_v0111_spouse_link";
-    delete backup.tables.retirement_budget_changes;
-    backup.tables.retirement_budget_overrides = [
-      {
-        id: 1,
-        person_id: person!.id,
-        projection_year: 2040,
-        override_monthly_budget: "4000.00",
-        notes: null,
-        created_by: null,
-        updated_by: null,
-      },
-    ];
-    // Today's data holds a budget change on a Retirement Profile.
-    await seedHousehold(b.db);
-    const [profile] = b.db.select().from(sqliteSchema.retirementProfiles).all();
-    b.db
-      .insert(sqliteSchema.retirementBudgetChanges)
-      .values({
-        profileId: profile!.id,
-        projectionYear: 2050,
-        overrideMonthlyBudget: "3000",
-      })
-      .run();
-
-    const tables = Object.keys(backup.tables);
-    const lost = await tablesLostOnRestore(b.rawDb, tables);
-    const names = lost.map((t) => t.tableName);
-    expect(names).not.toContain("retirement_budget_changes");
-    await importBackup(b.rawDb, backup, admin);
-    const changes = b.db
-      .select()
-      .from(sqliteSchema.retirementBudgetChanges)
-      .all();
-    expect(changes).toHaveLength(1);
-    const [change] = changes;
-    expect(change!.projectionYear).toBe(2040);
-    expect(Number(change!.overrideMonthlyBudget)).toBe(4000);
-    // Tag 0038: the marker the copy writes goes with the per-person table.
-    const keys = b.db
-      .select()
-      .from(sqliteSchema.appSettings)
-      .all()
-      .map((s) => s.key);
-    expect(keys).not.toContain("retirement_budget_changes_copied");
-  });
 });
 
 describe("The data-loss warning", () => {
@@ -371,38 +319,6 @@ describe("The data-loss warning", () => {
         VERSION_TABLE_NAMES.filter((t) => t !== "api_connections"),
       );
       expect(lost.map((t) => t.tableName)).toEqual(["api_connections"]);
-    } finally {
-      cleanup();
-    }
-  });
-
-  it("counts a year's close only when it recorded the plan and pay, which no backup from before can bring back", async () => {
-    const { db, rawDb, cleanup } = await createTestCaller();
-    try {
-      const backup = [
-        ...VERSION_TABLE_NAMES.filter(
-          (t) => t !== "year_close_records" && t !== "performance_history",
-        ),
-        "annual_performance",
-      ];
-      seedClosedYears(db, 2024);
-      expect(await tablesLostOnRestore(rawDb, backup)).toEqual([]);
-      const notRecorded = { status: "notRecorded", reason: "failed" } as const;
-      db.update(sqliteSchema.yearCloseRecords)
-        .set({
-          recordedOn: "2025-01-04",
-          record: {
-            profiles: null,
-            verdict: notRecorded,
-            targetMix: notRecorded,
-            matchTerms: notRecorded,
-            takeHome: notRecorded,
-          },
-        })
-        .run();
-      expect(await tablesLostOnRestore(rawDb, backup)).toEqual([
-        { tableName: "year_close_records", currentRows: 1 },
-      ]);
     } finally {
       cleanup();
     }

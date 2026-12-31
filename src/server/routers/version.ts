@@ -4,7 +4,6 @@ import { zId, zInt4 } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
 import { and, eq, sql, desc, inArray } from "drizzle-orm";
 import { DATA_SETTING_KEYS } from "@/lib/constants/settings-keys";
-import { RETIRED_ACTIVE_PROFILE_KEYS } from "@/lib/db/migrate/v0128-active-profiles";
 import {
   createTRPCRouter,
   adminProcedure,
@@ -290,12 +289,7 @@ export const versionRouter = createTRPCRouter({
         if (toTruncate.length > 0) await truncateTables(tx, toTruncate);
         await tx
           .delete(schema.appSettings)
-          .where(
-            inArray(schema.appSettings.key, [
-              ...DATA_SETTING_KEYS,
-              ...RETIRED_ACTIVE_PROFILE_KEYS,
-            ]),
-          );
+          .where(inArray(schema.appSettings.key, [...DATA_SETTING_KEYS]));
       });
       // Reference data (tax tables, limits) isn't user data: put it back
       // rather than leave it empty until the next start.

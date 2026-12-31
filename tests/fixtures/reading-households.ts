@@ -90,7 +90,7 @@ function accounts(db: Db, retirement: number, portfolio: number) {
   const retirementId = seedPerformanceAccount(db);
   const brokerageId = seedPerformanceAccount(db, {
     accountType: "brokerage",
-    accountLabel: "Fidelity Brokerage Account",
+    displayName: "Fidelity Brokerage Account",
     parentCategory: "Portfolio",
   });
   seedSnapshot(db, SNAPSHOT_DATE, [

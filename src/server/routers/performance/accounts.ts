@@ -9,7 +9,6 @@ import {
 import * as schema from "@/lib/db/schema";
 import { countRows } from "@/lib/db/compat";
 import { canDeletePerformanceAccount } from "@/lib/pure/household/profiles";
-import { buildAccountLabel } from "@/lib/utils/format";
 import {
   categoriesThatAskParent,
   isRetirementParent,
@@ -43,7 +42,6 @@ import { writtenRow } from "@/server/data/written-row";
 import { stampPerformanceUpdated } from "@/server/services/performance/last-updated";
 import { refuseNewMatchedSiblings } from "@/server/services/contributions/profile-entry-checks";
 import { personForUpdate } from "@/server/services/household/person-for-update";
-import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 export const accountProcedures = {
   updateCostBasis: adminProcedure
@@ -73,35 +71,25 @@ export const accountProcedures = {
     /** Every performance account, in display order, with its owner from its parts. */
     list: protectedProcedure.query(({ ctx }) => listTrackedAccounts(ctx.scope)),
     /**
-     * Add a performance account, its label built from owner, type and institution; returns it.
+     * Add a performance account; returns it with the name built from owner, type and institution.
      */
     create: adminProcedure
       .input(performanceAccountInput.superRefine(accountBounds))
       .mutation(({ ctx, input }) => createPerformanceAccount(ctx.db, input)),
     /**
-     * Save an account; its label, owner and category carry to its year rows and linked accounts,
+     * Save an account; its name, owner and category carry to its year rows and linked accounts,
      * year totals follow, and an ineligible one is cleared as the unspent-RMD account.
      */
     update: adminProcedure
       .input(updateInputOf(performanceAccountInput).superRefine(accountBounds))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
-        const owner = await personForUpdate(
+        await personForUpdate(
           ctx.db,
           schema.performanceAccounts,
           id,
           data.ownerPersonId,
           "this account",
         );
-        // The label names the owner; a joint account's says "Joint".
-        const ownerName =
-          data.ownershipType === "joint" ? JOINT_OWNER_LABEL : owner;
-        const accountLabel = buildAccountLabel({
-          ownerName,
-          accountType: data.accountType,
-          subType: data.subType ?? null,
-          label: data.label ?? null,
-          institution: data.institution,
-        });
         // Wrap entire cascade in a transaction for atomicity
         return await ctx.db.transaction(async (tx) => {
           // A new type moves the account's money to another category, in every
@@ -119,7 +107,7 @@ export const accountProcedures = {
           if (movesCategory) await forgetCategoryReturns(tx, records);
 
           // 1. Update the master record
-          const updated = await tx
+          await tx
             .update(schema.performanceAccounts)
             .set({
               ...data,
@@ -130,7 +118,6 @@ export const accountProcedures = {
                   data.contributionScaling,
                 ),
               }),
-              accountLabel,
               // A brokerage that becomes an IRA takes the IRA's category.
               parentCategory: parentCategoryFor(
                 data.accountType,
@@ -140,19 +127,18 @@ export const accountProcedures = {
               subType: data.subType ?? null,
               label: data.label ?? null,
             })
-            .where(eq(schema.performanceAccounts.id, id))
-            .returning()
-            .then(writtenRow("Account"));
+            .where(eq(schema.performanceAccounts.id, id));
+          const accounts = await listPerformanceAccounts(tx);
+          const updated = writtenRow("Account")(
+            accounts.filter((a) => a.id === id),
+          );
 
           // 2. Cascade denormalized fields to accountPerformance rows
           await tx
             .update(schema.accountPerformance)
             .set({
               institution: updated.institution,
-              accountLabel: yearRecordLabel(
-                updated,
-                await listPerformanceAccounts(tx),
-              ),
+              accountLabel: yearRecordLabel(updated, accounts),
               ownerPersonId: updated.ownerPersonId,
               parentCategory: updated.parentCategory,
             })

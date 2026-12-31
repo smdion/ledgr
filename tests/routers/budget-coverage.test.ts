@@ -384,7 +384,7 @@ describe("budget router — listContributionAccountsForLinking", () => {
       const perfAcctId = seedPerformanceAccount(db, {
         accountType: "ira",
         institution: "Vanguard",
-        accountLabel: "Vanguard Roth IRA",
+        displayName: "Vanguard Roth IRA",
         parentCategory: "Retirement",
       });
       await seedContribAccount(db, seed.personId, {
@@ -414,7 +414,6 @@ describe("budget router — listContributionAccountsForLinking", () => {
       const jointPerfAcctId = seedPerformanceAccount(db, {
         accountType: "ira",
         institution: "Vanguard",
-        accountLabel: "IRA (Vanguard)",
         ownershipType: "joint",
         parentCategory: "Retirement",
       });
@@ -455,7 +454,6 @@ describe("budget router — listContributionAccountsForLinking", () => {
       const jointPerfAcctId = seedPerformanceAccount(db, {
         accountType: "ira",
         institution: "Vanguard",
-        accountLabel: "IRA (Vanguard)",
         ownershipType: "joint",
         parentCategory: "Retirement",
       });

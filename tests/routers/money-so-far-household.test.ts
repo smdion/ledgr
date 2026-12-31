@@ -343,7 +343,7 @@ async function alexAndSam(trackedIra: boolean) {
     seedPerformanceAccount(db, {
       institution: "Example Bank",
       accountType: "ira",
-      accountLabel: "Alex IRA",
+      displayName: "Alex IRA",
       ownerPersonId: alex,
     });
   const ira = { accountType: "ira", taxTreatment: "tax_free" } as const;

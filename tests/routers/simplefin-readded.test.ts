@@ -58,7 +58,7 @@ describe("simplefin.mergeReaddedAccount", () => {
     perf = seedPerformanceAccount(ctx.db, {
       institution: ORG,
       accountType: "401k",
-      accountLabel: "Example 401k",
+      displayName: "Example 401k",
     });
     oldId = feed({
       externalAccountId: "old-plan",

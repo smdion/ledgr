@@ -1810,7 +1810,7 @@
   },
   "src/lib/db/backup/backup-transforms.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 20
+      "count": 1
     }
   },
   "src/lib/db/backup/backup-writer.ts": {
@@ -1854,19 +1854,6 @@
       "count": 6
     },
     "ratchet/no-abbreviation": {
-      "count": 1
-    },
-    "ratchet/no-unregistered-fallback": {
-      "count": 1
-    }
-  },
-  "src/lib/db/migrate/v0128-page-rows.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 7
-    }
-  },
-  "src/lib/db/migrate/v0810-profile-sets.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
     "ratchet/no-unregistered-fallback": {
@@ -3380,7 +3367,7 @@
       "count": 4
     },
     "ratchet/no-abbreviation": {
-      "count": 5
+      "count": 3
     }
   },
   "src/server/services/investments/current-balances.ts": {

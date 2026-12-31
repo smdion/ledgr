@@ -18,7 +18,10 @@ vi.mock(
 
 it("reads once, for an admin and a viewer alike", async () => {
   // No tracked account; the reads go to the mock.
-  const db = { select: () => ({ from: async () => [] }) } as never;
+  const accounts = { leftJoin: () => ({ orderBy: async () => [] }) };
+  const db = {
+    select: () => ({ from: () => accounts }),
+  } as never;
   for (const role of ["viewer", "viewer", "admin"] as const) {
     const scope = createRequestScope(db, new Date(2026, 5, 15), { role });
     await loadAccountsSoFar({ db, scope }, [{ isCurrent: true }]);

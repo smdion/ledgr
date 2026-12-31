@@ -66,12 +66,12 @@ async function seedFullData(
     .run();
 
   const perfAcctId = seedPerformanceAccount(db, {
-    accountLabel: "401k",
+    displayName: "401k",
     institution: "Fidelity",
     accountType: "401k",
   });
   const perfAcctId2 = seedPerformanceAccount(db, {
-    accountLabel: "Brokerage",
+    displayName: "Brokerage",
     institution: "Schwab",
     accountType: "brokerage",
     parentCategory: "Portfolio",
@@ -648,7 +648,6 @@ describe("netWorth.listSnapshots names each account from its parts", () => {
       const ira = seedPerformanceAccount(db, {
         institution: "Acme Invest",
         accountType: "ira",
-        accountLabel: "Joint IRA (Acme Invest)",
         ownershipType: "joint",
       });
       seedSnapshot(db, "2025-08-01", [

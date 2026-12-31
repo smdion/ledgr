@@ -1,5 +1,4 @@
-/** A relocation scenario's stored amounts as read. Imports by path and only what it needs: the
- *  migrator bundles this file (v0128-held-relocation.ts). */
+/** A relocation scenario's stored amounts as read. */
 import type {
   LargePurchaseReadField,
   RelocationReason,

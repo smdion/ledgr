@@ -102,7 +102,6 @@ function seedUnknownAccount(
 ) {
   return seedPerformanceAccount(db, {
     accountType: "future_type",
-    accountLabel: "Future Plan",
     displayName: "Future Plan",
     ownerPersonId: personId,
   });

@@ -1,1 +1,0 @@
-ALTER TABLE `retirement_profiles` ADD `return_source` text DEFAULT 'history' NOT NULL;

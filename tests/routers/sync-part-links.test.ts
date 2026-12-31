@@ -76,13 +76,9 @@ describe.each(BUDGET_API_SERVICE_VALUES)(
       alex = await seedPerson(db, "Alex");
       sam = await seedPerson(db, "Sam");
       const ira = { institution: "Acme", accountType: "ira" } as const;
-      shared = seedPerformanceAccount(db, {
-        ...ira,
-        accountLabel: "Shared IRA",
-      });
+      shared = seedPerformanceAccount(db, ira);
       own = seedPerformanceAccount(db, {
         institution: "Acme",
-        accountLabel: "Alex 401k (Acme)",
         ownerPersonId: alex,
       });
       const part = { ...ira, performanceAccountId: shared };

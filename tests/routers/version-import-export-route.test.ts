@@ -311,34 +311,6 @@ describe("/api/versions/export: who exports", () => {
   });
 });
 
-describe("/api/versions/import: a household-only export", () => {
-  it("keeps its householdOnly mark through validation", async () => {
-    process.env.ALLOW_DEV_MODE = "true";
-    vi.stubEnv("NODE_ENV", "development");
-    const { POST } = await import("@/app/api/versions/import/route");
-    const { importBackup } = await import("@/lib/db/backup/version-logic");
-    vi.mocked(importBackup).mockClear();
-    const body = new FormData();
-    const backup = {
-      schemaVersion: "0001",
-      exportedAt: "2026-01-01T00:00:00.000Z",
-      tables: {},
-      householdOnly: true,
-    };
-    body.append("file", new File([JSON.stringify(backup)], "backup.json"));
-    const res = await POST(
-      new Request("http://localhost/api/versions/import", {
-        method: "POST",
-        body,
-      }),
-    );
-    expect(res.status).toBe(200);
-    expect(vi.mocked(importBackup).mock.calls[0]![1]).toMatchObject({
-      householdOnly: true,
-    });
-  });
-});
-
 describe("/api/versions/import: memory during the import", () => {
   it("holds neither the upload nor its text once the backup is read", async () => {
     process.env.ALLOW_DEV_MODE = "true";

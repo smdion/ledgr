@@ -283,7 +283,7 @@ describe("buildYearEndHistory", () => {
       .values({
         institution: "Fidelity",
         accountType: "401k",
-        accountLabel: "Fidelity 401k",
+        displayName: "Fidelity 401k",
         ownershipType: "individual",
         parentCategory: "Retirement",
       })
@@ -372,7 +372,7 @@ describe("buildYearEndHistory", () => {
       .values({
         institution: "Ridgeway",
         accountType: "brokerage",
-        accountLabel: "ESPP",
+        displayName: "ESPP",
         ownershipType: "individual",
         parentCategory: "Portfolio",
       })

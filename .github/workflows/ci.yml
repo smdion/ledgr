@@ -662,7 +662,7 @@ jobs:
 
       - name: Data migrations on PostgreSQL
         if: env.RUN == 'true' && (matrix.part == 'install')
-        run: pnpm test tests/db/converter-lists-postgres.test.ts tests/db/migration-refusal-postgres.test.ts tests/db/v0114-squash-upgrade-postgres.test.ts tests/db/v0114-unknown-gross-income-postgres.test.ts tests/routers/match-rate-writes-postgres.test.ts tests/routers/row-locks-postgres.test.ts
+        run: pnpm test tests/db/converter-lists-postgres.test.ts tests/db/migration-refusal-postgres.test.ts tests/db/bridge-upgrade-postgres.test.ts tests/routers/match-rate-writes-postgres.test.ts tests/routers/row-locks-postgres.test.ts
 
       - name: Backup connections fence on PostgreSQL
         if: env.RUN == 'true' && (matrix.part == 'install')
@@ -694,7 +694,7 @@ jobs:
         if: env.RUN == 'true' && (matrix.part == 'pins')
         run: pnpm test tests/baseline/pins-postgres.test.ts
 
-      # Every released backup (a SQLite export) restored on PostgreSQL:
+      # Every frozen backup (an export of either database) restored on PostgreSQL:
       # the cross-dialect import and the restore's foreign-key check.
       - name: Frozen backups restored on PostgreSQL
         if: env.RUN == 'true' && (matrix.part == 'routers')

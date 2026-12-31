@@ -153,7 +153,7 @@ function holding(
     accountType: a.accountType,
     parentCategory: a.parentCategory,
     ownerPersonId: a.ownerPersonId,
-    accountLabel: a.label,
+    displayName: a.label,
   });
   const snap =
     db.select().from(sqliteSchema.portfolioSnapshots).get() ??

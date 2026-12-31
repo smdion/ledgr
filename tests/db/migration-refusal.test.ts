@@ -251,18 +251,4 @@ describe("a refusal in the real SQLite migrator", () => {
     expect(after.settings).toContainEqual({ key: "invented_a" });
     expect(after.cols).toContain(INVENTED_DROP); // the tag not applied
   });
-
-  it("a squash replay refused leaves the database as it was", () => {
-    runSQLite();
-    const db = open();
-    db.prepare(
-      "INSERT INTO app_settings (key, value) VALUES ('invented_a', ?), ('retired_b', ?)",
-    ).run(JSON.stringify(SECRET), JSON.stringify(SECRET));
-    db.exec("DELETE FROM __drizzle_migrations");
-    db.close();
-    const before = state();
-    hook.converters[TAG] = [renames, refuses];
-    expect(() => runSQLite()).toThrow(MigrationRefusal);
-    expect(state()).toEqual(before);
-  });
 });

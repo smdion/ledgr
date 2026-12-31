@@ -5,6 +5,7 @@
  * install-state.test.ts; here the database itself is shown untouched.
  */
 import { beforeEach, describe, expect, it } from "vitest";
+import { BRIDGE_TAG } from "@/lib/db/migrate/bridge-line";
 import { UpgradePathError } from "../../db-migrate";
 
 type Row = Record<string, unknown>;
@@ -25,8 +26,15 @@ export type BridgeDatabase = {
   tables(): Promise<string[]>;
   /** The migrator's schema step. */
   migrate(): Promise<void>;
+  /** Every column, foreign key and index, one line each, sorted: equal lines, equal tables. */
+  schema(): Promise<string[]>;
+  /** Deletes every row of every table but `kept`. */
+  empty(kept: readonly string[]): Promise<void>;
   /** The files in the backup folder. */
   backups(): string[];
+  clearBackups(): void;
+  /** The label of a backup's schema: a file's own, or a copied database's newest migration. */
+  backupLabel(file: string): string;
 };
 
 /** How many of v0.12.8's migrations v0.12.7 has. */
@@ -45,6 +53,21 @@ export function bridgeUpgradeCases(db: BridgeDatabase): void {
         .sort((a, b) => (JSON.stringify(a) < JSON.stringify(b) ? -1 : 1));
     return all;
   }
+
+  /** `before` as this version keeps it: without the stored account name it drops. */
+  const upgraded = (before: Record<string, Row[]>) => ({
+    ...before,
+    performance_accounts: before["performance_accounts"]!.map((r) =>
+      Object.fromEntries(
+        Object.entries(r).filter(([column]) => column !== "account_label"),
+      ),
+    ),
+  });
+
+  const addUnknown = () =>
+    db.exec(
+      `INSERT INTO ${db.migrationsTable} (hash, created_at) VALUES ('unknown', 1)`,
+    );
 
   async function refused(): Promise<string> {
     const before = [await household(), await record()];
@@ -69,18 +92,55 @@ export function bridgeUpgradeCases(db: BridgeDatabase): void {
       expect([await household(), await record()]).toEqual(first);
     });
 
-    it("v0.12.8's, every row kept; a second start changes nothing", async () => {
+    it("v0.12.8's, every row kept, after one backup; a second start changes nothing", async () => {
       await db.buildBridge();
       const before = await household();
       expect(before["people"]).toHaveLength(2);
+      expect(before["performance_accounts"]![0]).toHaveProperty(
+        "account_label",
+      );
       await db.migrate();
-      expect(await household()).toEqual(before);
+      const after = upgraded(before);
+      expect(await household()).toEqual(after);
       const recorded = await record();
       const backups = db.backups();
+      expect(backups.map(db.backupLabel)).toEqual([BRIDGE_TAG]);
       await db.migrate();
-      expect([await household(), await record()]).toEqual([before, recorded]);
+      expect([await household(), await record()]).toEqual([after, recorded]);
       expect(db.backups()).toEqual(backups);
     });
+
+    it("v0.12.8's, ending with a new one's record, columns, keys and indexes", async () => {
+      await db.migrate();
+      const fresh = [await db.schema(), await record()];
+      await db.reset();
+      await db.buildBridge();
+      await db.migrate();
+      expect([await db.schema(), await record()]).toEqual(fresh);
+    });
+
+    it("v0.12.8's with nobody set up yet: its profiles stay the only ones", async () => {
+      await db.buildBridge();
+      await db.empty(["salary_profiles", "contribution_profiles"]);
+      const before = await household();
+      expect(before["people"]).toEqual([]);
+      expect(before["salary_profiles"]).not.toEqual([]);
+      await db.migrate();
+      expect(await household()).toEqual(upgraded(before));
+    });
+  });
+
+  it("a migration that fails leaves v0.12.8's database and record as they were", async () => {
+    await db.buildBridge();
+    // Neither database drops a column that a view reads.
+    await db.exec(
+      "CREATE VIEW hand_made AS SELECT account_label FROM performance_accounts",
+    );
+    const before = [await household(), await record(), await db.schema()];
+    await expect(db.migrate()).rejects.toThrow(/hand_made|account_label/);
+    expect([await household(), await record(), await db.schema()]).toEqual(
+      before,
+    );
   });
 
   describe("databases it refuses, untouched and with no backup", () => {
@@ -116,9 +176,7 @@ export function bridgeUpgradeCases(db: BridgeDatabase): void {
     });
 
     it("v0.12.8's with one more migration that it doesn't know", async () => {
-      await db.exec(
-        `INSERT INTO ${db.migrationsTable} (hash, created_at) VALUES ('unknown', 1)`,
-      );
+      await addUnknown();
       expect(await refused()).toMatch(notThroughBridge);
     });
 
@@ -132,6 +190,45 @@ export function bridgeUpgradeCases(db: BridgeDatabase): void {
     it("one whose record is lost", async () => {
       await db.exec(`DELETE FROM ${db.migrationsTable}`);
       expect(await refused()).toMatch(notThroughBridge);
+    });
+
+    it("one missing a column or a table, named", async () => {
+      await db.exec("ALTER TABLE people DROP COLUMN medicare_part_d");
+      await db.exec("DROP TABLE historical_notes");
+      expect(await refused()).toMatch(
+        /^This database is missing something every Ledgr v0\.12\.8 database has: (historical_notes, people\.medicare_part_d|people\.medicare_part_d, historical_notes)\. Restore a backup/,
+      );
+    });
+  });
+
+  describe("this version's databases it refuses, untouched and with no backup", () => {
+    beforeEach(async () => {
+      await db.buildBridge();
+      await db.migrate();
+      db.clearBackups();
+    });
+
+    it("one a newer version upgraded", async () => {
+      await addUnknown();
+      expect(await refused()).toMatch(
+        /^This database was upgraded by a newer Ledgr\./,
+      );
+    });
+
+    it("one whose record holds v0.12.8's migrations too", async () => {
+      await db.exec(
+        `INSERT INTO ${db.migrationsTable} (hash, created_at) VALUES ('${[...db.bridge][0]}', 1)`,
+      );
+      expect(await refused()).toMatch(
+        /^This database's record mixes two versions of Ledgr\./,
+      );
+    });
+
+    it("one whose record is lost", async () => {
+      await db.exec(`DELETE FROM ${db.migrationsTable}`);
+      expect(await refused()).toMatch(
+        /^This database hasn't been through Ledgr v0\.12\.8\./,
+      );
     });
   });
 }

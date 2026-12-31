@@ -84,7 +84,7 @@ const moneyIn = (plainPaidFrom: "bank" | "paycheck", jobEnds?: string) =>
 
     const plan = seedPerformanceAccount(db, {
       ownerPersonId: personId,
-      accountLabel: "Example 401k",
+      displayName: "Example 401k",
     });
     const brokerage = {
       accountType: "brokerage",
@@ -94,11 +94,11 @@ const moneyIn = (plainPaidFrom: "bank" | "paycheck", jobEnds?: string) =>
     const stock = seedPerformanceAccount(db, {
       ...brokerage,
       subType: "ESPP",
-      accountLabel: "Example stock plan",
+      displayName: "Example stock plan",
     });
     const plain = seedPerformanceAccount(db, {
       ...brokerage,
-      accountLabel: "Example brokerage",
+      displayName: "Example brokerage",
     });
     seedSnapshot(db, "2026-01-01", [
       {

@@ -112,7 +112,6 @@ describe("fund facts", () => {
       .values({
         institution: "Example Bank",
         accountType: "ira",
-        accountLabel: "Example Person IRA (Example Bank)",
         displayName: "Example Retirement Account",
         ownershipType: "individual",
         parentCategory: "Retirement",

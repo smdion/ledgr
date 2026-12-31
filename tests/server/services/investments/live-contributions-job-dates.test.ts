@@ -82,7 +82,7 @@ async function household(
   for (const [accountLabel, totalContributions] of Object.entries(recorded)) {
     const id = seedPerformanceAccount(db, {
       institution: "Example Bank",
-      accountLabel,
+      displayName: accountLabel,
     });
     accounts.set(accountLabel, id);
     db.insert(sqliteSchema.accountPerformance)

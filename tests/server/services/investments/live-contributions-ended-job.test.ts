@@ -47,7 +47,7 @@ async function seedDana(
     ownerPersonId: dana,
     institution: "Example Bank",
     accountType: "401k",
-    accountLabel: "401(k)",
+    displayName: "401(k)",
   });
   const accountId = db
     .insert(sqliteSchema.contributionAccounts)

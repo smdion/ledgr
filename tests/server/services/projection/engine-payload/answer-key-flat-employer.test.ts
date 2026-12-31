@@ -84,7 +84,7 @@ async function worker(
   });
   const account = seedPerformanceAccount(db, {
     ownerPersonId: personId,
-    accountLabel: `${name} 401k`,
+    displayName: `${name} 401k`,
   });
   const row = seedContributionAccount(db, {
     personId,
@@ -147,7 +147,7 @@ async function household({
     const account = seedPerformanceAccount(db, {
       accountType: "hsa",
       ownerPersonId: p.personId,
-      accountLabel: `HSA ${p.personId}`,
+      displayName: `HSA ${p.personId}`,
     });
     const row = seedContributionAccount(db, {
       personId: p.personId,

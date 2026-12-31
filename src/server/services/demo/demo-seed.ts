@@ -9,7 +9,6 @@ import { accountMatchColumns } from "@/lib/pure/contributions/match-writes";
 import type { AccountCategory } from "@/lib/config/account-types";
 import { speculativeJobValues } from "@/server/data/jobs";
 import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
-import { SETTLED_MARKER } from "@/lib/db/migrate/v0113-filing-status";
 import { seedRetirementSettings } from "./demo-retirement-settings";
 
 /** The day the profiles' Performance rows run through: a 2026 row holds the money put in by the end
@@ -146,13 +145,17 @@ export async function seedProfile(
   }
 
   // 7. Performance accounts (before contribution accounts and portfolio accounts, since they may reference these)
-  const perfRows = await db
-    .insert(schema.performanceAccounts)
-    .values(
-      profile.performanceAccounts.map((pa) => ({
+  // `accountLabel` is the name the profile's own rows link to an account by.
+  const perfByLabel = new Map<
+    string,
+    typeof schema.performanceAccounts.$inferSelect
+  >();
+  for (const pa of profile.performanceAccounts) {
+    const [row] = await db
+      .insert(schema.performanceAccounts)
+      .values({
         institution: pa.institution,
         accountType: pa.accountType,
-        accountLabel: pa.accountLabel,
         ownershipType: pa.ownershipType,
         parentCategory: pa.parentCategory,
         label: pa.label,
@@ -161,10 +164,10 @@ export async function seedProfile(
           pa.accountType,
           "scales_with_salary",
         ),
-      })),
-    )
-    .returning();
-  const _perfIdByLabel = new Map(perfRows.map((r) => [r.accountLabel, r.id]));
+      })
+      .returning();
+    perfByLabel.set(pa.accountLabel, row!);
+  }
 
   // 8. Contribution accounts carry no value of their own: insert them, then
   // seed a demo Contribution Profile whose active fields cover every one (or
@@ -175,7 +178,7 @@ export async function seedProfile(
   > = {};
   for (const ca of profile.contributionAccounts) {
     const perfId = ca.performanceAccountLabel
-      ? (_perfIdByLabel.get(ca.performanceAccountLabel) ?? null)
+      ? (perfByLabel.get(ca.performanceAccountLabel)?.id ?? null)
       : null;
     const [created] = await db
       .insert(schema.contributionAccounts)
@@ -231,7 +234,7 @@ export async function seedProfile(
   if (snapshotId) {
     for (const pa of profile.portfolioAccounts) {
       const perfId = pa.performanceAccountLabel
-        ? (_perfIdByLabel.get(pa.performanceAccountLabel) ?? null)
+        ? (perfByLabel.get(pa.performanceAccountLabel)?.id ?? null)
         : null;
       await db.insert(schema.portfolioAccounts).values({
         snapshotId,
@@ -296,23 +299,17 @@ export async function seedProfile(
   if (profile.home) await db.insert(schema.homes).values(profile.home);
 
   // 15. Account performance (per-account yearly breakdown)
-  // Its three throws guard the fixture constant: a dev bug, so a plain Error.
+  // Its two throws guard the fixture constant: a dev bug, so a plain Error.
   for (const ap of profile.accountPerformance) {
     if (!ap.performanceAccountLabel) {
       throw new Error(
         `demo profile: accountPerformance ${ap.institution}/${ap.accountLabel} (year ${ap.year}) missing performanceAccountLabel`,
       );
     }
-    const perfId = _perfIdByLabel.get(ap.performanceAccountLabel);
-    if (perfId == null) {
-      throw new Error(
-        `demo profile: performanceAccountLabel="${ap.performanceAccountLabel}" not found in seeded performance_accounts`,
-      );
-    }
-    const master = perfRows.find((p) => p.id === perfId);
+    const master = perfByLabel.get(ap.performanceAccountLabel);
     if (!master) {
       throw new Error(
-        `demo profile: performance_account id=${perfId} not found`,
+        `demo profile: performanceAccountLabel="${ap.performanceAccountLabel}" not found in seeded performance_accounts`,
       );
     }
     const recordsMoney = [
@@ -338,7 +335,7 @@ export async function seedProfile(
       fees: ap.fees,
       figuresThrough: recordsMoney ? figuresThrough : null,
       parentCategory: master.parentCategory,
-      performanceAccountId: perfId,
+      performanceAccountId: master.id,
     });
   }
 
@@ -386,8 +383,8 @@ export async function seedProfile(
     });
   }
 
-  // 20. App settings, and the filing-status marker every install holds
-  for (const as_ of [...profile.appSettings, SETTLED_MARKER]) {
+  // 20. App settings
+  for (const as_ of profile.appSettings) {
     await db.insert(schema.appSettings).values({
       key: as_.key,
       value: as_.value,

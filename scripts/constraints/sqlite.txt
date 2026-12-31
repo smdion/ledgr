@@ -145,7 +145,6 @@ paycheck_earnings: index paycheck_earnings_job_id_idx (job_id)
 paycheck_earnings: primary key (id)
 people: primary key (id)
 performance_accounts: foreign key (owner_person_id) references people(id) on delete restrict on update no action
-performance_accounts: index idx_perf_accounts_inst_label (institution, account_label)
 performance_accounts: index performance_accounts_category_idx (parent_category)
 performance_accounts: index performance_accounts_is_active_idx (is_active)
 performance_accounts: index performance_accounts_owner_id_idx (owner_person_id)

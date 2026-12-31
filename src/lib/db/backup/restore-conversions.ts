@@ -6,17 +6,10 @@ import { getTableConfig, PgTable } from "drizzle-orm/pg-core";
 import * as schema from "../schema-pg";
 import { log } from "@/lib/logger";
 import { writeStamp } from "@/lib/utils/clock";
+import { isRow } from "../migrate/converter-rows";
 import { convertBackupInOrder } from "../migrate/migration-converters";
 import { timestampTextMs } from "./restore-timestamps";
 import type { Reference } from "../migrate/converter-writes";
-import { dropRetirementSettingsCopies } from "../migrate/v0112-retirement-one-source";
-import { dropRetirementSettingsRaiseRate } from "../migrate/v0112-retirement-raise-rate";
-import { dropRetirementSettingsPersonValues } from "../migrate/v0113-retirement-person-values";
-import { DROPPED_BUDGET_TABLE } from "../migrate/v0113-drop-budget-overrides";
-import { dropPresetTweaks } from "../migrate/v0113-drop-preset-tweaks";
-import { dropWhatIfRefinance } from "../migrate/v0113-drop-whatif-refinance";
-import { dropV0114 } from "../migrate/v0114-drops";
-import { dropV0128 } from "../migrate/v0128-drops";
 
 /** A schema foreign key, with what deleting its parent row does. */
 type SchemaReference = Reference & {
@@ -51,9 +44,14 @@ function restoreDay(madeAt: string | Date | undefined): Date {
   return made !== undefined && made < now.getTime() ? new Date(made) : now;
 }
 
-/** Every registered converter over a restored backup, in registry order, on
- *  the backup's day (restoreDay); then what later tags drop goes: settings columns,
- *  the old budget table, the preset tweaks, the what-if refinance columns, dropV0114's and dropV0128's. */
+/** The columns a migration drops that a backup from before it holds. An insert refuses a column
+ *  its table lacks. */
+const DROPPED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
+  performance_accounts: ["account_label"],
+};
+
+/** Every registered converter over a restored backup, in registry order, on the backup's day
+ *  (restoreDay); then the dropped columns go. */
 export function convertRestoredBackup(
   tables: Record<string, unknown[]>,
   madeAt: string | Date | undefined,
@@ -65,12 +63,7 @@ export function convertRestoredBackup(
     restoreDay(madeAt),
   ))
     log("info", "backup_conversion", { tag, ...run });
-  dropRetirementSettingsCopies(tables);
-  dropRetirementSettingsRaiseRate(tables);
-  dropRetirementSettingsPersonValues(tables);
-  delete tables[DROPPED_BUDGET_TABLE];
-  dropPresetTweaks(tables);
-  dropWhatIfRefinance(tables);
-  dropV0114(tables);
-  dropV0128(tables);
+  for (const [table, columns] of Object.entries(DROPPED_COLUMNS))
+    for (const row of (tables[table] ?? []).filter(isRow))
+      for (const column of columns) delete row[column];
 }

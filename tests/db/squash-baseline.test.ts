@@ -7,15 +7,10 @@ import { describe, it, expect } from "vitest";
 import Database from "better-sqlite3";
 import * as fs from "fs";
 import * as path from "path";
-import {
-  MIGRATION_CONVERTERS,
-  runConverterSqlite,
-} from "@/lib/db/migrate/migration-converters";
-import journal from "../../drizzle-sqlite/meta/_journal.json";
 
 const FOLDER = path.join(process.cwd(), "drizzle-sqlite");
 const statements = fs
-  .readFileSync(path.join(FOLDER, "0000_v0114_initial_schema.sql"), "utf8")
+  .readFileSync(path.join(FOLDER, "0000_v013_initial_schema.sql"), "utf8")
   .split("--> statement-breakpoint")
   .map((s) => s.trim())
   .filter(Boolean);
@@ -45,37 +40,22 @@ describe("the squashed baseline (SQLite)", () => {
     const db = baselineDb();
     for (const stmt of statements.filter((s) => s.includes("INSERT INTO")))
       db.exec(stmt);
-    expect(count(db, "salary_profiles")).toBe(1);
-    expect(count(db, "contribution_profiles")).toBe(1);
-    expect(
-      db.prepare("SELECT key, value FROM app_settings ORDER BY key").all(),
-    ).toEqual([
-      { key: "active_contrib_profile_id", value: "1" },
-      { key: "active_salary_profile_id", value: "1" },
-      { key: "tax_filing_status_upgrade", value: '"settled"' },
-    ]);
+    for (const table of ["salary_profiles", "contribution_profiles"])
+      expect(db.prepare(`SELECT name, is_active FROM ${table}`).all()).toEqual([
+        { name: "Current", is_active: 1 },
+      ]);
+    expect(count(db, "app_settings")).toBe(0);
   });
 
-  // A fresh install skips the squashed tags' converters, so the seed must
-  // hold whatever they would write: else its own backup, which every
-  // converter reads on restore, comes back changed.
-  it("leaves every squashed tag's converter nothing to write", () => {
+  it("seeds nothing where someone is set up already", () => {
     const db = baselineDb();
-    const run = new Set(journal.entries.map((e) => e.tag));
-    for (const tag of Object.keys(MIGRATION_CONVERTERS).filter(
-      (t) => !run.has(t),
-    ))
-      for (const phase of ["beforeSql", "afterSql"] as const) {
-        const result = runConverterSqlite(
-          db,
-          MIGRATION_CONVERTERS,
-          tag,
-          phase,
-          new Date("2026-06-15T12:00:00Z"),
-        );
-        const { updates = 0, inserts = 0, deletes = 0 } = result ?? {};
-        expect([tag, updates + inserts + deletes]).toEqual([tag, 0]);
-      }
+    db.exec(
+      "DELETE FROM salary_profiles; DELETE FROM contribution_profiles; INSERT INTO people (id, name, date_of_birth) VALUES (1, 'Alex', '1980-06-15')",
+    );
+    for (const stmt of statements.filter((s) => s.includes("INSERT INTO")))
+      db.exec(stmt);
+    expect(count(db, "salary_profiles")).toBe(0);
+    expect(count(db, "contribution_profiles")).toBe(0);
   });
 
   it("keeps one speculative job per person (a partial unique index)", () => {

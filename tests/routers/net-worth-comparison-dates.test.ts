@@ -54,7 +54,7 @@ describe("net worth compared at two dates", () => {
       ])
       .run();
     const account = seedPerformanceAccount(ctx.db, {
-      accountLabel: "Retirement",
+      displayName: "Retirement",
       institution: "Example Bank",
       accountType: "401k",
     });

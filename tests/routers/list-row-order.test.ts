@@ -45,8 +45,8 @@ describe("lists in one order on either database", () => {
   });
 
   it("a snapshot's per-account totals list by account, rows tied to none first", async () => {
-    const first = seedPerformanceAccount(t.db, { accountLabel: "Invented A" });
-    const second = seedPerformanceAccount(t.db, { accountLabel: "Invented B" });
+    const first = seedPerformanceAccount(t.db, { displayName: "Invented A" });
+    const second = seedPerformanceAccount(t.db, { displayName: "Invented B" });
     const snapshot = t.db
       .insert(schema.portfolioSnapshots)
       .values({ snapshotDate: "2024-12-31" })

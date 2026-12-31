@@ -80,7 +80,7 @@ describe("Net Worth with no portfolio snapshot yet", () => {
 
   it("has today's row once a snapshot exists", async () => {
     const account = seedPerformanceAccount(ctx.db, {
-      accountLabel: "Retirement",
+      displayName: "Retirement",
       institution: "Example Bank",
       accountType: "401k",
     });

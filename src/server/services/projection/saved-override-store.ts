@@ -4,7 +4,6 @@ import { and, eq, isNull } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { firstRow } from "@/lib/utils/first-row";
 import type { Db, DbOrTx } from "@/lib/db";
-import { missingKeys } from "@/lib/db/migrate/v0128-lump-sum-shape";
 import { personForSave } from "@/server/services/household/person-for-save";
 import { performanceAccountForSave } from "@/server/services/household/performance-account-for-save";
 import {
@@ -91,12 +90,22 @@ async function refuseUnknownTargets(
   }
 }
 
-/** A lump sum or Brokerage event with the owner, account and tax side its
- *  sender may leave out (an event always sends its side). */
-const wholeTarget = (entry: Record<string, unknown>) => ({
-  ...entry,
-  ...missingKeys(entry, "traditional"),
-});
+/** A lump sum or Brokerage event with the owner, account and tax side its sender may leave out
+ *  (an event always sends its side), as the plan reads it without them. An owner id goes only
+ *  beside an account id: null there means joint, and nothing reads it without one. */
+const wholeTarget = (entry: Record<string, unknown>) => {
+  const lacks = (key: string) => entry[key] === undefined;
+  return {
+    ...entry,
+    ...(lacks("taxType") && { taxType: "traditional" }),
+    ...(lacks("targetOwnerName") && { targetOwnerName: "" }),
+    ...(lacks("targetPerformanceAccountId") && {
+      targetPerformanceAccountId: null,
+    }),
+    ...(typeof entry.targetPerformanceAccountId === "number" &&
+      lacks("targetOwnerPersonId") && { targetOwnerPersonId: null }),
+  };
+};
 
 const withWholeLumpSums = (row: Record<string, unknown>) =>
   row.lumpSums === undefined

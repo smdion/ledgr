@@ -1,8 +1,7 @@
 /**
  * The plan's inflation rate and Spending raise as the engine runs
  * them. The engine, its inflation path and every view that compounds the
- * plan's flat rate read them here. Imports by path: the migrator bundles this
- * file (v0128-held-rates.ts).
+ * plan's flat rate read them here.
  */
 import {
   MAX_INFLATION_RATE,

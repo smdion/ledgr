@@ -3,12 +3,10 @@
 import pgJournal from "../../../../drizzle/meta/_journal.json";
 import { BRIDGE_TAG } from "../migrate/bridge-line";
 
-const TAGS = pgJournal.entries.map((e) => e.tag);
-
-/** The labels it opens: the bridge's last migration, then each of this journal's after it. */
+/** The labels it opens: the bridge's last migration, then each of this journal's. */
 const OPENED: ReadonlySet<string> = new Set([
   BRIDGE_TAG,
-  ...TAGS.slice(TAGS.indexOf(BRIDGE_TAG) + 1),
+  ...pgJournal.entries.map((e) => e.tag),
 ]);
 
 /** Whether a backup labelled `label` can be read. The install's own label always can,

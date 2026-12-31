@@ -1,7 +1,7 @@
 /** Tracked (Ledgr) account names, built once for every server view that lists accounts. */
 import { and, asc, eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
-import { accountDisplayName } from "@/lib/utils/account-name";
+import { accountDisplayName, ownAccountName } from "@/lib/utils/account-name";
 import { ownerFromParts } from "@/lib/utils/part-owners";
 import { getAllPeople } from "@/server/data/people";
 import { withPlanPurchases } from "@/server/data/performance-rows";
@@ -29,15 +29,20 @@ async function readLatestParts(db: DbOrTx) {
     .where(and(eq(pa.snapshotId, latest.id), eq(pa.isActive, true)));
 }
 
-function readTrackedAccounts(db: DbOrTx) {
+/** Every tracked account, closed ones too, in display order, with `accountLabel`: its name built
+ *  from its own parts and its owner, which its year records are stored under. A list a person sees
+ *  is listTrackedAccounts, which reads the owner from the account's parts. */
+export async function listPerformanceAccounts(db: DbOrTx) {
   const p = schema.performanceAccounts;
-  return db.select().from(p).orderBy(asc(p.displayOrder), asc(p.id));
-}
-
-/** Every tracked account's stored row, closed ones too, in no set order: for a lookup by id.
- *  A list a person sees is listTrackedAccounts. */
-export function listPerformanceAccounts(db: DbOrTx) {
-  return db.select().from(schema.performanceAccounts);
+  const rows = await db
+    .select({ account: p, ownerName: schema.people.name })
+    .from(p)
+    .leftJoin(schema.people, eq(p.ownerPersonId, schema.people.id))
+    .orderBy(asc(p.displayOrder), asc(p.id));
+  return rows.map(({ account, ownerName }) => ({
+    ...account,
+    accountLabel: ownAccountName(account, ownerName),
+  }));
 }
 
 /** The accounts, each with `partsOwner`: its owner read from its parts in the
@@ -63,7 +68,7 @@ export async function withPartsOwner<A extends TrackedAccount>(
 
 /** Every tracked (performance) account in display order, with `partsOwner`. */
 export async function listTrackedAccounts(reads: Reads) {
-  return withPartsOwner(reads, await reads.load(readTrackedAccounts));
+  return withPartsOwner(reads, await reads.load(listPerformanceAccounts));
 }
 
 /** listTrackedAccounts, each stock plan with its recorded purchases. */

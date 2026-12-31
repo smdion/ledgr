@@ -28,7 +28,7 @@ export const retirementSettings = pgTable(
   {
     id: serial("id").primaryKey(),
     /** The person each row belonged to when a profile kept one row per person. Unread and unwritten:
-     *  it goes once the bridge is behind. */
+     *  dropped in the release after this one. */
     personId: integer("person_id").references(() => people.id, {
       onDelete: "set null",
     }),
@@ -156,8 +156,8 @@ export const retirementSettings = pgTable(
      * definition).
      */
     ssInAmount: boolean("ss_in_amount"),
-    /** The choice per strategy that earlier versions kept. Unread: only the bridge's converter
-     *  (v0128-social-security-in-amount.ts) looks at them, so they go once the bridge is behind. */
+    /** The choice per strategy that `ssInAmount` replaced. Unread: kept so a wrong conversion can be
+     *  repaired, and dropped in the release after this one. */
     cpSsInAmount: boolean("cp_ss_in_amount"),
     enSsInAmount: boolean("en_ss_in_amount"),
     vdSsInAmount: boolean("vd_ss_in_amount"),

@@ -52,13 +52,11 @@ describe.each(BUDGET_API_SERVICE_VALUES)(
       const ira = { institution: "Acme", accountType: "ira" } as const;
       joint = seedPerformanceAccount(db, {
         ...ira,
-        accountLabel: "Joint Rollover IRA (Acme)",
         label: "Rollover",
         ownershipType: "joint",
       });
       shared = seedPerformanceAccount(db, {
         ...ira,
-        accountLabel: "Shared IRA (Acme)",
         label: "Shared",
       });
       const row = { ...ira, amount: "1000" };

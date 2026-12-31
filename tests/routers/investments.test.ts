@@ -43,7 +43,7 @@ describe("investments router", () => {
         .values({
           institution: "Example Bank",
           accountType,
-          accountLabel: label,
+          displayName: label,
           ownershipType: "individual",
           parentCategory: "Retirement",
         })
@@ -290,7 +290,7 @@ describe("investments router", () => {
         .values({
           institution: "Example Broker",
           accountType: "brokerage",
-          accountLabel: label,
+          displayName: label,
           ownershipType: "individual",
           parentCategory: "Portfolio",
         })
@@ -374,7 +374,7 @@ describe("investments router", () => {
         .values({
           institution: "Example Broker",
           accountType: "brokerage",
-          accountLabel: label,
+          displayName: label,
           ownershipType: "individual",
           parentCategory: "Portfolio",
         })

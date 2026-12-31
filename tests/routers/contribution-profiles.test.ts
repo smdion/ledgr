@@ -606,7 +606,6 @@ describe("contributionProfiles coverage", () => {
         const perfId = seedPerformanceAccount(db, {
           institution: "Vanguard",
           accountType: "401k",
-          accountLabel: "Vanguard 401k",
           displayName: "Alex Vanguard 401k",
           ownerPersonId: personId,
           parentCategory: "Retirement",
@@ -644,7 +643,6 @@ describe("contributionProfiles coverage", () => {
         const perfId = seedPerformanceAccount(db, {
           institution: "Vanguard",
           accountType: "ira",
-          accountLabel: "IRA (Vanguard)",
           ownershipType: "joint",
           ownerPersonId: null,
         });
@@ -1181,7 +1179,7 @@ describe("contributionProfiles coverage", () => {
         seedPerformanceAccount(db, {
           institution: "Fidelity",
           accountType: "401k",
-          accountLabel: "Jordan Old 401k",
+          displayName: "Jordan Old 401k",
           ownerPersonId: otherPersonId, // different person
           parentCategory: "Retirement",
         });
@@ -1390,7 +1388,7 @@ describe("contributionProfiles coverage", () => {
         const perfAccountId = seedPerformanceAccount(db, {
           institution: "Vanguard",
           accountType: "ira",
-          accountLabel: "IRA (Vanguard)",
+          displayName: "IRA (Vanguard)",
           ownerPersonId: personId,
         });
         const iraId = seedContribAccount(db, {

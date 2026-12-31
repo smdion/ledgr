@@ -180,12 +180,12 @@ describe("brokerage router", () => {
         .returning()
         .get().id;
       const retirementBrokerage = seedPerformanceAccount(db, {
-        accountLabel: "Retirement Brokerage",
+        displayName: "Retirement Brokerage",
         accountType: "brokerage",
         parentCategory: "Retirement",
       });
       const longTerm = seedPerformanceAccount(db, {
-        accountLabel: "Long Term Brokerage",
+        displayName: "Long Term Brokerage",
         accountType: "brokerage",
         parentCategory: "Portfolio",
       });

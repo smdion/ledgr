@@ -41,7 +41,7 @@ async function household(db: Db) {
   await db.insert(schema.performanceAccounts).values({
     institution: "Acme Funds",
     accountType: "401k",
-    accountLabel: "Robin 401k",
+    displayName: "Robin 401k",
     ownershipType: "individual",
     parentCategory: "Retirement",
   });

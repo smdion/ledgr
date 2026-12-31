@@ -78,7 +78,7 @@ describe("market closes off the request path (PH14)", () => {
       .values({
         institution: "Example Brokerage",
         accountType: "ira",
-        accountLabel: "Example IRA",
+        displayName: "Example IRA",
         ownershipType: "individual",
         ownerPersonId: owner,
         parentCategory: "Retirement",

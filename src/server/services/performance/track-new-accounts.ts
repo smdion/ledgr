@@ -67,9 +67,9 @@ export async function linkNewAccounts<Row extends TypedRow>(
           ),
         }),
       );
-      accounts.push(account!);
+      accounts.push(account);
     }
-    linked.push({ ...row, performanceAccountId: account!.id });
+    linked.push({ ...row, performanceAccountId: account.id });
   }
   return linked;
 }

@@ -19,9 +19,8 @@ let secInterval: ReturnType<typeof setInterval> | undefined;
 let taxDataInterval: ReturnType<typeof setInterval> | undefined;
 let marketCloseInterval: ReturnType<typeof setInterval> | undefined;
 
-/** Settles once server date math runs in the household's zone and older saved versions are
- *  converted: Next serves no request before. A zone that can't be loaded is logged; the server
- *  starts in the container's. */
+/** Settles once server date math runs in the household's zone: Next serves no request before. A
+ *  zone that can't be loaded is logged; the server starts in the container's. */
 export async function registerNodeHandlers(): Promise<void> {
   startBackgroundWork();
   try {
@@ -33,22 +32,7 @@ export async function registerNodeHandlers(): Promise<void> {
   } catch (err) {
     log("warn", "household_timezone_load_failed", { error: String(err) });
   }
-  await convertOlderVersions();
   await logSetupCodeIfNeeded();
-}
-
-/** Saved versions from an older release are converted before the first request, so none is
- *  restored half converted. A failure is logged and the server starts. */
-async function convertOlderVersions() {
-  try {
-    const [{ db }, { convertSavedVersions }] = await Promise.all([
-      import("@/lib/db"),
-      import("@/lib/db/backup/saved-version-conversion"),
-    ]);
-    await convertSavedVersions(db);
-  } catch (err) {
-    log("warn", "saved_version_conversion_failed", { error: String(err) });
-  }
 }
 
 /** An install with no admin finds its setup code in the log from the start: firstRunState logs

@@ -68,6 +68,7 @@ export type TaxBucketSnapshotAccount = {
   ownerPersonId: number | null;
   performanceAccountId: number | null;
   displayName: string | null;
+  /** The linked performance account's own name, with its owner (ownAccountName). */
   accountLabel: string | null;
   /** The linked performance account's own label. */
   trackedLabel?: string | null;

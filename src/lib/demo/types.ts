@@ -125,6 +125,7 @@ export type DemoProfile = {
   performanceAccounts: {
     institution: string;
     accountType: AccountCategory;
+    /** The name this profile's other rows link to the account by. Not stored. */
     accountLabel: string;
     ownershipType: AccountOwnership;
     parentCategory: PerfCategory;

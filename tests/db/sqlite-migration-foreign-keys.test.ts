@@ -2,10 +2,8 @@
  * SQLite table recreates under the real migrator: foreign keys are off for
  * the migration's transaction (a file's own PRAGMA is a no-op inside one),
  * so recreating a parent keeps its children, and a migration that breaks a
- * reference rolls back. In a squash replay a recreate runs as a unit, and
- * not at all when the table has moved past it. A reference already broken
- * before the migration is logged, not blamed on it, even in a table the
- * migration rebuilds.
+ * reference rolls back. A reference already broken before the migration is
+ * logged, not blamed on it, even in a table the migration rebuilds.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import Database from "better-sqlite3";
@@ -85,12 +83,10 @@ describe("SQLite table recreates in the real migrator", () => {
     db.close();
     const create = rows.find((r) => r.type === "table")!.sql;
     // Double quotes: SQLite's own spelling, once a shipped migration has recreated the table.
-    expect(create.startsWith('CREATE TABLE "people"')).toBe(true);
+    const opening = /^CREATE TABLE [`"]people[`"]/;
+    expect(create).toMatch(opening);
     return {
-      create: create.replace(
-        'CREATE TABLE "people"',
-        "CREATE TABLE `__new_people`",
-      ),
+      create: create.replace(opening, "CREATE TABLE `__new_people`"),
       indexes: rows.filter((r) => r.type === "index").map((r) => `${r.sql};`),
       columns: columns.join(", "),
     };
@@ -156,30 +152,6 @@ describe("SQLite table recreates in the real migrator", () => {
       recorded: SHIPPED,
     });
   });
-
-  it("a replayed recreate whose copy fails is skipped whole: the table stays", () => {
-    addRecreate(copyAll());
-    runSQLite();
-    // The same file now copies a column that isn't there; its recorded hash
-    // no longer matches, so the next start replays the journal.
-    addRecreateBroken();
-    runSQLite();
-    expect(counts()).toEqual({
-      people: 1,
-      salaries: 1,
-      jobs: 1,
-      recorded: SHIPPED + 1,
-    });
-  });
-  function addRecreateBroken() {
-    const file = path.join(folder(), `${TAG}.sql`);
-    fs.writeFileSync(
-      file,
-      fs
-        .readFileSync(file, "utf8")
-        .replace('SELECT "id", "name"', 'SELECT "id", "no_such_column"'),
-    );
-  }
 
   describe("a recreate that drops one of a child's foreign keys", () => {
     // invented_child points at people, jobs and securities; its row's

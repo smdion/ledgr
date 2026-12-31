@@ -591,7 +591,7 @@ describe("contribution router", () => {
         institution: "Vanguard",
         accountType: "brokerage",
         parentCategory: "Portfolio",
-        accountLabel: "Vanguard Long Term Brokerage",
+        displayName: "Vanguard Long Term Brokerage",
       });
       insertContribAccount(db, {
         personId,
@@ -963,7 +963,6 @@ describe("contribution router", () => {
         institution: "Fidelity",
         accountType: "brokerage",
         parentCategory: "Portfolio",
-        accountLabel: "Fidelity Growth Brokerage",
         displayName: "Fidelity Growth Brokerage",
       });
       insertContribAccount(db, {
@@ -1269,7 +1268,7 @@ describe("computeSummary — married, a Self Only spouse whose partner is on Fam
   function hsaWithMoney(db: TestDb, soFar: string, employer: string) {
     const performanceAccountId = seedPerformanceAccount(db, {
       accountType: "hsa",
-      accountLabel: "HSA",
+      displayName: "HSA",
     });
     db.insert(schema.accountPerformance)
       .values({

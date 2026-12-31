@@ -109,7 +109,7 @@ describe("household: an edit's gain and next year's beginning", () => {
   function twoYears(g2030: number, g2031: number) {
     const k = seedPerformanceAccount(t.db, {
       accountType: "401k",
-      accountLabel: "K",
+      displayName: "K",
     });
     const r1 = acctRow(2030, k, "Retirement", {
       beginningBalance: "100",
@@ -189,7 +189,7 @@ describe("household: lifetime totals across finalized years", () => {
   async function threeFinalizedYears() {
     const k = seedPerformanceAccount(t.db, {
       accountType: "401k",
-      accountLabel: "K",
+      displayName: "K",
     });
     seedClosedYears(t.db, 2029);
     seedHistory(t.db, {
@@ -275,12 +275,12 @@ describe("household: lifetime totals across finalized years", () => {
     // 1,200 → 1,700; lifetime gains move by 500 in 2030 and in 2031.
     const a = seedPerformanceAccount(t.db, {
       accountType: "401k",
-      accountLabel: "A",
+      displayName: "A",
     });
     const b = seedPerformanceAccount(t.db, {
       accountType: "brokerage",
       parentCategory: "Portfolio",
-      accountLabel: "B",
+      displayName: "B",
     });
     const aRow = acctRow(2030, a, "Retirement", {
       beginningBalance: "10000",
@@ -321,12 +321,12 @@ describe("household: the ESPP transfer", () => {
       accountType: "brokerage",
       subType: "ESPP",
       parentCategory: "Portfolio",
-      accountLabel: "E",
+      displayName: "E",
     });
     const dest = seedPerformanceAccount(t.db, {
       accountType: "brokerage",
       parentCategory: "Portfolio",
-      accountLabel: "D",
+      displayName: "D",
     });
     acctRow(2030, espp, "Portfolio", {
       beginningBalance: "5000",
@@ -382,7 +382,7 @@ describe("household: finalizing a year", () => {
     // (DESIGN § Performance, snapshots and closing a year; S75). Closes the verdicts' survivor m18.
     const k = seedPerformanceAccount(t.db, {
       accountType: "401k",
-      accountLabel: "K",
+      displayName: "K",
     });
     acctRow(2024, k, "Retirement", {
       beginningBalance: "140000",

@@ -111,7 +111,7 @@ describe("an account SimpleFIN reports under a new id", () => {
         .values({
           institution: ORG,
           accountType,
-          accountLabel: label,
+          displayName: label,
           ownershipType: "individual",
           parentCategory: "Retirement",
         })

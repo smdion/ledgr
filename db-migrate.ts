@@ -356,12 +356,6 @@ export function installState(
   const unknown = [...recordedHashes].filter(
     (h) => !own.includes(h) && !bridge.has(h),
   );
-  // Until a baseline replaces them, the bridge's migrations are this journal's too.
-  if (own.some((h) => h !== null && bridge.has(h))) {
-    if (ofBridge.length < bridge.size || unknown.length > 0)
-      throw new UpgradePathError(NOT_THROUGH_BRIDGE);
-    return "current";
-  }
   if (applied.length > 0) {
     if (ofBridge.length > 0) throw new UpgradePathError(MIXED_RECORD);
     if (unknown.length === 0) return "current";

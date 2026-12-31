@@ -1,1 +1,0 @@
-ALTER TABLE "account_performance" ADD COLUMN "figures_through" date;

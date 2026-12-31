@@ -35,25 +35,57 @@ describe.skipIf(skipWithoutPostgres)(
       testDb?.restore();
     });
 
+    const clearBackups = () => {
+      for (const file of fs.readdirSync(testDb.backupDir))
+        fs.unlinkSync(path.join(testDb.backupDir, file));
+    };
+    const tables = async () =>
+      (
+        await client.query<{ name: string }>(
+          "SELECT tablename AS name FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename",
+        )
+      ).rows.map((r) => r.name);
+
     bridgeUpgradeCases({
       migrationsTable: "drizzle.__drizzle_migrations",
       bridge: BRIDGE_PG,
       reset: async () => {
         await dropAllSchemas(client);
-        for (const file of fs.readdirSync(testDb.backupDir))
-          fs.unlinkSync(path.join(testDb.backupDir, file));
+        clearBackups();
       },
       buildBridge: () => buildBridgePostgres(client),
       exec: async (sql) => void (await client.query(sql)),
       rows: async (sql) => (await client.query(sql)).rows,
-      tables: async () =>
-        (
-          await client.query<{ name: string }>(
-            "SELECT tablename AS name FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename",
-          )
-        ).rows.map((r) => r.name),
+      tables,
       migrate: migratePostgresSchema,
+      schema: async () =>
+        (
+          await client.query<{ line: string }>(`
+            SELECT concat_ws(' ', table_name, column_name, data_type, numeric_precision, numeric_scale,
+                             is_nullable, column_default) AS line
+              FROM information_schema.columns WHERE table_schema = 'public'
+            UNION ALL
+            SELECT conrelid::regclass || ' ' || conname || ' ' || pg_get_constraintdef(oid)
+              FROM pg_constraint WHERE connamespace = 'public'::regnamespace
+            UNION ALL
+            SELECT indexdef FROM pg_indexes WHERE schemaname = 'public'`)
+        ).rows
+          .map((r) => r.line)
+          .sort(),
+      empty: async (kept) => {
+        const emptied = (await tables()).filter((t) => !kept.includes(t));
+        await client.query("SET session_replication_role = replica");
+        for (const t of emptied) await client.query(`DELETE FROM "${t}"`);
+        await client.query("RESET session_replication_role");
+      },
       backups: () => fs.readdirSync(testDb.backupDir),
+      clearBackups,
+      backupLabel: (file) =>
+        (
+          JSON.parse(
+            fs.readFileSync(path.join(testDb.backupDir, file), "utf8"),
+          ) as { schemaVersion: string }
+        ).schemaVersion,
     });
   },
   120_000,

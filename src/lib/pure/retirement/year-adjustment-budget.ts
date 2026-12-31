@@ -1,5 +1,4 @@
-/** The Budget Profile and column a relocation year adjustment spends. Imports by path: the migrator
- *  bundles this file (through year-adjustment-gap.ts). */
+/** The Budget Profile and column a relocation year adjustment spends. */
 import type {
   RelocationYearAdjustment,
   YearAdjustmentBudget,

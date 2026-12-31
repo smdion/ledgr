@@ -1,7 +1,7 @@
 /**
  * CLI tool: Import a JSON backup file into the database.
  *
- * Supports cross-version imports (v0.1.x backups are auto-transformed).
+ * Opens the same backups as the Versions page (src/lib/db/backup/backup-version.ts).
  *
  * Usage:
  *   pnpm backup:import ./backup.json              # Import backup
@@ -169,8 +169,6 @@ async function run() {
           exportedAt: backup.exportedAt,
           tables: backup.tables, // importBackup handles transformation internally
           sourceDialect: backup.sourceDialect,
-          // Exported by a non-admin before v0.12.7: today's credentials stay.
-          householdOnly: backup.householdOnly === true ? true : undefined,
         },
         OPERATOR,
       );
@@ -209,8 +207,6 @@ async function run() {
           exportedAt: backup.exportedAt,
           tables: backup.tables,
           sourceDialect: backup.sourceDialect,
-          // Exported by a non-admin before v0.12.7: today's credentials stay.
-          householdOnly: backup.householdOnly === true ? true : undefined,
         },
         OPERATOR,
       );

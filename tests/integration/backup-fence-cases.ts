@@ -1,9 +1,7 @@
 /**
  * What a backup import or version restore keeps from today, shared by the SQLite and
- * PostgreSQL files: who can sign in (local admins, Authentik group names), always; and for a
- * file someone who wasn't an admin exported before v0.12.7 (`householdOnly`), the credentials
- * and chat settings it left out. Everything else comes from the backup. Each file supplies
- * `fresh()`.
+ * PostgreSQL files: who can sign in (local admins, Authentik group names). Everything else
+ * comes from the backup. Each file supplies `fresh()`.
  *
  * Imports only types from the app: the PostgreSQL file must point
  * DATABASE_URL at its database before the db module is first imported.
@@ -78,20 +76,6 @@ async function exported(db: Db) {
   return JSON.parse(JSON.stringify(await exportBackup(db)));
 }
 
-/** The same export as a non-admin's before v0.12.7: no logins, access or chat settings, and
- *  each connection's links without its credentials. */
-async function exportedByNonAdmin(db: Db) {
-  const backup = await exported(db);
-  backup.householdOnly = true;
-  backup.tables.app_settings = backup.tables.app_settings.filter(
-    (r: { key: string }) => !/^(rbac|chat)_/.test(r.key),
-  );
-  for (const row of backup.tables.api_connections)
-    for (const column of ["id", "config", "server_knowledge"])
-      delete row[column];
-  return backup;
-}
-
 /** An invented asset, budget profile and connection set for one household. */
 async function household(
   db: Db,
@@ -128,8 +112,7 @@ async function household(
     });
 }
 
-/** Each connection's config encrypted, as every writer stores it: the
- *  restore's credentials step encrypts any other. */
+/** Each connection's config encrypted, as every writer stores it. */
 async function encryptConfigs(db: Db) {
   const { schema } = await app();
   const { encryptJson } = await import("@/lib/crypto");
@@ -145,23 +128,6 @@ async function connections(db: Db) {
   const { schema } = await app();
   const rows = await db.select().from(schema.apiConnections);
   return rows.sort((a, b) => a.service.localeCompare(b.service));
-}
-
-/** Every mapped asset and linked profile names a row that exists, by label. */
-async function linkTargets(db: Db) {
-  const { schema } = await app();
-  const assets = await db.select().from(schema.otherAssetItems);
-  const profiles = await db.select().from(schema.budgetProfiles);
-  return (await connections(db)).map((c) => ({
-    service: c.service,
-    assets: (c.accountMappings ?? []).map(
-      (m) => assets.find((a) => a.id === m.assetId)?.name ?? "missing",
-    ),
-    profile:
-      c.linkedProfileId == null
-        ? null
-        : (profiles.find((p) => p.id === c.linkedProfileId)?.name ?? "missing"),
-  }));
 }
 
 /** Who can sign in (one local admin, and the Authentik group), plus a household and a chat
@@ -230,7 +196,7 @@ export function backupFenceCases(fresh: () => Promise<FenceDb>) {
         const { importBackup } = await app();
         await signIns(db, "theirs");
         const full = await exported(db);
-        // As a backup from before v0.12.7 holds it.
+        // A table no export holds: a file someone changed by hand.
         full.tables.local_admins = [
           {
             id: 9,
@@ -313,7 +279,7 @@ export function backupFenceCases(fresh: () => Promise<FenceDb>) {
         .values({
           institution: "Acme",
           accountType: "ira",
-          accountLabel: "Shared IRA",
+          displayName: "Shared IRA",
           ownershipType: "joint",
           parentCategory: "Retirement",
         })
@@ -407,71 +373,6 @@ export function backupFenceCases(fresh: () => Promise<FenceDb>) {
       await restoreVersion(db, version.id, admin);
       expect(await connections(db)).toEqual(atVersion);
     }));
-
-  it.each(["PostgreSQL", "SQLite"])(
-    "a %s-made file a non-admin exported before v0.12.7 keeps today's credentials and chat settings, and takes its own links",
-    (made) =>
-      withDb(async (db) => {
-        const { schema, importBackup } = await app();
-        await signIns(db, "theirs");
-        await household(
-          db,
-          "Theirs",
-          ["ynab", "sec"],
-          at("2026-02-01T08:00:00Z"),
-        );
-        const file = await exportedByNonAdmin(db);
-        const backup =
-          made === "SQLite"
-            ? await asSqliteMade(db, file)
-            : await asPostgresMade(file);
-
-        // Today: our own rows and credentials; sec isn't connected here.
-        await signIns(db, "ours");
-        await db.delete(schema.apiConnections);
-        await household(
-          db,
-          "Ours",
-          ["ynab", "actual"],
-          at("2026-11-01T08:00:00Z"),
-        );
-
-        await importBackup(db, backup, admin);
-        // The chat stays off: the file can't turn it back on.
-        expect(await now(db)).toEqual({
-          ...OURS_WITH_THEIR_DATA,
-          chatOn: false,
-        });
-        const [actual, ynab, ...others] = await connections(db);
-        expect(others).toEqual([]);
-        const credentials = {
-          config: { accessToken: "Ours-token", budgetId: "b-1" },
-          serverKnowledge: "Ours".length,
-        };
-        // ynab takes the file's links; actual, absent from it, has none.
-        expect(await linkTargets(db)).toEqual([
-          { service: "actual", assets: [], profile: null },
-          {
-            service: "ynab",
-            assets: ["Theirs asset"],
-            profile: "Theirs budget",
-          },
-        ]);
-        expect(ynab).toMatchObject({
-          ...credentials,
-          skippedCategoryIds: ["Theirs-category"],
-          linkedColumnIndex: 0,
-          lastSyncedAt: at("2026-02-01T08:00:00Z"),
-        });
-        expect(actual).toMatchObject({
-          ...credentials,
-          accountMappings: null,
-          skippedCategoryIds: null,
-          linkedColumnIndex: null,
-          lastSyncedAt: null,
-        });
-      }),
-  );
 
   it("a backup can't offer the first admin while someone can sign in", () =>
     withDb(async (db) => {

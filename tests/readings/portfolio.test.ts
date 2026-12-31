@@ -38,7 +38,7 @@ async function household() {
   const brokerage = seedPerformanceAccount(db, {
     institution: "Lighthouse Brokerage",
     accountType: "brokerage",
-    accountLabel: "Lighthouse Brokerage Account",
+    displayName: "Lighthouse Brokerage Account",
     parentCategory: "Portfolio",
     ownershipType: "joint",
   });

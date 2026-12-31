@@ -47,7 +47,7 @@ describe("simplefin sub-account links", () => {
       institution: "Example Bank",
       accountType: "ira",
       ownershipType: "joint",
-      accountLabel: "IRA (Example Bank)",
+      displayName: "IRA (Example Bank)",
     });
     seedSnapshot(db, "2026-09-01", [
       {

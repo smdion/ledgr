@@ -9,7 +9,6 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
-import { LUMP_SUM_SHAPE_CONVERTER } from "@/lib/db/migrate/v0128-lump-sum-shape";
 import {
   createTestCallerFor,
   seedPerformanceAccount,
@@ -301,7 +300,7 @@ describe("projectionOverrides.save", () => {
     }
   });
 
-  it("stores each lump sum whole, so the old-shapes tag finds nothing to add", async () => {
+  it("stores each lump sum whole: every key, null where none was picked", async () => {
     const ctx = await createTestCaller();
     try {
       const { save } = ctx.caller.retirement.projectionOverrides;
@@ -324,15 +323,6 @@ describe("projectionOverrides.save", () => {
             ],
           },
         ]);
-      expect(
-        LUMP_SUM_SHAPE_CONVERTER.convert({
-          projection_overrides: rows.map((r) => ({
-            id: r.id,
-            override_type: r.overrideType,
-            overrides: r.overrides,
-          })),
-        }).updates,
-      ).toEqual([]);
     } finally {
       ctx.cleanup();
     }

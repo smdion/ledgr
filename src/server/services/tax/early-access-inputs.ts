@@ -34,17 +34,16 @@ export function earlyAccessInputs(rows: {
     | "isSeeded"
     | "updatedAt"
   >[];
-  perfAccounts: readonly Pick<
+  perfAccounts: readonly (Pick<
     typeof schema.performanceAccounts.$inferSelect,
     | "id"
     | "accountType"
     | "ownerPersonId"
     | "isActive"
     | "separationDate"
-    | "accountLabel"
     | "displayName"
     | "institution"
-  >[];
+  > & { accountLabel: string })[];
 }): Pick<AnalysisInput, "performanceAccounts" | "jobLinks" | "rothBasisRows"> {
   const jobsById = new Map(rows.jobs.map((j) => [j.id, j]));
   const jobLinks = rows.jobLinkRows

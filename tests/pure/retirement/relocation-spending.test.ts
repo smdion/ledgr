@@ -11,7 +11,6 @@ import {
 import { precomputePurchases } from "@/lib/pure/retirement/relocation";
 import type { LargePurchaseReadField } from "@/lib/config/relocation-reasons";
 import { yearAdjustmentSchema } from "@/lib/db/shapes/relocation-scenario";
-import { READABLE } from "../../db/year-adjustment-budget-cases";
 
 // The engine's year 0 is 2026; retirement starts in 2030.
 const base = {
@@ -348,10 +347,31 @@ describe("resolveYearAdjustments", () => {
     ]);
   });
 
-  // The year-adjustment-budget tag's case list: each kind as the tag stores it.
   it("resolves every stored kind", () => {
     const read = resolveYearAdjustments(
-      READABLE.map(([, , stored]) => yearAdjustmentSchema.parse(stored)),
+      [
+        { year: 2028, monthlyExpenses: 3500 },
+        { year: 2029, monthlyExpenses: 0, budget: { profileId: 1, column: 1 } },
+        {
+          year: 2030,
+          monthlyExpenses: 1234,
+          budget: { profileId: 1, column: 0 },
+        },
+        {
+          year: 2031,
+          monthlyExpenses: 0,
+          budget: { profileId: 1, column: null },
+        },
+        { year: 2032, monthlyExpenses: 800 },
+        // No profile 0 or 999 exists.
+        { year: 2033, monthlyExpenses: 0, budget: { profileId: 0, column: 0 } },
+        {
+          year: 2034,
+          monthlyExpenses: 0,
+          budget: { profileId: 999, column: 0 },
+        },
+        { year: 2035, monthlyExpenses: -100 },
+      ].map((stored) => yearAdjustmentSchema.parse(stored)),
       profiles,
     );
     expect(read.adjustments.map((a) => [a.year, a.monthlyExpenses])).toEqual([

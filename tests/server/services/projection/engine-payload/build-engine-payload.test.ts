@@ -175,13 +175,13 @@ describe("buildEnginePayload — two-person household wiring", () => {
       parentCategory: "Retirement",
       accountType: "401k",
       ownerPersonId: personAId,
-      accountLabel: "401k A",
+      displayName: "401k A",
     });
     const perfAcctB = seedPerformanceAccount(db, {
       parentCategory: "Retirement",
       accountType: "401k",
       ownerPersonId: personBId,
-      accountLabel: "401k B",
+      displayName: "401k B",
     });
     seedSnapshot(db, "2025-06-15", [
       { performanceAccountId: perfAcctA, amount: "250000", taxType: "preTax" },
@@ -371,13 +371,13 @@ describe("buildEnginePayload — job dates bound the years worked", () => {
       parentCategory: "Retirement",
       accountType: "401k",
       ownerPersonId: personAId,
-      accountLabel: "401k A",
+      displayName: "401k A",
     });
     const perfB = seedPerformanceAccount(db, {
       parentCategory: "Retirement",
       accountType: "401k",
       ownerPersonId: personBId,
-      accountLabel: "401k B",
+      displayName: "401k B",
     });
     seedSnapshot(db, "2026-06-15", [
       { performanceAccountId: perfA, amount: "250000", taxType: "preTax" },
@@ -448,7 +448,7 @@ describe("buildEnginePayload — the one earner isn't the primary person", () =>
       parentCategory: "Retirement",
       accountType: "401k",
       ownerPersonId: spouseId,
-      accountLabel: "401k",
+      displayName: "401k",
     });
     seedSnapshot(ctx.db, "2025-06-15", [
       { performanceAccountId: perf, amount: "250000", taxType: "preTax" },

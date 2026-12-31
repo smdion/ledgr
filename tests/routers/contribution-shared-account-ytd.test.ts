@@ -177,7 +177,7 @@ async function household(
     const id = seedPerformanceAccount(db, {
       institution: "Example Bank",
       accountType: "brokerage",
-      accountLabel,
+      displayName: accountLabel,
       ownershipType: "joint",
       parentCategory: "Portfolio",
     });

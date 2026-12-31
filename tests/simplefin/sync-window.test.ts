@@ -77,7 +77,7 @@ describe("transaction window across syncs", () => {
       .values({
         institution: "Example Bank",
         accountType: "brokerage",
-        accountLabel: `Tracked ${externalId}`,
+        displayName: `Tracked ${externalId}`,
         ownershipType: "individual",
         parentCategory: "Portfolio",
       })

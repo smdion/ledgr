@@ -1,6 +1,6 @@
 /**
  * Pure business logic for profile management, active job detection, and profile linking.
- * No DB or I/O dependency. Imports by path: the migrator bundles this file (through row-pay.ts).
+ * No DB or I/O dependency.
  */
 
 import {

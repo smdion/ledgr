@@ -1,6 +1,5 @@
 /** A contribution row's yearly dollars and its employer match terms. A
- *  stored whole percent (6 means 6%) becomes a Fraction once, here.
- *  Imports by path: the migrator bundles this file (v0128-held-match.ts). */
+ *  stored whole percent (6 means 6%) becomes a Fraction once, here. */
 import type {
   ContributionMethod,
   EmployerMatchType,

@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "9b3e078c-3049-4b07-a309-8bd3503e40a1",
+  "id": "582b2353-c184-486a-a372-c2db3b7e18e7",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "jobs": {
@@ -56,6 +56,34 @@
           "notNull": true,
           "autoincrement": false,
           "default": false
+        },
+        "after_tax_contribution_amount": {
+          "name": "after_tax_contribution_amount",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "after_tax_contribution_year": {
+          "name": "after_tax_contribution_year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "first_check_early_year": {
+          "name": "first_check_early_year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "first_check_on_time_year": {
+          "name": "first_check_on_time_year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {
@@ -123,13 +151,6 @@
           "autoincrement": false,
           "default": false
         },
-        "spouse_person_id": {
-          "name": "spouse_person_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "medicare_part_d": {
           "name": "medicare_part_d",
           "type": "integer",
@@ -137,26 +158,17 @@
           "notNull": true,
           "autoincrement": false,
           "default": true
+        },
+        "medicare_start": {
+          "name": "medicare_start",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
-      "indexes": {
-        "people_spouse_person_id_idx": {
-          "name": "people_spouse_person_id_idx",
-          "columns": ["spouse_person_id"],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "people_spouse_person_id_people_id_fk": {
-          "name": "people_spouse_person_id_people_id_fk",
-          "tableFrom": "people",
-          "tableTo": "people",
-          "columnsFrom": ["spouse_person_id"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
+      "indexes": {},
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
@@ -301,14 +313,6 @@
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
-        },
-        "allocation_priority": {
-          "name": "allocation_priority",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 0
         },
         "notes": {
           "name": "notes",
@@ -792,6 +796,13 @@
           "autoincrement": false,
           "default": true
         },
+        "counts_as": {
+          "name": "counts_as",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "sort_order": {
           "name": "sort_order",
           "type": "integer",
@@ -930,68 +941,6 @@
         }
       },
       "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "budget_income_adjustments": {
-      "name": "budget_income_adjustments",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": true
-        },
-        "job_id": {
-          "name": "job_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "month_date": {
-          "name": "month_date",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "amount": {
-          "name": "amount",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "source": {
-          "name": "source",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'rule'"
-        }
-      },
-      "indexes": {
-        "budget_income_adjustments_job_month_idx": {
-          "name": "budget_income_adjustments_job_month_idx",
-          "columns": ["job_id", "month_date"],
-          "isUnique": true
-        }
-      },
-      "foreignKeys": {
-        "budget_income_adjustments_job_id_jobs_id_fk": {
-          "name": "budget_income_adjustments_job_id_jobs_id_fk",
-          "tableFrom": "budget_income_adjustments",
-          "tableTo": "jobs",
-          "columnsFrom": ["job_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
@@ -1652,82 +1601,6 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "brokerage_planned_transactions": {
-      "name": "brokerage_planned_transactions",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": true
-        },
-        "goal_id": {
-          "name": "goal_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "transaction_date": {
-          "name": "transaction_date",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "amount": {
-          "name": "amount",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "description": {
-          "name": "description",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "is_recurring": {
-          "name": "is_recurring",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
-        "recurrence_months": {
-          "name": "recurrence_months",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "brokerage_planned_tx_goal_id_idx": {
-          "name": "brokerage_planned_tx_goal_id_idx",
-          "columns": ["goal_id"],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "brokerage_planned_transactions_goal_id_brokerage_goals_id_fk": {
-          "name": "brokerage_planned_transactions_goal_id_brokerage_goals_id_fk",
-          "tableFrom": "brokerage_planned_transactions",
-          "tableTo": "brokerage_goals",
-          "columnsFrom": ["goal_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "self_loans": {
       "name": "self_loans",
       "columns": {
@@ -1865,21 +1738,6 @@
           "autoincrement": false,
           "default": "'0'"
         },
-        "latest_conversion_year": {
-          "name": "latest_conversion_year",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "is_finalized": {
-          "name": "is_finalized",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
         "is_seeded": {
           "name": "is_seeded",
           "type": "integer",
@@ -2011,13 +1869,6 @@
           "notNull": true,
           "autoincrement": false
         },
-        "annual_return_pct": {
-          "name": "annual_return_pct",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "employer_contributions": {
           "name": "employer_contributions",
           "type": "text",
@@ -2050,6 +1901,13 @@
           "autoincrement": false,
           "default": "'0'"
         },
+        "figures_through": {
+          "name": "figures_through",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "parent_category": {
           "name": "parent_category",
           "type": "text",
@@ -2064,14 +1922,6 @@
           "notNull": true,
           "autoincrement": false,
           "default": true
-        },
-        "is_finalized": {
-          "name": "is_finalized",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
         },
         "performance_account_id": {
           "name": "performance_account_id",
@@ -2155,8 +2005,8 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "annual_performance": {
-      "name": "annual_performance",
+    "annual_performance_before_bridge": {
+      "name": "annual_performance_before_bridge",
       "columns": {
         "id": {
           "name": "id",
@@ -2219,32 +2069,28 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "autoincrement": false,
-          "default": "'0'"
+          "autoincrement": false
         },
         "distributions": {
           "name": "distributions",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "autoincrement": false,
-          "default": "'0'"
+          "autoincrement": false
         },
         "fees": {
           "name": "fees",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "autoincrement": false,
-          "default": "'0'"
+          "autoincrement": false
         },
         "rollovers": {
           "name": "rollovers",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "autoincrement": false,
-          "default": "'0'"
+          "autoincrement": false
         },
         "lifetime_gains": {
           "name": "lifetime_gains",
@@ -2272,33 +2118,17 @@
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
-          "autoincrement": false,
-          "default": false
+          "autoincrement": false
         },
         "is_finalized": {
           "name": "is_finalized",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
-        "is_immutable": {
-          "name": "is_immutable",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
+          "autoincrement": false
         }
       },
-      "indexes": {
-        "annual_performance_year_cat_idx": {
-          "name": "annual_performance_year_cat_idx",
-          "columns": ["year", "category"],
-          "isUnique": true
-        }
-      },
+      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
@@ -2401,14 +2231,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "allow_penalized_withdrawals": {
-          "name": "allow_penalized_withdrawals",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
         "parent_category": {
           "name": "parent_category",
           "type": "text",
@@ -2485,6 +2307,127 @@
           "onUpdate": "no action"
         }
       },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "performance_history": {
+      "name": "performance_history",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "year": {
+          "name": "year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "category": {
+          "name": "category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "beginning_balance": {
+          "name": "beginning_balance",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "total_contributions": {
+          "name": "total_contributions",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "yearly_gain_loss": {
+          "name": "yearly_gain_loss",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "ending_balance": {
+          "name": "ending_balance",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "employer_contributions": {
+          "name": "employer_contributions",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "distributions": {
+          "name": "distributions",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "fees": {
+          "name": "fees",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "rollovers": {
+          "name": "rollovers",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "annual_return_pct": {
+          "name": "annual_return_pct",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "lifetime_gains": {
+          "name": "lifetime_gains",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "lifetime_contributions": {
+          "name": "lifetime_contributions",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "lifetime_match": {
+          "name": "lifetime_match",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "performance_history_year_category_idx": {
+          "name": "performance_history_year_category_idx",
+          "columns": ["year", "category"],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
@@ -2866,9 +2809,8 @@
           "name": "gross_income",
           "type": "text",
           "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'0'"
+          "notNull": false,
+          "autoincrement": false
         },
         "combined_agi": {
           "name": "combined_agi",
@@ -2979,22 +2921,6 @@
           "autoincrement": false,
           "default": "'0'"
         },
-        "tax_free_total": {
-          "name": "tax_free_total",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'0'"
-        },
-        "tax_deferred_total": {
-          "name": "tax_deferred_total",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'0'"
-        },
         "portfolio_total": {
           "name": "portfolio_total",
           "type": "text",
@@ -3087,6 +3013,50 @@
         "other_asset_items_name_year_idx": {
           "name": "other_asset_items_name_year_idx",
           "columns": ["name", "year"],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "year_close_records": {
+      "name": "year_close_records",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "year": {
+          "name": "year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "recorded_on": {
+          "name": "recorded_on",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "record": {
+          "name": "record",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {
+        "year_close_records_year_unique": {
+          "name": "year_close_records_year_unique",
+          "columns": ["year"],
           "isUnique": true
         }
       },
@@ -3241,6 +3211,82 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "homes": {
+      "name": "homes",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "purchase_price": {
+          "name": "purchase_price",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "estimated_value": {
+          "name": "estimated_value",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "loan_home_values_before_bridge": {
+      "name": "loan_home_values_before_bridge",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": true
+        },
+        "loan_id": {
+          "name": "loan_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "property_value_purchase": {
+          "name": "property_value_purchase",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "property_value_estimated": {
+          "name": "property_value_estimated",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "use_purchase_or_estimated": {
+          "name": "use_purchase_or_estimated",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "mortgage_extra_payments": {
       "name": "mortgage_extra_payments",
       "columns": {
@@ -3285,14 +3331,6 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
-        },
-        "is_actual": {
-          "name": "is_actual",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
         },
         "notes": {
           "name": "notes",
@@ -3422,28 +3460,6 @@
           "notNull": true,
           "autoincrement": false
         },
-        "property_value_purchase": {
-          "name": "property_value_purchase",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "property_value_estimated": {
-          "name": "property_value_estimated",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "use_purchase_or_estimated": {
-          "name": "use_purchase_or_estimated",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'purchase'"
-        },
         "api_balance": {
           "name": "api_balance",
           "type": "text",
@@ -3566,13 +3582,6 @@
           "notNull": true,
           "autoincrement": true
         },
-        "loan_id": {
-          "name": "loan_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
         "year": {
           "name": "year",
           "type": "integer",
@@ -3603,23 +3612,13 @@
         }
       },
       "indexes": {
-        "property_taxes_loan_year_idx": {
-          "name": "property_taxes_loan_year_idx",
-          "columns": ["loan_id", "year"],
+        "property_taxes_year_idx": {
+          "name": "property_taxes_year_idx",
+          "columns": ["year"],
           "isUnique": true
         }
       },
-      "foreignKeys": {
-        "property_taxes_loan_id_mortgage_loans_id_fk": {
-          "name": "property_taxes_loan_id_mortgage_loans_id_fk",
-          "tableFrom": "property_taxes",
-          "tableTo": "mortgage_loans",
-          "columnsFrom": ["loan_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
@@ -3791,6 +3790,13 @@
           "notNull": true,
           "autoincrement": true
         },
+        "profile_id": {
+          "name": "profile_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "override_type": {
           "name": "override_type",
           "type": "text",
@@ -3821,13 +3827,29 @@
         }
       },
       "indexes": {
-        "projection_overrides_type_idx": {
-          "name": "projection_overrides_type_idx",
-          "columns": ["override_type"],
+        "projection_overrides_profile_type_idx": {
+          "name": "projection_overrides_profile_type_idx",
+          "columns": ["profile_id", "override_type"],
           "isUnique": true
+        },
+        "projection_overrides_household_type_idx": {
+          "name": "projection_overrides_household_type_idx",
+          "columns": ["override_type"],
+          "isUnique": true,
+          "where": "\"projection_overrides\".\"profile_id\" IS NULL"
         }
       },
-      "foreignKeys": {},
+      "foreignKeys": {
+        "projection_overrides_profile_id_retirement_profiles_id_fk": {
+          "name": "projection_overrides_profile_id_retirement_profiles_id_fk",
+          "tableFrom": "projection_overrides",
+          "tableTo": "retirement_profiles",
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
@@ -3841,6 +3863,13 @@
           "primaryKey": true,
           "notNull": true,
           "autoincrement": true
+        },
+        "profile_id": {
+          "name": "profile_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         },
         "person_id": {
           "name": "person_id",
@@ -3900,9 +3929,9 @@
         }
       },
       "indexes": {
-        "retirement_salary_overrides_person_year_idx": {
-          "name": "retirement_salary_overrides_person_year_idx",
-          "columns": ["person_id", "projection_year"],
+        "retirement_salary_overrides_profile_person_year_idx": {
+          "name": "retirement_salary_overrides_profile_person_year_idx",
+          "columns": ["profile_id", "person_id", "projection_year"],
           "isUnique": true
         },
         "retirement_salary_overrides_person_id_idx": {
@@ -3922,6 +3951,15 @@
         }
       },
       "foreignKeys": {
+        "retirement_salary_overrides_profile_id_retirement_profiles_id_fk": {
+          "name": "retirement_salary_overrides_profile_id_retirement_profiles_id_fk",
+          "tableFrom": "retirement_salary_overrides",
+          "tableTo": "retirement_profiles",
+          "columnsFrom": ["profile_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
         "retirement_salary_overrides_person_id_people_id_fk": {
           "name": "retirement_salary_overrides_person_id_people_id_fk",
           "tableFrom": "retirement_salary_overrides",
@@ -3954,114 +3992,6 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
-    "retirement_scenarios": {
-      "name": "retirement_scenarios",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "withdrawal_rate": {
-          "name": "withdrawal_rate",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "target_annual_income": {
-          "name": "target_annual_income",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "annual_inflation": {
-          "name": "annual_inflation",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "distribution_tax_rate_traditional": {
-          "name": "distribution_tax_rate_traditional",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'0.22'"
-        },
-        "distribution_tax_rate_roth": {
-          "name": "distribution_tax_rate_roth",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'0'"
-        },
-        "distribution_tax_rate_hsa": {
-          "name": "distribution_tax_rate_hsa",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'0'"
-        },
-        "distribution_tax_rate_brokerage": {
-          "name": "distribution_tax_rate_brokerage",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'0.15'"
-        },
-        "is_lt_brokerage_enabled": {
-          "name": "is_lt_brokerage_enabled",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": true
-        },
-        "lt_brokerage_annual_contribution": {
-          "name": "lt_brokerage_annual_contribution",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'0'"
-        },
-        "is_selected": {
-          "name": "is_selected",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
-        "notes": {
-          "name": "notes",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
     "retirement_settings": {
       "name": "retirement_settings",
       "columns": {
@@ -4076,14 +4006,7 @@
           "name": "person_id",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "return_after_retirement": {
-          "name": "return_after_retirement",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         },
         "annual_inflation": {
@@ -4107,14 +4030,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "withdrawal_rate": {
-          "name": "withdrawal_rate",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'0.04'"
-        },
         "tax_multiplier": {
           "name": "tax_multiplier",
           "type": "text",
@@ -4123,14 +4038,6 @@
           "autoincrement": false,
           "default": "'1.0'"
         },
-        "gross_up_for_taxes": {
-          "name": "gross_up_for_taxes",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": true
-        },
         "roth_bracket_target": {
           "name": "roth_bracket_target",
           "type": "text",
@@ -4138,13 +4045,6 @@
           "notNull": false,
           "autoincrement": false,
           "default": "'0.12'"
-        },
-        "roth_bracket_overlay": {
-          "name": "roth_bracket_overlay",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
         },
         "enable_roth_conversions": {
           "name": "enable_roth_conversions",
@@ -4168,14 +4068,6 @@
           "notNull": true,
           "autoincrement": false,
           "default": "'fixed'"
-        },
-        "discretionary_withdrawal_order": {
-          "name": "discretionary_withdrawal_order",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'roth_first'"
         },
         "withdrawal_routing_mode": {
           "name": "withdrawal_routing_mode",
@@ -4333,6 +4225,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "ss_in_amount": {
+          "name": "ss_in_amount",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "cp_ss_in_amount": {
           "name": "cp_ss_in_amount",
           "type": "integer",
@@ -4383,29 +4282,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "qcd_maximize": {
-          "name": "qcd_maximize",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
-        "rmd_smoothing_enabled": {
-          "name": "rmd_smoothing_enabled",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
-        "rmd_smoothing_max_bracket_target": {
-          "name": "rmd_smoothing_max_bracket_target",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "enable_irmaa_awareness": {
           "name": "enable_irmaa_awareness",
           "type": "integer",
@@ -4422,14 +4298,6 @@
           "autoincrement": false,
           "default": false
         },
-        "gap_year_draws": {
-          "name": "gap_year_draws",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": true
-        },
         "irmaa_on_top_of_budget": {
           "name": "irmaa_on_top_of_budget",
           "type": "integer",
@@ -4437,22 +4305,6 @@
           "notNull": true,
           "autoincrement": false,
           "default": false
-        },
-        "enable_aca_awareness": {
-          "name": "enable_aca_awareness",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": false
-        },
-        "household_size": {
-          "name": "household_size",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 2
         },
         "filing_status": {
           "name": "filing_status",
@@ -4482,13 +4334,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "distribution_tax_rate_hsa": {
-          "name": "distribution_tax_rate_hsa",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "distribution_tax_rate_brokerage": {
           "name": "distribution_tax_rate_brokerage",
           "type": "text",
@@ -4503,19 +4348,14 @@
           "columns": ["person_id"],
           "isUnique": false
         },
-        "retirement_settings_profile_id_idx": {
-          "name": "retirement_settings_profile_id_idx",
-          "columns": ["profile_id"],
-          "isUnique": false
-        },
         "retirement_settings_rmd_excess_target_idx": {
           "name": "retirement_settings_rmd_excess_target_idx",
           "columns": ["rmd_excess_target_performance_account_id"],
           "isUnique": false
         },
-        "retirement_settings_profile_person_unq": {
-          "name": "retirement_settings_profile_person_unq",
-          "columns": ["profile_id", "person_id"],
+        "retirement_settings_profile_unq": {
+          "name": "retirement_settings_profile_unq",
+          "columns": ["profile_id"],
           "isUnique": true
         }
       },
@@ -4526,7 +4366,7 @@
           "tableTo": "people",
           "columnsFrom": ["person_id"],
           "columnsTo": ["id"],
-          "onDelete": "restrict",
+          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "retirement_settings_rmd_excess_target_performance_account_id_performance_accounts_id_fk": {
@@ -4670,13 +4510,6 @@
           "notNull": true,
           "autoincrement": false
         },
-        "social_security_monthly": {
-          "name": "social_security_monthly",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
         "social_security_pia": {
           "name": "social_security_pia",
           "type": "text",
@@ -4799,6 +4632,13 @@
           "notNull": false,
           "autoincrement": false
         },
+        "growth_choice": {
+          "name": "growth_choice",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
         "glide_path": {
           "name": "glide_path",
           "type": "text",
@@ -4807,13 +4647,13 @@
           "autoincrement": false,
           "default": "'default'"
         },
-        "growth": {
-          "name": "growth",
+        "return_source": {
+          "name": "return_source",
           "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
-          "default": "'table'"
+          "default": "'history'"
         },
         "fi_rate": {
           "name": "fi_rate",
@@ -4829,6 +4669,14 @@
           "notNull": true,
           "autoincrement": false,
           "default": "'todays_budget'"
+        },
+        "is_active": {
+          "name": "is_active",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
         },
         "created_at": {
           "name": "created_at",
@@ -4849,6 +4697,12 @@
           "name": "retirement_profiles_retirement_budget_profile_id_idx",
           "columns": ["retirement_budget_profile_id"],
           "isUnique": false
+        },
+        "retirement_profiles_one_active_idx": {
+          "name": "retirement_profiles_one_active_idx",
+          "columns": ["is_active"],
+          "isUnique": true,
+          "where": "\"retirement_profiles\".\"is_active\" = true"
         }
       },
       "foreignKeys": {
@@ -4862,65 +4716,6 @@
           "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "fpl_by_household": {
-      "name": "fpl_by_household",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": true
-        },
-        "tax_year": {
-          "name": "tax_year",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "amounts": {
-          "name": "amounts",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "origin": {
-          "name": "origin",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "'user'"
-        },
-        "source_version": {
-          "name": "source_version",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        },
-        "confirmed_at": {
-          "name": "confirmed_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "fpl_by_household_year_idx": {
-          "name": "fpl_by_household_year_idx",
-          "columns": ["tax_year"],
-          "isUnique": true
-        }
-      },
-      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
@@ -5855,13 +5650,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "autoincrement": false
-        },
-        "seed": {
-          "name": "seed",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false,
           "autoincrement": false
         },
         "result": {
@@ -7018,6 +6806,13 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {
@@ -7150,65 +6945,6 @@
         }
       },
       "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "glide_path_allocations": {
-      "name": "glide_path_allocations",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": true
-        },
-        "age": {
-          "name": "age",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "asset_class_id": {
-          "name": "asset_class_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "allocation": {
-          "name": "allocation",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        }
-      },
-      "indexes": {
-        "glide_path_age_class_idx": {
-          "name": "glide_path_age_class_idx",
-          "columns": ["age", "asset_class_id"],
-          "isUnique": true
-        },
-        "glide_path_asset_class_idx": {
-          "name": "glide_path_asset_class_idx",
-          "columns": ["asset_class_id"],
-          "isUnique": false
-        }
-      },
-      "foreignKeys": {
-        "glide_path_allocations_asset_class_id_asset_class_params_id_fk": {
-          "name": "glide_path_allocations_asset_class_id_asset_class_params_id_fk",
-          "tableFrom": "glide_path_allocations",
-          "tableTo": "asset_class_params",
-          "columnsFrom": ["asset_class_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "checkConstraints": {}
@@ -7397,14 +7133,6 @@
           "notNull": true,
           "autoincrement": false
         },
-        "default_trials": {
-          "name": "default_trials",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 5000
-        },
         "sort_order": {
           "name": "sort_order",
           "type": "integer",
@@ -7434,82 +7162,6 @@
           "isUnique": false
         }
       },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "checkConstraints": {}
-    },
-    "mc_user_presets": {
-      "name": "mc_user_presets",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "integer",
-          "primaryKey": true,
-          "notNull": true,
-          "autoincrement": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "simulations": {
-          "name": "simulations",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": 1000
-        },
-        "return_mean": {
-          "name": "return_mean",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "return_std_dev": {
-          "name": "return_std_dev",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "inflation_mean": {
-          "name": "inflation_mean",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "inflation_std_dev": {
-          "name": "inflation_std_dev",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(unixepoch())"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": "(unixepoch())"
-        }
-      },
-      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
@@ -7547,6 +7199,14 @@
           "autoincrement": false,
           "default": "'{}'"
         },
+        "is_active": {
+          "name": "is_active",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "integer",
@@ -7561,6 +7221,12 @@
           "name": "contribution_profiles_name_unique",
           "columns": ["name"],
           "isUnique": true
+        },
+        "contribution_profiles_one_active_idx": {
+          "name": "contribution_profiles_one_active_idx",
+          "columns": ["is_active"],
+          "isUnique": true,
+          "where": "\"contribution_profiles\".\"is_active\" = true"
         }
       },
       "foreignKeys": {},
@@ -7600,6 +7266,14 @@
           "autoincrement": false,
           "default": "'{}'"
         },
+        "is_active": {
+          "name": "is_active",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "integer",
@@ -7614,6 +7288,12 @@
           "name": "salary_profiles_name_unique",
           "columns": ["name"],
           "isUnique": true
+        },
+        "salary_profiles_one_active_idx": {
+          "name": "salary_profiles_one_active_idx",
+          "columns": ["is_active"],
+          "isUnique": true,
+          "where": "\"salary_profiles\".\"is_active\" = true"
         }
       },
       "foreignKeys": {},

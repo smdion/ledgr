@@ -3,10 +3,9 @@
  * this process so the registry can hold invented converters): the tag's
  * earlier converter and every pending tag roll back, nothing is recorded,
  * and the message names ids, never a value; a converter asking for a
- * missing ENCRYPTION_KEY refuses the same way. A hand-added column never
- * makes the replay skip a change (PostgreSQL has no table recreate), and a
- * dropped migration table replays as a cleared journal; a pre-upgrade
- * backup keeps each date's day east of UTC. Only when
+ * missing ENCRYPTION_KEY refuses the same way. A hand-added column stays
+ * through an upgrade, and a pre-upgrade backup keeps each date's day east
+ * of UTC. Only when
  * TEST_DATABASE_URL names a throwaway database (CI's PostgreSQL job): it
  * drops its schemas.
  */
@@ -108,14 +107,10 @@ describe.skipIf(skipWithoutPostgres)(
       return journal.entries.length;
     }
 
-    it("a replay over a hand-added column makes the tag's change and keeps the column", async () => {
+    it("an upgrade over a hand-added column makes the tag's change and keeps the column", async () => {
       const applied = await installBehind();
       await client.query(
         "ALTER TABLE holding_observations ADD COLUMN hand_col text",
-      );
-      // Two rows, as the journal has, the second not one of its own.
-      await client.query(
-        "INSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES ('an-edited-tag', 1)",
       );
       await runPostgres();
       const after = await state();
@@ -124,27 +119,14 @@ describe.skipIf(skipWithoutPostgres)(
       expect(after.recorded).toBe(applied + 1);
     });
 
-    it("a dropped migration table is a cleared journal: the first start replays", async () => {
-      await dropAllSchemas(client);
-      await runPostgres();
-      await client.query("DROP SCHEMA drizzle CASCADE");
-      await runPostgres();
-      const journal = JSON.parse(fs.readFileSync(journalPath(), "utf8")) as {
-        entries: unknown[];
-      };
-      expect((await state()).recorded).toBe(journal.entries.length);
-    });
-
     it("a pre-upgrade backup written east of UTC keeps each date's day", async () => {
       const saved = process.env.TZ;
       process.env.TZ = "Pacific/Kiritimati";
       try {
-        await dropAllSchemas(client);
-        await runPostgres();
+        await installBehind();
         await client.query(
           "INSERT INTO people (name, date_of_birth) VALUES ('Invented Dated', '1980-06-15')",
         );
-        await client.query("DELETE FROM drizzle.__drizzle_migrations");
         const before = new Set(fs.readdirSync(testDb.backupDir));
         await runPostgres();
         const file = fs

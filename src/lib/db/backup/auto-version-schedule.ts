@@ -1,7 +1,6 @@
 /**
  * The automatic-version schedule (`version_auto_schedule`, `version_auto_cron`) as stored and as it
- * runs, and whether an hourly check makes a version now. Imports by path: the migrator bundles this
- * file (v0128-held-values.ts).
+ * runs, and whether an hourly check makes a version now.
  */
 import {
   latestCronTime,

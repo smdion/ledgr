@@ -125,7 +125,7 @@ beforeAll(async () => {
   ) => {
     ids[key] = seedPerformanceAccount(db, {
       ...a,
-      accountLabel: `${a.institution} ${a.accountType}`,
+      displayName: `${a.institution} ${a.accountType}`,
       ownershipType: a.ownerPersonId == null ? "joint" : "individual",
     });
     for (const r of rows)

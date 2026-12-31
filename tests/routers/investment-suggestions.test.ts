@@ -68,12 +68,12 @@ describe("investment suggestions", () => {
       institution: "Example Bank",
       accountType: "ira",
       ownershipType: "joint",
-      accountLabel: "IRA",
+      displayName: "IRA",
     });
     const brokerage = seedPerformanceAccount(db, {
       institution: "Example Bank",
       accountType: "brokerage",
-      accountLabel: "Brokerage",
+      displayName: "Brokerage",
       ownerPersonId: null,
       parentCategory: "Portfolio",
     });
@@ -441,7 +441,7 @@ describe("investment suggestions", () => {
     const hsa = seedPerformanceAccount(db, {
       institution: "Other Bank",
       accountType: "hsa",
-      accountLabel: "HSA",
+      displayName: "HSA",
       ownerPersonId: bob,
     });
     const row = db

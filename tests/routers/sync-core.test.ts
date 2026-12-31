@@ -1287,7 +1287,6 @@ describe("sync core — getPreview", () => {
     const perfAcctId = seedPerformanceAccount(db, {
       institution: "Vanguard",
       accountType: "ira",
-      accountLabel: "IRA (Vanguard)",
       ownershipType: "joint",
       ownerPersonId: null,
     });
@@ -1354,7 +1353,6 @@ describe("sync core — getPreview", () => {
     const perfAcctId = seedPerformanceAccount(db, {
       institution: "Fidelity",
       accountType: "ira",
-      accountLabel: "IRA (Fidelity)",
       displayName: "Retirement IRA",
       ownershipType: "joint",
       ownerPersonId: null,

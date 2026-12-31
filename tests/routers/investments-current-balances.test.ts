@@ -59,7 +59,7 @@ describe("investments.getCurrentBalances", () => {
         .values({
           institution: "Example Brokerage",
           accountType: "ira",
-          accountLabel,
+          displayName: accountLabel,
           ownershipType: "individual",
           ownerPersonId: owner,
           parentCategory: "Retirement",

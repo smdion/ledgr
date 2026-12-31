@@ -77,7 +77,7 @@ describe("performance.finalizeYear", () => {
         const id = seedPerformanceAccount(db, {
           institution: `Example ${accountType}`,
           accountType,
-          accountLabel: accountType,
+          displayName: accountType,
           parentCategory:
             accountType === "brokerage" ? "Portfolio" : "Retirement",
         });
@@ -271,7 +271,7 @@ describe("performance.computeSummary lifetime totals", () => {
       const hsa = seedPerformanceAccount(db, {
         institution: "Example HSA",
         accountType: "hsa",
-        accountLabel: "HSA",
+        displayName: "HSA",
       });
       seedClosedYears(db, 2024);
       const year = (y: number, gain: string, end: string) =>

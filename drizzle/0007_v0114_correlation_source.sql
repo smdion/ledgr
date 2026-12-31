@@ -1,1 +1,0 @@
-ALTER TABLE "asset_class_correlations" ADD COLUMN "source" text;

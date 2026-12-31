@@ -1,6 +1,6 @@
 /** Per-tag data converters (DESIGN § The two databases, migrations and backups): one copy
- *  serves the live migration (db-migrate.ts: pending loop and both squash
- *  replays, in the migration's transaction) and the restore step. */
+ *  serves the live migration (db-migrate.ts, in the migration's transaction)
+ *  and the restore step. */
 
 import { isRow, type ConverterContext } from "./converter-rows";
 import {
@@ -22,110 +22,7 @@ import {
   type RowDelete,
 } from "./converter-writes";
 import { refuseReferencedPg, selectPg, type PgClient } from "./converter-pg";
-import { MATCH_RATE_CONVERTER, MATCH_RATE_TAG } from "./v0102-match-rate";
-import { MATCH_VALUE_CONVERTER, MATCH_VALUE_TAG } from "./v0102-match-value";
-import { BUDGET_AMOUNTS_CONVERTER } from "./v0106-budget-amounts";
-import { NET_PAY_SNAPSHOT_CONVERTER } from "./v0106-net-pay-snapshot";
-import {
-  MONEY_TAG,
-  RETIREMENT_PEOPLE_CONVERTER,
-} from "./v0106-retirement-people";
-import { CREDENTIALS_CONVERTER, CREDENTIALS_TAG } from "./v0106-credentials";
-import { MAPPING_IDS_CONVERTER } from "./v0106-mapping-ids";
-import { JOINT_PERSON_IDS_CONVERTER } from "./v0106-joint-person-ids";
-import { CACHED_MONTHS_CONVERTER } from "./v0106-cached-months";
-import { STORED_JSON_CONVERTERS } from "./v0106-stored-json";
-import { JOB_ENTRIES_CONVERTER, JOB_ENTRIES_TAG } from "./v0110-job-entries";
-import { ROTH_OVERLAY_CONVERTER, ROTH_OVERLAY_TAG } from "./v0111-roth-overlay";
-import { LUMP_SUM_TARGETS_CONVERTERS } from "./v0111-lump-sum-targets";
-import { RETIREMENT_TAG_CONVERTERS } from "./v0112-retirement-raise-rate";
-import { BONUS_YEAR_CONVERTER, BONUS_YEAR_TAG } from "./v0112-bonus-year";
-import {
-  RETIREMENT_BUDGET_CONVERTER,
-  RETIREMENT_BUDGET_TAG,
-} from "./v0112-retirement-budget";
-import {
-  BUDGET_CHANGES_CONVERTER,
-  BUDGET_CHANGES_TAG,
-} from "./v0112-budget-changes";
-import {
-  YEAR_ADJUSTMENT_BUDGET_CONVERTER,
-  YEAR_ADJUSTMENT_BUDGET_TAG,
-} from "./v0113-year-adjustment-budget";
-import {
-  SQLITE_JSON_QUOTE_CONVERTER,
-  SQLITE_JSON_QUOTE_TAG,
-} from "./v0113-sqlite-json-quote";
-import { GROWTH_MODEL_CONVERTER, GROWTH_MODEL_TAG } from "./v0113-growth-model";
-import {
-  RETIREMENT_PERSON_VALUES_CONVERTER,
-  RETIREMENT_PERSON_VALUES_TAG,
-} from "./v0113-retirement-person-values";
-import {
-  DROP_BUDGET_OVERRIDES_CONVERTER,
-  DROP_BUDGET_OVERRIDES_TAG,
-} from "./v0113-drop-budget-overrides";
-import {
-  ONE_ACTIVE_BUDGET_PROFILE_CONVERTER,
-  ONE_ACTIVE_BUDGET_PROFILE_TAG,
-} from "./v0113-one-active-budget-profile";
-import {
-  FILING_STATUS_CONVERTER,
-  FILING_STATUS_TAG,
-} from "./v0113-filing-status";
-import {
-  MORE_STOCKS_MIX_CONVERTER,
-  MORE_STOCKS_MIX_TAG,
-} from "./v0113-more-stocks-mix";
-import { ASSET_CLASS_SOURCE_TAG_CONVERTERS } from "./v0113-asset-class-source";
-import { FI_RATE_CONVERTER, FI_RATE_TAG } from "./v0113-fi-rate";
-import { PUBLISHED_MIXES_TAG_CONVERTERS } from "./v0113-published-mixes";
-import { VANGUARD_RETURNS_TAG_CONVERTERS } from "./v0113-vanguard-returns";
-import { V0114_TAG_CONVERTERS } from "./v0114-converters";
-import { INTL_HISTORY_TAG_CONVERTERS } from "./v012-intl-history";
-import {
-  ONE_SOCIAL_SECURITY_AMOUNT_CONVERTER,
-  ONE_SOCIAL_SECURITY_AMOUNT_TAG,
-} from "./v0122-one-social-security-amount";
-import {
-  FIGURES_THROUGH_CONVERTER,
-  FIGURES_THROUGH_TAG,
-} from "./v0124-figures-through";
-import {
-  LIMITED_ACCOUNT_SCALING_CONVERTER,
-  LIMITED_ACCOUNT_SCALING_TAG,
-} from "./v0124-limited-account-scaling";
-import {
-  PORTFOLIO_BROKERAGE_ONLY_CONVERTER,
-  PORTFOLIO_BROKERAGE_ONLY_TAG,
-} from "./v0126-portfolio-brokerage-only";
-import {
-  PERFORMANCE_HISTORY_CONVERTER,
-  PERFORMANCE_HISTORY_TAG,
-} from "./v0128-performance-history";
-import { DROP_UNREAD_TAG } from "./v0128-drops";
-import { LINK_DIRECTIONS_CONVERTER } from "./v0128-link-directions";
-import { ONE_OWNER_CONVERTER } from "./v0128-one-owner";
-import {
-  ONE_VALUE_TAG,
-  SOCIAL_SECURITY_IN_AMOUNT_CONVERTER,
-} from "./v0128-social-security-in-amount";
-import { UNREAD_VALUES_CONVERTER } from "./v0128-unread-values";
-import {
-  CHANGES_BY_PROFILE_CONVERTER,
-  CHANGES_BY_PROFILE_TAG,
-} from "./v0128-changes-by-profile";
-import { HOME_CONVERTER, HOME_TAG } from "./v0128-home";
-import { OLD_SHAPES_CONVERTERS } from "./v0128-old-shapes";
-import { HELD_VALUES_CONVERTERS } from "./v0128-held-values";
-import {
-  ONE_SETTINGS_ROW_CONVERTER,
-  ONE_SETTINGS_ROW_TAG,
-} from "./v0128-one-settings-row";
-import {
-  ACTIVE_PROFILES_CONVERTER,
-  ACTIVE_PROFILES_TAG,
-} from "./v0128-active-profiles";
+
 /** A table's rows as read: snake_case keys, JSON as object or text. */
 export type ConverterTables = Record<string, readonly unknown[] | undefined>;
 
@@ -159,62 +56,9 @@ export type DataConverter = {
 export type TagConverters = DataConverter | readonly DataConverter[];
 
 /** Migration tag → its converters, in journal order: the restore step runs
- *  every one in this order. A tag stays after a squash drops it from the
- *  journal, so a backup from before the squash still converts. */
-export const MIGRATION_CONVERTERS: Readonly<Record<string, TagConverters>> = {
-  [MATCH_RATE_TAG]: MATCH_RATE_CONVERTER,
-  [MATCH_VALUE_TAG]: MATCH_VALUE_CONVERTER,
-  [MONEY_TAG]: [
-    RETIREMENT_PEOPLE_CONVERTER,
-    BUDGET_AMOUNTS_CONVERTER,
-    NET_PAY_SNAPSHOT_CONVERTER,
-  ],
-  [CREDENTIALS_TAG]: [
-    CREDENTIALS_CONVERTER,
-    MAPPING_IDS_CONVERTER,
-    JOINT_PERSON_IDS_CONVERTER,
-    CACHED_MONTHS_CONVERTER,
-  ],
-  ...STORED_JSON_CONVERTERS,
-  [JOB_ENTRIES_TAG]: JOB_ENTRIES_CONVERTER,
-  [ROTH_OVERLAY_TAG]: ROTH_OVERLAY_CONVERTER,
-  ...LUMP_SUM_TARGETS_CONVERTERS,
-  ...RETIREMENT_TAG_CONVERTERS,
-  [BONUS_YEAR_TAG]: BONUS_YEAR_CONVERTER,
-  [RETIREMENT_BUDGET_TAG]: RETIREMENT_BUDGET_CONVERTER,
-  [BUDGET_CHANGES_TAG]: BUDGET_CHANGES_CONVERTER,
-  [YEAR_ADJUSTMENT_BUDGET_TAG]: YEAR_ADJUSTMENT_BUDGET_CONVERTER,
-  [SQLITE_JSON_QUOTE_TAG]: SQLITE_JSON_QUOTE_CONVERTER,
-  [GROWTH_MODEL_TAG]: GROWTH_MODEL_CONVERTER,
-  [RETIREMENT_PERSON_VALUES_TAG]: RETIREMENT_PERSON_VALUES_CONVERTER,
-  [DROP_BUDGET_OVERRIDES_TAG]: DROP_BUDGET_OVERRIDES_CONVERTER,
-  [ONE_ACTIVE_BUDGET_PROFILE_TAG]: ONE_ACTIVE_BUDGET_PROFILE_CONVERTER,
-  [FILING_STATUS_TAG]: FILING_STATUS_CONVERTER,
-  [MORE_STOCKS_MIX_TAG]: MORE_STOCKS_MIX_CONVERTER,
-  ...ASSET_CLASS_SOURCE_TAG_CONVERTERS,
-  [FI_RATE_TAG]: FI_RATE_CONVERTER,
-  ...PUBLISHED_MIXES_TAG_CONVERTERS,
-  ...VANGUARD_RETURNS_TAG_CONVERTERS,
-  ...V0114_TAG_CONVERTERS,
-  ...INTL_HISTORY_TAG_CONVERTERS,
-  [ONE_SOCIAL_SECURITY_AMOUNT_TAG]: ONE_SOCIAL_SECURITY_AMOUNT_CONVERTER,
-  [FIGURES_THROUGH_TAG]: FIGURES_THROUGH_CONVERTER,
-  [LIMITED_ACCOUNT_SCALING_TAG]: LIMITED_ACCOUNT_SCALING_CONVERTER,
-  [PORTFOLIO_BROKERAGE_ONLY_TAG]: PORTFOLIO_BROKERAGE_ONLY_CONVERTER,
-  [PERFORMANCE_HISTORY_TAG]: PERFORMANCE_HISTORY_CONVERTER,
-  [DROP_UNREAD_TAG]: UNREAD_VALUES_CONVERTER,
-  [ONE_VALUE_TAG]: [
-    SOCIAL_SECURITY_IN_AMOUNT_CONVERTER,
-    LINK_DIRECTIONS_CONVERTER,
-    ONE_OWNER_CONVERTER,
-  ],
-  [CHANGES_BY_PROFILE_TAG]: CHANGES_BY_PROFILE_CONVERTER,
-  [HOME_TAG]: HOME_CONVERTER,
-  ...OLD_SHAPES_CONVERTERS,
-  ...HELD_VALUES_CONVERTERS,
-  [ONE_SETTINGS_ROW_TAG]: ONE_SETTINGS_ROW_CONVERTER,
-  [ACTIVE_PROFILES_TAG]: ACTIVE_PROFILES_CONVERTER,
-};
+ *  every one in this order. The bridge converted everything older, so a tag is
+ *  here only when one of this journal's own migrations changes stored data. */
+export const MIGRATION_CONVERTERS: Readonly<Record<string, TagConverters>> = {};
 
 type Phase = DataConverter["runs"];
 

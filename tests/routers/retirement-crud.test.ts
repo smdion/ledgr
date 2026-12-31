@@ -213,7 +213,7 @@ describe("retirement.retirementSettings", () => {
     it("takes an active Retirement brokerage and refuses anything else", async () => {
       const brokerage = (parentCategory: string) =>
         seedPerformanceAccount(db, {
-          accountLabel: `${parentCategory} brokerage`,
+          displayName: `${parentCategory} brokerage`,
           accountType: "brokerage",
           parentCategory,
         });
@@ -268,7 +268,7 @@ describe("retirement.retirementSettings", () => {
 
     it("an unrelated edit keeps it; deactivating or moving it to Portfolio clears it", async () => {
       const id = seedPerformanceAccount(db, {
-        accountLabel: "Changing brokerage",
+        displayName: "Changing brokerage",
         accountType: "brokerage",
         parentCategory: "Retirement",
       });
@@ -1071,16 +1071,10 @@ describe("retirement.retirementProfiles", () => {
     await caller.retirement.retirementProfiles.delete({ id: recreated!.id });
   });
 
-  it("setActive refuses a profile that is gone, and the setting that named the active one can't be written", async () => {
+  it("setActive refuses a profile that is gone", async () => {
     await expect(
       caller.retirement.retirementProfiles.setActive({ id: 999999 }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
-    await expect(
-      caller.settings.appSettings.upsert({
-        key: "active_retirement_profile_id",
-        value: firstProfileId,
-      }),
-    ).rejects.toThrow();
     expect(activeProfileIdOf(db, "retirement")).toBe(firstProfileId);
   });
 

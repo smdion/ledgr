@@ -1,5 +1,4 @@
-/** The stored tax multiplier's reader, kept apart from the engine so a page can import it. Imports
- *  by path: the migrator bundles this file (v0128-held-rates.ts). */
+/** The stored tax multiplier's reader, kept apart from the engine so a page can import it. */
 import { toNumber } from "../../utils/numbers";
 import { RETIREMENT_PROFILE_PLACE } from "../../config/profile-tabs";
 import { MAX_TAX_MULTIPLIER } from "../../constants";
