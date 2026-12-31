@@ -19,6 +19,7 @@ projection-year-handlers/    one year of work
   pre-year-setup.ts          return rate, profile switches, spending strategy; the first retirement year's spending (UD-01)
   strategy-year.ts           what a spending strategy reads of a retirement year
   year-phase.ts              the year's phase (UD-02): the one place that decides it; a retirement year's Portfolio-parented balances
+  year-return.ts             the filing status a year files on: this year's in a working year, else the plan's
   year-salary.ts             a year's salary: its override or raise; the year's pay reads it
   at-work.ts                 payInYear: who is at work in a year and each one's pay in it, from their jobs' dates
   last-paid-year.ts          each earner's last paid year: what a pay-following row carries into retirement

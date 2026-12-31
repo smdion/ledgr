@@ -88,6 +88,21 @@ function yearTables(
   };
 }
 
+/** A filing status's tables for the plan: the newest stored year's and each earlier one's
+ *  (`yearTaxRates` picks a projection year's). */
+export function planTaxTables(
+  newest: TaxYearInput,
+  earlierTaxYears: TaxYearInput[],
+  filingStatus: DistributionTaxRateInput["filingStatus"],
+) {
+  return {
+    ...yearTables(newest, filingStatus),
+    ...(earlierTaxYears.length > 0 && {
+      earlierTaxYears: earlierTaxYears.map((y) => yearTables(y, filingStatus)),
+    }),
+  };
+}
+
 export function buildDistributionTaxRates({
   settings,
   filingStatus,
@@ -155,11 +170,7 @@ export function buildDistributionTaxRates({
         ? toNumber(settings.distributionTaxRateRoth)
         : 0,
     brokerage: effectiveBrokerageRate,
-    ...yearTables(newest, filingStatus),
-    // Each projection year reads the newest stored year at or before it (`yearTaxRates`).
-    ...(earlierTaxYears.length > 0 && {
-      earlierTaxYears: earlierTaxYears.map((y) => yearTables(y, filingStatus)),
-    }),
+    ...planTaxTables(newest, earlierTaxYears, filingStatus),
     taxMultiplier: taxMult,
     rothBracketTarget: toNumber(
       settings.rothBracketTarget ?? String(DEFAULT_ROTH_BRACKET_TARGET),

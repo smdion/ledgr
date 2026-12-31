@@ -1,8 +1,8 @@
 /**
  * Filing status, one chain: this year's return = household setting, else the active Retirement
- * Profile's (server/services/tax/filing-status.ts); retirement years = the profile's or
- * this year's; none known: null, and Ledgr asks (no tax for the year, no projection), never a
- * guess. See lib/config/filing-status*.ts.
+ * Profile's (server/services/tax/filing-status.ts); the plan's working years = this year's;
+ * retirement years = the profile's or this year's; none known: null, and Ledgr asks (no tax
+ * for the year, no projection), never a guess. See lib/config/filing-status*.ts.
  */
 import {
   filingRules,
@@ -58,16 +58,21 @@ export function w4BoxSetting(
   return status ? filingRules(status).survivorRow : null;
 }
 
-/** Retirement years' filing status: the profile's, else ("Auto") this
- *  year's; as the status the projection's years file as (a surviving spouse's
- *  QSS ends after two years: Single). null: none set, so no projection runs. */
-export function retirementFilingStatus(
+/** Working years' filing status in the plan: this year's, as the status the projection's years
+ *  file as (a surviving spouse's QSS ends after two years: Single). null: none set, so no
+ *  projection runs. */
+export const workingYearsFilingStatus = (
+  thisYear: ReturnFilingStatus | null,
+): ReturnFilingStatus | null =>
+  thisYear && filingRules(thisYear).projectionStatus;
+
+/** Retirement years' filing status: the profile's, as the projection's years file; else ("Auto")
+ *  the working years'. */
+export const retirementFilingStatus = (
   profileStatus: ReturnFilingStatus | null | undefined,
   thisYear: ReturnFilingStatus | null,
-): ReturnFilingStatus | null {
-  const status = profileStatus ?? thisYear;
-  return status && filingRules(status).projectionStatus;
-}
+): ReturnFilingStatus | null =>
+  workingYearsFilingStatus(profileStatus ?? thisYear);
 
 /** A Retirement Profile's stored status, null meaning Auto. The column has
  *  no CHECK and a restore copies rows as they are, so any other value reads

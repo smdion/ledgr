@@ -21,6 +21,7 @@ import type { ProjectionLoopState } from "./projection-year-handlers/types";
 import { runPreYearSetup } from "./projection-year-handlers/pre-year-setup";
 import { recordPaidYear } from "./projection-year-handlers/last-paid-year";
 import { isWorkingYear } from "./projection-year-handlers/year-phase";
+import { contextByYear } from "./projection-year-handlers/year-return";
 import { yearShares } from "./projection-year-handlers/stated-need";
 import { runAccumulationYear } from "./projection-year-handlers/accumulation-year";
 import { runDecumulationYear } from "./projection-year-handlers/decumulation-year";
@@ -83,19 +84,21 @@ export function calculateProjection(
     });
   }
 
+  const contextOf = contextByYear(ctx);
   const runYear = (state: ProjectionLoopState, y: number) => {
-    const setup = runPreYearSetup(ctx, state, y);
+    const yearCtx = contextOf(y);
+    const setup = runPreYearSetup(yearCtx, state, y);
     recordPaidYear(state, setup);
 
     if (setup.isAccumulation) {
-      runAccumulationYear(ctx, state, y, setup);
+      runAccumulationYear(yearCtx, state, y, setup);
     } else {
-      runDecumulationYear(ctx, state, y, setup);
+      runDecumulationYear(yearCtx, state, y, setup);
     }
   };
 
   // Main projection loop
-  const { state, next } = runOpeningYears(input, ctx, runYear);
+  const { state, next } = runOpeningYears(contextOf, runYear);
   for (let y = next; y < ctx.yearsToProject; y++) runYear(state, y);
 
   const undrawn = undrawnWithdrawals(

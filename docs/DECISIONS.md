@@ -42,6 +42,7 @@ Settled product and architecture choices. A changed decision replaces its entry;
 - **Locked money is drawn last,** with the 10% penalty shown on the year. No account has its own switch for it. "Unmet" means nothing is left. (12-27)
 - **Household brokerage money is taken by balance.** A conversion is a whole-dollar amount, or the whole Traditional balance when all of it fits. The sale that pays its tax is worked out directly, not searched for. (12-27)
 - **A working year's take-home takes off the year's tax,** not the withholding. (12-30)
+- **Working years file under this year's status.** The Retirement Profile's applies from the retirement year. (12-30)
 - **A year's contributions have one path.** The working-year routing lever goes. (12-27)
 - **Remove Required Withdrawal Smoothing and six small levers.** (12-27)
 - **Everyone sees the tax behind a year. The Retirement page leads with the answer.** (12-27)

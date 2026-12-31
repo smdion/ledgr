@@ -15,15 +15,18 @@ const MAX_RUNS = 6;
  *  records none), again until its senior deduction is the one its own MAGI gives (Schedule 1-A
  *  line 1). Its draw pays the tax the deduction lowers, so each sets the other. */
 export function runOpeningYears(
-  input: ProjectionContext["input"],
-  ctx: ProjectionContext,
+  contextOf: (yearIndex: number) => ProjectionContext,
   runYear: (state: ProjectionLoopState, yearIndex: number) => void,
 ): { state: ProjectionLoopState; next: number } {
-  const rates = input.decumulationDefaults.distributionTaxRates;
+  const ctx = contextOf(0);
   const seniorDeductionOn = (yearIndex: number, magi: number) => {
+    const { input } = contextOf(yearIndex);
     const year = input.asOfDate.getFullYear() + yearIndex;
     const age = input.currentAge + yearIndex;
-    const taxRates = yearTaxRates(rates, year);
+    const taxRates = yearTaxRates(
+      input.decumulationDefaults.distributionTaxRates,
+      year,
+    );
     return deductionsOnMagi(input, { year, age, taxRates }, magi)
       .seniorDeduction;
   };
@@ -35,7 +38,7 @@ export function runOpeningYears(
   let closest:
     { gap: number; ran: ReturnType<typeof runOpeningYears> } | undefined;
   for (let run = 1; ; run++) {
-    const state = buildProjectionState(input, ctx);
+    const state = buildProjectionState(ctx.input, ctx);
     state.openingSeniorDeduction = taken;
     let next = 0;
     while (next < ctx.yearsToProject && state.taxYears.size === 0)

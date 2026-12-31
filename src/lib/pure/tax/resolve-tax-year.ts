@@ -1,6 +1,9 @@
 /** The engine payload's tax year. */
 import { filingRules } from "@/lib/config/filing-status";
-import type { retirementFilingStatus } from "@/lib/pure/tax/filing-status";
+import type {
+  retirementFilingStatus,
+  workingYearsFilingStatus,
+} from "@/lib/pure/tax/filing-status";
 import {
   rateTableFor,
   type RateTableRow,
@@ -11,7 +14,10 @@ import {
   type TaxParamsRowSets,
   type TaxSection,
 } from "@/lib/pure/tax/resolve-tax-params";
-import type { TaxYearInput } from "@/lib/pure/tax/distribution-tax-rates";
+import {
+  planTaxTables,
+  type TaxYearInput,
+} from "@/lib/pure/tax/distribution-tax-rates";
 import type { IrsLimitYears } from "@/lib/pure/tax/stored-tax-year";
 import { IRMAA_TABLES_LABEL } from "@/lib/config/settings-sections";
 import { HELD_LIMIT_KEYS } from "@/lib/config/tax-limit-keys";
@@ -92,6 +98,32 @@ export function resolveTaxYear(
     ltcgBracketData,
     irmaaBracketData,
     bracketData,
+  };
+}
+
+/** The return working years file when this year's status isn't the plan's own: that status with its
+ *  tables, resolved as the plan's are (`resolvedOn`). None when the two are the same. */
+export function workingYearReturnOf(
+  filingStatus: ReturnType<typeof workingYearsFilingStatus>,
+  plansStatus: ReturnType<typeof retirementFilingStatus>,
+  resolvedOn: (
+    status: NonNullable<typeof filingStatus>,
+  ) => ReturnType<typeof resolveTaxYear>,
+) {
+  if (!filingStatus || filingStatus === plansStatus) return undefined;
+  const {
+    resolvedTax,
+    earlierTaxYears: earlier,
+    ...own
+  } = resolvedOn(filingStatus);
+  const newest = {
+    ...own,
+    limitsMap: resolvedTax.limits,
+    sectionYears: resolvedTax.sectionYears,
+  };
+  return {
+    filingStatus,
+    taxTables: planTaxTables(newest, earlier, filingStatus),
   };
 }
 

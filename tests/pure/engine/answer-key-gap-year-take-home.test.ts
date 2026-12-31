@@ -102,9 +102,8 @@ type Couple = {
   childBirthYears?: number[] | null;
 };
 
-/** Year `year`'s row, the household drawing from `account`. */
-function gapYear(
-  year: number,
+/** The household's plan, drawing from `account`. */
+function planOf(
   account: IndividualAccountInput = acct(
     "Bo Brokerage",
     "brokerage",
@@ -118,7 +117,7 @@ function gapYear(
 ) {
   const base = household([]);
   const rates = base.decumulationDefaults.distributionTaxRates;
-  const input = household(
+  return household(
     [account],
     {
       asOfDate: START,
@@ -158,7 +157,11 @@ function gapYear(
       },
     },
   );
-  const row = calculateProjection(input).projectionByYear.find(
+}
+
+/** Year `year`'s row (see `planOf`). */
+function gapYear(year: number, ...args: Parameters<typeof planOf>) {
+  const row = calculateProjection(planOf(...args)).projectionByYear.find(
     (r) => r.year === year,
   );
   assert(row?.phase === "accumulation" && row.gapDraw, `${year} is a gap year`);
@@ -280,6 +283,97 @@ describe("answer key: a gap year's pay less the year's tax (decision 29)", () =>
       w.includes("Bo's pay has no"),
     );
     expect(named.length).toBeGreaterThan(0);
+  });
+});
+
+describe("answer key: working years file this year's return, retirement years the plan's", () => {
+  // The plan's own return: 20% of everything over a 10,000 deduction, filed Single. Bo's working
+  // years file the couple's (`planOf`'s table and limits, MFJ).
+  const joint = planOf(acct("Bo IRA", "ira", 3_000_000, 2, "preTax"));
+  const jointRates = joint.decumulationDefaults.distributionTaxRates;
+  const plan = {
+    ...joint,
+    filingStatus: "Single" as const,
+    irsLimitCaps: { ...joint.irsLimitCaps, filingStatus: "Single" },
+    decumulationDefaults: {
+      ...joint.decumulationDefaults,
+      distributionTaxRates: {
+        ...jointRates,
+        taxBrackets: [{ threshold: 0, baseTax: 0, rate: 0.2 }],
+        standardDeduction: 10_000,
+        additionalStdDeduction65PerSenior: 0,
+      },
+    },
+  };
+  const workingYearReturn = {
+    filingStatus: "MFJ" as const,
+    taxTables: jointRates,
+  };
+  const rows = (input: Parameters<typeof calculateProjection>[0]) =>
+    calculateProjection(input).projectionByYear;
+
+  it("engine/D29-status-working [ENG-15] 2026's pay and draw are taxed on the couple's table: need 51,566.40, 61,552.00 drawn", () => {
+    // engine/D7-year0's need and engine/D7-stacked's draw. On the plan's own table the pay alone
+    // would owe (57,600 − 10,000) × 20% = 9,520.
+    const row = rows({ ...plan, workingYearReturn })[0];
+    assert(row?.phase === "accumulation" && row.gapDraw);
+    const { need, withdrawal, taxCost } = row.gapDraw;
+    cents(
+      { need, withdrawal, taxCost },
+      { need: 51_566.4, withdrawal: 61_552, taxCost: 9_985.6 },
+      0.02,
+    );
+  });
+
+  it("engine/D29-status-switch [ENG-15] 2035, the last working year, is the couple's; 2036, the retirement year, is the plan's", () => {
+    const run = rows({ ...plan, workingYearReturn });
+    const last = run.find((r) => r.year === 2035);
+    assert(last?.phase === "accumulation" && last.gapDraw);
+    // engine/D7-indexed's need.
+    cents({ need: last.gapDraw.need }, { need: 66_680.1 });
+    // g = 1.03^10 = 1.3439164: spending 134,391.64, the deduction 13,439.16. A draw D pays
+    // 20% × (D − 13,439.16): 0.8 × D = 131,703.81, D = 164,629.76, its tax 30,238.12.
+    const first = run.find((r) => r.year === 2036);
+    assert(first?.phase === "decumulation");
+    cents(
+      { drawn: first.totalWithdrawal, tax: first.taxCost },
+      { drawn: 164_629.76, tax: 30_238.12 },
+      0.05,
+    );
+  });
+
+  it("engine/D29-status-credit [ENG-15] the working years' limits are the couple's too: a child's 2,200 credit is whole on the couple's income line", () => {
+    // engine/D7-step3's need. The Single line is lowered to 40,000 here, under the 57,600 of
+    // wages: read on it, the credit loses 18 × 50 = 900 (IRC 24(b)) and the need is 50,266.40.
+    const input = {
+      ...plan,
+      paychecks: { ...plan.paychecks!, childBirthYears: [2010] },
+      irsLimitCaps: {
+        ...plan.irsLimitCaps,
+        limits: {
+          ...plan.irsLimitCaps.limits,
+          child_tax_credit_phaseout_start_other: 40_000,
+        },
+      },
+      workingYearReturn,
+    };
+    const row = rows(input)[0];
+    assert(row?.phase === "accumulation" && row.gapDraw);
+    cents({ need: row.gapDraw.need }, { need: 49_366.4 });
+  });
+
+  it("the plan's own return typed as the working years' moves nothing", () => {
+    const same = { ...joint, filingStatus: "MFJ" as const };
+    expect(rows({ ...same, workingYearReturn })).toEqual(rows(same));
+  });
+
+  it("a household already retired never reads the working years' return", () => {
+    const retired = {
+      ...plan,
+      retirementYear: 2026,
+      retirementYearByPerson: { 1: 2026, 2: 2026 },
+    };
+    expect(rows({ ...retired, workingYearReturn })).toEqual(rows(retired));
   });
 });
 

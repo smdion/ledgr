@@ -8,7 +8,11 @@ import { buildContributionDisplaySpecs } from "@/lib/pure/contributions/display-
 import { accountsWithoutContributions } from "@/lib/pure/contributions/accounts-without-contributions";
 import { limitCoverage } from "@/lib/pure/contributions/limit-coverage";
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
-import { contributionGrowth, specOwners } from "@/lib/pure/engine";
+import {
+  contributionGrowth,
+  firstYearLimitsStatus,
+  specOwners,
+} from "@/lib/pure/engine";
 import type { prepareProjectionRun } from "@/server/services/projection/projection-run";
 
 type Run = Awaited<ReturnType<typeof prepareProjectionRun>>;
@@ -37,7 +41,8 @@ export function projectionContributionSpecs(
     baseEngineInput.individualAccounts,
     baseEngineInput,
   );
-  const { filingStatus, people: capPeople } = baseEngineInput.irsLimitCaps;
+  const { people: capPeople } = baseEngineInput.irsLimitCaps;
+  const filingStatus = firstYearLimitsStatus(baseEngineInput);
   const spouses = returnSpouses(filingStatus, capPeople);
   const coverageRows = baseEngineInput.contributionSpecs.map((s) => ({
     personId: s.personId ?? null,

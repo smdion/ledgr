@@ -6,6 +6,7 @@
 import "../../../../routers/setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import {
+  seedAppSetting,
   seedPerson,
   seedJob,
   seedPerformanceAccount,
@@ -241,6 +242,9 @@ describe("buildEnginePayload — two-person household wiring", () => {
     const sentence = projectionNotCovered("twoReturns");
     expect(await notesFiling("Single")).toContain(sentence);
     expect((await notesFiling("MFJ")).join()).not.toContain("Not covered");
+    // Working years file this year's status, whatever the profile's says.
+    seedAppSetting(db, "tax_filing_status", "Single");
+    expect(await notesFiling("MFJ")).toContain(sentence);
   });
 
   it("sends both people's birth years for the IRS-limit caps (H10)", async () => {

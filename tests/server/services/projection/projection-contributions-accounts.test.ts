@@ -17,6 +17,7 @@ vi.mock("@/lib/pure/contributions/limit-coverage", () => ({
 vi.mock("@/lib/pure/engine", () => ({
   specOwners: () => new Map(),
   contributionGrowth: () => "none",
+  firstYearLimitsStatus: () => "Single",
 }));
 
 import { projectionContributions } from "@/server/services/projection/projection-contributions";

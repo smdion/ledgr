@@ -33,6 +33,7 @@ import type { ContributionSpec, ProfileSwitch } from "./contribution-spec";
 import type {
   DecumulationDefaults,
   DecumulationOverride,
+  PlanTaxTables,
   ResolvedDecumulationConfig,
 } from "./decumulation";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
@@ -207,6 +208,13 @@ export type ProjectionInput = {
   stockShareByAge?: Record<number, number>;
   /** Filing status, for SS taxation and LTCG brackets; omitted: flat 85% SS taxation and a flat LTCG rate. */
   filingStatus?: ReturnFilingStatus;
+  /** The return working years file, when this year's filing status isn't the plan's own: its status
+   *  and that status's tables. Absent: the plan's. Read only where a year's return is chosen
+   *  (`contextByYear`). */
+  workingYearReturn?: {
+    filingStatus: ReturnFilingStatus;
+    taxTables: PlanTaxTables;
+  };
   /** IRMAA awareness: conversions stop at the next cliff (the surcharge is always computed). */
   enableIrmaaAwareness?: boolean;
   /** IRMAA surcharges are paid on top of the retirement budget (a year's need rises by the surcharge),

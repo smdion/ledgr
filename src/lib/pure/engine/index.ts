@@ -7,6 +7,7 @@ export {
   spendingYears,
 } from "@/lib/pure/retirement/spending-years";
 export { isWorkingYear } from "./projection-year-handlers/year-phase";
+export { firstYearLimitsStatus } from "./projection-year-handlers/year-return";
 export { retiredShareOfYear } from "./projection-year-handlers/stated-need";
 export {
   type PayInput,

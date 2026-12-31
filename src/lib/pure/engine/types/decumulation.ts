@@ -8,6 +8,10 @@ import type { RateTableRow } from "../../tax/rate-tables";
 import type { RoutingMode, RoutingTaxType } from "./routing";
 import type { TaxYearTables } from "./tax-year-tables";
 
+/** A filing status's tax tables for the whole plan: the newest stored year's and the earlier ones. */
+export type PlanTaxTables = TaxYearTables<DecumulationDefaults> &
+  Pick<DecumulationDefaults["distributionTaxRates"], "earlierTaxYears">;
+
 /**
  * Page-level decumulation defaults: routing withdrawals out of accounts, with the same
  * sticky-forward per-year overrides as accumulation.

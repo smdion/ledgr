@@ -27,6 +27,7 @@ import {
   readProfileFilingStatus,
   retirementFilingStatus,
   returnFilerSetting,
+  workingYearsFilingStatus,
 } from "@/lib/pure/tax/filing-status";
 import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
 import { returnCoverage } from "@/lib/pure/tax/return-coverage";
@@ -35,7 +36,11 @@ import { buildProfileContribData } from "@/lib/pure/contributions/profile-contri
 import { unlinkedSpecsNote } from "@/lib/pure/contributions/unlinked-specs";
 import { contributionProfileNotes } from "@/server/services/contributions/active-field-notes";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
-import { openingParts, todaysPayByYear } from "@/lib/pure/engine";
+import {
+  isWorkingYear,
+  openingParts,
+  todaysPayByYear,
+} from "@/lib/pure/engine";
 import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
 import { profileFiRate } from "@/lib/pure/net-worth/net-worth";
 import {
@@ -54,7 +59,10 @@ import { applyProfiles, contributionsOn, type RetirementData } from "./load";
 import { earnerPaychecks, payloadPaycheckData } from "./paychecks";
 import { activeProfileRows, perPersonSettingsFor } from "./settings-for";
 import { budgetSummaries } from "./display";
-import { resolveTaxYear } from "@/lib/pure/tax/resolve-tax-year";
+import {
+  resolveTaxYear,
+  workingYearReturnOf,
+} from "@/lib/pure/tax/resolve-tax-year";
 import { startingAccounts } from "./accounts";
 import { capContributions } from "@/lib/pure/contributions/cap-contributions";
 import { heldInYear } from "@/lib/pure/contributions/job-in-year";
@@ -137,8 +145,9 @@ export async function buildEnginePayload(
   );
   if (!profileRows) return null;
 
-  // This year's return, and retirement years' (the profile's, or "Auto": this year's). Nothing
-  // known: null, and the payload is not configured (`no_filing_status`).
+  // This year's return, which working years file too, and retirement years' (the profile's, or
+  // "Auto": this year's). Nothing known: null, and the payload is not configured
+  // (`no_filing_status`).
   const profileStatus = readProfileFilingStatus(settings.filingStatus).value;
   const thisYearFiling = thisYearFilingStatus(allAppSettings, profileStatus);
   const filingStatus = retirementFilingStatus(
@@ -161,6 +170,19 @@ export async function buildEnginePayload(
     data.readUnder.snapshotId === undefined
       ? await loadKnownYear(db, asOfDate, reads, hasYearEnded)
       : undefined;
+  const taxYearOn = (status: typeof filingStatus) =>
+    resolveTaxYear(
+      status,
+      retProfiles,
+      activeProfileId,
+      allTaxParams,
+      allLimits,
+      allTaxBrackets,
+      allLtcgBrackets,
+      allIrmaaBrackets,
+      currentYear,
+      rateTables,
+    );
   const {
     resolvedTax,
     latestTaxYear,
@@ -169,17 +191,11 @@ export async function buildEnginePayload(
     ltcgBracketData,
     irmaaBracketData,
     bracketData,
-  } = resolveTaxYear(
+  } = taxYearOn(filingStatus);
+  const workingYearReturn = workingYearReturnOf(
+    workingYearsFilingStatus(thisYearFiling.status),
     filingStatus,
-    retProfiles,
-    activeProfileId,
-    allTaxParams,
-    allLimits,
-    allTaxBrackets,
-    allLtcgBrackets,
-    allIrmaaBrackets,
-    currentYear,
-    rateTables,
+    taxYearOn,
   );
 
   const heldJobs = plannedJobs(patchedJobs, opts.asOf);
@@ -357,9 +373,12 @@ export async function buildEnginePayload(
   });
   inputWarnings.push(...years.notes, ...typed.notes, ...retirementBudget.notes);
   inputWarnings.push(...notes);
-  // The plan's own status, QSS included (`filingStatus` files those years as Single).
+  // The status the plan's first year files, QSS included (the plan files those years as Single):
+  // the people's pay is today's.
   const { projection: notCovered } = returnCoverage(
-    profileStatus ?? thisYearFiling.status,
+    isWorkingYear(timeline, currentYear)
+      ? thisYearFiling.status
+      : (profileStatus ?? thisYearFiling.status),
     perPersonSettings.map((p) => ({
       birthYear: p.birthYear,
       isPrimary: p.isPrimary,
@@ -617,6 +636,7 @@ export async function buildEnginePayload(
     birthYear: calendarYear(primaryPerson.dateOfBirth),
     // Always there when the plan runs: without one the payload is not configured.
     ...(filingStatus && { filingStatus }),
+    ...(workingYearReturn && { workingYearReturn }),
     enableIrmaaAwareness: settings.enableIrmaaAwareness,
     irmaaOnTopOfBudget: settings.irmaaOnTopOfBudget,
     gapYearStopSaving: settings.gapYearStopSaving,
