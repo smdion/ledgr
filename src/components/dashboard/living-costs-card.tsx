@@ -184,11 +184,11 @@ function LivingCostsCardImpl() {
 
   if (!budget || incomeBase <= 0) {
     return (
-      <Card title="Living Costs" href={!budget ? "/budget" : "/paycheck"}>
+      <Card title="Living Costs" href={!budget ? "/budget" : "/historical"}>
         <p className="text-faint text-sm">
           {!budget
             ? "Add a budget profile, or make one active, to compare spending against recommended ranges."
-            : "Add a job on the Paycheck page to calculate living cost ratios."}
+            : "Add a job on the Historical page to calculate living cost ratios."}
         </p>
       </Card>
     );

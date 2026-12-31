@@ -168,6 +168,24 @@ describe("LivingCostsCard load", () => {
   });
 });
 
+describe("LivingCostsCard with no pay", () => {
+  const noPay = {
+    ...paycheckQuery.data,
+    householdIncome: null,
+  } as MockOutput<"paycheck.computeSummary">;
+
+  it("with no job, sends people to Historical, where jobs are added", () => {
+    setQuery("paycheck.computeSummary", noPay);
+    render(<LivingCostsCard />);
+    expect(
+      screen.getByText(
+        "Add a job on the Historical page to calculate living cost ratios.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/historical");
+  });
+});
+
 it("asks for a full year at today's rate, for its pay, tax and contributions", () => {
   const asked: unknown[] = [];
   const answer =
