@@ -1,7 +1,8 @@
 /**
  * `scripts/export-backup.ts` reads every table from one PostgreSQL snapshot
  * (REPEATABLE READ READ ONLY): a write that commits between two tables'
- * reads is in neither.
+ * reads is in neither. It stops on a database that isn't on the checkout's
+ * version.
  *
  * Runs only when TEST_DATABASE_URL names a throwaway database (its name
  * must end in `_test`): it drops and rebuilds the public schema. CI runs it
@@ -16,7 +17,11 @@ import {
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import pg from "pg";
 import { VERSION_TABLE_NAMES } from "@/lib/db/backup/version-tables";
-import { readTablesPostgres } from "../../scripts/export-backup";
+import { migratePostgresSchema } from "../../db-migrate";
+import {
+  exportPostgres,
+  readTablesPostgres,
+} from "../../scripts/export-backup";
 
 const first = VERSION_TABLE_NAMES[0]!;
 const last = VERSION_TABLE_NAMES.at(-1)!;
@@ -81,6 +86,19 @@ describe.skipIf(skipWithoutPostgres)(
       expect((await readTablesPostgres(reader))[last]).toEqual([
         { id: 1, note: "during" },
       ]);
+    });
+
+    it("exports a database at this version, and stops on one with a migration pending", async () => {
+      await dropAllSchemas(writer);
+      await migratePostgresSchema();
+      expect((await exportPostgres())["people"]).toEqual([]);
+      await writer.query(
+        `DELETE FROM drizzle.__drizzle_migrations
+          WHERE id = (SELECT max(id) FROM drizzle.__drizzle_migrations)`,
+      );
+      await expect(exportPostgres()).rejects.toThrow(
+        /isn't on this version of Ledgr yet/,
+      );
     });
   },
 );

@@ -31,6 +31,11 @@ import {
   writeBackupFile,
 } from "./src/lib/db/backup/backup-file";
 import {
+  fileHash,
+  pgRecordedHashes,
+  sqliteRecordedHashes,
+} from "./src/lib/db/migrate/migration-record";
+import {
   MIGRATION_CONVERTERS,
   runConverterPg,
   runConverterSqlite,
@@ -306,18 +311,6 @@ function readJournal(migrationsFolder: string): Journal {
       "utf-8",
     ),
   );
-}
-
-function fileHash(
-  crypto: typeof import("crypto"),
-  filePath: string,
-): string | null {
-  const p = path.resolve(filePath);
-  if (!fs.existsSync(p)) return null;
-  return crypto
-    .createHash("sha256")
-    .update(fs.readFileSync(p, "utf-8"))
-    .digest("hex");
 }
 
 /** Table → column names of a journal entry's drizzle snapshot. */
@@ -635,20 +628,6 @@ async function pgColumns(
     "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'public'",
   );
   return columnMap(rows);
-}
-
-async function pgRecordedHashes(
-  client: import("pg").PoolClient,
-): Promise<Set<string>> {
-  const { rows } = await client.query<{ exists: boolean }>(
-    `SELECT EXISTS (SELECT 1 FROM information_schema.tables
-       WHERE table_schema = 'drizzle' AND table_name = '__drizzle_migrations') AS exists`,
-  );
-  if (!rows[0]?.exists) return new Set();
-  const { rows: hashes } = await client.query<{ hash: string }>(
-    "SELECT hash FROM drizzle.__drizzle_migrations ORDER BY id",
-  );
-  return new Set(hashes.map((r) => r.hash));
 }
 
 async function installStatePg(
@@ -1348,22 +1327,6 @@ function sqliteColumns(sqlite: SqliteDb): Map<string, Set<string>> {
         "SELECT m.name AS table_name, p.name AS column_name FROM sqlite_master m JOIN pragma_table_info(m.name) p WHERE m.type = 'table'",
       )
       .all() as { table_name: string; column_name: string }[],
-  );
-}
-
-function sqliteRecordedHashes(sqlite: SqliteDb): Set<string> {
-  const exists = sqlite
-    .prepare(
-      "SELECT 1 FROM sqlite_master WHERE type='table' AND name='__drizzle_migrations'",
-    )
-    .get();
-  if (!exists) return new Set();
-  return new Set(
-    (
-      sqlite
-        .prepare("SELECT hash FROM __drizzle_migrations ORDER BY rowid")
-        .all() as { hash: string }[]
-    ).map((r) => r.hash),
   );
 }
 

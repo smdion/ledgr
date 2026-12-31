@@ -39,6 +39,7 @@ describe("the migrator bundle", () => {
         "src/lib/db/migrate/demo-schema-marker.ts",
         "src/lib/db/env-file.ts",
         "src/lib/db/migrate/migration-converters.ts",
+        "src/lib/db/migrate/migration-record.ts",
         "src/lib/db/migrate/reference-reconcile-core.ts",
         "src/lib/db/migrate/reference-return-rates.ts",
         "src/lib/db/migrate/shipped-asset-class.ts",
