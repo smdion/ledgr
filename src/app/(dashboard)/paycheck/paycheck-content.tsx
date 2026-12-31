@@ -72,23 +72,15 @@ export function PaycheckContent() {
   );
   const activeProfile = viewingProfileQuery.data;
 
-  const invalidateProfileWrite = () => {
-    utils.paycheck.invalidate();
-    utils.contribution.invalidate();
-    utils.contributionProfile.invalidate();
-    utils.projection.invalidate();
-  };
+  // Most queries read the pay and contributions without naming a profile, so each may be stale.
+  const refresh = { onSuccess: () => void utils.invalidate() };
   // Field-level patches merge one sub-entry into the freshest profile row in
   // one transaction. A whole-blob `contributionProfile.update` rebuilt from a
   // stale `getById` snapshot would wipe every entry the snapshot lacked.
   const setAccountFields =
-    trpc.contributionProfile.setAccountActiveFields.useMutation({
-      onSuccess: invalidateProfileWrite,
-    });
+    trpc.contributionProfile.setAccountActiveFields.useMutation(refresh);
   const setDeductionFields =
-    trpc.contributionProfile.setDeductionActiveFields.useMutation({
-      onSuccess: invalidateProfileWrite,
-    });
+    trpc.contributionProfile.setDeductionActiveFields.useMutation(refresh);
 
   // Patch fields on one entry in the active profile's active fields. Pass an
   // object when the schema requires fields set together; `undefined` unsets a
@@ -150,16 +142,8 @@ export function PaycheckContent() {
   const lineEditable = editTarget("line").target === "setup";
   const setupEditable = editTarget("setup").target === "setup";
 
-  const patchSalaryProfileEntry = trpc.salaryProfile.patchEntry.useMutation({
-    onSuccess: () => {
-      utils.paycheck.invalidate();
-      utils.salaryProfile.invalidate();
-      utils.contribution.invalidate();
-      utils.budget.invalidate();
-      utils.savings.invalidate(); // extra paychecks follow the pay
-      utils.projection.invalidate();
-    },
-  });
+  const patchSalaryProfileEntry =
+    trpc.salaryProfile.patchEntry.useMutation(refresh);
 
   /**
    * Field-level patch of this job's entry in the displayed Salary Profile
@@ -195,41 +179,16 @@ export function PaycheckContent() {
       : [],
   );
 
-  const updateJob = trpc.jobs.update.useMutation({
-    onSuccess: () => {
-      utils.paycheck.invalidate();
-      utils.contribution.invalidate();
-    },
-  });
-  const updateDeduction = trpc.paycheck.deductions.update.useMutation({
-    onSuccess: () => utils.paycheck.invalidate(),
-  });
-  const createDeduction = trpc.paycheck.deductions.create.useMutation({
-    onSuccess: () => {
-      utils.paycheck.invalidate();
-    },
-  });
-  const deleteDeduction = trpc.paycheck.deductions.delete.useMutation({
-    onSuccess: () => utils.paycheck.invalidate(),
-  });
-  const updateContribution = trpc.contribution.accounts.update.useMutation({
-    onSuccess: () => {
-      utils.paycheck.invalidate();
-      utils.contribution.invalidate();
-    },
-  });
-  const createContribution = trpc.contribution.accounts.create.useMutation({
-    onSuccess: () => {
-      utils.paycheck.invalidate();
-      utils.contribution.invalidate();
-    },
-  });
-  const deleteContribution = trpc.contribution.accounts.delete.useMutation({
-    onSuccess: () => {
-      utils.paycheck.invalidate();
-      utils.contribution.invalidate();
-    },
-  });
+  const updateJob = trpc.jobs.update.useMutation(refresh);
+  const updateDeduction = trpc.paycheck.deductions.update.useMutation(refresh);
+  const createDeduction = trpc.paycheck.deductions.create.useMutation(refresh);
+  const deleteDeduction = trpc.paycheck.deductions.delete.useMutation(refresh);
+  const updateContribution =
+    trpc.contribution.accounts.update.useMutation(refresh);
+  const createContribution =
+    trpc.contribution.accounts.create.useMutation(refresh);
+  const deleteContribution =
+    trpc.contribution.accounts.delete.useMutation(refresh);
 
   if (queryPending(personViews)) {
     return (

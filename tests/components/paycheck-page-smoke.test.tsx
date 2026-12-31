@@ -61,8 +61,8 @@ describe("Paycheck page", () => {
         fields: expect.objectContaining({ w4FilingStatus: "Single" }),
       },
     ]);
-    // Extra paychecks follow the pay.
-    expect(utilsCalledPaths()).toContain("savings.invalidate");
+    // Pay moves figures on most pages, so every query refreshes.
+    expect(utilsCalledPaths()).toEqual(["invalidate"]);
   });
 
   it("marks the tax year the paycheck priced on, not the browser's", async () => {
