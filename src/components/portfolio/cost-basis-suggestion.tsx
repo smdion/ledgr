@@ -1,5 +1,6 @@
 "use client";
 
+import { TextAction } from "@/components/ui/text-action";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
@@ -45,14 +46,13 @@ export function CostBasisSuggestion({
               ` — not counting ${c.unvalued} holding${c.unvalued === 1 ? "" : "s"} with no price and no reported value`}
             .{" "}
             {canSave && differs && (
-              <button
-                type="button"
-                className="hover:text-primary underline"
+              <TextAction
+                tone="link"
                 disabled={save.isPending}
                 onClick={() => save.mutate({ performanceAccountId, costBasis })}
               >
                 {save.isPending ? "Saving…" : "Use it"}
-              </button>
+              </TextAction>
             )}
           </>
         ) : (

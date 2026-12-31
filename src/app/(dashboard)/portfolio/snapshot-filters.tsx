@@ -1,3 +1,4 @@
+import { TextAction } from "@/components/ui/text-action";
 import type { RouterOutputs } from "@/lib/trpc";
 import type { Dispatch, SetStateAction } from "react";
 
@@ -58,29 +59,29 @@ export function SnapshotFilters({
           />
         </div>
         {(snapshotDateFrom || snapshotDateTo) && (
-          <button
-            type="button"
+          <TextAction
+            tone="link"
             onClick={() => {
               setSnapshotDateFrom("");
               setSnapshotDateTo("");
               setSnapshotPage(1);
             }}
-            className="pb-1 text-xs font-medium text-indigo-600 hover:text-indigo-800"
+            className="pb-1"
           >
             Clear filters
-          </button>
+          </TextAction>
         )}
         <div className="flex-1" />
-        <button
-          type="button"
+        <TextAction
+          tone="muted"
           onClick={() => {
             setShowAll(!showAll);
             setSnapshotPage(1);
           }}
-          className={`pb-1 text-xs font-medium ${showAll ? "text-indigo-600 hover:text-indigo-800" : "text-muted hover:text-secondary"}`}
+          className="pb-1"
         >
           {showAll ? "Paginate (52/page)" : "Show all"}
-        </button>
+        </TextAction>
         <span className="text-faint pb-1 text-xs">
           {paginatedSnapshots.totalCount} snapshot
           {paginatedSnapshots.totalCount !== 1 ? "s" : ""}

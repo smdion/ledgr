@@ -2,6 +2,7 @@
 
 /** The Performance page's custom filter: the accounts and years you pick, summed by year. */
 
+import { Button } from "@/components/ui/button";
 import type { RouterOutputs } from "@/lib/trpc";
 import { useViewChoice } from "@/lib/hooks/use-view-choice";
 import { accountTypeToPerformanceCategory } from "@/lib/config/display-labels";
@@ -289,13 +290,15 @@ export function FilteredPerformance({
             onCategoryChange={onQuickSelectChange}
           />
         </div>
-        <button
+        <Button
+          variant="secondary"
+          size="xs"
           onClick={onBack}
-          className="text-label border-surface-strong bg-surface-elevated text-faint hover:text-primary hover:bg-surface-strong rounded border px-2.5 py-1 whitespace-nowrap transition-colors"
+          className="whitespace-nowrap"
           title="Switch back to the preset category/rollup view (Since Inception, all accounts by type)"
         >
           ← Back to Category View
-        </button>
+        </Button>
       </div>
 
       {effectiveYearRange.end > effectiveYearRange.start && (

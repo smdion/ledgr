@@ -4,6 +4,7 @@ import { accountDisplayName } from "@/lib/utils/format";
 import { snapshotRowLabel } from "@/lib/pure/accounts/snapshot-row-label";
 import { errorText } from "@/lib/utils/mutation-error";
 import { confirm } from "@/components/ui/confirm-dialog";
+import { TextAction } from "@/components/ui/text-action";
 import { snapshotResyncedToast } from "@/lib/config/snapshot-sync-labels";
 import { toast } from "@/lib/hooks/use-toast";
 
@@ -103,7 +104,8 @@ export function SnapshotRowActions({
     <td className="py-2 pl-4" onClick={(e) => e.stopPropagation()}>
       <div className="flex items-center justify-end gap-3">
         {canEdit && (
-          <button
+          <TextAction
+            tone="muted"
             disabled={resyncPush.isPending}
             onClick={async () => {
               if (!isLatest) {
@@ -122,15 +124,15 @@ export function SnapshotRowActions({
                 toast.error(`Resync failed: ${errorText(e)}`);
               }
             }}
-            className="text-muted hover:text-primary text-xs disabled:opacity-50"
           >
             {resyncPush.isPending && resyncPush.variables.snapshotId === snap.id
               ? "Resyncing…"
               : "Resync"}
-          </button>
+          </TextAction>
         )}
         {canEdit && !isLatest && (
-          <button
+          <TextAction
+            tone="danger"
             onClick={async () => {
               if (await confirm(`Delete snapshot from ${snap.snapshotDate}?`)) {
                 deleteSnapshot.mutate({
@@ -138,10 +140,9 @@ export function SnapshotRowActions({
                 });
               }
             }}
-            className="text-xs text-red-400 hover:text-red-600"
           >
             Delete
-          </button>
+          </TextAction>
         )}
       </div>
     </td>

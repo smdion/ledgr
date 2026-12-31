@@ -50,6 +50,7 @@ import {
 } from "@/lib/config/enum-values";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SettingsLink } from "@/components/ui/settings-link";
+import { TextAction } from "@/components/ui/text-action";
 import { PortfolioAccountsLink } from "@/components/portfolio/portfolio-accounts-link";
 
 type OverviewAccount = Overview["accounts"][number];
@@ -389,9 +390,10 @@ function AllocationCard({ data }: { data: Overview }) {
               {canEdit && (
                 <p className="text-caption text-faint mt-0.5">
                   {c.buckets.slice(1).map((b) => (
-                    <button
+                    <TextAction
                       key={b}
-                      className="hover:text-primary mr-2 underline"
+                      tone="link"
+                      className="mr-2"
                       disabled={link.isPending}
                       title={`The Simulation grows everything counted in it at ${c.className}'s rate and swings.`}
                       onClick={() =>
@@ -400,7 +402,7 @@ function AllocationCard({ data }: { data: Overview }) {
                     >
                       Stop counting {COMPOSITION_BUCKET_LABELS[b]} in{" "}
                       {c.className}
-                    </button>
+                    </TextAction>
                   ))}
                 </p>
               )}

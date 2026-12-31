@@ -5,7 +5,9 @@ import { createPortal } from "react-dom";
 import { accountTypeToPerformanceCategory } from "@/lib/config/display-labels";
 import { accountDisplayName } from "@/lib/utils/format";
 import type { MasterAccount } from "./types";
+import { Button } from "@/components/ui/button";
 import { Popover } from "@/components/ui/popover";
+import { TextAction } from "@/components/ui/text-action";
 
 /**
  * Multi-select account picker for the Performance page's custom filter. Fully
@@ -77,16 +79,17 @@ export function AccountPicker({
 
   return (
     <>
-      <button
+      <Button
+        variant="secondary"
+        size="xs"
         onClick={(e) => {
           setAnchorRect(e.currentTarget.getBoundingClientRect());
           setOpen(!open);
         }}
-        className="text-label border-surface-strong bg-surface-elevated text-faint hover:text-primary hover:bg-surface-strong rounded border px-2.5 py-1 transition-colors"
         title="Choose specific accounts to include"
       >
         {summaryLabel}
-      </button>
+      </Button>
 
       {open &&
         anchorRect &&
@@ -104,12 +107,9 @@ export function AccountPicker({
               <span className="text-muted text-xs font-medium">
                 Select accounts
               </span>
-              <button
-                onClick={() => setOpen(false)}
-                className="text-faint hover:text-secondary text-xs"
-              >
+              <TextAction tone="muted" onClick={() => setOpen(false)}>
                 Close
-              </button>
+              </TextAction>
             </div>
 
             <input
@@ -123,18 +123,12 @@ export function AccountPicker({
             />
 
             <div className="text-caption mb-2 flex items-center justify-between">
-              <button
-                onClick={() => onChange(new Set(allIds))}
-                className="text-blue-600 hover:text-blue-700"
-              >
+              <TextAction tone="link" onClick={() => onChange(new Set(allIds))}>
                 Select all
-              </button>
-              <button
-                onClick={() => onChange(new Set())}
-                className="text-blue-600 hover:text-blue-700"
-              >
+              </TextAction>
+              <TextAction tone="link" onClick={() => onChange(new Set())}>
                 Select none
-              </button>
+              </TextAction>
               <label className="text-faint inline-flex cursor-pointer items-center gap-1">
                 <input
                   type="checkbox"
@@ -161,12 +155,12 @@ export function AccountPicker({
                     <span className="text-caption text-muted font-semibold tracking-wider uppercase">
                       {category}
                     </span>
-                    <button
+                    <TextAction
+                      tone="link"
                       onClick={() => toggleGroup(accounts, !allSelected)}
-                      className="text-micro text-blue-600 hover:text-blue-700"
                     >
                       {allSelected ? "Deselect all" : "Select all"}
-                    </button>
+                    </TextAction>
                   </div>
                   {accounts.map((m) => (
                     <label

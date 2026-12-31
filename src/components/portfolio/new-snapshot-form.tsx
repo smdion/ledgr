@@ -20,6 +20,7 @@ import { TrendingUp, TrendingDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { SettingsLink } from "@/components/ui/settings-link";
+import { TextAction } from "@/components/ui/text-action";
 import { PortfolioAccountsLink } from "@/components/portfolio/portfolio-accounts-link";
 import {
   AddSnapshotAccount,
@@ -309,20 +310,12 @@ export function NewSnapshotForm({
             .
           </span>
           <span className="flex shrink-0 gap-2">
-            <button
-              type="button"
-              onClick={resumeDraft}
-              className="font-semibold text-blue-700 hover:underline"
-            >
+            <TextAction tone="link" onClick={resumeDraft}>
               Resume
-            </button>
-            <button
-              type="button"
-              onClick={discardDraft}
-              className="text-blue-600 hover:underline"
-            >
+            </TextAction>
+            <TextAction tone="muted" onClick={discardDraft}>
               Discard
-            </button>
+            </TextAction>
           </span>
         </div>
       )}
@@ -335,13 +328,14 @@ export function NewSnapshotForm({
               : "Fill balances from your linked SimpleFIN accounts."}
           </span>
           {!filled && (
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="xs"
               onClick={fillFromSimplefin}
-              className="rounded bg-blue-600 px-2 py-0.5 text-white hover:bg-blue-700"
             >
               Fill from SimpleFIN
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -600,22 +594,14 @@ export function NewSnapshotForm({
         )}
         <div className="flex-1" />
         {draftSavedAt != null && (
-          <button
-            type="button"
-            onClick={discardDraft}
-            className="text-muted px-2 py-1.5 text-sm hover:text-red-600"
-          >
+          <TextAction tone="danger" onClick={discardDraft}>
             Discard draft
-          </button>
+          </TextAction>
         )}
-        <button
-          type="button"
-          onClick={onClose}
-          className="text-muted hover:text-primary border-strong rounded border px-3 py-1.5 text-sm"
-        >
+        <Button type="button" variant="secondary" onClick={onClose}>
           {closing ? "Cancel" : "Close"}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           onClick={handleSave}
           disabled={
@@ -628,14 +614,13 @@ export function NewSnapshotForm({
             ) ||
             savedRows.length === 0
           }
-          className="rounded bg-blue-600 px-4 py-1.5 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
         >
           {createMutation.isPending
             ? "Saving..."
             : closing
               ? "Save and continue"
               : "Save Snapshot"}
-        </button>
+        </Button>
       </div>
 
       {(createMutation.error ?? form.error) && (

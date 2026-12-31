@@ -13,6 +13,7 @@ import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { isAdmin, useUser } from "@/lib/context/user-context";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
+import { TextAction } from "@/components/ui/text-action";
 import { Tooltip } from "@/components/ui/tooltip";
 import {
   formatCurrency,
@@ -294,30 +295,27 @@ export function HoldingRow({
           <span className="text-amber-600">· facts over 15 months old</span>
         )}
         {editable && (
-          <button
-            className="hover:text-primary underline"
-            onClick={() => setEditing(!editing)}
-          >
+          <TextAction tone="link" onClick={() => setEditing(!editing)}>
             {editing ? "close" : "edit facts"}
-          </button>
+          </TextAction>
         )}
         {editable && h.factsBasis === "standin" && !h.standInPending && (
-          <button
-            className="hover:text-primary underline"
+          <TextAction
+            tone="link"
             disabled={reject.isPending}
             onClick={() => reject.mutate({ securityId: h.securityId })}
           >
             stop using stand-in
-          </button>
+          </TextAction>
         )}
         {editable && h.factsBasis === "none" && (
-          <button
-            className="hover:text-primary underline"
+          <TextAction
+            tone="link"
             disabled={find.isPending}
             onClick={() => find.mutate({ securityId: h.securityId })}
           >
             {find.isPending ? "looking…" : "look for a stand-in again"}
-          </button>
+          </TextAction>
         )}
       </div>
       {find.isSuccess && !find.data.suggestion && (

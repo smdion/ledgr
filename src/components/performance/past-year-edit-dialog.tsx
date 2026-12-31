@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { Modal } from "@/components/ui/modal";
 import {
@@ -148,14 +149,10 @@ export function PastYearEditDialog({
         <p className="mt-2 text-sm text-red-600">{save.error.message}</p>
       )}
       <div className="mt-4 flex justify-end gap-3">
-        <button
-          type="button"
-          onClick={onClose}
-          className="text-muted hover:text-primary border-strong rounded border px-3 py-1.5 text-sm"
-        >
+        <Button type="button" variant="secondary" onClick={onClose}>
           Cancel
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           disabled={!p || save.isPending}
           onClick={() =>
@@ -165,10 +162,9 @@ export function PastYearEditDialog({
               chainNextYear: chain,
             })
           }
-          className="rounded bg-blue-600 px-4 py-1.5 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
         >
           {save.isPending ? "Saving…" : "Save change"}
-        </button>
+        </Button>
       </div>
     </Modal>
   );
