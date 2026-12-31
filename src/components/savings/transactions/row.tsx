@@ -152,6 +152,9 @@ export function ActionsCell({
                     : deleteTx.mutate({ id })
                 }
                 disabled={deleteTx.isPending || deleteTransfer.isPending}
+                aria-label={
+                  isTransfer ? "Delete transfer (both sides)" : "Delete"
+                }
               >
                 ×
               </TextAction>

@@ -270,7 +270,7 @@ describe("AllTransactionsTab smoke", () => {
         recurrenceMonths: null,
       },
     ]);
-    fireEvent.click(within(oil()).getByRole("button", { name: "×" }));
+    fireEvent.click(within(oil()).getByRole("button", { name: "Delete" }));
     expect(mutationCalls("savings.plannedTransactions.delete")).toEqual([
       { id: 1 },
     ]);
@@ -280,9 +280,13 @@ describe("AllTransactionsTab smoke", () => {
     mount();
     const tires = screen.getByText("Tires").closest("tr")!;
     fireEvent.click(within(tires).getByRole("button", { name: "Settle" }));
-    fireEvent.click(within(tires).getByRole("button", { name: "×" }));
+    fireEvent.click(within(tires).getByRole("button", { name: "Delete" }));
     const move = screen.getByText("Move to car").closest("tr")!;
-    fireEvent.click(within(move).getByRole("button", { name: "×" }));
+    fireEvent.click(
+      within(move).getByRole("button", {
+        name: "Delete transfer (both sides)",
+      }),
+    );
     expect(mutationCalls("savings.plannedTransactions.settle")).toEqual([
       { plannedTxId: 10, occurrenceMonth: midMonth(1).slice(0, 7) },
     ]);

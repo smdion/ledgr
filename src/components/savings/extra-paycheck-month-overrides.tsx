@@ -161,6 +161,7 @@ export function MonthOverrideFields({
                 onClick={() =>
                   setOverrideForm(overrideForm.filter((_, i) => i !== si))
                 }
+                aria-label="Remove fund"
               >
                 ×
               </TextAction>
@@ -263,6 +264,7 @@ export function MonthOverrideList({
                 tone="danger"
                 onClick={() => deleteOverride(o.month)}
                 disabled={saveOverrideMutation.isPending}
+                aria-label="Delete month change"
               >
                 ×
               </TextAction>

@@ -90,7 +90,11 @@ export function InflationRiskRow({
           >
             OK
           </TextAction>
-          <TextAction tone="muted" onClick={() => setEditingInflation(false)}>
+          <TextAction
+            tone="muted"
+            onClick={() => setEditingInflation(false)}
+            aria-label="Cancel"
+          >
             ✕
           </TextAction>
         </div>

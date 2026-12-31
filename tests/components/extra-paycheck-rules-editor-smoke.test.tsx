@@ -240,7 +240,9 @@ describe("ExtraPaycheckRulesEditor smoke", () => {
     fireEvent.click(
       within(priya()).getByRole("button", { name: "Apply growth rates" }),
     );
-    fireEvent.click(within(ruleRow()).getByRole("button", { name: "×" }));
+    fireEvent.click(
+      within(ruleRow()).getByRole("button", { name: "Delete rule" }),
+    );
     expect(mutationCalls("savings.extraPaycheckRouting.setEnabled")).toEqual([
       { jobId: 10, enabled: false },
       { jobId: 10, enabled: true },
@@ -269,7 +271,9 @@ describe("ExtraPaycheckRulesEditor smoke", () => {
     expect(text(months)).toBe(
       "Specific months+ Add a monthMay 2026Japan Trip 100%Edit×",
     );
-    fireEvent.click(within(months).getByRole("button", { name: "×" }));
+    fireEvent.click(
+      within(months).getByRole("button", { name: "Delete month change" }),
+    );
     fireEvent.click(within(months).getByRole("button", { name: "Edit" }));
     expect(text(months)).toMatch(/^Specific monthsEditing May 2026Fund splits/);
     const [goal] = within(months).getAllByRole("combobox");

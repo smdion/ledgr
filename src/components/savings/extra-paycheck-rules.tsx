@@ -143,7 +143,11 @@ export function RuleFormFields({
             />
             <span className="text-caption text-muted">%</span>
             {addForm.splits.length > 1 && (
-              <TextAction tone="danger" onClick={() => removeSplit(si)}>
+              <TextAction
+                tone="danger"
+                onClick={() => removeSplit(si)}
+                aria-label="Remove fund"
+              >
                 ×
               </TextAction>
             )}
@@ -243,7 +247,11 @@ export function RuleTable({
                     >
                       Edit
                     </TextAction>
-                    <TextAction tone="danger" onClick={() => deleteRule(index)}>
+                    <TextAction
+                      tone="danger"
+                      onClick={() => deleteRule(index)}
+                      aria-label="Delete rule"
+                    >
                       ×
                     </TextAction>
                   </td>
