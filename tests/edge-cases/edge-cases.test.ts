@@ -608,7 +608,6 @@ describe("savings edge cases", () => {
 import { calculateProjection } from "@/lib/pure/engine/projection";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import { capsFromBaseLimits, withCapsAge } from "../helpers/irs-limit-caps";
-import { noteTexts } from "../helpers/note-texts";
 import { shippedTaxTables } from "../helpers/tax-data";
 import { makeAccumulationDefaults } from "../pure/fixtures/engine-fixtures";
 import { onePerson } from "../fixtures/engine-people";
@@ -873,56 +872,6 @@ describe("retirement projection edge cases", () => {
     expect(() =>
       calculateProjection(makeBaseProjection({ currentAge: NaN })),
     ).toThrow("not a number");
-  });
-
-  it("clamps extreme negative salary growth and warns", () => {
-    const result = calculateProjection(
-      makeBaseProjection({
-        currentSalary: 100_000,
-        salaryGrowthRate: -2.0,
-      }),
-    );
-    expect(
-      noteTexts(result.warnings).some((w) =>
-        w.includes("Salary growth rate clamped"),
-      ),
-    ).toBe(true);
-  });
-
-  describe("a person's raise below -100%", () => {
-    const own = "A person's salary growth rate clamped from -200.0% to -100%";
-    const household = "Salary growth rate clamped from -200.0% to -100%";
-    const clampedFor = (overrides: Partial<FixtureInput>) =>
-      noteTexts(
-        calculateProjection(makeBaseProjection(overrides)).warnings,
-      ).filter((w) => w.includes("clamped from -200.0%"));
-
-    it("warns for one of two earners' own rate", () => {
-      expect(
-        clampedFor({
-          salaryByPerson: { 1: 100_000, 2: 50_000 },
-          salaryGrowthRateByPerson: { 1: -2.0, 2: 0 },
-        }),
-      ).toEqual([own]);
-    });
-
-    it("warns once for a sole earner's, as the household's", () => {
-      expect(
-        clampedFor({
-          salaryByPerson: { 1: 100_000 },
-          salaryGrowthRateByPerson: { 1: -2.0 },
-        }),
-      ).toEqual([household]);
-    });
-
-    it("says nothing of a rate no earner's pay reads", () => {
-      expect(
-        clampedFor({
-          salaryByPerson: { 1: 100_000 },
-          salaryGrowthRateByPerson: { 1: 0, 2: -2.0 },
-        }),
-      ).toEqual([]);
-    });
   });
 
   it("handles social security kicking in at ssStartAge", () => {

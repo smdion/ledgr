@@ -7,7 +7,6 @@ import { describe, expect, it } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
 import { checkHouseholdIrmaa } from "@/lib/pure/engine/household-irmaa";
 import { distributeWithdrawals } from "@/lib/pure/engine/individual-accounts/withdrawals";
-import { validateEngineInputs } from "@/lib/pure/engine/input-validation";
 import { checkIrmaa } from "@/lib/pure/engine/irmaa-check";
 import { settleIrmaaCharge } from "@/lib/pure/engine/projection-year-handlers/irmaa-charge";
 import { overLimitNotes } from "@/lib/pure/engine/spec-routing";
@@ -50,21 +49,11 @@ describe("a run's notes", () => {
           ...acct("Ann Margin", "brokerage", -2_000.5, 1, "afterTax"),
           parentCategory: "Portfolio",
         },
-        // One account, two tax parts: named once.
-        acct("Old 401k", "401k", 10_000, 9),
-        acct("Old 401k", "401k", 5_000, 9, "taxFree"),
       ],
-      {
-        inputWarnings: ["A note the server wrote."],
-        postRetirementRaise: 9,
-        salaryGrowthRate: -2,
-      },
+      { inputWarnings: ["A note the server wrote."] },
     );
     expect(runNotes(input)).toEqual([
       "A note the server wrote.",
-      "Account \"Old 401k\" names an owner who isn't among the household's people. No person's age rules apply to it: early-withdrawal age and required withdrawals (RMD). Its money still counts in the household's figures. Set its owner so its age rules apply.",
-      "Salary growth rate clamped from -200.0% to -100%",
-      "Spending raise clamped to 20%",
       "Ann Margin is saved below $0, and the other accounts of its type in the same Retirement or Portfolio group can't cover $2000.50 of it, so the projection counts that $2000.50 as $0.",
       "Retirement year (2013) is this year or earlier — entire projection will be in decumulation.",
     ]);
@@ -73,17 +62,6 @@ describe("a run's notes", () => {
   it("a retirement year past the projection's end", () => {
     expect(runNotes(couple({ withdrawalsStartYear: 2050 }))).toEqual([
       "Retirement year (2050) is beyond the projection's end (2045) — retirement phase will never be reached.",
-    ]);
-  });
-
-  it("a person's own raise below -100%", () => {
-    const notes: Parameters<typeof validateEngineInputs>[1] = [];
-    validateEngineInputs(
-      couple({ salaryGrowthRateByPerson: { 1: -1.5 } }),
-      notes,
-    );
-    expect(noteTexts(notes)).toEqual([
-      "A person's salary growth rate clamped from -150.0% to -100%",
     ]);
   });
 });

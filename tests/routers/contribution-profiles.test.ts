@@ -1711,14 +1711,13 @@ describe("contributionProfiles: an entry this version can't read", () => {
       expect(detail!.contributionActiveFields.contributionAccounts).toEqual({
         [kept]: { contributionValue: "3", contributionMethod: "fixed_annual" },
       });
-      const summary = await caller.contribution.computeSummary({
-        contributionProfileId: profileId,
-      });
-      expect(summary.unknownTypeNotes).toEqual([
-        expect.stringMatching(
-          /^The saved contribution for .+ in Contribution Profile "Odd fields" can't be read/,
-        ),
-      ]);
+      await expect(
+        caller.contribution.computeSummary({
+          contributionProfileId: profileId,
+        }),
+      ).rejects.toThrow(
+        /Contribution Profile "Odd fields": the contribution for .+ is saved in a form Ledgr can't read/,
+      );
 
       await caller.contributionProfile.update({
         id: profileId,

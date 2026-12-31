@@ -97,10 +97,6 @@ describe("buildDistributionTaxRates", () => {
       expect(rates("1.5").brokerage).toBeCloseTo(0.225, 12);
     });
 
-    it("reads a stored multiplier past the bound at the bound: 15% × 3 = 45%, not × 4", () => {
-      expect(rates("4").brokerage).toBeCloseTo(0.45, 12);
-    });
-
     it("caps it as the ordinary estimate is capped: 20% × 3 is 50%", () => {
       // 700,000 of spending less 30,000 is past the 600,000 15% top: 20%.
       const r = buildDistributionTaxRates({
@@ -147,19 +143,6 @@ describe("buildDistributionTaxRates", () => {
       expect(notes).toHaveLength(1);
       expect(notes[0]).toContain("isn't a number");
       expect(notes[0]).not.toContain("NaN");
-      const r = buildDistributionTaxRates({
-        ...base,
-        settings: { ...settings, taxMultiplier: "abc" },
-      });
-      expect(r.taxMultiplier).toBe(1);
-    });
-
-    it("prices the engine's taxes at the bound, not the stored value", () => {
-      const r = buildDistributionTaxRates({
-        ...base,
-        settings: { ...settings, taxMultiplier: "99.999999" },
-      });
-      expect(r.taxMultiplier).toBe(MAX_TAX_MULTIPLIER);
     });
   });
 

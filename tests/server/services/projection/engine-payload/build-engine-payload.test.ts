@@ -327,18 +327,12 @@ describe("buildEnginePayload — an employer match saved below 0", () => {
 
   afterAll(() => cleanup());
 
-  it("reads it as no match, and names the account in the setup notes", async () => {
+  it("stops the payload, naming the account", async () => {
     const data = await fetchRetirementData(appDb, { contributionProfileId });
-    const payload = await buildEnginePayload(appDb, data, {
-      asOf: new Date(),
-    });
-    expect(payload!.accounts.employerMatchByCategory["401k"]).toBe(0);
-    const notes = (payload!.baseEngineInput.inputWarnings ?? []).filter((w) =>
-      w.includes("is below 0, which no employer pays"),
-    );
-    expect(notes).toHaveLength(1);
-    expect(notes[0]).toMatch(
-      /^Alex .*'s employer match in the Contribution Profile "Test Contrib Profile"/,
+    await expect(
+      buildEnginePayload(appDb, data, { asOf: new Date() }),
+    ).rejects.toThrow(
+      /Contribution Profile "Test Contrib Profile": the employer match for Alex .* is saved below 0/,
     );
   });
 });

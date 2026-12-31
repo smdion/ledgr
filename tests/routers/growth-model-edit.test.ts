@@ -108,7 +108,6 @@ describe("a profile's growth model, on two classes of the household's own", () =
       // The Custom editor starts from Balanced's mix while there is nothing else to start from.
       customStart: [mix(40, 0.6, stocks, bonds)],
       rates: [],
-      notes: [],
     });
     const answered = await caller.growthModel.setGrowthChoice({
       ...id,

@@ -359,7 +359,7 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
       await expect(save("decumulation")).rejects.toThrow(REFUSAL);
     }));
 
-  it("a Brokerage save over a stored value that is not a list still saves", () =>
+  it("a Brokerage save over a stored value that is not a list keeps it until it's deleted", () =>
     withoutForeignKeys(async (caller, db) => {
       await db.insert(sqliteSchema.projectionOverrides).values({
         overrideType: "brokerage",
@@ -370,11 +370,18 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
         overrideType: "brokerage",
         overrides: [],
       });
-      const [row] = await db
-        .select()
-        .from(sqliteSchema.projectionOverrides)
-        .where(eq(sqliteSchema.projectionOverrides.overrideType, "brokerage"));
-      expect(row!.overrides).toEqual([]);
+      const stored = () =>
+        db
+          .select()
+          .from(sqliteSchema.projectionOverrides)
+          .where(
+            eq(sqliteSchema.projectionOverrides.overrideType, "brokerage"),
+          );
+      expect((await stored())[0]!.overrides).toEqual([{ broken: true }]);
+      await caller.retirement.projectionOverrides.deleteUnreadable({
+        overrideType: "brokerage",
+      });
+      expect(await stored()).toEqual([]);
     }));
 });
 

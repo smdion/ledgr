@@ -377,7 +377,7 @@ describe("projection router — computeProjection", () => {
       overrides: decumulationOverrides,
     });
     expect(await yearWith({})).toEqual(asRetirement);
-    await projectionOverrides.clear(set);
+    await caller.retirement.projectionOverrides.clear(set);
   });
 
   it("a lump sum saved by name alone keeps its account when that account gets a label", async () => {

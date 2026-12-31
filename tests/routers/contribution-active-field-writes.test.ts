@@ -15,8 +15,8 @@ import {
   seedSavingsGoal,
 } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
-import { requireJobNetPay } from "../helpers/require-job-net-pay";
 import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
+import { StoredValuesRefused } from "@/server/services/stored-values/refusal";
 import { applyContributionAccountEditsBatch } from "@/server/services/contributions/account-edits";
 import { refreshEntryRates } from "@/server/services/contributions/match-writes";
 import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
@@ -229,7 +229,7 @@ describe("contribution active-field writers on data this version can't read", ()
       },
     ));
 
-  it("a job's extra paychecks have no amount while an entry for its accounts or deductions can't be read", async () => {
+  it("a job's net pay and its extra paychecks stop while an entry can't be read, another person's too", async () => {
     const ctx = await createTestCaller(adminSession);
     vi.spyOn(console, "log").mockImplementation(() => {});
     try {
@@ -281,44 +281,27 @@ describe("contribution active-field writers on data this version can't read", ()
       expect(before).toBeGreaterThan(0);
       expect(await planned()).toBeGreaterThan(0);
 
-      setStored({
-        contributionAccounts: {
-          [accountId]: entry,
-          [otherAccountId]: unreadable,
+      for (const stored of [
+        // Another person's entry counts too: the IRS cap spans the household.
+        {
+          contributionAccounts: {
+            [accountId]: entry,
+            [otherAccountId]: unreadable,
+          },
+          deductions: {},
         },
-        deductions: {},
-      });
-      // Another person's entry counts too: the IRS cap spans the household.
-      const elsewhere = requireJobNetPay(
-        await computeJobNetPayPerCheck(ctx.rawDb, jobId, new Date()),
-      );
-      expect(elsewhere.leftOut).toEqual([
-        expect.stringMatching(
-          /^The saved contribution for .+ in Contribution Profile "Active" can't be read/,
-        ),
-      ]);
-
-      setStored({
-        contributionAccounts: { [accountId]: unreadable },
-        deductions: { [deduction!.id]: { amountPerPeriod: { cents: 1 } } },
-      });
-      const pay = requireJobNetPay(
-        await computeJobNetPayPerCheck(ctx.rawDb, jobId, new Date()),
-      );
-      expect(pay.netPayPerCheck).not.toBe(before);
-      expect(pay.leftOut).toEqual([
-        expect.stringMatching(
-          /^The saved contribution for .+ in Contribution Profile "Active" can't be read/,
-        ),
-        expect.stringMatching(
-          /^The saved deduction for Dental in Contribution Profile "Active" can't be read/,
-        ),
-      ]);
-      expect(await shown()).toEqual({
-        perCheck: null,
-        missing: pay.leftOut.join(" "),
-      });
-      expect(await planned()).toBe(0);
+        {
+          contributionAccounts: { [accountId]: entry },
+          deductions: { [deduction!.id]: { amountPerPeriod: { cents: 1 } } },
+        },
+      ]) {
+        setStored(stored);
+        await expect(
+          computeJobNetPayPerCheck(ctx.rawDb, jobId, new Date()),
+        ).rejects.toThrow(StoredValuesRefused);
+        await expect(shown()).rejects.toThrow(StoredValuesRefused);
+        await expect(planned()).rejects.toThrow(StoredValuesRefused);
+      }
     } finally {
       vi.restoreAllMocks();
       ctx.cleanup();

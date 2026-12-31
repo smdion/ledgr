@@ -921,14 +921,11 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
     ]);
   });
 
-  // The entry is stored but this version can't read it: one note, the unreadable one, names the
-  // job; the no-salary note's advice (add it) would contradict it (update Ledgr).
-  it("payload/Y0W-unreadable-salary [ENG-05] an ended job whose entry can't be read: one note names it", async () => {
-    const { sent, notes } = await wagesBefore(false, false, true);
-    if (sent !== undefined) throw new Error(`sent ${JSON.stringify(sent)}`);
-    expect(notes.filter((n) => n.includes("OldCo"))).toEqual([
-      `The saved salary for OldCo in Salary Profile "Odd entry" can't be read by this version of Ledgr, so that job has none there. Update Ledgr, or enter it again.`,
-    ]);
+  // The entry is stored but this version can't read it: the plan stops, never wages it guessed.
+  it("payload/Y0W-unreadable-salary [ENG-05] an ended job whose entry can't be read stops the plan", async () => {
+    await expect(wagesBefore(false, false, true)).rejects.toThrow(
+      `Salary Profile "Odd entry": the salary for OldCo is saved in a form Ledgr can't read`,
+    );
   });
 });
 

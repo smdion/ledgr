@@ -241,7 +241,7 @@ describe("a stored joint account with no job on Payroll Deduction", () => {
   let cleanup: () => void;
   afterAll(() => cleanup());
 
-  it("reads as a yearly contribution outside payroll, with a note naming it", async () => {
+  it("reads as a yearly contribution outside payroll", async () => {
     const ctx = await createTestCaller();
     cleanup = ctx.cleanup;
     const stored = seedContributionAccount(ctx.db, {
@@ -273,11 +273,6 @@ describe("a stored joint account with no job on Payroll Deduction", () => {
         nonPayrollContrib: 1200,
         payrollDeductedContrib: 0,
       },
-    ]);
-    expect(summary.unknownTypeNotes).toEqual([
-      expect.stringContaining(
-        'Brokerage is a joint account with no job, saved with "Payroll Deduction" on.',
-      ),
     ]);
   });
 });

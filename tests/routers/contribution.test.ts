@@ -225,7 +225,7 @@ describe("contribution router", () => {
   });
 
   describe("computeSummary — a Salary Profile entry it can't read", () => {
-    it("names the job in the page's notes", async () => {
+    it("stops the page, naming the job once", async () => {
       const personId = await seedPerson(db, "Odd-Entry Person", "1986-02-02");
       const jobId = seedJob(db, personId, { employerName: "Odd Entry Co" });
       const salaryProfileId = seedSalaryProfile(db, {
@@ -239,16 +239,16 @@ describe("contribution router", () => {
         },
       });
       vi.spyOn(console, "log").mockImplementation(() => {});
-      const result = await computeSummary({ salaryProfileId });
+      await expect(computeSummary({ salaryProfileId })).rejects.toMatchObject({
+        problems: [
+          {
+            record: 'Salary Profile "Odd entries"',
+            problem:
+              "the salary for Odd Entry Co is saved in a form Ledgr can't read",
+          },
+        ],
+      });
       vi.restoreAllMocks();
-      // Once, and never also as a job with no entry. (The other people's jobs have none here.)
-      expect(
-        result.unknownTypeNotes.filter((n) => n.includes("Odd Entry Co")),
-      ).toEqual([
-        expect.stringContaining(
-          'salary for Odd Entry Co in Salary Profile "Odd entries"',
-        ),
-      ]);
     });
   });
 

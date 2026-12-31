@@ -22,6 +22,7 @@ import { seedClosedYears, seedHistory } from "../helpers/history-seed";
 import { netWorthRouter } from "@/server/routers/net-worth";
 import { performanceRouter } from "@/server/routers/performance";
 import { clearSharedBuilds } from "@/server/services/shared-builds";
+import { StoredValuesRefused } from "@/server/services/stored-values/refusal";
 
 const createTestCaller = createTestCallerFor({
   netWorth: netWorthRouter,
@@ -170,7 +171,7 @@ describe("closing a year with pay Ledgr doesn't know", () => {
       expect(storedYear(ctx, 2025)).toMatchObject({ grossIncome: null });
     }, 2025));
 
-  it("a Salary Profile entry Ledgr can't read counts as missing pay", () =>
+  it("a Salary Profile entry Ledgr can't read stops the close", () =>
     household(async (ctx) => {
       vi.spyOn(console, "log").mockImplementation(() => {});
       const alex = await seedPerson(ctx.db, "Alex");
@@ -182,8 +183,9 @@ describe("closing a year with pay Ledgr doesn't know", () => {
           salaries: { [String(jobId)]: 7 as unknown as SalaryEntry },
         })
         .run();
-      await ctx.caller.performance.finalizeYear({ year: 2026 });
-      expect(storedYear(ctx)).toMatchObject({ grossIncome: null });
+      await expect(
+        ctx.caller.performance.finalizeYear({ year: 2026 }),
+      ).rejects.toThrow(StoredValuesRefused);
       vi.restoreAllMocks();
     }));
 });
