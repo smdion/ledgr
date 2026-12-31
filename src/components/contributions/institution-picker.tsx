@@ -38,7 +38,7 @@ export function InstitutionPicker({
       // The plan and Performance list the new account too: each query may be stale.
       void utils.invalidate();
       setCreating(false);
-      if (created) onChange(created.id);
+      onChange(created.id);
     },
   });
 
