@@ -4,6 +4,7 @@ import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 import type { PlanProfileKind } from "@/lib/config/plans";
+import { pickActiveProfile } from "@/lib/pure/household/active-profile";
 import { lockPickedProfile } from "./lock-row";
 
 export const PROFILE_TABLE = {
@@ -19,11 +20,11 @@ export async function activeProfileId(
   kind: PlanProfileKind,
 ): Promise<number | null> {
   const table = PROFILE_TABLE[kind];
-  const [row] = await db
-    .select({ id: table.id })
+  const rows = await db
+    .select({ id: table.id, isActive: table.isActive })
     .from(table)
     .where(eq(table.isActive, true));
-  return row?.id ?? null;
+  return pickActiveProfile(rows)?.id ?? null;
 }
 
 /** Make a profile its kind's only active one, inside the caller's transaction; `null` leaves none
