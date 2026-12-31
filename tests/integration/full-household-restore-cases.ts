@@ -142,6 +142,26 @@ async function seedFullHousehold(db: FenceDb["db"]) {
     .insert(s.historicalNotes)
     .values({ year: 2025, field: "grossIncome", note: "Invented note" });
   await db.insert(s.yearCloseRecords).values(YEAR_CLOSE_RECORD);
+  // As the bridge leaves them: a year's money no account holds, and the total it came from.
+  const oldTotal = {
+    year: 2019,
+    category: "Brokerage",
+    beginningBalance: "100",
+    totalContributions: "20",
+    yearlyGainLoss: "5",
+    endingBalance: "125",
+    employerContributions: "0",
+    distributions: "0",
+    fees: "0",
+    rollovers: "0",
+    lifetimeGains: "5",
+    lifetimeContributions: "20",
+    lifetimeMatch: "0",
+  };
+  await db.insert(s.performanceHistory).values(oldTotal);
+  await db
+    .insert(s.annualPerformanceBeforeBridge)
+    .values({ ...oldTotal, isCurrentYear: false, isFinalized: true });
   await db.insert(s.relocationScenarios).values({
     name: "Invented move",
     params: {
@@ -343,6 +363,8 @@ export function fullHouseholdRestoreCases(fresh: () => Promise<FenceDb>) {
       const backup = structuredClone(await exported(db));
       backup.schemaVersion = "0009_v012_intl_history";
       delete backup.tables.year_close_records;
+      delete backup.tables.performance_history;
+      delete backup.tables.annual_performance_before_bridge;
       // Nor does a backup that old hold what a budget line counts as: the restore fills it.
       const withoutCountsAs = (tables: typeof backup.tables) => ({
         ...tables,
@@ -353,8 +375,15 @@ export function fullHouseholdRestoreCases(fresh: () => Promise<FenceDb>) {
       backup.tables = withoutCountsAs(backup.tables);
       await importBackup(db, structuredClone(backup), admin);
       expect(await db.select().from(schema.yearCloseRecords)).toEqual([]);
-      const { year_close_records: _none, ...rest } = (await exported(db))
-        .tables;
+      const {
+        year_close_records: _none,
+        performance_history: history,
+        annual_performance_before_bridge: kept,
+        ...rest
+      } = (await exported(db)).tables;
+      // The restore converts a backup that old, the demo's Performance totals with it.
+      expect(history!.length).toBeGreaterThan(0);
+      expect(kept).toHaveLength(backup.tables.annual_performance!.length);
       expect(sortedRows(withoutCountsAs(rest))).toEqual(
         sortedRows(backup.tables),
       );

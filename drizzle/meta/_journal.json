@@ -148,6 +148,13 @@
       "when": 1798626801203,
       "tag": "0020_v0126_portfolio_brokerage_only",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798678267968,
+      "tag": "0021_v0128_performance_history",
+      "breakpoints": true
     }
   ]
 }

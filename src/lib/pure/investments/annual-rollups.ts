@@ -1,17 +1,17 @@
 /** Performance rollups' pure parts: which category an account row rolls up
  *  into, and a category's sums as annual_performance columns and back. */
 
-import { isRetirementMoney } from "@/lib/config/account-types";
+import { isRetirementMoney } from "../../config/account-types";
 import {
   accountTypeToPerformanceCategory,
   PERF_CATEGORY_ALL,
   PERF_CATEGORY_RETIREMENT,
   type PerfCategory,
-} from "@/lib/config/display-labels";
+} from "../../config/display-labels/performance";
 import { type Rollup, computeReturn, rebaseLockedReturn } from "./returns";
-import { HALF_CENT } from "@/lib/constants";
-import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
-import { RATE_8_6 } from "@/lib/utils/match-rate";
+import { HALF_CENT } from "../../constants";
+import { toNumber, toNumberOrNull } from "../../utils/numbers";
+import { RATE_8_6 } from "../../utils/match-rate";
 
 /** annual_performance.category as stored: a performance category or the
  *  "Portfolio" rollup. Text, so any string a row holds. */

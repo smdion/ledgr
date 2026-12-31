@@ -37,6 +37,8 @@ export const VERSION_TABLES: VersionTableEntry[] = [
   { name: "brokerage_goals", tier: 0 },
   { name: "net_worth_annual", tier: 0 },
   { name: "year_close_records", tier: 0 },
+  { name: "performance_history", tier: 0 },
+  { name: "annual_performance_before_bridge", tier: 0 },
   { name: "home_improvement_items", tier: 0 },
   { name: "other_asset_items", tier: 0 },
   { name: "historical_notes", tier: 0 },

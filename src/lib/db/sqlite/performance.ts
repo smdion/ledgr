@@ -211,6 +211,62 @@ export const annualPerformance = sqliteTable(
   ],
 );
 
+/** Money recorded for a category's year (or Portfolio's) that no account's record holds, as amounts
+ *  to add to the accounts' own (performance-totals.ts). No CHECKs: any of them can be negative. */
+export const performanceHistory = sqliteTable(
+  "performance_history",
+  {
+    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+    year: integer("year").notNull(),
+    category: text("category").notNull(),
+    beginningBalance: decimalText("beginning_balance").notNull(),
+    totalContributions: decimalText("total_contributions").notNull(),
+    yearlyGainLoss: decimalText("yearly_gain_loss").notNull(),
+    endingBalance: decimalText("ending_balance").notNull(),
+    employerContributions: decimalText("employer_contributions").notNull(),
+    distributions: decimalText("distributions").notNull(),
+    fees: decimalText("fees").notNull(),
+    rollovers: decimalText("rollovers").notNull(),
+    /** A recorded return, which wins over the formula. Null: worked out. */
+    annualReturnPct: decimalText("annual_return_pct"),
+    /** Lifetime money the year brought in from before it, never a running total. */
+    lifetimeGains: decimalText("lifetime_gains").notNull(),
+    lifetimeContributions: decimalText("lifetime_contributions").notNull(),
+    lifetimeMatch: decimalText("lifetime_match").notNull(),
+  },
+  (table) => [
+    uniqueIndex("performance_history_year_category_idx").on(
+      table.year,
+      table.category,
+    ),
+  ],
+);
+
+/** annual_performance as the bridge read it, so a conversion fault can be repaired. Rows here say
+ *  the conversion has run; nothing else reads them. It goes once no release can need the repair. */
+export const annualPerformanceBeforeBridge = sqliteTable(
+  "annual_performance_before_bridge",
+  {
+    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+    year: integer("year").notNull(),
+    category: text("category").notNull(),
+    beginningBalance: decimalText("beginning_balance").notNull(),
+    totalContributions: decimalText("total_contributions").notNull(),
+    yearlyGainLoss: decimalText("yearly_gain_loss").notNull(),
+    endingBalance: decimalText("ending_balance").notNull(),
+    annualReturnPct: decimalText("annual_return_pct"),
+    employerContributions: decimalText("employer_contributions").notNull(),
+    distributions: decimalText("distributions").notNull(),
+    fees: decimalText("fees").notNull(),
+    rollovers: decimalText("rollovers").notNull(),
+    lifetimeGains: decimalText("lifetime_gains").notNull(),
+    lifetimeContributions: decimalText("lifetime_contributions").notNull(),
+    lifetimeMatch: decimalText("lifetime_match").notNull(),
+    isCurrentYear: integer("is_current_year", { mode: "boolean" }).notNull(),
+    isFinalized: integer("is_finalized", { mode: "boolean" }).notNull(),
+  },
+);
+
 export const accountPerformance = sqliteTable(
   "account_performance",
   {

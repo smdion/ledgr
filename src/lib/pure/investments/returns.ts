@@ -1,7 +1,7 @@
 /** Investment returns, linked returns and the performance rollups. Pure. */
-import { toNumber } from "@/lib/utils/numbers";
-import { safeDivide } from "@/lib/utils/math";
-import { HALF_CENT } from "@/lib/constants";
+import { toNumber } from "../../utils/numbers";
+import { safeDivide } from "../../utils/math";
+import { HALF_CENT } from "../../constants";
 import { returnCapital, rollupFlows } from "./return-capital";
 
 /** Simple Dietz return: gain ÷ returnCapital; null when that capital is zero. */

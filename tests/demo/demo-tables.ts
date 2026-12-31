@@ -90,6 +90,10 @@ export const DEMO_EMPTY_TABLES: Readonly<Record<string, string>> = {
   projection_cache: "rebuilt on demand",
   year_close_records:
     "written when a year is closed in Ledgr; a demo's past years never were",
+  performance_history:
+    "no page reads it yet; it fills when Performance adds up the accounts' records",
+  annual_performance_before_bridge:
+    "what the bridge read when it converted a household; a demo is never converted",
   change_log: "the audit trail of edits",
   state_versions: "saved versions; a demo is rebuilt, never versioned",
   state_version_tables: "saved versions; a demo is rebuilt, never versioned",

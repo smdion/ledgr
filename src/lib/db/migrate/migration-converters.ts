@@ -99,6 +99,10 @@ import {
   PORTFOLIO_BROKERAGE_ONLY_CONVERTER,
   PORTFOLIO_BROKERAGE_ONLY_TAG,
 } from "./v0126-portfolio-brokerage-only";
+import {
+  PERFORMANCE_HISTORY_CONVERTER,
+  PERFORMANCE_HISTORY_TAG,
+} from "./v0128-performance-history";
 /** A table's rows as read: snake_case keys, JSON as object or text. */
 export type ConverterTables = Record<string, readonly unknown[] | undefined>;
 
@@ -174,6 +178,7 @@ export const MIGRATION_CONVERTERS: Readonly<Record<string, TagConverters>> = {
   [FIGURES_THROUGH_TAG]: FIGURES_THROUGH_CONVERTER,
   [LIMITED_ACCOUNT_SCALING_TAG]: LIMITED_ACCOUNT_SCALING_CONVERTER,
   [PORTFOLIO_BROKERAGE_ONLY_TAG]: PORTFOLIO_BROKERAGE_ONLY_CONVERTER,
+  [PERFORMANCE_HISTORY_TAG]: PERFORMANCE_HISTORY_CONVERTER,
 };
 
 type Phase = DataConverter["runs"];

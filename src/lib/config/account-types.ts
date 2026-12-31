@@ -12,8 +12,8 @@ import type {
 } from "./account-types.types";
 
 import { zeroBalanceForStructure } from "./account-balance";
-import { HSA_NON_MEDICAL_PENALTY_RATE } from "@/lib/constants";
-import { PERF_CATEGORY_HSA } from "./display-labels";
+import { HSA_NON_MEDICAL_PENALTY_RATE } from "../constants";
+import { PERF_CATEGORY_HSA } from "./display-labels/performance";
 
 /** Create a zero-initialized AccountBalance for the given category. */
 export function zeroBalance(category: AccountCategory): AccountBalance {

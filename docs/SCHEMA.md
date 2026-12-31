@@ -2,11 +2,11 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts` (`scripts/gen-schema-docs.ts`) from drizzle's own table config of `src/lib/db/schema-pg.ts`. Do not edit by hand. Run `pnpm docs:update` to regenerate.
 
-**84 tables.** The PostgreSQL schema; the SQLite schema is generated from it (`scripts/gen-sqlite-schema.ts`). A jsonb column's shapes are listed in `scripts/schema-jsonb-shapes.ts`.
+**86 tables.** The PostgreSQL schema; the SQLite schema is generated from it (`scripts/gen-sqlite-schema.ts`). A jsonb column's shapes are listed in `scripts/schema-jsonb-shapes.ts`.
 
 ## Schema version
 
-**Schema version: `0020_v0126_portfolio_brokerage_only`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0021_v0128_performance_history`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                              | PostgreSQL | SQLite |
 | ---- | --------------------------------- | ---------- | ------ |
@@ -31,6 +31,7 @@
 | 0018 | v0125_growth_choice               | yes        | yes    |
 | 0019 | v0125_budget_line_counts_as       | yes        | yes    |
 | 0020 | v0126_portfolio_brokerage_only    | yes        | yes    |
+| 0021 | v0128_performance_history         | yes        | yes    |
 
 ## Relations
 
@@ -76,6 +77,25 @@ erDiagram
     jsonb accepted_checks
   }
   annual_performance {
+    serial id PK
+    integer year
+    text category
+    numeric_14_2 beginning_balance
+    numeric_14_2 total_contributions
+    numeric_14_2 yearly_gain_loss
+    numeric_14_2 ending_balance
+    numeric_8_6 annual_return_pct
+    numeric_14_2 employer_contributions
+    numeric_14_2 distributions
+    numeric_14_2 fees
+    numeric_14_2 rollovers
+    numeric_14_2 lifetime_gains
+    numeric_14_2 lifetime_contributions
+    numeric_14_2 lifetime_match
+    boolean is_current_year
+    boolean is_finalized
+  }
+  annual_performance_before_bridge {
     serial id PK
     integer year
     text category
@@ -536,6 +556,23 @@ erDiagram
     boolean is_active
     integer display_order
     timestamptz created_at
+  }
+  performance_history {
+    serial id PK
+    integer year
+    text category
+    numeric_14_2 beginning_balance
+    numeric_14_2 total_contributions
+    numeric_14_2 yearly_gain_loss
+    numeric_14_2 ending_balance
+    numeric_14_2 employer_contributions
+    numeric_14_2 distributions
+    numeric_14_2 fees
+    numeric_14_2 rollovers
+    numeric_8_6 annual_return_pct
+    numeric_14_2 lifetime_gains
+    numeric_14_2 lifetime_contributions
+    numeric_14_2 lifetime_match
   }
   portfolio_accounts {
     serial id PK
@@ -1100,6 +1137,28 @@ erDiagram
 | is_finalized           | boolean        | yes      | `false` |       |
 
 - Unique: (year, category)
+
+### annual_performance_before_bridge
+
+| Column                 | Type           | Not null | Default | Notes |
+| ---------------------- | -------------- | -------- | ------- | ----- |
+| id                     | serial         | yes      |         | PK    |
+| year                   | integer        | yes      |         |       |
+| category               | text           | yes      |         |       |
+| beginning_balance      | numeric(14, 2) | yes      |         |       |
+| total_contributions    | numeric(14, 2) | yes      |         |       |
+| yearly_gain_loss       | numeric(14, 2) | yes      |         |       |
+| ending_balance         | numeric(14, 2) | yes      |         |       |
+| annual_return_pct      | numeric(8, 6)  |          |         |       |
+| employer_contributions | numeric(14, 2) | yes      |         |       |
+| distributions          | numeric(14, 2) | yes      |         |       |
+| fees                   | numeric(14, 2) | yes      |         |       |
+| rollovers              | numeric(14, 2) | yes      |         |       |
+| lifetime_gains         | numeric(14, 2) | yes      |         |       |
+| lifetime_contributions | numeric(14, 2) | yes      |         |       |
+| lifetime_match         | numeric(14, 2) | yes      |         |       |
+| is_current_year        | boolean        | yes      |         |       |
+| is_finalized           | boolean        | yes      |         |       |
 
 ### api_connections
 
@@ -1737,6 +1796,28 @@ erDiagram
 | created_at                  | timestamp with time zone | yes      | `now()`                       |                                     |
 
 - Unique: (institution, account_type, sub_type, label, owner_person_id)
+
+### performance_history
+
+| Column                 | Type           | Not null | Default | Notes |
+| ---------------------- | -------------- | -------- | ------- | ----- |
+| id                     | serial         | yes      |         | PK    |
+| year                   | integer        | yes      |         |       |
+| category               | text           | yes      |         |       |
+| beginning_balance      | numeric(14, 2) | yes      |         |       |
+| total_contributions    | numeric(14, 2) | yes      |         |       |
+| yearly_gain_loss       | numeric(14, 2) | yes      |         |       |
+| ending_balance         | numeric(14, 2) | yes      |         |       |
+| employer_contributions | numeric(14, 2) | yes      |         |       |
+| distributions          | numeric(14, 2) | yes      |         |       |
+| fees                   | numeric(14, 2) | yes      |         |       |
+| rollovers              | numeric(14, 2) | yes      |         |       |
+| annual_return_pct      | numeric(8, 6)  |          |         |       |
+| lifetime_gains         | numeric(14, 2) | yes      |         |       |
+| lifetime_contributions | numeric(14, 2) | yes      |         |       |
+| lifetime_match         | numeric(14, 2) | yes      |         |       |
+
+- Unique: (year, category)
 
 ### portfolio_accounts
 

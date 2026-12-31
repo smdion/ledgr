@@ -1,15 +1,16 @@
 /**
  * Compares a household's Performance totals three ways: as its tables store them, as the
- * Performance page shows them today, and as performanceTotals works them out. `historyFor` gives
- * the history rows that make the worked-out rows equal the shown ones.
+ * Performance page shows them today, and as performanceTotals works them out from the accounts'
+ * records and the history rows the converter wrote.
  */
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
+import { differences, withoutEmpty } from "@/lib/db/migrate/v0128-history-rows";
 import {
+  FIGURES,
   performanceTotals,
   type AccountYear,
   type HistoryYear,
-  type LifetimeTotals,
   type TotalsRow,
   type YearFigures,
 } from "@/lib/pure/investments/performance-totals";
@@ -38,148 +39,6 @@ import {
 import { portfolioByTaxLocationFrom } from "@/lib/pure/net-worth/tax-location";
 import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
 
-export const FIGURES = [
-  "beginningBalance",
-  "totalContributions",
-  "yearlyGainLoss",
-  "endingBalance",
-  "employerContributions",
-  "distributions",
-  "fees",
-  "rollovers",
-] as const satisfies readonly (keyof YearFigures)[];
-export const LIFETIMES = [
-  "lifetimeGains",
-  "lifetimeContributions",
-  "lifetimeMatch",
-] as const satisfies readonly (keyof LifetimeTotals)[];
-
-/** annual_return_pct holds six places, so a return this near is the same one. */
-const SAME_RETURN = 5.1e-7;
-const sameReturn = (a: number | null, b: number | null) =>
-  a === b || (a !== null && b !== null && Math.abs(a - b) < SAME_RETURN);
-const minus = (a: number, b: number) => roundToCents(a - b) + 0;
-
-const byKey = (rows: readonly TotalsRow[]) =>
-  new Map(rows.map((r) => [`${r.year}|${r.category}`, r]));
-
-type Totals = Parameters<typeof performanceTotals>[0];
-
-/**
- * The history rows with which the worked-out totals equal `shown`: each category's year first, in
- * year order, then Portfolio's, each solved with the ones before it in place.
- */
-export function historyFor(
-  shown: readonly TotalsRow[],
-  { records, accounts }: Pick<Totals, "records" | "accounts">,
-): HistoryYear[] {
-  const history: HistoryYear[] = [];
-  const isPortfolio = (r: TotalsRow) => r.category === PERF_CATEGORY_ALL;
-  const ordered = shown
-    .filter((r) => r.lifetime !== null)
-    .sort(
-      (a, b) =>
-        a.year - b.year || Number(isPortfolio(a)) - Number(isPortfolio(b)),
-    );
-  for (const row of ordered) {
-    const worked = byKey(
-      performanceTotals({ records, history, accounts }).rows,
-    ).get(`${row.year}|${row.category}`);
-    const difference = Object.fromEntries(
-      FIGURES.map((f) => [f, minus(row[f], worked?.[f] ?? 0)]),
-    ) as YearFigures;
-    const blank = {
-      year: row.year,
-      category: row.category,
-      ...difference,
-      lifetimeGains: 0,
-      lifetimeContributions: 0,
-      lifetimeMatch: 0,
-      annualReturnPct: null,
-    };
-    // With the year's figures right, what is left is the return and the lifetime.
-    const then = byKey(
-      performanceTotals({ records, history: [...history, blank], accounts })
-        .rows,
-    ).get(`${row.year}|${row.category}`)!;
-    const solved: HistoryYear = {
-      ...blank,
-      lifetimeGains: minus(
-        row.lifetime!.lifetimeGains,
-        then.lifetime!.lifetimeGains,
-      ),
-      lifetimeContributions: minus(
-        row.lifetime!.lifetimeContributions,
-        then.lifetime!.lifetimeContributions,
-      ),
-      lifetimeMatch: minus(
-        row.lifetime!.lifetimeMatch,
-        then.lifetime!.lifetimeMatch,
-      ),
-      annualReturnPct: sameReturn(row.annualReturnPct, then.annualReturnPct)
-        ? null
-        : row.annualReturnPct,
-    };
-    const holdsNothing =
-      solved.annualReturnPct === null &&
-      [...FIGURES, ...LIFETIMES].every((f) => solved[f] === 0);
-    if (!worked || !holdsNothing) history.push(solved);
-  }
-  return history;
-}
-
-/** One figure of one row that two sides give differently. */
-export type Difference = {
-  year: number;
-  category: string;
-  figure: string;
-  from: number | null;
-  to: number | null;
-};
-
-/** Every figure of `from`'s rows that `to` gives differently, and rows only one side has. */
-export function differences(
-  from: readonly TotalsRow[],
-  to: readonly TotalsRow[],
-): Difference[] {
-  const [a, b] = [byKey(from), byKey(to)];
-  return [...new Set([...a.keys(), ...b.keys()])].sort().flatMap((key) => {
-    const [x, y] = [a.get(key), b.get(key)];
-    const { year, category } = (x ?? y)!;
-    if (!x || !y)
-      return [
-        {
-          year,
-          category,
-          figure: "row",
-          from: x ? x.endingBalance : null,
-          to: y ? y.endingBalance : null,
-        },
-      ];
-    const out: Difference[] = [];
-    for (const figure of FIGURES)
-      if (minus(x[figure], y[figure]) !== 0)
-        out.push({ year, category, figure, from: x[figure], to: y[figure] });
-    for (const figure of LIFETIMES) {
-      const [p, q] = [
-        x.lifetime?.[figure] ?? null,
-        y.lifetime?.[figure] ?? null,
-      ];
-      if (p === null ? q !== null : q === null || minus(p, q) !== 0)
-        out.push({ year, category, figure, from: p, to: q });
-    }
-    if (!sameReturn(x.annualReturnPct, y.annualReturnPct))
-      out.push({
-        year,
-        category,
-        figure: "annualReturnPct",
-        from: x.annualReturnPct,
-        to: y.annualReturnPct,
-      });
-    return out;
-  });
-}
-
 const figuresOf = (r: Record<keyof YearFigures, string | number>) =>
   Object.fromEntries(FIGURES.map((f) => [f, Number(r[f])])) as YearFigures;
 
@@ -205,17 +64,24 @@ export async function comparePerformance(db: Db, asOf: Date) {
           : { lifetimeGains, lifetimeContributions, lifetimeMatch },
     };
   });
+  const lifetimeOf = (
+    r: Record<
+      "lifetimeGains" | "lifetimeContributions" | "lifetimeMatch",
+      string
+    >,
+  ) => ({
+    lifetimeGains: Number(r.lifetimeGains),
+    lifetimeContributions: Number(r.lifetimeContributions),
+    lifetimeMatch: Number(r.lifetimeMatch),
+  });
+  const returnOf = (r: { annualReturnPct: string | null }) =>
+    r.annualReturnPct === null ? null : Number(r.annualReturnPct);
   const storedRows = annual.map((r): TotalsRow => ({
     year: r.year,
     category: r.category,
     ...figuresOf(r),
-    annualReturnPct:
-      r.annualReturnPct === null ? null : Number(r.annualReturnPct),
-    lifetime: {
-      lifetimeGains: Number(r.lifetimeGains),
-      lifetimeContributions: Number(r.lifetimeContributions),
-      lifetimeMatch: Number(r.lifetimeMatch),
-    },
+    annualReturnPct: returnOf(r),
+    lifetime: lifetimeOf(r),
   }));
 
   const records = stored.map((r): AccountYear => ({
@@ -228,19 +94,34 @@ export async function comparePerformance(db: Db, asOf: Date) {
     category: accountTypeToPerformanceCategory(m.accountType),
     isRetirement: isRetirementMoney(m.parentCategory),
   }));
-  const history = historyFor(shown, { records, accounts });
+  const history = (
+    await db
+      .select()
+      .from(schema.performanceHistory)
+      .orderBy(schema.performanceHistory.id)
+  ).map((r): HistoryYear => ({
+    year: r.year,
+    category: r.category,
+    ...figuresOf(r),
+    ...lifetimeOf(r),
+    annualReturnPct: returnOf(r),
+  }));
   const alone = performanceTotals({ records, history: [], accounts });
   const worked = performanceTotals({ records, history, accounts });
+  const kept = withoutEmpty(shown, records);
 
   return {
     stored: storedRows,
-    shown,
+    /** The page's rows, less the empty ones the converter leaves out. */
+    shown: kept,
+    emptied: shown.filter((r) => !kept.includes(r)),
     records,
     history,
     /** From the accounts' records alone. */
     alone: alone.rows,
     /** With the history rows. */
     worked: worked.rows,
+    differences: differences(kept, worked.rows),
     unsplit: { shown: page.unsplitYears, worked: worked.unsplitYears },
     others: await otherCopies(db, asOf, worked.rows, records),
   };
@@ -261,7 +142,6 @@ async function otherCopies(
   const basis = await db.select().from(schema.accountBasis);
   const lastSnapshots = await lastSnapshotPerYear(db);
   const history = await buildYearEndHistory(db, asOf);
-  const portfolio = byKey(worked);
 
   const yearOf = (r: { yearEndDate: string }) =>
     Number(r.yearEndDate.slice(0, 4));
@@ -293,6 +173,9 @@ async function otherCopies(
     .filter((r) => !r.isCurrent)
     .map((r) => {
       const own = records.filter((a) => a.year === r.year);
+      const portfolio = worked.find(
+        (w) => w.year === r.year && w.category === PERF_CATEGORY_ALL,
+      );
       return {
         year: r.year,
         /** Historical's investments. */
@@ -305,9 +188,7 @@ async function otherCopies(
             ? roundToCents(own.reduce((s, a) => s + a.endingBalance, 0))
             : null,
         historicalPerformance: r.perfEndingBalance,
-        performance:
-          portfolio.get(`${r.year}|${PERF_CATEGORY_ALL}`)?.endingBalance ??
-          null,
+        performance: portfolio?.endingBalance ?? null,
         historicalCategories: Object.keys(r.performanceByCategory).sort(),
         categories: worked
           .filter((w) => w.year === r.year && w.lifetime !== null)

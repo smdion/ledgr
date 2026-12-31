@@ -4,9 +4,9 @@
 import {
   isRollupCategory,
   PERF_CATEGORY_ALL,
-} from "@/lib/config/display-labels";
-import { toNumber } from "@/lib/utils/numbers";
-import { sumBy } from "@/lib/utils/math";
+} from "../../config/display-labels/performance";
+import { toNumber } from "../../utils/numbers";
+import { sumBy } from "../../utils/math";
 import {
   addRollups,
   sumAccounts,

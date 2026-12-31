@@ -49,6 +49,15 @@ import {
   TAG as PORTFOLIO_TAG,
   TWO_MATCHES,
 } from "./portfolio-brokerage-only-cases";
+import {
+  AFTER as HISTORY_AFTER,
+  BEFORE as HISTORY_BEFORE,
+  historyShown,
+  NOT_A_NUMBER,
+  REFUSED,
+  TAG as HISTORY_TAG,
+  totalsShown,
+} from "./performance-history-cases";
 import { COUNTS_AS_TAG } from "@/lib/db/backup/restore-counts-as";
 
 type Row = Record<string, unknown>;
@@ -472,6 +481,35 @@ export function squashCases(db: SquashDatabase): void {
       );
     });
 
+    it.each(startsBefore(HISTORY_TAG))(
+      "%s: what only the Performance totals held becomes history rows, and a second start changes none",
+      async (_from, start) => {
+        await start();
+        // The v0.11.3 household's own total would add a history row to the list.
+        await db.exec(`DELETE FROM "annual_performance"`);
+        await addRows(HISTORY_BEFORE);
+        await db.migrate();
+        const after = await dump();
+        expect(historyShown(after.tables)).toEqual(HISTORY_AFTER);
+        const old = totalsShown(HISTORY_BEFORE["annual_performance"]);
+        for (const table of [
+          "annual_performance",
+          "annual_performance_before_bridge",
+        ])
+          expect(totalsShown(after.tables[table])).toEqual(old);
+        await db.migrate();
+        expect(await dump()).toEqual(after);
+      },
+    );
+
+    it("a Performance total that can't be worked out again stops the upgrade, and nothing changes", async () => {
+      await installThrough(placeOf(HISTORY_TAG));
+      await addRows(NOT_A_NUMBER);
+      const before = await dump();
+      await expect(db.migrate()).rejects.toThrow(REFUSED);
+      expect(await dump()).toEqual(before);
+    });
+
     /** One budget line per category, and Settings' stored mapping. */
     async function addBudget(stored: string | null) {
       await db.exec(
@@ -523,7 +561,24 @@ export function squashCases(db: SquashDatabase): void {
       expect(await recorded()).toEqual(hashes());
       const after = await dump();
       const { [MIGRATIONS]: _record, ...household } = after.tables;
-      expect(household).toEqual(asJournalLeaves(before.tables));
+      // Its one Performance total has no account behind it, so it is a history row and a kept copy.
+      const {
+        performance_history: history,
+        annual_performance_before_bridge: kept,
+        ...rest
+      } = household;
+      const {
+        performance_history: _history,
+        annual_performance_before_bridge: _kept,
+        ...left
+      } = asJournalLeaves(before.tables);
+      expect(rest).toEqual(left);
+      expect(historyShown({ performance_history: history! })).toEqual([
+        ["2024 HSA", [100, 20, 5, 125, 0], null, [0, 0, 0]],
+      ]);
+      expect(totalsShown(kept)).toEqual(
+        totalsShown(before.tables["annual_performance"]),
+      );
       expect(db.backups()).toHaveLength(1);
       await db.migrate();
       expect(await dump()).toEqual(after);

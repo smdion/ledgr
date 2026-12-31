@@ -130,6 +130,7 @@
   "performance_accounts_is_active_idx",
   "performance_accounts_owner_id_idx",
   "performance_accounts_parent_cat_check",
+  "performance_history_year_category_idx",
   "portfolioByTaxTypeByParentCat",
   "portfolioContrib",
   "portfolio_accounts_acct_type_idx",

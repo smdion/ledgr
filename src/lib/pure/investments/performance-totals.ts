@@ -5,13 +5,13 @@ import {
   FULLY_RETIREMENT_PERF_CATEGORIES,
   PERF_CATEGORY_ALL,
   PERF_CATEGORY_RETIREMENT,
-} from "@/lib/config/display-labels";
-import type { UnsplitYear } from "@/lib/config/display-labels/performance-tips";
-import { roundToCents, sumBy } from "@/lib/utils/math";
+  type UnsplitYear,
+} from "../../config/display-labels/performance";
+import { roundToCents, sumBy } from "../../utils/math";
 import type { AnnualCategory } from "./annual-rollups";
 import { computeReturn } from "./returns";
 
-const FIGURES = [
+export const FIGURES = [
   "beginningBalance",
   "totalContributions",
   "yearlyGainLoss",

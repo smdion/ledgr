@@ -1,8 +1,9 @@
 /**
  * performanceTotals beside today's stored totals, on every household the suite has: the frozen
  * backups, the demo profiles, the recorded households as recorded and with two years closed, and
- * one whose closed year is then edited on screen. For each, the worked-out rows equal the
- * Performance page's to the cent, and the history rows that takes are the ones named here.
+ * one whose closed year is then edited on screen. Each is converted (a backup by its restore, the
+ * rest by the converter on SQLite); the worked-out rows then equal the Performance page's to the
+ * cent, and the history rows written are the ones named here.
  *
  *   LEDGR_PERFORMANCE_TABLE=1 pnpm vitest run tests/integration/performance-totals.test.ts
  *
@@ -27,10 +28,12 @@ import { seedProfile } from "@/server/services/demo/demo-seed";
 import { importBackup } from "@/lib/db/backup/version-logic";
 import type { BackupData } from "@/lib/db/backup/backup-writer";
 import {
-  comparePerformance,
-  differences,
-  FIGURES,
-} from "../helpers/performance-comparison";
+  MIGRATION_CONVERTERS,
+  runConverterSqlite,
+} from "@/lib/db/migrate/migration-converters";
+import { differences } from "@/lib/db/migrate/v0128-history-rows";
+import { PERFORMANCE_HISTORY_TAG } from "@/lib/db/migrate/v0128-performance-history";
+import { comparePerformance } from "../helpers/performance-comparison";
 
 type Opened = Awaited<ReturnType<typeof createTestCaller>>;
 
@@ -63,7 +66,7 @@ const historyRows = (result: {
   history: { year: number; category: string }[];
 }) => result.history.map((h) => `${h.year} ${h.category}`);
 
-/** Runs `fill` on a new database and compares what it left. */
+/** Runs `fill` on a new database, converts it unless a restore did, and compares the totals. */
 async function compare(
   household: string,
   fill: (opened: Opened) => Promise<unknown>,
@@ -71,6 +74,12 @@ async function compare(
   const opened = await createTestCaller();
   try {
     await fill(opened);
+    runConverterSqlite(
+      opened.sqlite,
+      MIGRATION_CONVERTERS,
+      PERFORMANCE_HISTORY_TAG,
+      "afterSql",
+    );
     const result = await comparePerformance(opened.rawDb, BASELINE_NOW);
     if (PRINT)
       console.log(
@@ -96,7 +105,7 @@ async function compare(
 
 /** The worked-out rows are the page's: every row, figure, return and unsplit year. */
 function expectSame(result: Awaited<ReturnType<typeof comparePerformance>>) {
-  expect(differences(result.shown, result.worked)).toEqual([]);
+  expect(result.differences).toEqual([]);
   expect(result.unsplit.worked).toEqual(result.unsplit.shown);
 }
 
@@ -207,7 +216,7 @@ describe("a closed year edited on screen", () => {
     expect(result.history).toEqual([]);
   }, 60_000);
 
-  it("an account's type: the $0 rows its old category keeps", async () => {
+  it("an account's type: the $0 rows its old category kept are left out", async () => {
     const result = await edited("type", async (caller, rows) => {
       const accounts = await caller.performance.performanceAccounts.list();
       const account = accounts.find(
@@ -226,9 +235,12 @@ describe("a closed year edited on screen", () => {
     });
     expectSame(result);
     // The only account in 401k/IRA left it, so nothing but the stored $0 rows shows the category.
-    expect(historyRows(result)).toEqual(["2025 401k/IRA", "2026 401k/IRA"]);
-    for (const row of result.history)
-      expect(FIGURES.map((f) => row[f])).toEqual(FIGURES.map(() => 0));
+    expect(
+      result.emptied
+        .filter((r) => r.lifetime !== null)
+        .map((r) => `${r.year} ${r.category}`),
+    ).toEqual(["2025 401k/IRA", "2026 401k/IRA"]);
+    expect(result.history).toEqual([]);
   }, 60_000);
 
   it("a category's own total: one history row holding what was typed over", async () => {

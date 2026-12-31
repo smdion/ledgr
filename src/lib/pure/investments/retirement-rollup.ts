@@ -1,14 +1,14 @@
 /** The Performance page's Retirement rollup: every account counted by its own
  *  stored parent category, whatever its type. */
 import { computeReturn, sumAccounts, sumAnnualRows } from "./returns";
-import { isRetirementMoney } from "@/lib/config/account-types";
+import { isRetirementMoney } from "../../config/account-types";
 import {
   accountTypeToPerformanceCategory,
   FULLY_RETIREMENT_PERF_CATEGORIES,
   PERF_CATEGORY_ALL,
   PERF_CATEGORY_RETIREMENT,
-} from "@/lib/config/display-labels";
-import type { UnsplitYear } from "@/lib/config/display-labels/performance-tips";
+  type UnsplitYear,
+} from "../../config/display-labels/performance";
 import { getEffectiveCategory } from "./annual-rollups";
 import type { performanceAnnualRows } from "./performance-annual-rows";
 

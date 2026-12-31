@@ -86,8 +86,8 @@ describe("transformBackupToCurrentSchema — v0.1.x to v0.2.0", () => {
   it("renames 'Retirement' to '401k/IRA' in annual_performance for pre-0002 backups", () => {
     const tables = makeBackup({
       annual_performance: [
-        { id: 1, category: "Retirement" },
-        { id: 2, category: "Brokerage" },
+        { id: 1, year: 2020, category: "Retirement" },
+        { id: 2, year: 2020, category: "Brokerage" },
       ],
     });
     const result = transformBackupToCurrentSchema(
@@ -97,14 +97,14 @@ describe("transformBackupToCurrentSchema — v0.1.x to v0.2.0", () => {
     );
     expect(result.transformed).toBe(true);
     expect(result.tables.annual_performance).toEqual([
-      expect.objectContaining({ id: 1, category: "401k/IRA" }),
+      expect.objectContaining({ id: 1, year: 2020, category: "401k/IRA" }),
       expect.objectContaining({ id: 2, category: "Brokerage" }),
     ]);
   });
 
   it("does NOT rename category for post-0002 backups", () => {
     const tables = makeBackup({
-      annual_performance: [{ id: 1, category: "Retirement" }],
+      annual_performance: [{ id: 1, year: 2020, category: "Retirement" }],
     });
     const result = transformBackupToCurrentSchema(
       tables,
@@ -123,7 +123,9 @@ describe("transformBackupToCurrentSchema — v0.1.x to v0.2.0", () => {
   it("adds rollovers column with default '0' for pre-0003 backups", () => {
     const tables = makeBackup({
       account_performance: [{ id: 1, contributions: "100" }],
-      annual_performance: [{ id: 1, contributions: "200" }],
+      annual_performance: [
+        { id: 1, year: 2020, category: "HSA", contributions: "200" },
+      ],
     });
     const result = transformBackupToCurrentSchema(
       tables,
@@ -257,7 +259,7 @@ describe("transformBackupToCurrentSchema — v0.1.x to v0.2.0", () => {
 describe("transformBackupToCurrentSchema — full cumulative from 0000", () => {
   it("applies ALL transforms for a v0.1.0 initial backup", () => {
     const tables = makeBackup({
-      annual_performance: [{ id: 1, category: "Retirement" }],
+      annual_performance: [{ id: 1, year: 2020, category: "Retirement" }],
       account_performance: [{ id: 1, contributions: "100" }],
       retirement_salary_overrides: [{ id: 1, new_salary: "100000" }],
       retirement_budget_overrides: [{ id: 1, amount: "5000" }],
@@ -436,7 +438,7 @@ describe("transformBackupToCurrentSchema — v0.5_final to v0.6.0", () => {
   it("does not alter other tables during v0.5 transform", () => {
     const tables = makeBackup({
       savings_goals: [{ id: 1, is_api_sync_enabled: false }],
-      annual_performance: [{ id: 1, category: "401k/IRA" }],
+      annual_performance: [{ id: 1, year: 2020, category: "401k/IRA" }],
     });
     const result = transformBackupToCurrentSchema(
       tables,
@@ -447,7 +449,7 @@ describe("transformBackupToCurrentSchema — v0.5_final to v0.6.0", () => {
       { id: 1, is_api_sync_enabled: false },
     ]);
     expect(result.tables.annual_performance).toEqual([
-      { id: 1, category: "401k/IRA" },
+      { id: 1, year: 2020, category: "401k/IRA" },
     ]);
   });
 });
@@ -493,7 +495,7 @@ describe("transformBackupToCurrentSchema — v0.6_final to v0.7.0", () => {
   it("does not alter other tables during the v0.6_final transform", () => {
     const tables = makeBackup({
       savings_goals: [{ id: 1, is_api_sync_enabled: false }],
-      annual_performance: [{ id: 1, category: "401k/IRA" }],
+      annual_performance: [{ id: 1, year: 2020, category: "401k/IRA" }],
     });
     const result = transformBackupToCurrentSchema(
       tables,
@@ -504,7 +506,7 @@ describe("transformBackupToCurrentSchema — v0.6_final to v0.7.0", () => {
       { id: 1, is_api_sync_enabled: false },
     ]);
     expect(result.tables.annual_performance).toEqual([
-      { id: 1, category: "401k/IRA" },
+      { id: 1, year: 2020, category: "401k/IRA" },
     ]);
   });
 });

@@ -1,17 +1,17 @@
-import { toNumber } from "@/lib/utils/numbers";
+import { toNumber } from "../../utils/numbers";
 import {
   sumAccounts,
   sumAnnualRows,
   computeReturn,
   type AccountLike,
 } from "./returns";
-import { isRetirementParent } from "@/lib/config/account-types";
+import { isRetirementParent } from "../../config/account-types";
 import {
   accountTypeToPerformanceCategory,
   isRollupCategory,
   PARENT_CATEGORY_ROLLUPS,
   PERF_CATEGORY_ALL,
-} from "@/lib/config/display-labels";
+} from "../../config/display-labels/performance";
 import { getEffectiveCategory, storedOrComputedReturn } from "./annual-rollups";
 import { fillPageLifetimes, pageOpenings } from "./year-row-values";
 

@@ -254,6 +254,116 @@ export const annualPerformance = pgTable(
   ],
 );
 
+/** Money recorded for a category's year (or Portfolio's) that no account's record holds, as amounts
+ *  to add to the accounts' own (performance-totals.ts). No CHECKs: any of them can be negative. */
+export const performanceHistory = pgTable(
+  "performance_history",
+  {
+    id: serial("id").primaryKey(),
+    year: integer("year").notNull(),
+    category: text("category").notNull(),
+    beginningBalance: decimal("beginning_balance", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+    totalContributions: decimal("total_contributions", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+    yearlyGainLoss: decimal("yearly_gain_loss", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+    endingBalance: decimal("ending_balance", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+    employerContributions: decimal("employer_contributions", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+    distributions: decimal("distributions", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+    fees: decimal("fees", { precision: 14, scale: 2 }).notNull(),
+    rollovers: decimal("rollovers", { precision: 14, scale: 2 }).notNull(),
+    /** A recorded return, which wins over the formula. Null: worked out. */
+    annualReturnPct: decimal("annual_return_pct", { precision: 8, scale: 6 }),
+    /** Lifetime money the year brought in from before it, never a running total. */
+    lifetimeGains: decimal("lifetime_gains", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+    lifetimeContributions: decimal("lifetime_contributions", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+    lifetimeMatch: decimal("lifetime_match", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("performance_history_year_category_idx").on(
+      table.year,
+      table.category,
+    ),
+  ],
+);
+
+/** annual_performance as the bridge read it, so a conversion fault can be repaired. Rows here say
+ *  the conversion has run; nothing else reads them. It goes once no release can need the repair. */
+export const annualPerformanceBeforeBridge = pgTable(
+  "annual_performance_before_bridge",
+  {
+    id: serial("id").primaryKey(),
+    year: integer("year").notNull(),
+    category: text("category").notNull(),
+    beginningBalance: decimal("beginning_balance", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+    totalContributions: decimal("total_contributions", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+    yearlyGainLoss: decimal("yearly_gain_loss", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+    endingBalance: decimal("ending_balance", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+    annualReturnPct: decimal("annual_return_pct", { precision: 8, scale: 6 }),
+    employerContributions: decimal("employer_contributions", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+    distributions: decimal("distributions", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+    fees: decimal("fees", { precision: 14, scale: 2 }).notNull(),
+    rollovers: decimal("rollovers", { precision: 14, scale: 2 }).notNull(),
+    lifetimeGains: decimal("lifetime_gains", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+    lifetimeContributions: decimal("lifetime_contributions", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+    lifetimeMatch: decimal("lifetime_match", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+    isCurrentYear: boolean("is_current_year").notNull(),
+    isFinalized: boolean("is_finalized").notNull(),
+  },
+);
+
 export const accountPerformance = pgTable(
   "account_performance",
   {

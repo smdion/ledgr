@@ -60,6 +60,12 @@ export const FULLY_RETIREMENT_PERF_CATEGORIES = [
   PERF_CATEGORY_HSA,
 ] as const;
 
+/** A year the Retirement rollup leaves out, and why (performance-tips.ts words the reason). */
+export type UnsplitYear = {
+  year: number;
+  reason: "noAccounts" | "accountsDiffer";
+};
+
 /** Parent-category rollup names used in performance data. */
 export const PARENT_CATEGORY_ROLLUPS = ["Retirement", "Portfolio"] as const;
 
