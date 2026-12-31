@@ -705,7 +705,7 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 **Outside the calculations**
 
-- Budget columns and the active profile get real ids. Budget-app links that never sent anything are removed. The bridge asks once about investment links that pull.
+- Budget columns and the active profile get real ids. Budget-app links that never sent anything are removed.
 - A pull gives each owner's part of an account its own linked balance.
 - Turning a budget item into a savings goal keeps its amount: each Budget profile's goal gets that profile's own amount.
 - A bank account that returns to the feed is never paired without asking.
