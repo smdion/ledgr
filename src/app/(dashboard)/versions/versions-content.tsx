@@ -14,7 +14,7 @@ import { RestoreDialog } from "@/components/versions/restore-dialog";
 import { RetentionCard } from "@/components/versions/retention-card";
 import { ImportDialog } from "@/components/versions/import-dialog";
 import {
-  ValueNotes,
+  RestoredNotes,
   useRestoreNotes,
 } from "@/components/versions/restore-notices";
 import { ScheduleCard } from "@/components/versions/schedule-card";
@@ -182,7 +182,10 @@ export function VersionsContent() {
         )}
       </PageHeader>
 
-      <ValueNotes notes={restoreNotes.shown} onDismiss={restoreNotes.dismiss} />
+      <RestoredNotes
+        notes={restoreNotes.shown}
+        onDismiss={restoreNotes.dismiss}
+      />
 
       <UpgradeBanner />
 

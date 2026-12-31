@@ -50,28 +50,16 @@ function describeTarget(): string {
   }
 }
 
-/** The import's counts, and what it changed in the backup's rows: values
- *  set to their column's default and links to rows the backup lacks
+/** The import's counts, and the links to rows the backup lacks that it
  *  cleared (the Versions page lists the same). */
 function reportImport(result: {
   restoredTables: number;
   restoredRows: number;
-  valueNotes: {
-    table: string;
-    column: string;
-    value: unknown;
-    defaultedTo: string;
-    rows: number;
-  }[];
   linkNotes: { table: string; column: string; rows: number }[];
 }) {
   console.error(
     `Import complete: ${result.restoredTables} tables, ${result.restoredRows} rows`,
   );
-  for (const n of result.valueNotes)
-    console.error(
-      `  Set to default: ${n.table}.${n.column} ${JSON.stringify(n.value)} became ${n.defaultedTo} (${n.rows} rows)`,
-    );
   for (const n of result.linkNotes)
     console.error(
       `  Link cleared (row it points at not in the backup): ${n.table}.${n.column} (${n.rows} rows)`,

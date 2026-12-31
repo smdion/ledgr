@@ -122,7 +122,7 @@ describe("version.restore over a value Ledgr doesn't have", () => {
       ).rejects.toMatchObject({
         code: "BAD_REQUEST",
         message: expect.stringMatching(
-          /performance_accounts\.account_type = "solo401k" \(1 row\).*Restore another version/,
+          /Performance accounts: account type "solo401k" \(1 row\).*Choose another version/,
         ),
       });
       expect(
@@ -135,11 +135,11 @@ describe("version.restore over a value Ledgr doesn't have", () => {
     });
   });
 
-  it("restores a valid version with no notes", async () => {
+  it("restores a valid version, with nothing to set again", async () => {
     const iraVersion = () => versionWith("ira");
     await withCaller(iraVersion, async (ctx) => {
-      const restored = await ctx.caller.version.restore({ id: ctx.versionId });
-      expect(restored.valueNotes).toEqual([]);
+      await ctx.caller.version.restore({ id: ctx.versionId });
+      expect(await ctx.caller.version.listStoredProblems()).toEqual([]);
     });
   });
 });

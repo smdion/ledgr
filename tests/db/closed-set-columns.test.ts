@@ -5,7 +5,7 @@
  * listed in UNION_TYPED below, and the type check fails on one that isn't.
  * Each listed column of a versioned table must be in closedSetColumns().
  */
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { getTableColumns, getTableName } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import * as pgSchema from "@/lib/db/schema-pg";
@@ -18,7 +18,6 @@ import {
 } from "@/lib/db/backup/closed-set-columns";
 import { storedStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { VERSION_PREVIEW_WITHHELD_TABLES } from "@/lib/db/backup/version-tables";
-import { log } from "@/lib/logger";
 
 vi.mock("@/lib/logger", () => ({ log: vi.fn(), logWarnOnce: vi.fn() }));
 
@@ -133,25 +132,19 @@ describe("the closed-set table", () => {
     expect([...listed].sort()).toEqual([...typed, ...UNTYPED_CHECKED].sort());
   });
 
-  it("defaults only where the default keeps the row's meaning, each to a value in its set", () => {
-    const defaulted = CLOSED_SET_COLUMNS.filter((c) => c.takesDefault !== null);
+  it("lets a value outside its set in only where Profiles → Retirement sets it again", () => {
     expect(
-      defaulted.map((c) => `${c.table}.${c.column}=${c.takesDefault}`),
+      CLOSED_SET_COLUMNS.filter((c) => c.hasScreen).map(
+        (c) => `${c.table}.${c.column}`,
+      ),
     ).toEqual([
-      "retirement_settings.withdrawal_strategy=fixed",
-      "retirement_settings.withdrawal_routing_mode=bracket_filling",
-      "retirement_profiles.glide_path=default",
-      "retirement_profiles.return_source=history",
-      "savings_goals.target_mode=fixed",
-      "contribution_accounts.parent_category=Retirement",
-      "portfolio_accounts.parent_category=Retirement",
-      "tax_brackets.origin=user",
-      "ltcg_brackets.origin=user",
-      "irmaa_brackets.origin=user",
-      "contribution_limits.origin=user",
-      "budget_items.api_sync_direction=pull",
+      "retirement_settings.withdrawal_strategy",
+      "retirement_settings.withdrawal_routing_mode",
+      "retirement_settings.filing_status",
+      "retirement_profiles.growth_choice",
+      "retirement_profiles.return_source",
+      "retirement_profiles.fi_spending",
     ]);
-    for (const c of defaulted) expect(c.values).toContain(c.takesDefault);
   });
 
   it("checks no table that holds credentials", () => {
@@ -178,9 +171,7 @@ const accountRow = (account_type: unknown) => ({
 });
 
 describe("checkImportedValues and checkRestoredValues", () => {
-  beforeEach(() => vi.mocked(log).mockClear());
-
-  it("returns a valid backup's tables as the same arrays, with no notes", () => {
+  it("returns a valid backup's tables as the same arrays", () => {
     const tables = {
       retirement_settings: [settingsRow("guyton_klinger")],
       contribution_accounts: [
@@ -189,72 +180,58 @@ describe("checkImportedValues and checkRestoredValues", () => {
       people: [{ id: 1, name: "Robin" }],
     };
     const out = checkImportedValues(tables);
-    expect(out.valueNotes).toEqual([]);
     for (const [name, rows] of Object.entries(tables))
       expect(out.tables[name]).toBe(rows);
   });
 
-  it("sets an unknown value in a column with a default to it, with a note per value", () => {
-    const rows = [
-      settingsRow("retired_strategy"),
-      { ...settingsRow("retired_strategy"), id: 2 },
-      { ...settingsRow("fixed"), id: 3 },
-    ];
+  it("lets a value a screen sets again in as it is", () => {
+    const rows = [settingsRow("retired_strategy")];
     const out = checkImportedValues({ retirement_settings: rows });
-    expect(out.tables.retirement_settings).toEqual([
-      settingsRow("fixed"),
-      { ...settingsRow("fixed"), id: 2 },
-      { ...settingsRow("fixed"), id: 3 },
-    ]);
-    expect(rows[0]!.withdrawal_strategy).toBe("retired_strategy");
-    expect(out.valueNotes).toEqual([
-      {
-        table: "retirement_settings",
-        column: "withdrawal_strategy",
-        value: "retired_strategy",
-        rows: 2,
-        defaultedTo: "fixed",
-      },
-    ]);
+    expect(out.tables.retirement_settings).toBe(rows);
+  });
+
+  it.each([
+    ["null in a NOT NULL column", settingsRow(null)],
+    ["a number", settingsRow(3)],
+  ])("refuses %s even there", (_label, row) => {
+    expect(() => checkImportedValues({ retirement_settings: [row] })).toThrow(
+      ClosedSetRefusal,
+    );
   });
 
   it.each([
     ["case", "Fixed"],
     ["a trailing space", "fixed "],
     ["empty", ""],
-    ["null in a NOT NULL column", null],
-    ["a number", 3],
-  ])("treats %s as outside the set", (_label, value) => {
-    const out = checkImportedValues({
-      retirement_settings: [settingsRow(value)],
-    });
-    expect(out.tables.retirement_settings).toEqual([settingsRow("fixed")]);
-    expect(out.valueNotes[0]).toMatchObject({ value, defaultedTo: "fixed" });
+  ])("treats %s as outside the set", (_label, target_mode) => {
+    expect(() =>
+      checkImportedValues({ savings_goals: [{ id: 1, target_mode }] }),
+    ).toThrow(ClosedSetRefusal);
   });
 
   it("leaves a row without the column to the insert (the schema default)", () => {
     const rows = [{ id: 1, person_id: 1 }];
     const out = checkImportedValues({ retirement_settings: rows });
     expect(out.tables.retirement_settings).toBe(rows);
-    expect(out.valueNotes).toEqual([]);
   });
 
   it("keeps a profile on the Money Guy mix", () => {
     const rows = [{ id: 1, glide_path: "moneyGuy" }];
     const out = checkImportedValues({ retirement_profiles: rows });
     expect(out.tables.retirement_profiles).toBe(rows);
-    expect(out.valueNotes).toEqual([]);
   });
 
   it("takes null in a nullable column", () => {
     const rows = [{ id: 1, filing_status: null }];
     expect(
-      checkImportedValues({ retirement_settings: rows }).valueNotes,
-    ).toEqual([]);
+      checkImportedValues({ retirement_settings: rows }).tables
+        .retirement_settings,
+    ).toBe(rows);
   });
 
-  it("refuses the whole backup over an unknown value in a column with no default, naming each", () => {
+  it("refuses the whole backup over a value no screen sets again, naming each", () => {
     const tables = {
+      portfolio_accounts: [accountRow("abc")],
       retirement_settings: [settingsRow("retired_strategy")],
       contribution_accounts: [accountRow("solo401k"), accountRow("solo401k")],
       performance_accounts: [{ id: 3, ownership_type: "Joint" }],
@@ -275,114 +252,35 @@ describe("checkImportedValues and checkRestoredValues", () => {
         rows: 2,
       },
       {
+        table: "portfolio_accounts",
+        column: "account_type",
+        value: "abc",
+        rows: 1,
+      },
+      {
         table: "performance_accounts",
         column: "ownership_type",
         value: "Joint",
         rows: 1,
       },
     ]);
-    expect(refusal.message).toContain(
-      'contribution_accounts.account_type = "solo401k" (2 rows)',
+    expect(refusal.message).toBe(
+      `This backup can't be restored. It holds values Ledgr can't use, and no screen could fix them afterwards: Contribution accounts: account type "solo401k" (2 rows); Portfolio balances: account type "abc" (1 row); Performance accounts: ownership type "Joint" (1 row). Nothing was changed. Choose another version or an earlier backup.`,
     );
-    expect(refusal.message).toContain(
-      'performance_accounts.ownership_type = "Joint" (1 row)',
-    );
-    expect(refusal.message).toContain("Nothing was changed.");
   });
-
-  it("refuses an unknown value in a nullable column with no default", () => {
-    expect(() =>
-      checkImportedValues({
-        contribution_accounts: [{ id: 1, hsa_coverage_type: "family_plus" }],
-      }),
-    ).toThrow(ClosedSetRefusal);
-  });
-});
-
-describe("the follow-up defaults and refusals", () => {
-  beforeEach(() => vi.mocked(log).mockClear());
-
-  it.each([
-    ["tax_brackets", "origin", "verified", "user"],
-    ["budget_items", "api_sync_direction", "sideways", "pull"],
-  ])(
-    "%s.%s takes its default for %s, with a note",
-    (table, column, value, to) => {
-      const out = checkImportedValues({
-        [table]: [{ id: 1, [column]: value }],
-      });
-      expect(out.tables[table]).toEqual([{ id: 1, [column]: to }]);
-      expect(out.valueNotes).toEqual([
-        { table, column, value, rows: 1, defaultedTo: to },
-      ]);
-    },
-  );
 
   it.each([
     ["contribution_accounts", "employer_match_tax_treatment", "roth"],
     ["contribution_accounts", "ownership", "community"],
+    ["contribution_accounts", "hsa_coverage_type", "family_plus"],
     ["performance_accounts", "retirement_behavior", "never"],
     ["performance_accounts", "contribution_scaling", "doubles"],
-    ["retirement_profiles", "growth_choice", "guesswork"],
-  ])("%s.%s still refuses %s", (table, column, value) => {
-    expect(() =>
-      checkImportedValues({ [table]: [{ id: 1, [column]: value }] }),
-    ).toThrow(ClosedSetRefusal);
-  });
-
-  it("logs one line per defaulted value, with the original, and none for a valid backup", () => {
-    checkRestoredValues({
-      retirement_settings: [
-        settingsRow("retired_strategy"),
-        settingsRow("fixed"),
-      ],
-      tax_brackets: [
-        { id: 1, origin: "verified" },
-        { id: 2, origin: "verified" },
-      ],
-    });
-    expect(vi.mocked(log).mock.calls).toEqual([
-      [
-        "warn",
-        "backup_value_defaulted",
-        {
-          from: "restore",
-          table: "retirement_settings",
-          column: "withdrawal_strategy",
-          value: '"retired_strategy"',
-          defaultedTo: "fixed",
-          rows: 1,
-        },
-      ],
-      [
-        "warn",
-        "backup_value_defaulted",
-        {
-          from: "restore",
-          table: "tax_brackets",
-          column: "origin",
-          value: '"verified"',
-          defaultedTo: "user",
-          rows: 2,
-        },
-      ],
-    ]);
-    vi.mocked(log).mockClear();
-    checkImportedValues({ retirement_settings: [settingsRow("fixed")] });
-    expect(log).not.toHaveBeenCalled();
-  });
-
-  it("a refused restore says to restore another version; a refused import, to correct the backup", () => {
-    const tables = {
-      performance_accounts: [{ id: 1, account_type: "solo401k" }],
-    };
-    expect(() => checkRestoredValues(tables)).toThrow(
-      "Nothing was changed. Restore another version, or update Ledgr and try again.",
-    );
-    expect(() => checkRestoredValues(tables)).not.toThrow(/correct the backup/);
-    expect(() => checkImportedValues(tables)).toThrow(
-      "Nothing was changed. Update Ledgr, or correct the backup, and try again.",
-    );
+    ["tax_brackets", "origin", "verified"],
+    ["budget_items", "api_sync_direction", "sideways"],
+  ])("%s.%s refuses %s", (table, column, value) => {
+    const tables = { [table]: [{ id: 1, [column]: value }] };
+    expect(() => checkImportedValues(tables)).toThrow(ClosedSetRefusal);
+    expect(() => checkRestoredValues(tables)).toThrow(ClosedSetRefusal);
   });
 });
 

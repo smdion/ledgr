@@ -258,17 +258,14 @@ describe("/api/versions/import: a backup refused over its closed-set values", ()
     const { ClosedSetRefusal } =
       await import("@/lib/db/backup/closed-set-columns");
     vi.mocked(importBackup).mockRejectedValueOnce(
-      new ClosedSetRefusal(
-        [
-          {
-            table: "performance_accounts",
-            column: "account_type",
-            value: "solo401k",
-            rows: 1,
-          },
-        ],
-        "import",
-      ),
+      new ClosedSetRefusal([
+        {
+          table: "performance_accounts",
+          column: "account_type",
+          value: "solo401k",
+          rows: 1,
+        },
+      ]),
     );
     const body = new FormData();
     const backup = {
@@ -286,7 +283,7 @@ describe("/api/versions/import: a backup refused over its closed-set values", ()
     expect(res.status).toBe(400);
     const json = (await res.json()) as { error: string };
     expect(json.error).toContain(
-      'performance_accounts.account_type = "solo401k" (1 row)',
+      'Performance accounts: account type "solo401k" (1 row)',
     );
   });
 });
