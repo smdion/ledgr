@@ -251,6 +251,7 @@ const row = (
   accountType: ownership === "joint" ? "brokerage" : "401k",
   isPayrollDeducted: ownership !== "joint",
   ownership,
+  employerMatchType: null,
 });
 
 /** Each row's 2027 entry. */
