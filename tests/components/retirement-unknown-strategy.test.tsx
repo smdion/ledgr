@@ -103,7 +103,7 @@ const metadataWith = (withdrawalStrategy: string) => ({
 });
 
 const NOTE =
-  "Your saved strategy (retired_strategy) isn't one Ledgr has now, so the plan runs Fixed. Pick one.";
+  "Your saved strategy (retired_strategy) isn't one Ledgr has now, so the plan waits. Pick one.";
 
 /** The select holding the strategy options. */
 function strategySelect(): HTMLSelectElement {
