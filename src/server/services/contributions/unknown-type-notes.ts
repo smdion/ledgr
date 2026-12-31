@@ -102,7 +102,8 @@ function endedAccountRows<R extends { performanceAccountId: number | null }>(
 
 /** The notes for the active rows, as a page reads them, with no pay to run on at `asOf`
  *  (noPayThisYear): a joint percent row, a per-check row with no single schedule, or a person's
- *  percent row with no job's pay (`noPay`). And one for each ended job's account. */
+ *  percent row with no job's pay (`noPay`). And one for each ended job's account. With
+ *  `lacksSalaryProfile` the page says that once, in place of the per-check and percent notes. */
 export async function incompleteRowNotes(
   db: DbOrTx,
   rows: readonly (ContributionAccountRow & {
@@ -110,6 +111,7 @@ export async function incompleteRowNotes(
   })[],
   jobs: Parameters<typeof jointRowAmounts>[1],
   asOf: Date,
+  lacksSalaryProfile: boolean,
 ): Promise<string[]> {
   const activeJobs = filterActiveJobs(jobs, asOf);
   const endedJobs = new Set(
@@ -122,8 +124,9 @@ export async function incompleteRowNotes(
   const scheduleOf = (r: (typeof active)[number]) =>
     rowPaySchedule(r, activeJobs);
   const joint = active.filter(isJointPercentRow);
-  const percent = active.filter((r) => scheduleOf(r).noPay);
-  const perCheck = active.filter(
+  const needsPay = lacksSalaryProfile ? [] : active;
+  const percent = needsPay.filter((r) => scheduleOf(r).noPay);
+  const perCheck = needsPay.filter(
     (r) => scheduleOf(r).incomplete && !isJointPercentRow(r),
   );
   return [

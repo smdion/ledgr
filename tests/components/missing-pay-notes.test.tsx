@@ -94,7 +94,9 @@ describe.each(Object.entries(surfaces))("%s", (_, page) => {
     expect(
       document.body.textContent.split(NO_SALARY_PROFILE_NOTE),
     ).toHaveLength(2);
-    expect(screen.queryByText(/Add its salary in/)).toBeNull();
+    expect(document.body.textContent).not.toMatch(
+      /Add its salary in|give its job a salary|add the job's salary/,
+    );
   });
 });
 

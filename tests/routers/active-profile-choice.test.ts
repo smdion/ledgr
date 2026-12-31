@@ -140,6 +140,47 @@ describe("switching the active profile moves the figures it feeds", () => {
       ).toEqual([HERE]);
     });
 
+    it("Salary: an account set by pay or per check is named only while a profile is active", async () => {
+      const [percent, perCheck] = [
+        ["percent_of_salary", "10"],
+        ["fixed_per_period", "200"],
+      ].map(([contributionMethod, contributionValue]) => ({
+        id: seedContributionAccount(h.db, { personId, jobId }),
+        contributionMethod,
+        contributionValue,
+      }));
+      const saves = seedContributionProfile(h.db, {
+        name: "Both ways",
+        contributionActiveFields: {
+          contributionAccounts: Object.fromEntries(
+            [percent!, perCheck!].map(({ id, ...fields }) => [
+              String(id),
+              fields,
+            ]),
+          ),
+        },
+      });
+      await h.caller.contributionProfile.setActive({ id: saves });
+      const accountNotes = async () => {
+        const pages = [
+          await h.caller.paycheck.computeSummary(),
+          await h.caller.contribution.computeSummary(),
+        ];
+        return pages.map((page) =>
+          page.unknownTypeNotes.flatMap(
+            (n) => /is set (as a percent|per paycheck)/.exec(n)?.[0] ?? [],
+          ),
+        );
+      };
+      // A profile that lacks the job's salary, then none.
+      const blank = seedSalaryProfile(h.db, { name: "Blank", salaries: {} });
+      await h.caller.salaryProfile.setActive({ id: blank });
+      const named = ["is set per paycheck", "is set as a percent"];
+      expect(await accountNotes()).toEqual([named, named]);
+      await h.caller.salaryProfile.setActive({ id: null });
+      expect(await accountNotes()).toEqual([[], []]);
+    });
+
     it("Contribution: the Projection doesn't say there are no accounts", async () => {
       savers();
       await h.caller.contributionProfile.setActive({ id: null! });

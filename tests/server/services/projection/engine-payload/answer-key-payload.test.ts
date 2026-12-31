@@ -860,6 +860,7 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
   async function followedOtherPay(
     annualSalary: string,
     otherPay: Parameters<typeof withOtherPay>[2],
+    isActive = true,
   ) {
     return withCaller(freshDb, async ({ db, appDb }) => {
       const id = person(db, "Alex", "1980-08-15", true);
@@ -873,6 +874,7 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
       });
       const jobId = seedJob(db, id, { annualSalary, startDate: "2020-01-01" });
       withOtherPay(db, jobId, otherPay);
+      db.update(sqliteSchema.salaryProfiles).set({ isActive }).run();
       const data = await fetchRetirementData(appDb, {});
       const payload = (await buildEnginePayload(appDb, data, {
         asOf: new Date(),
@@ -905,6 +907,17 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
     expect(input.jobs.map((j) => j.otherWages)).toEqual([0]);
     expect(notes.filter((n) => n.includes("other pay"))).toEqual([
       "The job at TestCo has other pay but no salary in the active Salary Profile, so the Projection doesn't count its other pay. Add its salary in Profiles → Salary.",
+    ]);
+  });
+
+  it("payload/OTHER-PAY-no-profile [ENG-05] the same job with no Salary Profile active: only the profile's note", async () => {
+    const { notes } = await followedOtherPay(
+      "0",
+      [{ name: "Shift pay", isCash: true, federalTaxable: true, amount: 200 }],
+      false,
+    );
+    expect(notes.filter((n) => /TestCo|Salary Profile/.test(n))).toEqual([
+      "No Salary Profile is active, so no salaries are counted. Make one active on Profiles → Salary.",
     ]);
   });
 

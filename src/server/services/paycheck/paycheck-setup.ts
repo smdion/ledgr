@@ -29,7 +29,7 @@ import {
 import { listPaycheckEarnings } from "@/server/data/paycheck-earnings";
 import { getAllPeople, listJobs } from "@/server/data/people";
 import { loadPaycheckTaxRows } from "@/server/data/tax-tables";
-import { countedJobs } from "@/lib/pure/household/profiles";
+import { countedJobs, jobsInYear } from "@/lib/pure/household/profiles";
 import {
   applySandboxSalaryEntries,
   resolveCompensation,
@@ -176,6 +176,10 @@ export async function loadPaycheckData(
     input?.salaryProfileId,
     allJobs,
     countedJobs(allJobs, asOfDate),
+    // The year's pay takes in a job that ended in it; a full year at today's rate doesn't.
+    input?.isFullYear
+      ? undefined
+      : people.flatMap((p) => jobsInYear(allJobs, p.id, pricedYear)),
   );
   const profileResult = await loadAndApplyContribProfile(
     ctx.db,
@@ -207,7 +211,13 @@ export async function loadPaycheckData(
     notes: [
       ...accountNotes,
       ...salaryNotes,
-      ...(await incompleteRowNotes(ctx.db, sandboxed, effectiveJobs, asOfDate)),
+      ...(await incompleteRowNotes(
+        ctx.db,
+        sandboxed,
+        effectiveJobs,
+        asOfDate,
+        lacksSalaryProfile,
+      )),
     ],
   };
   // The IRS-limit cap pass: every figure below reads the capped value. A

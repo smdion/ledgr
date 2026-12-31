@@ -161,13 +161,16 @@ export async function computeContributionSummary(
     input?.sandboxSalaryEntries,
     new Map(),
   );
-  const { salaryMap: salaryProfileActiveMap, notes: salaryNotes } =
-    await loadEffectiveSalaryProfileNoted(
-      ctx.db,
-      input?.salaryProfileId,
-      allJobs,
-      filterActiveJobs(allJobs, asOfDate),
-    );
+  const {
+    salaryMap: salaryProfileActiveMap,
+    notes: salaryNotes,
+    lacksProfile,
+  } = await loadEffectiveSalaryProfileNoted(
+    ctx.db,
+    input?.salaryProfileId,
+    allJobs,
+    filterActiveJobs(allJobs, asOfDate),
+  );
   const profileResult = await loadAndApplyProfileNoted(
     ctx.db,
     input?.contributionProfileId,
@@ -192,7 +195,13 @@ export async function computeContributionSummary(
     : profileResult.jobs;
 
   pageNotes.push(
-    ...(await incompleteRowNotes(ctx.db, sandboxed, effectiveJobs, asOfDate)),
+    ...(await incompleteRowNotes(
+      ctx.db,
+      sandboxed,
+      effectiveJobs,
+      asOfDate,
+      lacksProfile,
+    )),
   );
   // The IRS-limit cap pass: every figure below reads the capped value.
   const capHousehold = await loadCapHousehold(

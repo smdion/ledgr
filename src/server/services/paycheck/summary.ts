@@ -276,7 +276,8 @@ export async function computePaycheckSummary(
   const incomes = results.flatMap((r) => r.income ?? []);
   return {
     people: results,
-    /** Someone holds a job, and there is no pay because no Salary Profile is active. */
+    /** Someone held a job in the year (a full year at today's rate: holds one), and there is no
+     *  pay because no Salary Profile is active. */
     lacksSalaryProfile: data.lacksSalaryProfile,
     jointContribs,
     /** The whole year's, every job's: what the tax is on. */
@@ -308,7 +309,10 @@ export async function computePaycheckSummary(
     unknownTypeNotes: [
       ...contributionAccounts.notes,
       ...tableNotesOf(priced),
-      ...results.flatMap((r) => r.unpricedNotes),
+      // With no Salary Profile, each says only that its job has no salary there.
+      ...(data.lacksSalaryProfile
+        ? []
+        : results.flatMap((r) => r.unpricedNotes)),
     ],
     // The tax year priced on, and the year chips' years and the year none picked prices on.
     taxYear,
