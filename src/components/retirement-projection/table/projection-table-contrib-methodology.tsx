@@ -178,14 +178,14 @@ function ContributionsCard({ state }: { state: ProjectionState }) {
           }
         />
       </h5>
-      <table className="text-muted w-full">
+      <table className="text-muted w-full [&_td+td]:pl-3 [&_th+th]:pl-3">
         <thead>
           <tr className="text-caption text-faint uppercase">
             <th className="pb-1 text-left font-medium">Account</th>
             <th className="pb-1 text-left font-medium">Tax Type</th>
             <th className="pb-1 text-right font-medium">Amount</th>
             <th className="pb-1 text-right font-medium">Match</th>
-            <th className="pb-1 pl-2 text-left font-medium">Scaling</th>
+            <th className="pb-1 text-left font-medium">Scaling</th>
           </tr>
         </thead>
         <tbody>
@@ -218,7 +218,7 @@ function ContributionsCard({ state }: { state: ProjectionState }) {
                     <span className="text-faint">—</span>
                   )}
                 </td>
-                <td className="text-faint py-1 pl-2 whitespace-nowrap">
+                <td className="text-faint py-1 whitespace-nowrap">
                   {specScalingLabel(spec)}
                 </td>
               </tr>
@@ -256,7 +256,7 @@ function ContributionsCard({ state }: { state: ProjectionState }) {
  *  and its name. */
 function AccountCell({ color, name }: { color: string; name: string }) {
   return (
-    <td className="py-1 pr-2">
+    <td className="py-1">
       <div className="flex items-center gap-1.5">
         <span className={`inline-block h-1.5 w-1.5 rounded-full ${color}`} />
         <span className="font-medium">{name}</span>
