@@ -101,6 +101,7 @@ export function RelocationLargePurchases({
                   )}
                   <TextAction
                     tone="danger"
+                    aria-label="Remove purchase"
                     onClick={() =>
                       setRelocLargePurchases((prev) =>
                         prev.filter((x) => x.id !== p.id),

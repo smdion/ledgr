@@ -78,6 +78,7 @@ export function RelocationYearAdjustments({
                 )}
                 <TextAction
                   tone="danger"
+                  aria-label="Remove adjustment"
                   onClick={() =>
                     setRelocYearAdjustments((prev) =>
                       prev.filter((a) => a.id !== adj.id),

@@ -148,6 +148,7 @@ export function PortfolioSection({ service, portfolio }: Props) {
                   )}
                   <TextAction
                     tone="danger"
+                    aria-label="Remove link"
                     onClick={() => {
                       const updated = portfolio.existingMappings.filter(
                         (_, j) => j !== i,
