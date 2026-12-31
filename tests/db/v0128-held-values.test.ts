@@ -143,6 +143,50 @@ describe("a saved employer match below 0", () => {
   });
 });
 
+describe("a null match field in a profile entry", () => {
+  // The app's read leaves a null field out, so the account's applies there: each of these
+  // pairs is a match below 0, worth $0 before and after.
+  it.each([
+    ["-0.030000", { employerMaxMatchPct: null }, {}],
+    [
+      "-0.030000",
+      { employerMaxMatchPct: null, employerMatchRate: "0.25" },
+      { employerMatchRate: "0", employerMaxMatchPct: "0" },
+    ],
+    [
+      "0.040000",
+      { employerMatchType: null, employerMatchRate: "-0.25" },
+      { employerMatchRate: "0" },
+    ],
+  ])("account cap %s, entry %o: changed %o", (cap, entry, changed) => {
+    const tables = expectRestoreReplaySafe(HELD_MATCH_CONVERTER, {
+      contribution_accounts: [
+        {
+          id: 1,
+          employer_match_type: "percent_of_contribution",
+          employer_match_value: null,
+          employer_match_rate: "0.500000",
+          employer_max_match_pct: cap,
+        },
+      ],
+      contribution_profiles: [
+        {
+          id: 2,
+          contribution_active_fields: { contributionAccounts: { 1: entry } },
+        },
+      ],
+    });
+    expect(tables["contribution_profiles"]).toEqual([
+      {
+        id: 2,
+        contribution_active_fields: {
+          contributionAccounts: { 1: { ...entry, ...changed } },
+        },
+      },
+    ]);
+  });
+});
+
 describe("budget amounts", () => {
   it("text that is no amount stays, as does a list that isn't one", () => {
     const rows = [

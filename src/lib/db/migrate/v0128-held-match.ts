@@ -57,14 +57,18 @@ const rowTerms = (row: Row) =>
     row["employer_max_match_pct"],
   );
 
-/** An account's terms with a profile entry over them, as entry-match.ts merges the two. */
+/** An account's terms with a profile entry over them, as entry-match.ts merges the two. A null
+ *  field sets nothing: the app's read (stored-active-fields.ts) leaves it out of the entry. */
 function mergedTerms(account: Terms, entry: Row): Terms | null {
+  const set = Object.fromEntries(
+    Object.entries(entry).filter(([, value]) => value !== null),
+  );
   const own = (key: "employerMatchValue" | "employerMaxMatchPct") =>
-    Object.hasOwn(entry, key) ? entry[key] : account[key];
+    Object.hasOwn(set, key) ? set[key] : account[key];
   return termsOf(
-    effectiveMatchType(entry, account.employerMatchType),
+    effectiveMatchType(set, account.employerMatchType),
     own("employerMatchValue"),
-    mergedMatchRate(account, entry),
+    mergedMatchRate(account, set),
     own("employerMaxMatchPct"),
   );
 }

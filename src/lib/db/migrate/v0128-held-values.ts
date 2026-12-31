@@ -1,5 +1,6 @@
 /** The held-values tag, live and on restore: a stored value no save takes becomes the one the app
- *  already reads it as, decided by the app's own reader of it, so no figure moves. */
+ *  already reads it as, decided by the app's own reader of it. One figure moves: a later Salary
+ *  Profile switch (profile-switches.ts) used a pay raise below -100% as saved. */
 // No import from migration-converters.ts, which registers these.
 import {
   ACCOUNT_OWNERSHIP_VALUES,

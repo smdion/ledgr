@@ -4,7 +4,7 @@
  * number is read again.
  * Each case names the numbers that change, which can only be the stored value itself where a page
  * shows it as saved. The automatic-version schedule has no figure: tests/db/v0128-held-values.test.ts
- * holds what runs.
+ * holds what runs. No case has a Salary Profile switch, where a pay raise below -100% does move one.
  */
 import "../routers/setup-mocks";
 import "../baseline/mocks";
