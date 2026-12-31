@@ -26,6 +26,32 @@ export interface ReturnBand {
   rate: number;
 }
 
+/** A run of ages, both included, that all grow at one rate. */
+export interface RateStretch {
+  fromAge: number;
+  toAge: number;
+  rate: number;
+}
+
+/** The rates in effect from `fromAge` to `toAge`, both included, as runs of ages at one rate.
+ *  An age below the first breakpoint has no rate and is left out. */
+export function rateStretches(
+  breakpoints: Iterable<readonly [number, number]>,
+  fromAge: number,
+  toAge: number,
+): RateStretch[] {
+  const pairs = [...breakpoints];
+  const stretches: RateStretch[] = [];
+  for (let age = fromAge; age <= toAge; age++) {
+    const rate = returnRateAtAge(pairs, age);
+    if (rate === null) continue;
+    const last = stretches.at(-1);
+    if (last?.rate === rate) last.toAge = age;
+    else stretches.push({ fromAge: age, toAge: age, rate });
+  }
+  return stretches;
+}
+
 /** The mean of the rates in effect at each age from `fromAge` to `toAge`, both included.
  *  An age below the first breakpoint has no rate and is left out; null when no age has one. */
 export function averageRateOverAges(

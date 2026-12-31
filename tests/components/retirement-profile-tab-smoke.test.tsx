@@ -79,6 +79,7 @@ const mockProjectionData = {
   perPersonSettings: [makePersonSettings()],
   // The server always sends a summary; an empty schedule is the least one.
   returnRateSummary: {
+    currentAge: 40,
     currentRate: null,
     retirementRate: null,
     postRetirementRate: null,

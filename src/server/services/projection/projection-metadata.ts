@@ -117,6 +117,7 @@ export function returnRateSummary(
   // The rate the engine uses at an age: the last row at or before it.
   const rows = schedule.map((r) => [r.age, r.rate] as const);
   return {
+    currentAge,
     currentRate: schedule[0]?.rate ?? null,
     retirementRate: returnRateAtAge(rows, planWithdrawalsStartAge),
     postRetirementRate: returnRateAtAge(rows, planWithdrawalsStartAge + 1),
