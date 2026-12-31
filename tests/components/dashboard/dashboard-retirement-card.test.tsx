@@ -505,7 +505,7 @@ describe("RetirementCard readiness follows the household's checkpoint table", ()
             ? [
                 {
                   person,
-                  currentJobsPay: pay,
+                  totalCompensation: pay,
                   result: {},
                   accountTypes: [],
                   totals: { views },

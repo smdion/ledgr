@@ -294,7 +294,8 @@ describe("the Contributions page's Projected view: this tax year's money", () =>
     expect(at.employeeContrib).toBeCloseTo(24_500, 0);
     expect(at.employerMatch).toBeCloseTo(7_200, 2);
     expect(p.checksThisYear).toBe(12);
-    expect(p.periodsPerYear).toBe(12);
+    // ($240,000 − $24,500) ÷ 12
+    expect(p.checkRoom).toBeCloseTo(17_958.33, 0);
     expect(p.totalCompensation).toBeCloseTo(240_000, 2);
   });
 
@@ -406,6 +407,8 @@ describe("the Contributions page's Projected view: this tax year's money", () =>
     expect([other!.annualAmount, other!.siblingAnnualTotal]).toEqual([
       4_800, 13_200,
     ]);
+    // The bonus check pays its own $1,200: ($240,000 − $12,000 − $4,800) ÷ 12.
+    expect(p.checkRoom).toBe(18_600);
   });
 
   it("a row the limit cuts cuts its bonus-check money by the same share", async () => {

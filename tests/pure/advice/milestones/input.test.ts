@@ -550,7 +550,6 @@ describe("input builders", () => {
             person: { id: 1, name: "Pat" },
             result: {},
             totalCompensation: 100_000,
-            currentJobsPay: 100_000,
             salary: 100_000,
             accountTypes: [account],
             totals: {
@@ -722,7 +721,6 @@ describe("input builders", () => {
       person: { id: name === "Sam" ? 1 : 2, name },
       result,
       totalCompensation: result ? 100_000 : 0,
-      currentJobsPay: result ? 100_000 : 0,
       salary: result ? 100_000 : 0,
       accountTypes: [],
       totals: { views: { projected: none, blended: none, ytd: none } },

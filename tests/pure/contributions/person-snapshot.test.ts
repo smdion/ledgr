@@ -93,9 +93,8 @@ const snapshot = (over: Partial<Input> = {}) =>
 
 describe("contributionAccountsFor reads each figure from its own field", () => {
   it("salary sizes the contribution", () => {
-    const { accounts, result } = snapshot();
-    expect(accounts[0]!.annualContribution).toBe(10000);
-    expect(result.totalEmployeeOnly).toBe(16000);
+    const { accounts } = snapshot();
+    expect(accounts.map((a) => a.annualContribution)).toEqual([10000, 6000]);
   });
 
   it("periods per year sizes the per-check amount", () => {
@@ -115,20 +114,32 @@ describe("contributionAccountsFor reads each figure from its own field", () => {
     const { rawContribs } = snapshot();
     expect(rawContribs.map((c) => c.id)).toEqual([1, 2]);
   });
+
+  it("gives a second job held today its own rows, and the person's own to the first", () => {
+    const second = { ...job, id: 11, startDate: "2025-01-01" };
+    const rows = [base, ira, { ...base, id: 3, jobId: second.id }];
+    const idsOn = (activeJob: typeof job) =>
+      snapshot({
+        effectiveContributions: rows,
+        jobs: [job, second],
+        activeJob,
+      }).rawContribs.map((c) => c.id);
+    expect(idsOn(job)).toEqual([1, 2]);
+    expect(idsOn(second)).toEqual([3]);
+  });
 });
 
 describe("contributionAccountsFor in a year of 27 paydays (from January 1, 2026)", () => {
   // 100,000 ÷ 26 = 3,846.15 a check, 103,846.15 over 27.
   const paid27 = { ...job, anchorPayDate: "2026-01-01" };
   const yearOf = (row: Partial<ContributionAccountRow>) => {
-    const { yearAccounts, result } = snapshot({
+    const { yearAccounts } = snapshot({
       jobs: [paid27],
       activeJob: paid27,
       effectiveContributions: [{ ...base, ...row }],
       limitsRecord: shippedLimits(2026),
     });
     const { annualContribution, employerMatch } = yearAccounts[0]!;
-    expect(result.totalEmployeeOnly).toBeCloseTo(annualContribution, 2);
     return { annualContribution, employerMatch };
   };
 

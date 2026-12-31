@@ -22,7 +22,7 @@ const pay = {
   bonusGross: 0,
   totalComp: 52000,
 };
-const current = { job, pay };
+const current = [{ job, pay }];
 const MAR_1 = payCalendarDayOf("2026-03-01");
 
 describe("payByView", () => {
@@ -47,10 +47,18 @@ describe("payByView", () => {
   });
 
   it("with no current job, reads only the ended job's pay", () => {
-    expect(payByView(null, MAR_1, 6000)).toEqual({
+    expect(payByView([], MAR_1, 6000)).toEqual({
       projected: 0,
       blended: 6000,
       ytd: 6000,
+    });
+  });
+
+  it("adds up two jobs held at once", () => {
+    expect(payByView([...current, ...current], MAR_1, 0)).toEqual({
+      projected: 104000,
+      blended: 104000,
+      ytd: 20000,
     });
   });
 });

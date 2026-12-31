@@ -161,10 +161,9 @@ type LimitAccount = {
 
 type LimitPerson = {
   accountTypes: readonly LimitAccount[];
-  /** Paychecks left this year, salary and pay periods a year (null: unknown). */
+  /** Paychecks left this year, and each one's room (PersonSnapshot; null: unknown). */
   checksLeft?: number | null;
-  salary?: number | null;
-  periodsPerYear?: number;
+  checkRoom?: number | null;
 };
 
 type SummaryContributions = NonNullable<
@@ -268,13 +267,7 @@ export function milestoneLimits(
     }
   };
   for (const p of people) {
-    const { salary, periodsPerYear: periods, checksLeft } = p;
-    const deducted = sumBy(
-      p.accountTypes,
-      (a) => a.payrollDeductedContrib - a.bonusContrib,
-    );
-    const room = salary && periods ? (salary - deducted) / periods : null;
-    const checkRoom = room === null ? null : Math.max(0, room);
+    const { checksLeft, checkRoom } = p;
     for (const a of p.accountTypes) add(p.name, a, { checksLeft, checkRoom });
   }
   for (const a of joint) add("Household", a);
@@ -446,7 +439,7 @@ export function matchShortfalls(
 
 /** The contribution summary on a full year at today's rate (`isFullYear`). */
 type FullYearSummary = {
-  people: (SavingsRatePerson & { currentJobsPay: number; result: unknown })[];
+  people: (SavingsRatePerson & { result: unknown })[];
   jointAccountTypes: SavingsRatePerson["accountTypes"];
 };
 
@@ -455,9 +448,9 @@ type FullYearSummary = {
  *  today: what an ended job paid isn't a year's pay, and $0 would read as a known income. */
 export function atFullYearPay(
   { years, asOf }: { years: readonly MilestoneYear[]; asOf: PlanStart },
-  summary: { people: readonly { currentJobsPay: number }[] } | null,
+  summary: Pick<FullYearSummary, "people"> | null,
 ): MilestoneYear[] {
-  const pay = sumBy(summary?.people ?? [], (p) => p.currentJobsPay);
+  const pay = householdTotalCompensation(summary?.people ?? []);
   return years.map((y) =>
     y.year === asOf.year ? { ...y, grossIncome: pay || null } : y,
   );
@@ -484,9 +477,8 @@ export function buildMilestoneInput(raw: {
       person: { id: number; name: string };
       result: unknown;
       accountTypes: MilestoneAccount[];
-      /** The active job's paychecks left this year and pay periods a year. */
       checksLeft?: number;
-      periodsPerYear?: number;
+      checkRoom?: number | null;
     })[];
     jointAccountTypes: MilestoneAccount[];
     afterTaxPlans: readonly AfterTaxPlan[];

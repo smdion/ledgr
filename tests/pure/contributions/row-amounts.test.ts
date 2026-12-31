@@ -42,7 +42,20 @@ describe("rowCard: whose cards show a row", () => {
   const later = { ...job(5, 1, "biweekly"), startDate: "2026-04-01" };
   const noPay = { ...job(6, 9, "biweekly"), payPeriod: undefined };
   const endedOnly = { ...ended, id: 7, personId: 8 };
-  const jobs = [...biweekly, ended, lastDay, later, noPay, endedOnly];
+  const secondNoPay = {
+    ...job(10, 1, "biweekly"),
+    startDate: "2026-02-01",
+    payPeriod: undefined,
+  };
+  const jobs = [
+    ...biweekly,
+    ended,
+    lastDay,
+    later,
+    noPay,
+    endedOnly,
+    secondNoPay,
+  ];
   const own = (jobId: number | null, personId = 1) => ({
     jobId,
     personId,
@@ -62,7 +75,12 @@ describe("rowCard: whose cards show a row", () => {
       { card: "joint", personId: null },
     ],
     ["an ended job's", own(3), { card: null, personId: 1 }],
-    ["a second current job's", own(4), { card: null, personId: null }],
+    ["a second current job's", own(4), { card: "person", personId: 1 }],
+    [
+      "a second current job's with no pay entry",
+      own(10),
+      { card: null, personId: null },
+    ],
     ["a job not started", own(5), { card: null, personId: null }],
     [
       "a person whose current job has no pay entry",

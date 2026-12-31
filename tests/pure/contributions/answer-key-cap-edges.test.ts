@@ -31,6 +31,7 @@ import {
   computeSiblingTotal,
   resolvePriorYearLimit,
 } from "@/lib/pure/contributions/irs-limits";
+import { calculateContributions } from "@/lib/pure/contributions/contribution-totals";
 import {
   contributionAccountsFor,
   perContributionRows,
@@ -261,7 +262,7 @@ describe("answer key: this year's pay on the contribution summary", () => {
       priorYearContribAmount: "0",
       priorYearContribYear: null,
     };
-    const { result } = contributionAccountsFor({
+    const { yearAccounts } = contributionAccountsFor({
       effectiveContributions: [deferral],
       jobs: [
         {
@@ -291,6 +292,11 @@ describe("answer key: this year's pay on the contribution summary", () => {
       limitsRecord: limits2026,
       age: 40,
       priorYearLimitsRecord: limits2025,
+    });
+    const result = calculateContributions({
+      contributionAccounts: yearAccounts,
+      limits: limits2026,
+      asOfDate: payCalendarDayOf("2026-06-15"),
     });
     // The page's rate: the year's saved over the 110,000 it divides by.
     const saved = {

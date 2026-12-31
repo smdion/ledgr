@@ -75,6 +75,8 @@ export type ContributionGroupEntry = Omit<ContributionGroup, "groupKey"> & {
   soFarBySide: TaxSideMoney;
   yearEndBySide: TaxSideMoney;
   performanceAccountIds: Set<number>;
+  /** The current jobs its rows run on. With two, no one percent is a share of its pay. */
+  jobIds: Set<number>;
   /** Sum of this account's percent-of-pay elections; null once any of its contributions is a fixed
    *  amount, and for a joint group, which has no pay. */
   electedPercent: number | null;
@@ -149,6 +151,7 @@ export function newGroupEntry(
     soFarBySide: noTaxSideMoney(),
     yearEndBySide: noTaxSideMoney(),
     performanceAccountIds: new Set<number>(),
+    jobIds: new Set<number>(),
     electedPercent: isJoint ? null : 0,
     bonus: 0,
     fullMatchShareOfPay: null,

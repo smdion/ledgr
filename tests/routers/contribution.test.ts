@@ -222,13 +222,6 @@ describe("contribution router", () => {
       expect(person!.totals.views.projected.totalWithoutMatch).toBe(0);
       expect(person!.totals.views.projected.totalWithMatch).toBe(0);
     });
-
-    it("returns periodsPerYear based on pay period", async () => {
-      const result = await computeSummary();
-      const person = result.people.find((p) => p.person.id === personId);
-      // biweekly = 26 periods
-      expect(person!.periodsPerYear).toBe(26);
-    });
   });
 
   describe("computeSummary — a Salary Profile entry it can't read", () => {
@@ -1223,7 +1216,6 @@ describe("contribution router", () => {
       });
       const result = await computeSummary();
       const person = result.people.find((p) => p.person.id === personId);
-      expect(person!.periodsPerYear).toBe(24);
       const acctType = person!.accountTypes.find(
         (a) => a.categoryKey === "401k",
       );

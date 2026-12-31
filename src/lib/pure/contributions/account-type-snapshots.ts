@@ -12,7 +12,7 @@ import {
   personLimitCoverage,
   type RoomHousehold,
 } from "@/lib/pure/contributions/limit-coverage";
-import { roundToCents } from "@/lib/utils/math";
+import { roundToCents, sumBy } from "@/lib/utils/math";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import {
   groupViews,
@@ -30,7 +30,8 @@ export function accountTypeSnapshots(
   rawContribs: ContributionAccountRow[],
   resolveContributionLimit: LimitResolver,
   categoryMap: Map<string, GroupEntry>,
-  salary: number,
+  /** This year's salary of each job the person holds today, by its id. */
+  salaryByJob: ReadonlyMap<number, number>,
   inPriorYearWindow: boolean,
   resolveContributionPriorYearLimit: LimitResolver,
   household: { rows: readonly ContributionAccountRow[] } & RoomHousehold,
@@ -53,8 +54,11 @@ export function accountTypeSnapshots(
     );
     const thisYear = othersOnLimit([...typeRows, ...owned]);
     const soFar = othersSoFar(categoryKey, household) ?? thisYear;
-    // An ended job's line has no percent of pay to the limit, and nothing left to fix.
-    const pay = data.endedJob ? 0 : salary;
+    // The percent to the limit is of the pay its money comes from. An ended job's line has none, and
+    // nothing left to fix.
+    const pay = data.endedJob
+      ? 0
+      : sumBy([...data.jobIds], (id) => salaryByJob.get(id)!);
     const views = withLimitRoom(
       groupViews(data, limit, pay, matchCounts),
       groupViews(onLimit, limit, pay, matchCounts, { thisYear, soFar }),

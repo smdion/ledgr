@@ -80,15 +80,17 @@ export type PerContributionData = {
 
 export type PersonSnapshot = {
   person: { id: number; name: string };
-  salary: number | null; // null, as totalCompensation: the person's job has no pay recorded
-  /** This tax year's pay: the job's salary, bonus and cash other pay on its checks this year (the cap pass's `totalComp`). */
+  /** The pay fields count every job held today (paidJobsToday). Null, as totalCompensation: the
+   *  person's job has no pay recorded. */
+  salary: number | null;
+  /** This tax year's pay: each job's salary, bonus and cash other pay on its checks this year (the cap pass's `totalComp`). */
   totalCompensation: number | null;
-  /** This tax year's pay from every job held today: `totalCompensation`, and a second job's. */
-  currentJobsPay: number;
   bonusGross: number;
-  periodsPerYear: number;
-  checksThisYear: number; // the job's checks this tax year: the per-paycheck divisor
+  /** The checks are those of the job Paycheck shows. */
+  checksThisYear: number; // its checks this tax year: the per-paycheck divisor
   checksLeft: number;
+  /** What each of its checks has left for more payroll money (roomPerCheck). */
+  checkRoom: number | null;
   accountTypes: AccountTypeSnapshot[];
   perContribData: PerContributionData[];
   totals: {

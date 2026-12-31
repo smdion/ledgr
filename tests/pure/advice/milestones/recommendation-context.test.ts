@@ -5,6 +5,7 @@ import {
   milestoneLimits,
   matchShortfalls,
 } from "@/lib/pure/advice/milestones/input";
+import { roomPerCheck } from "@/lib/pure/contributions/person-snapshot";
 import { makeSavings } from "../../../fixtures/milestones";
 import { byId, run } from "./milestones-helpers";
 
@@ -230,27 +231,6 @@ describe("input builders: the context recommendations use", () => {
     ...o,
   });
 
-  // The bonus check's 3,000 deferral is paid from the bonus check:
-  // each regular check's room is (78,000 − 7,800) ÷ 26 = 2,700.
-  it("a bonus check's deferral leaves each regular check's room alone", () => {
-    const [row] = milestoneLimits(
-      [
-        {
-          name: "Pat",
-          spouse: false,
-          checksLeft: 5,
-          salary: 78_000,
-          periodsPerYear: 26,
-          accountTypes: [
-            acct({ payrollDeductedContrib: 10_800, bonusContrib: 3_000 }),
-          ],
-        },
-      ],
-      [],
-    );
-    expect(row).toMatchObject({ checkRoom: 2_700 });
-  });
-
   it("limits know how they're filled and the owner's paychecks left", () => {
     const [k, ira] = milestoneLimits(
       [
@@ -278,36 +258,26 @@ describe("input builders: the context recommendations use", () => {
   });
 
   it("a person's limits carry each check's room after today's payroll money; a household limit none", () => {
-    const pat = (salary: number, payrollDeductedContrib: number) =>
-      milestoneLimits(
-        [
-          {
-            name: "Pat",
-            spouse: false,
-            checksLeft: 5,
-            salary,
-            periodsPerYear: 26,
-            accountTypes: [
-              acct({ payrollDeductedContrib }),
-              // A Portfolio payroll row takes from the same check.
-              acct({
-                categoryKey: "brokerage",
-                accountType: "brokerage",
-                parentCategory: "Portfolio",
-                payrollDeductedContrib: 2_600,
-              }),
-            ],
-          },
-        ],
-        [],
-      )[0];
     // (78,000 − 7,800 − 2,600) ÷ 26
-    expect(pat(78_000, 7_800)).toMatchObject({
-      checksLeft: 5,
-      checkRoom: 2_600,
-    });
-    expect(pat(78_000, 80_000)).toMatchObject({ checkRoom: 0 });
-    expect(pat(0, 7_800)).toMatchObject({ checkRoom: null });
+    const checkRoom = roomPerCheck(
+      { salary: 78_000, payrollMoney: 10_400 },
+      26,
+    );
+    const [pat] = milestoneLimits(
+      [
+        {
+          name: "Pat",
+          spouse: false,
+          checksLeft: 5,
+          checkRoom,
+          accountTypes: [acct({ payrollDeductedContrib: 7_800 })],
+        },
+      ],
+      [],
+    );
+    expect(pat).toMatchObject({ checksLeft: 5, checkRoom: 2_600 });
+    expect(roomPerCheck({ salary: 78_000, payrollMoney: 82_600 }, 26)).toBe(0);
+    expect(roomPerCheck({ salary: 0, payrollMoney: 7_800 }, 26)).toBeNull();
     const [joint] = milestoneLimits([], [acct({})]);
     expect(joint).toMatchObject({ checksLeft: null, checkRoom: null });
   });

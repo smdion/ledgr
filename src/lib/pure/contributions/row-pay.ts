@@ -6,6 +6,7 @@ import type {
 } from "@/lib/config/enum-values";
 import { getPeriodsPerYear } from "@/lib/config/pay-periods";
 import {
+  filterActiveJobs,
   findActiveJob,
   hasJobEnded,
   type JobLike,
@@ -39,20 +40,38 @@ export function isCountedRow(
     : activeJobs.some((j) => j.id === row.jobId);
 }
 
-/** A row on a person's own cards: one their current job pays, a joint row tied to it included, or
- *  their own with no job, which counts with no current job too. A current job with no Salary
- *  Profile entry has unknown pay, not $0: none of its person's rows are on a card. */
+/** The jobs a person holds today whose pay is known, the one Paycheck shows first. None while that
+ *  one has no Salary Profile entry: its pay is unknown, not $0, so theirs is too. */
+export function paidJobsToday<J extends JobLike & JobRef>(
+  jobs: readonly J[],
+  personId: number,
+  asOfDate: Date,
+): (J & { payPeriod: string })[] {
+  const held = filterActiveJobs(jobs, asOfDate).filter(
+    (j) => j.personId === personId,
+  );
+  if (held[0]?.payPeriod === undefined) return [];
+  return held.filter(
+    (j): j is J & { payPeriod: string } => j.payPeriod !== undefined,
+  );
+}
+
+/** A row on a person's own cards: one a job they hold today pays (paidJobsToday), a joint row tied
+ *  to it included, or their own with no job, which counts with no current job too. While their pay
+ *  is unknown, none of their rows are on a card. */
 export function isOnPersonCards(
   row: Parameters<typeof isHouseholdJointRow>[0] & { personId: number | null },
   personId: number,
   jobs: readonly (JobLike & JobRef)[],
   asOfDate: Date,
 ): boolean {
-  const current = findActiveJob(jobs, personId, asOfDate);
-  if (current && current.payPeriod === undefined) return false;
-  return row.jobId === null
-    ? row.personId === personId && !isHouseholdJointRow(row)
-    : row.jobId === current?.id;
+  const paid = paidJobsToday(jobs, personId, asOfDate);
+  if (row.jobId !== null) return paid.some((j) => j.id === row.jobId);
+  const isPayUnknown =
+    paid.length === 0 && findActiveJob(jobs, personId, asOfDate) !== undefined;
+  return (
+    row.personId === personId && !isHouseholdJointRow(row) && !isPayUnknown
+  );
 }
 
 /** Whose cards show a row. `card` null: no card does, and `personId` names the person whose ended

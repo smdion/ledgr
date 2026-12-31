@@ -242,7 +242,7 @@ The amounts on Performance, Net Worth and Historical are the record alone.
 
 Pay follows the same three questions (`household/income-by-view.ts`), on the Dashboard's Household Income card, Paycheck's year panel and What-If's take-home:
 
-- **Projected** counts the jobs held today, each from its start to its last day or December 31.
+- **Projected** counts every job held today, each from its start to its last day or December 31. Two jobs at once both count, and one person's 401(k) limit holds them together.
 - **Year-end** counts every job of the year, one that ended or starts later included.
 - **Year to date** counts the paychecks all of them have paid.
 
