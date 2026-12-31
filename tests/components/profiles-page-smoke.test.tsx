@@ -12,7 +12,7 @@ import { beforeEach, describe, it, expect, vi } from "vitest";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import type { Role } from "@/lib/config/roles";
 import { seededPage } from "../baseline/screen-mount";
-import { mutationCalls } from "./trpc-mock";
+import { mutationCalls, utilsCalledPaths } from "./trpc-mock";
 
 const state = vi.hoisted(() => ({
   tab: null as string | null,
@@ -163,6 +163,12 @@ describe("Profiles page", () => {
       const [onEditor, onCompare] = await restoresShown("admin");
       expect(onEditor).toBeGreaterThan(0);
       expect(onCompare).toBeGreaterThan(0);
+      fireEvent.click(
+        screen.getAllByRole("button", {
+          name: "Restore as funding target",
+        })[0]!,
+      );
+      expect(utilsCalledPaths()).toEqual(["invalidate"]);
       fireEvent.click(screen.getByRole("button", { name: "+ Add Account" }));
       const panel = screen.getByRole("dialog", {
         name: "Add Contribution Account",

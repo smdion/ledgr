@@ -238,14 +238,14 @@ export function ProfileList({
 export function ProfileDetailSlot({
   creatingNew,
   setCreatingNew,
-  invalidateProfileDeps,
+  refreshAll,
   setSelectedProfileId,
   effectiveSelectedId,
   readOnly,
 }: {
   creatingNew: boolean;
   setCreatingNew: Dispatch<SetStateAction<boolean>>;
-  invalidateProfileDeps: () => void;
+  refreshAll: () => void;
   setSelectedProfileId: Dispatch<SetStateAction<number | null>>;
   effectiveSelectedId: number | null;
   readOnly: boolean;
@@ -256,7 +256,7 @@ export function ProfileDetailSlot({
         onCancel={() => setCreatingNew(false)}
         onSaved={(newId) => {
           setCreatingNew(false);
-          invalidateProfileDeps();
+          refreshAll();
           if (newId !== undefined) setSelectedProfileId(newId);
         }}
       />
@@ -266,9 +266,6 @@ export function ProfileDetailSlot({
   return readOnly ? (
     <ProfileDetailPanel profileId={effectiveSelectedId} />
   ) : (
-    <ProfileInlineEditor
-      profileId={effectiveSelectedId}
-      onSaved={() => invalidateProfileDeps()}
-    />
+    <ProfileInlineEditor profileId={effectiveSelectedId} />
   );
 }

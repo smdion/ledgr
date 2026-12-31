@@ -35,7 +35,8 @@ export function InstitutionPicker({
   const { data: people } = trpc.people.list.useQuery();
   const createPerf = trpc.performance.performanceAccounts.create.useMutation({
     onSuccess: (created) => {
-      utils.performance.performanceAccounts.invalidate();
+      // The plan and Performance list the new account too: each query may be stale.
+      void utils.invalidate();
       setCreating(false);
       if (created) onChange(created.id);
     },

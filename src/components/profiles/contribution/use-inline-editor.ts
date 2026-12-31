@@ -5,28 +5,27 @@ import { useDraftCommit } from "@/lib/hooks/use-draft-commit";
 import type { ActiveFieldsRoot, DeductionRow } from "./account-row-types";
 import type { ProfileDetail } from "./account-row-types";
 
-export function useInlineEditorState(profileId: number, onSaved: () => void) {
+export function useInlineEditorState(profileId: number) {
   const { data: profile } = trpc.contributionProfile.getById.useQuery({
     id: profileId,
   });
   const { data: deductionRows } = trpc.paycheck.deductions.list.useQuery();
   const { drafts, setDraft, clearDraft } = useDraftCommit();
   const utils = trpc.useUtils();
+  // Most queries read the contributions without naming a profile, so each may be stale.
+  const refreshAll = () => void utils.invalidate();
   const [addingDeduction, setAddingDeduction] = useState(false);
   const createDeduction = trpc.paycheck.deductions.create.useMutation({
     onSuccess: () => {
-      utils.settings.invalidate();
+      refreshAll();
       setAddingDeduction(false);
     },
   });
   const updateDeduction = trpc.paycheck.deductions.update.useMutation({
-    onSuccess: () => utils.settings.invalidate(),
+    onSuccess: refreshAll,
   });
   const setAccountActive = trpc.contribution.accounts.setActive.useMutation({
-    onSuccess: () => {
-      utils.contribution.accounts.invalidate();
-      utils.contributionProfile.invalidate();
-    },
+    onSuccess: refreshAll,
   });
   /** The full deduction record: the current row plus the changed fields. */
   const patchDeductionRecord = (
@@ -49,7 +48,7 @@ export function useInlineEditorState(profileId: number, onSaved: () => void) {
   const updateMutation = trpc.contributionProfile.update.useMutation({
     onSuccess: (row) => {
       setLimitWarning(row.limitWarning);
-      onSaved();
+      refreshAll();
     },
   });
 
@@ -64,7 +63,7 @@ export function useInlineEditorState(profileId: number, onSaved: () => void) {
       onSuccess: (row) => {
         setPatchError(null);
         setLimitWarning(row.limitWarning);
-        onSaved();
+        refreshAll();
       },
       onError: setPatchError,
     });
@@ -72,7 +71,7 @@ export function useInlineEditorState(profileId: number, onSaved: () => void) {
     trpc.contributionProfile.setDeductionActiveFields.useMutation({
       onSuccess: () => {
         setPatchError(null);
-        onSaved();
+        refreshAll();
       },
       onError: setPatchError,
     });

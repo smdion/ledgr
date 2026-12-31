@@ -27,6 +27,7 @@ import {
   setMutationError,
   setMutationResult,
   setQuery,
+  utilsCalledPaths,
 } from "./trpc-mock";
 
 vi.mock("@/lib/trpc", async () => ({
@@ -457,6 +458,8 @@ describe("WhatIfTab smoke", () => {
         expect(JSON.stringify(first)).toMatch(/"25(\.00)?"/);
         expect(JSON.stringify(second)).toMatch(/"30(\.00)?"/);
         expect(screen.queryByLabelText(control)).toBeNull();
+        // The row and its amount count on every page.
+        expect(utilsCalledPaths()).toEqual(["invalidate"]);
       },
     );
 

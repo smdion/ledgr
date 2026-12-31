@@ -194,8 +194,8 @@ describe("SalaryProfileManager smoke", () => {
     expect(mutationCalls("salaryProfile.patchEntry")).toMatchObject([
       { id: 7, jobId: 10, fields: { salary: 125000 } },
     ]);
-    // Extra paychecks follow the pay.
-    expect(utilsCalledPaths()).toContain("savings.invalidate");
+    // Pay moves figures on most pages, so every query refreshes.
+    expect(utilsCalledPaths()).toEqual(["invalidate"]);
   });
 
   it('removing a job asks in a dialog named "Remove job", then removes its entry', async () => {

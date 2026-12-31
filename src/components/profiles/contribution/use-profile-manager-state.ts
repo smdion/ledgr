@@ -23,41 +23,36 @@ export function useProfileManagerState() {
   const [viewMode, setViewMode] = useState<"profiles" | "compare">("profiles");
   const [addingAccount, setAddingAccount] = useState(false);
 
-  const invalidateProfileDeps = () => {
-    utils.contributionProfile.invalidate();
-    utils.contribution.invalidate();
-    utils.paycheck.invalidate();
-    utils.projection.invalidate();
-    utils.settings.invalidate();
-  };
+  // Most queries read the contributions without naming a profile, so each may be stale.
+  const refreshAll = () => void utils.invalidate();
 
   const createContributionAccount =
     trpc.contribution.accounts.create.useMutation({
       onSuccess: () => {
-        invalidateProfileDeps();
+        refreshAll();
         setAddingAccount(false);
       },
     });
   const updateContributionAccount =
     trpc.contribution.accounts.update.useMutation({
       onSuccess: () => {
-        invalidateProfileDeps();
+        refreshAll();
         setAddingAccount(false);
       },
     });
 
   const deleteMutation = trpc.contributionProfile.delete.useMutation({
     onSuccess: () => {
-      invalidateProfileDeps();
+      refreshAll();
       if (selectedProfileId) setSelectedProfileId(null);
     },
   });
   const renameMutation = trpc.contributionProfile.update.useMutation({
-    onSuccess: invalidateProfileDeps,
+    onSuccess: refreshAll,
   });
   const duplicateMutation = trpc.contributionProfile.duplicate.useMutation({
     onSuccess: (created) => {
-      invalidateProfileDeps();
+      refreshAll();
       setSelectedProfileId(created.id);
     },
   });
@@ -92,7 +87,7 @@ export function useProfileManagerState() {
     setViewMode,
     addingAccount,
     setAddingAccount,
-    invalidateProfileDeps,
+    refreshAll,
     createContributionAccount,
     updateContributionAccount,
     deleteMutation,

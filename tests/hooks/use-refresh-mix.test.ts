@@ -1,13 +1,10 @@
 /**
- * A saved retirement age moves a built-in mix and the growth rule's line, so the write re-reads
- * every query outside the projection that shows them: the Mix chip and card, Settings, Benchmarks.
+ * A saved mix re-reads every query outside the projection that shows it: the Mix chip and card,
+ * Settings, Benchmarks.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import {
-  useRefreshMix,
-  useRefreshRetirementPlan,
-} from "@/lib/hooks/use-refresh-mix";
+import { useRefreshMix } from "@/lib/hooks/use-refresh-mix";
 import { resetTrpcMock, utilsCalledPaths } from "../components/trpc-mock";
 
 vi.mock("@/lib/trpc", async () => ({
@@ -29,13 +26,5 @@ describe("refreshing a mix", () => {
     const { result } = renderHook(() => useRefreshMix());
     await act(() => result.current());
     expect(utilsCalledPaths()).toEqual(MIX);
-  });
-
-  it("after a Retirement Profile's settings change, re-reads its rows and the projection too", async () => {
-    const { result } = renderHook(() => useRefreshRetirementPlan());
-    await act(() => result.current());
-    expect(utilsCalledPaths()).toEqual(
-      [...MIX, "projection.invalidate", "retirement.invalidate"].sort(),
-    );
   });
 });

@@ -304,7 +304,7 @@ describe("RetirementProfileTab smoke", () => {
       fireEvent.blur(input);
     }
     await waitFor(() => expect(mutationCalls(upsert)).toHaveLength(2));
-    const rereads = () => utilsCalls("projection.invalidate").length;
+    const rereads = () => utilsCalls("invalidate").length;
     settleMutation(upsert, { index: 1 });
     expect(rereads()).toBe(1);
     settleMutation(upsert, {

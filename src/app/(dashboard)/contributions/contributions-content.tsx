@@ -64,7 +64,8 @@ export function ContributionsContent() {
   const { data } = summary;
   const setPriorYear =
     trpc.contribution.accounts.setPriorYearAmount.useMutation({
-      onSuccess: () => utils.contribution.computeSummary.invalidate(),
+      // Paycheck and the plan read the amount too: each query may be stale.
+      onSuccess: () => utils.invalidate(),
     });
   const [selectedProfileId, setSelectedProfileId] = useState<
     number | undefined

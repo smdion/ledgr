@@ -10,13 +10,7 @@ import { AccountFieldHeaders } from "./account-fields";
  * ProfileDetailPanel's fields as inputs, no Save: each field commits its own patch on blur
  * (checkboxes on change). Drafts keep multi-digit typing from firing a mutation per keystroke.
  */
-export function ProfileInlineEditor({
-  profileId,
-  onSaved,
-}: {
-  profileId: number;
-  onSaved: () => void;
-}) {
+export function ProfileInlineEditor({ profileId }: { profileId: number }) {
   const {
     profile,
     deductionRows,
@@ -33,7 +27,7 @@ export function ProfileInlineEditor({
     patchError,
     setAccountFields,
     setDeductionFields,
-  } = useInlineEditorState(profileId, onSaved);
+  } = useInlineEditorState(profileId);
   if (!profile) return null;
 
   const {

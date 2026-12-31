@@ -18,7 +18,8 @@ export function AfterTaxRows({
 }) {
   const utils = trpc.useUtils();
   const setAfterTax = trpc.jobs.setAfterTaxContribution.useMutation({
-    onSuccess: () => utils.contribution.computeSummary.invalidate(),
+    // Paycheck reads the amount too: each query may be stale.
+    onSuccess: () => utils.invalidate(),
   });
   return plans.map(({ jobId, employer, afterTax, room, over, limit }) => {
     if (jobId === null || employer === null) return null;

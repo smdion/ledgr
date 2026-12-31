@@ -50,20 +50,11 @@ export function OtherPaySection({
   canRemove?: boolean;
 }) {
   const utils = trpc.useUtils();
-  // Lines show on the Paycheck page and in Profiles → Salary.
-  const refresh = () => {
-    void utils.paycheck.invalidate();
-    void utils.salaryProfile.invalidate();
-  };
-  const create = trpc.paycheck.earnings.create.useMutation({
-    onSuccess: refresh,
-  });
-  const update = trpc.paycheck.earnings.update.useMutation({
-    onSuccess: refresh,
-  });
-  const remove = trpc.paycheck.earnings.delete.useMutation({
-    onSuccess: refresh,
-  });
+  // Most queries count this pay and its tax, so each may be stale.
+  const refresh = { onSuccess: () => void utils.invalidate() };
+  const create = trpc.paycheck.earnings.create.useMutation(refresh);
+  const update = trpc.paycheck.earnings.update.useMutation(refresh);
+  const remove = trpc.paycheck.earnings.delete.useMutation(refresh);
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [presetKey, setPresetKey] = useState(EARNING_PRESETS[0]!.key);

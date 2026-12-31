@@ -44,7 +44,6 @@ import { buildSettingsPatch } from "@/components/retirement/sections/settings-pa
 import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
 import { useActiveSalaryProfile } from "@/lib/hooks/use-active-salary-profile";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
-import { useRefreshRetirementPlan } from "@/lib/hooks/use-refresh-mix";
 import { useRetirementBudget } from "./use-retirement-budget";
 import { useSettingsSave } from "./use-settings-save";
 import { FiTargetSection } from "./fi-target-section";
@@ -65,7 +64,7 @@ export function RetirementProfileTab({
   const user = useUser();
   const editable = isAdmin(user) && !locked;
   const { data: appSettings } = trpc.settings.appSettings.list.useQuery();
-  const refreshPlan = useRefreshRetirementPlan();
+  const utils = trpc.useUtils();
   const [contributionProfileId, setContributionProfileId] =
     useActiveContributionProfile();
   const contributionProfilesQuery = trpc.contributionProfile.list.useQuery();
@@ -126,7 +125,8 @@ export function RetirementProfileTab({
 
   const afterPersonWrite = {
     onSuccess: () => {
-      void refreshPlan();
+      // Benchmarks reads the retirement age too: each query may be stale.
+      void utils.invalidate();
       notifyRecalcQueued();
     },
   };
