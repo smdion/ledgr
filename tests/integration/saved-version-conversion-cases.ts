@@ -374,6 +374,7 @@ async function saveVersion(
   tables: Record<string, unknown>,
 ) {
   const { schema } = await app();
+  const rowCount = (data: unknown) => (Array.isArray(data) ? data.length : 0);
   const [version] = await db
     .insert(schema.stateVersions)
     .values({
@@ -381,7 +382,10 @@ async function saveVersion(
       versionType: "manual",
       schemaVersion,
       tableCount: Object.keys(tables).length,
-      totalRows: 0,
+      totalRows: Object.values(tables).reduce<number>(
+        (sum, data) => sum + rowCount(data),
+        0,
+      ),
       createdAt: new Date("2026-06-15T12:00:00.000Z"),
       createdBy: "test",
     })
@@ -390,7 +394,7 @@ async function saveVersion(
     await db.insert(schema.stateVersionTables).values({
       versionId: version!.id,
       tableName,
-      rowCount: Array.isArray(data) ? data.length : 0,
+      rowCount: rowCount(data),
       data: data as unknown[],
     });
   return version!.id;
@@ -463,8 +467,11 @@ export function savedVersionConversionCases(fresh: () => Promise<FenceDb>) {
     try {
       const { schema, restoreVersion, ...a } = await app();
       const saved: { file: string; id: number; names: string[] }[] = [];
+      // A backup already at this version has nothing to convert.
+      let older = 0;
       for (const file of RELEASES) {
         const backup = frozen(file);
+        if (backup.schemaVersion !== a.readSchemaVersion()) older += 1;
         const tables = await asSavedHere(backup.tables);
         const id = await saveVersion(db, file, backup.schemaVersion, tables);
         saved.push({ file, id, names: Object.keys(tables) });
@@ -486,7 +493,7 @@ export function savedVersionConversionCases(fresh: () => Promise<FenceDb>) {
       expect(events("saved_version_not_converted")).toEqual([]);
       expect(events("saved_versions_converted")).toMatchObject([
         {
-          converted: RELEASES.length,
+          converted: older,
           leftAsTheyAre: 0,
           originalsIn: folder,
         },

@@ -171,6 +171,12 @@ const DEMO_CHANGES: {
     columns: ["counts_as"],
     why: "the demo now says what each line counts as; an older one is filled in from its category (e9b5d6649)",
   },
+  {
+    before: "v0.12.8",
+    table: "retirement_settings",
+    columns: ["person_id"],
+    why: "the demo's settings row names no person; an older one keeps the person it named, which nothing reads (3a5b0875a)",
+  },
 ];
 
 type Row = Record<string, unknown>;

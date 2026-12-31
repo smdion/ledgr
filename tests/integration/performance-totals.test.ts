@@ -1,5 +1,5 @@
 /**
- * Performance's totals on every frozen backup: once restored, each row worked out from the accounts'
+ * Performance's totals on every frozen backup that stored them: once restored, each row worked out from the accounts'
  * records and the recorded history equals, to the cent, the row the Performance page showed from the
  * yearly totals older versions stored. The restore keeps those totals, so both sides read one
  * database.
@@ -29,17 +29,19 @@ import {
 import { loadPerformanceTotals } from "@/server/services/performance/totals";
 
 const BACKUPS = path.resolve("tests/fixtures/frozen-backups");
-const releases = fs
-  .readdirSync(BACKUPS)
-  .filter((f) => f.endsWith(".json.gz"))
-  .map((f) => f.replace(/\.json\.gz$/, ""));
-
 const readBackup = (release: string) =>
   JSON.parse(
     gunzipSync(
       fs.readFileSync(path.join(BACKUPS, `${release}.json.gz`)),
     ).toString("utf8"),
   ) as BackupData;
+
+/** The backups that hold stored yearly totals. One written since the bridge has none to compare. */
+const releases = fs
+  .readdirSync(BACKUPS)
+  .filter((f) => f.endsWith(".json.gz"))
+  .map((f) => f.replace(/\.json\.gz$/, ""))
+  .filter((release) => "annual_performance" in readBackup(release).tables);
 
 /** The page's rows as the stored totals gave them, and as they are worked out now. */
 async function compare(db: Db) {
