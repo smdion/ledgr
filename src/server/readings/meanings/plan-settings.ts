@@ -111,7 +111,8 @@ export const PLAN_SETTINGS_MEANINGS = {
   strategySwitch: strategySetting,
   filingStatus: {
     label: "Filing status",
-    means: "The tax filing status the fixed-return plan's years file under.",
+    means:
+      "The tax filing status the fixed-return plan's retirement years file under. Working years use this year's, from the Taxes page.",
     calculation: "TAX-24",
   },
   filingStatusQss: {

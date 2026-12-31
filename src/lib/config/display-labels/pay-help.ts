@@ -21,7 +21,7 @@ export const PAY_STUB_TIPS = {
   federalTaxable:
     "Gross pay minus before-tax deductions — what federal income tax is figured on",
   federalWithholding:
-    "Federal income tax withheld based on your W-4 filing status and salary. This is your per-job withholding election — retirement projections use a separate filing status setting.",
+    "Federal income tax withheld based on your W-4 filing status and salary. This is your per-job withholding election. The Projection doesn't use it.",
   socialSecurity:
     "The year's Social Security rate on pay up to its wage base. In a year you pass that, this check shows the year's average.",
   medicare:
