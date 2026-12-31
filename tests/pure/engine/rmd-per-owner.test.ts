@@ -211,7 +211,7 @@ describe("enforceOwnerRmds", () => {
   const run = (
     accts: IndividualAccountInput[],
     slots: DecumulationSlot[],
-    owners: { personId: number; personName: string; required: number }[],
+    owners: { personId: number; required: number }[],
     accountBalance: AccountBalances,
   ) => {
     const indBalance = new Map(accts.map((a) => [a.name, a.startingBalance]));
@@ -256,7 +256,7 @@ describe("enforceOwnerRmds", () => {
     const { result, indBalance } = run(
       accts,
       slots,
-      [{ personId: 1, personName: "Ann", required: 20000 }],
+      [{ personId: 1, required: 20000 }],
       balances(1000000),
     );
     expect(result.pins.get("Ann 401k")).toBe(20000);
@@ -289,7 +289,7 @@ describe("enforceOwnerRmds", () => {
     const { result } = run(
       accts,
       slots,
-      [{ personId: 1, personName: "Ann", required: 22727.27 }],
+      [{ personId: 1, required: 22727.27 }],
       balances(500000, 500000),
     );
     expect(result.totalTraditionalWithdrawal).toBe(40000);
@@ -307,7 +307,7 @@ describe("enforceOwnerRmds", () => {
     const { result } = run(
       accts,
       [slot("ira", 5000)],
-      [{ personId: 1, personName: "Ann", required: 20000 }],
+      [{ personId: 1, required: 20000 }],
       balances(0, 500000),
     );
     expect(result.rmdAdded).toBe(15000);
@@ -323,7 +323,7 @@ describe("enforceOwnerRmds", () => {
     const { result } = run(
       accts,
       [],
-      [{ personId: 1, personName: "Ann", required: 10000 }],
+      [{ personId: 1, required: 10000 }],
       balances(90000, 10000),
     );
     expect(result.pins.get("Ann 401k")).toBe(9000);

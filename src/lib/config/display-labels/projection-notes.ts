@@ -1,6 +1,5 @@
 // The projection's notes: each reason the engine emits, worded as the sentence every surface shows.
 // Runs are worded on the server, so a page's bundle holds none of these sentences.
-import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 import type {
   ProjectionNote,
   ProjectionReason,
@@ -10,24 +9,15 @@ import {
   type AccountCategory,
 } from "@/lib/config/account-types";
 import { formatPercent } from "@/lib/utils/percent";
-import { MEDICARE_SURCHARGE, REQUIRED_WITHDRAWAL } from "./plain-names";
+import { MEDICARE_SURCHARGE } from "./plain-names";
 
 const dollars = (amount: number) => `$${amount.toLocaleString()}`;
 const wholeDollars = (amount: number) => dollars(Math.round(amount));
 /** Whole percents as such; anything else to the hundredth. */
 const splitPercent = (share: number) =>
   formatPercent(share, Number.isInteger(+(share * 100).toFixed(6)) ? 0 : 2);
-/** Whole dollars with no thousands separator. */
-const plain = (amount: number) => `$${amount.toFixed(0)}`;
 const accountLabel = (category: AccountCategory) =>
   getDisplayConfig(category).displayLabel.toUpperCase();
-
-/** What an RMD shortfall costs and where `rest`, the money that would meet it, is held. */
-const rmdShortfallRest = (
-  { shortfall, penalty }: { shortfall: number; penalty: number },
-  rest: string,
-) =>
-  `IRS penalty (25% excise tax) on the ${plain(shortfall)} shortfall would be ~${plain(penalty)}. ${rest} is held as Portfolio money, in accounts Ledgr doesn't draw for retirement — take it from there to meet the required withdrawal.`;
 
 function projectionReasonText(reason: ProjectionReason): string {
   switch (reason.kind) {
@@ -37,22 +27,14 @@ function projectionReasonText(reason: ProjectionReason): string {
     }
     case "owner-unknown":
       return `Account "${reason.account}" names an owner who isn't among the household's people. No person's age rules apply to it: early-withdrawal age and required withdrawals (RMD). Its money still counts in the household's figures. Set its owner so its age rules apply.`;
-    case "withdrawal-splits-missing":
-      return `Percentage withdrawal mode selected but no withdrawal splits configured — each year is drawn from every account in proportion to what each can give. An admin can set the splits on ${RETIREMENT_PROFILE_PLACE}, under Taxes in Retirement.`;
     case "retired-from-the-start":
       return `Retirement year (${reason.retirementYear}) is this year or earlier — entire projection will be in decumulation.`;
     case "retirement-past-the-end":
       return `Retirement year (${reason.retirementYear}) is beyond the projection's end (${reason.projectionEndYear}) — retirement phase will never be reached.`;
     case "salary-growth-clamped":
       return `${reason.whose === "person" ? "A person's salary" : "Salary"} growth rate clamped from ${formatPercent(reason.rate, 1)} to -100%`;
-    case "inflation-clamped":
-      return `Inflation rate clamped from ${formatPercent(reason.rate, 1)} to ${formatPercent(reason.read)}`;
     case "spending-raise-clamped":
       return `Spending raise clamped to ${formatPercent(reason.read)}`;
-    case "return-rates-missing":
-      return "No return rates configured — investment growth will be 0%";
-    case "contributions-all-zero":
-      return "All contribution accounts have $0 contributions configured";
     case "contributions-over-irs-limit":
       return `${accountLabel(reason.category)} contributions over the IRS limit (${reason.owners.map((owner) => owner ?? "joint").join(", ")}) — they stop at the limit, so ${dollars(reason.over)} isn't saved`;
     case "paycheck-missing":
@@ -77,10 +59,6 @@ function projectionReasonText(reason: ProjectionReason): string {
       const side = { roth: " Roth", traditional: " traditional" };
       return `Individual-account shortfall: $${reason.amount.toFixed(2)} of ${reason.category}${reason.side ? side[reason.side] : ""} withdrawal could not be allocated to any tracked account`;
     }
-    case "rmd-short":
-      return `${REQUIRED_WITHDRAWAL} shortfall: ${plain(reason.required)} of Traditional distribution still required this year but only ${plain(reason.met)} available. ${rmdShortfallRest(reason, "The rest of the balance")}`;
-    case "person-rmd-short":
-      return `${REQUIRED_WITHDRAWAL} shortfall: ${reason.person}'s accounts can pay ${plain(reason.met)} of the ${plain(reason.required)} Traditional distribution required this year. ${rmdShortfallRest(reason, `The rest of ${reason.person}'s balance`)}`;
     case "rmd-owner-missing":
       return "A Traditional account has no owner — its required withdrawal (RMD) is counted with the primary person's. Give it an owner so the required withdrawal falls on the right person.";
     case "roth-conversion-tax-unpaid":

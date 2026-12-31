@@ -4,7 +4,6 @@
  */
 import type { DecumulationSlot } from "./types/routing";
 import type { AccountCategory } from "../../config/account-types";
-import type { ProjectionReason } from "../../config/projection-notes";
 import type {
   IndividualAccountInput,
   AccountBalances,
@@ -17,7 +16,6 @@ import {
 } from "../../config/account-types";
 import { getTraditionalBalance } from "../accounts/account-balance";
 import { computeRmdAmount } from "../../config/rmd-tables";
-import { RMD_EXCISE_TAX_RATE } from "../../constants";
 import type { NonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
 
@@ -49,9 +47,8 @@ interface RmdEnforcementResult {
   rmdAdded: number;
   totalTraditionalWithdrawal: number;
   totalWithdrawal: number;
-  warnings: ProjectionReason[];
-  /** Part of `rmdAmount` that couldn't be distributed (real IRS exposure, priced in the
-   *  shortfall note's 25% excise estimate); the Portfolio exclusion can cause it. */
+  /** Part of `rmdAmount` that couldn't be distributed (real IRS exposure). $0 while the RMD is a
+   *  share of the same Traditional balance it is paid from. */
   rmdShortfallAmount: number;
 }
 
@@ -83,7 +80,6 @@ export function enforceRmd(input: RmdEnforcementInput): RmdEnforcementResult {
     input;
   let { totalTraditionalWithdrawal, totalWithdrawal } = input;
 
-  const warnings: ProjectionReason[] = [];
   let rmdAmount = 0;
   let distributed = 0;
   let rmdShortfallAmount = 0;
@@ -203,13 +199,6 @@ export function enforceRmd(input: RmdEnforcementInput): RmdEnforcementResult {
           // draw counted in totalTraditionalWithdrawal.
           const met = roundToCents(routedTraditional + distributed);
           rmdShortfallAmount = roundToCents(toDraw - met);
-          warnings.push({
-            kind: "rmd-short",
-            required: toDraw,
-            met,
-            shortfall: rmdShortfallAmount,
-            penalty: roundToCents(rmdShortfallAmount * RMD_EXCISE_TAX_RATE),
-          });
         }
       }
     }
@@ -220,7 +209,6 @@ export function enforceRmd(input: RmdEnforcementInput): RmdEnforcementResult {
     rmdAdded: roundToCents(distributed),
     totalTraditionalWithdrawal,
     totalWithdrawal,
-    warnings,
     rmdShortfallAmount,
   };
 }
@@ -242,7 +230,7 @@ export function rmdOwnerOf(
 
 interface OwnerRmdInput {
   /** Each person with an RMD due: what their Retirement parts owe of it. */
-  owners: { personId: number; personName: string; required: number }[];
+  owners: { personId: number; required: number }[];
   primaryPersonId: number | null;
   slots: DecumulationSlot[];
   totalTraditionalWithdrawal: number;
@@ -286,9 +274,8 @@ export function enforceOwnerRmds(input: OwnerRmdInput): OwnerRmdResult {
   const pins = new Map<string, number>();
   const pinByCat = new Map<AccountCategory, number>();
   const shortfallByPerson = new Map<number, number>();
-  const warnings: ProjectionReason[] = [];
 
-  for (const { personId, personName, required } of owners) {
+  for (const { personId, required } of owners) {
     if (required <= 0) continue;
     const accts = indAccounts.filter(
       (ia) =>
@@ -335,16 +322,7 @@ export function enforceOwnerRmds(input: OwnerRmdInput): OwnerRmdResult {
       remaining = roundToCents(remaining - passed);
       if (passed <= 0) break;
     }
-    if (remaining > 0.01) {
-      shortfallByPerson.set(personId, remaining);
-      const due = { person: personName, required, met: required - remaining };
-      warnings.push({
-        kind: "person-rmd-short",
-        ...due,
-        shortfall: remaining,
-        penalty: roundToCents(remaining * RMD_EXCISE_TAX_RATE),
-      });
-    }
+    if (remaining > 0.01) shortfallByPerson.set(personId, remaining);
   }
 
   // Reshape: each slot's Traditional = its pins + a share of the rest. Only the Traditional-
@@ -407,7 +385,6 @@ export function enforceOwnerRmds(input: OwnerRmdInput): OwnerRmdResult {
       input.totalTraditionalWithdrawal + deficit,
     ),
     totalWithdrawal: roundToCents(input.totalWithdrawal + deficit),
-    warnings,
     rmdShortfallAmount: roundToCents(shortfalls.reduce((a, b) => a + b, 0)),
     shortfallByPerson,
   };

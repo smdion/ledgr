@@ -10,10 +10,6 @@ import { distributeWithdrawals } from "@/lib/pure/engine/individual-accounts/wit
 import { validateEngineInputs } from "@/lib/pure/engine/input-validation";
 import { checkIrmaa } from "@/lib/pure/engine/irmaa-check";
 import { settleIrmaaCharge } from "@/lib/pure/engine/projection-year-handlers/irmaa-charge";
-import {
-  enforceOwnerRmds,
-  enforceRmd,
-} from "@/lib/pure/engine/rmd-enforcement";
 import { overLimitNotes } from "@/lib/pure/engine/spec-routing";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import { pastTargetWarning } from "@/lib/pure/engine/withdrawal-routing/caps";
@@ -31,7 +27,6 @@ import {
   ON_THE_POT,
 } from "../fixtures/engine-fixtures";
 import { annRoth, couple, people } from "../fixtures/gap-year-couple";
-import { noPortfolioMoney } from "../fixtures/no-held-ledger";
 import { acct, household } from "../fixtures/two-person-household";
 
 const caps = (over: Partial<Record<"401k" | "ira" | "hsa", number>>) => ({
@@ -61,20 +56,16 @@ describe("a run's notes", () => {
       ],
       {
         inputWarnings: ["A note the server wrote."],
-        inflationRate: 5,
         postRetirementRaise: 9,
         salaryGrowthRate: -2,
       },
-      { withdrawalRoutingMode: "percentage", withdrawalSplits: undefined },
     );
     expect(runNotes(input)).toEqual([
       "A note the server wrote.",
       "Account \"Old 401k\" names an owner who isn't among the household's people. No person's age rules apply to it: early-withdrawal age and required withdrawals (RMD). Its money still counts in the household's figures. Set its owner so its age rules apply.",
       "Salary growth rate clamped from -200.0% to -100%",
-      "Inflation rate clamped from 500.0% to 20%",
       "Spending raise clamped to 20%",
       "Ann Margin is saved below $0, and the other accounts of its type in the same Retirement or Portfolio group can't cover $2000.50 of it, so the projection counts that $2000.50 as $0.",
-      "Percentage withdrawal mode selected but no withdrawal splits configured — each year is drawn from every account in proportion to what each can give. An admin can set the splits on Profiles → Retirement, under Taxes in Retirement.",
       "Retirement year (2013) is this year or earlier — entire projection will be in decumulation.",
     ]);
   });
@@ -85,29 +76,14 @@ describe("a run's notes", () => {
     ]);
   });
 
-  it("a person's own raise below -100%, no return rates and contributions all $0", () => {
+  it("a person's own raise below -100%", () => {
     const notes: Parameters<typeof validateEngineInputs>[1] = [];
     validateEngineInputs(
-      {
-        ...couple({
-          salaryGrowthRateByPerson: { 1: -1.5 },
-          contributionSpecs: [
-            makeContributionSpec({
-              contributionAccountId: 1,
-              account: ON_THE_POT,
-              baseAnnual: 0,
-              value: 0,
-            }),
-          ],
-        }),
-        returnRates: [],
-      },
+      couple({ salaryGrowthRateByPerson: { 1: -1.5 } }),
       notes,
     );
     expect(noteTexts(notes)).toEqual([
       "A person's salary growth rate clamped from -150.0% to -100%",
-      "No return rates configured — investment growth will be 0%",
-      "All contribution accounts have $0 contributions configured",
     ]);
   });
 });
@@ -280,45 +256,6 @@ describe("a retired year's withdrawal notes", () => {
 });
 
 describe("a retired year's RMD notes", () => {
-  it("a household's RMD its accounts can't pay", () => {
-    const { warnings } = enforceRmd({
-      age: 75,
-      rmdStartAge: 73,
-      priorYearEndTradBalance: 100_000,
-      overrideRmdRequired: 45_454.55,
-      slots: [],
-      totalTraditionalWithdrawal: 0,
-      totalWithdrawal: 0,
-      accountBalance: makeAccountBalances({ preTax: 0 }),
-      nonRetirement: noPortfolioMoney(),
-    });
-    expect(noteTexts(warnings)).toEqual([
-      "Required withdrawal (RMD) shortfall: $45455 of Traditional distribution still required this year but only $0 available. IRS penalty (25% excise tax) on the $45455 shortfall would be ~$11364. The rest of the balance is held as Portfolio money, in accounts Ledgr doesn't draw for retirement — take it from there to meet the required withdrawal.",
-    ]);
-  });
-
-  it("one person's RMD their accounts can't pay", () => {
-    const bo = acct("Bo IRA", "ira", 1_000, 2);
-    const { warnings } = enforceOwnerRmds({
-      owners: [{ personId: 2, personName: "Bo", required: 5_000 }],
-      primaryPersonId: 1,
-      slots: [],
-      totalTraditionalWithdrawal: 0,
-      totalWithdrawal: 0,
-      accountBalance: {
-        ...makeAccountBalances({ preTax: 0 }),
-        ira: { structure: "roth_traditional", traditional: 1_000, roth: 0 },
-      },
-      indAccounts: [bo],
-      indKey: (ia) => ia.name,
-      indBalance: new Map([[bo.name, 1_000]]),
-      nonRetirement: noPortfolioMoney(),
-    });
-    expect(noteTexts(warnings)).toEqual([
-      "Required withdrawal (RMD) shortfall: Bo's accounts can pay $1000 of the $5000 Traditional distribution required this year. IRS penalty (25% excise tax) on the $4000 shortfall would be ~$1000. The rest of Bo's balance is held as Portfolio money, in accounts Ledgr doesn't draw for retirement — take it from there to meet the required withdrawal.",
-    ]);
-  });
-
   it("a Traditional account with no owner", () => {
     const input = household([
       acct("Old IRA", "ira", 440_000, undefined),

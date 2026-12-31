@@ -23,14 +23,11 @@ import type { EnginePart } from "../../accounts/account-balances.types";
 // ---------------------------------------------------------------------------
 
 /**
- * Build the immutable projection context from input and validated rates.
+ * Build the immutable projection context from input and its validated Spending raise.
  */
 export function buildProjectionContext(
   input: ProjectionInput,
-  validated: {
-    inflationRate: number;
-    postRetirementRaise: number | undefined;
-  },
+  validated: { postRetirementRaise: number | undefined },
 ): Omit<ProjectionContext, "lumpSumTargets" | "lumpSumsByYear"> {
   const ACCOUNT_CATEGORIES: AccountCategory[] = getAllCategories();
 
@@ -47,7 +44,10 @@ export function buildProjectionContext(
     (a, b) => a.year - b.year,
   );
 
-  const inflation = runInflationPath(input, validated);
+  const inflation = runInflationPath(input, {
+    inflationRate: input.inflationRate,
+    postRetirementRaise: validated.postRetirementRaise,
+  });
   const budgetOverrideMap = typedBudgetByYear(input, inflation);
 
   // Build brokerage goals by year (sorted by priority within each year)

@@ -52,14 +52,6 @@ export function calculateProjection(
   for (const { name, amount } of opening.uncovered)
     warnings.push({ kind: "part-below-zero", name, amount });
 
-  // Warn if percentage mode is selected but no withdrawal splits are configured
-  if (
-    input.decumulationDefaults.withdrawalRoutingMode === "percentage" &&
-    !input.decumulationDefaults.withdrawalSplits
-  ) {
-    warnings.push({ kind: "withdrawal-splits-missing" });
-  }
-
   // Build immutable context (with each lump sum's target) and mutable state
   const lumpSums = resolveLumpSums(input);
   const ctx = {

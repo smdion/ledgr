@@ -875,27 +875,6 @@ describe("retirement projection edge cases", () => {
     ).toThrow("not a number");
   });
 
-  it("clamps extreme inflation rate and warns", () => {
-    const result = calculateProjection(
-      makeBaseProjection({ inflationRate: 5.0 }),
-    );
-    expect(noteTexts(result.warnings)).toContain(
-      "Inflation rate clamped from 500.0% to 20%",
-    );
-    const low = calculateProjection(
-      makeBaseProjection({ inflationRate: -0.5 }),
-    );
-    expect(noteTexts(low.warnings)).toContain(
-      "Inflation rate clamped from -50.0% to -10%",
-    );
-    const inRange = calculateProjection(makeBaseProjection());
-    expect(
-      noteTexts(inRange.warnings).some((w) =>
-        w.includes("Inflation rate clamped"),
-      ),
-    ).toBe(false);
-  });
-
   it("clamps extreme negative salary growth and warns", () => {
     const result = calculateProjection(
       makeBaseProjection({
@@ -1046,32 +1025,6 @@ describe("retirement projection edge cases", () => {
         janFirst.totalEmployee,
       );
     }
-  });
-
-  it("handles percentage withdrawal mode without splits (warns)", () => {
-    const result = calculateProjection(
-      makeBaseProjection({
-        currentAge: 65,
-        withdrawalsStartYear: JAN_1.getFullYear() + 0,
-        projectionEndYear: JAN_1.getFullYear() + 5,
-        decumulationDefaults: {
-          ...DEFAULT_DECUMULATION,
-          withdrawalRoutingMode: "percentage",
-          withdrawalSplits: undefined as never,
-          distributionTaxRates: {
-            ...shippedTaxTables(),
-            traditionalFallbackRate: 0,
-            roth: 0,
-            brokerage: 0,
-          },
-        },
-      }),
-    );
-    expect(
-      noteTexts(result.warnings).some((w) =>
-        w.includes("Percentage withdrawal mode"),
-      ),
-    ).toBe(true);
   });
 
   it("handles budget override crossing retirement boundary", () => {

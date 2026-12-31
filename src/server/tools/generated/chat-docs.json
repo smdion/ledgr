@@ -928,11 +928,11 @@
       {
         "id": "RET-07",
         "section": "Retirement rules",
-        "computes": "RMD shortfall and its excise tax warning",
+        "computes": "RMD shortfall and its excise tax",
         "authority": "IRC § 4974(a), (e)",
         "status": "Verified",
         "tests": "2 test cases worked out by hand pass.",
-        "gaps": "Warning only; the 10% corrected-shortfall rate isn't shown"
+        "gaps": "Named, not charged; the 10% corrected-shortfall rate isn't shown"
       },
       {
         "id": "RET-10",

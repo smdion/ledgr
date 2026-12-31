@@ -6,24 +6,18 @@ import type { ProjectionInput } from "./types/projection-result";
 import { socialSecurityStartMonth } from "@/lib/pure/retirement/social-security-start";
 import type { ProjectionNote } from "@/lib/config/projection-notes";
 import { MONTHS_PER_YEAR } from "../../constants";
-import {
-  clampInflationRate,
-  clampPostRetirementRaise,
-} from "@/lib/pure/simulation/inflation-rate";
+import { clampPostRetirementRaise } from "@/lib/pure/simulation/inflation-rate";
 import { bookedTaxType } from "../../config/tax-treatment-buckets";
 import { planMonthsLeft } from "@/lib/pure/household/household-timeline";
 
 /**
  * Validate and clamp engine inputs. Pushes warnings for any clamped values.
- * Returns sanitized copies of fields that may need clamping.
+ * Returns a sanitized copy of the one field that may need clamping.
  */
 export function validateEngineInputs(
   input: ProjectionInput,
   warnings: ProjectionNote[],
-): {
-  inflationRate: number;
-  postRetirementRaise: number | undefined;
-} {
+): { postRetirementRaise: number | undefined } {
   // Setup notes the caller resolved while building the input (e.g. a
   // chosen account that doesn't qualify) — shown with the result's.
   warnings.push(...(input.inputWarnings ?? []));
@@ -50,7 +44,7 @@ export function validateEngineInputs(
   validateJobs(input);
   validateWagesBefore(input);
   // A blank raise, on spending or pay, stays blank: each year reads its inflation in its place.
-  let { inflationRate, postRetirementRaise } = input;
+  let { postRetirementRaise } = input;
 
   // Pay floors at $0 (year-salary.ts), so a raise below -100% reads as -100%. A sole earner's is
   // the household's.
@@ -62,16 +56,6 @@ export function validateEngineInputs(
       warnings.push({ kind: "salary-growth-clamped", whose, rate });
   }
 
-  const clampedInflation = clampInflationRate(inflationRate);
-  if (!Object.is(clampedInflation, inflationRate)) {
-    warnings.push({
-      kind: "inflation-clamped",
-      rate: inflationRate,
-      read: clampedInflation,
-    });
-    inflationRate = clampedInflation;
-  }
-
   const clampedRaise = clampPostRetirementRaise(postRetirementRaise);
   if (
     clampedRaise !== undefined &&
@@ -81,21 +65,7 @@ export function validateEngineInputs(
     postRetirementRaise = clampedRaise;
   }
 
-  if (input.returnRates.length === 0) {
-    warnings.push({ kind: "return-rates-missing" });
-  }
-
-  if (
-    input.contributionSpecs &&
-    input.contributionSpecs.length > 0 &&
-    input.contributionSpecs.every(
-      (s) => s.baseAnnual === 0 && s.value === 0 && !s.employerShare,
-    )
-  ) {
-    warnings.push({ kind: "contributions-all-zero" });
-  }
-
-  return { inflationRate, postRetirementRaise };
+  return { postRetirementRaise };
 }
 
 /** The primary person: `primaryPersonId`'s, else the first in `people`. */
