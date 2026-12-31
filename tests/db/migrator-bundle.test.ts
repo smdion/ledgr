@@ -106,6 +106,7 @@ describe("the migrator bundle", () => {
         "src/lib/db/migrate/v0128-unread-values.ts",
         "src/lib/db/migrate/v0128-social-security-in-amount.ts",
         "src/lib/db/migrate/v0128-link-directions.ts",
+        "src/lib/db/migrate/v0128-one-owner.ts",
         "src/lib/utils/calendar-date.ts",
         "src/lib/db/migrate/v0114-converters.ts",
         "src/lib/db/migrate/v0113-fi-rate.ts",

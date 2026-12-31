@@ -105,6 +105,7 @@ import {
 } from "./v0128-performance-history";
 import { DROP_UNREAD_TAG } from "./v0128-drops";
 import { LINK_DIRECTIONS_CONVERTER } from "./v0128-link-directions";
+import { ONE_OWNER_CONVERTER } from "./v0128-one-owner";
 import {
   ONE_VALUE_TAG,
   SOCIAL_SECURITY_IN_AMOUNT_CONVERTER,
@@ -190,6 +191,7 @@ export const MIGRATION_CONVERTERS: Readonly<Record<string, TagConverters>> = {
   [ONE_VALUE_TAG]: [
     SOCIAL_SECURITY_IN_AMOUNT_CONVERTER,
     LINK_DIRECTIONS_CONVERTER,
+    ONE_OWNER_CONVERTER,
   ],
 };
 
