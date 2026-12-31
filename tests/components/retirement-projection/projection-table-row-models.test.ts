@@ -226,8 +226,10 @@ describe("accumulation row view model", () => {
         ),
       ).meta;
     // Deflated by half: 2,400 shows as $1,200.00.
-    expect(meta(2_400)).toContain(" tax, $1,200.00 of paycheck deductions and");
-    expect(meta(0)).not.toContain("paycheck deductions");
+    expect(meta(2_400)).toContain(
+      " of tax it owes (your paychecks may withhold a different amount), $1,200.00 of paycheck deductions and what's saved",
+    );
+    expect(meta(0)).toContain("a different amount) and what's saved");
   });
 
   it("totalContributionTooltip's header reads Employee only when every part that saved is a payroll plan's", () => {
