@@ -148,6 +148,56 @@ describe("one primary person", () => {
     expect((await plan()).annualInflation).toBe("0.035");
   });
 
+  it("a new primary person, then another active Retirement Profile: the plan reads that profile's settings, and each keeps its own", async () => {
+    await t.caller.retirement.retirementSettings.upsert({
+      personId: ann,
+      retirementAge: 65,
+      endAge: 92,
+      annualInflation: "0.025",
+    });
+    const { retirementProfiles, retirementSettings } = t.caller.retirement;
+    const [first] = await retirementProfiles.list();
+    const second = await retirementProfiles.duplicate({
+      sourceProfileId: first!.id,
+      name: "Second",
+    });
+    await retirementSettings.upsert({
+      personId: ann,
+      profileId: second.id,
+      annualInflation: "0.04",
+    });
+    const plan = async () => {
+      const metadata = await t.caller.projection.getProjectionMetadata({});
+      if (!("settings" in metadata)) throw new Error("no plan");
+      const { profileId, personId, annualInflation } = metadata.settings;
+      return { profileId, personId, annualInflation };
+    };
+    await t.caller.people.update({
+      id: ben,
+      name: "Ben",
+      dateOfBirth: "1990-02-10",
+      isPrimaryUser: true,
+    });
+    const firstPlan = {
+      profileId: first!.id,
+      personId: ben,
+      annualInflation: "0.025",
+    };
+    const secondPlan = {
+      profileId: second.id,
+      personId: ben,
+      annualInflation: "0.04",
+    };
+    expect(await plan()).toEqual(firstPlan);
+    await retirementProfiles.setActive({ id: second.id });
+    expect(await plan()).toEqual(secondPlan);
+    // A save that names no profile is the active one's.
+    await retirementSettings.upsert({ personId: ben, annualInflation: "0.05" });
+    expect(await plan()).toEqual({ ...secondPlan, annualInflation: "0.05" });
+    await retirementProfiles.setActive({ id: first!.id });
+    expect(await plan()).toEqual(firstPlan);
+  });
+
   it("a save of no stored person clears no one", async () => {
     await expect(
       t.caller.people.update({

@@ -183,6 +183,81 @@ const COUPLE: Household = {
     ]),
 };
 
+type Row = Record<string, unknown>;
+/** v0.12.7's demo household with a second profile of each kind, which its settings name as the
+ *  active one, and two settings rows in each Retirement Profile. */
+function twoOfEachKind(): Tables {
+  const tables = structuredClone(frozen("v0.12.7.json.gz").tables) as Record<
+    string,
+    Row[]
+  >;
+  const addCopies = (table: string, changes: Row) => {
+    const rows = tables[table]!;
+    rows.push(
+      ...rows.map((r) => ({
+        ...r,
+        ...changes,
+        id: Number(r["id"]) + rows.length,
+      })),
+    );
+  };
+  for (const table of [
+    "contribution_profiles",
+    "salary_profiles",
+    "retirement_profiles",
+  ])
+    addCopies(table, { name: "Example second" });
+  addCopies("retirement_profile_people", { profile_id: 2 });
+  addCopies("retirement_settings", { profile_id: 2, annual_inflation: "0.04" });
+  tables["app_settings"] = tables["app_settings"]!.map((r) =>
+    /^active_(contrib|salary|retirement)_profile_id$/.test(String(r["key"]))
+      ? { ...r, value: "2" }
+      : r,
+  );
+  return tables;
+}
+const TWO_OF_EACH_KIND: Household = {
+  name: "two profiles of each kind",
+  before: twoOfEachKind(),
+  after: {
+    contribution_profiles: [
+      [1, false],
+      [2, true],
+    ],
+    salary_profiles: [
+      [1, false],
+      [2, true],
+    ],
+    retirement_profiles: [
+      [1, false],
+      [2, true],
+    ],
+    // The primary person's row in each Retirement Profile.
+    settings: [
+      [1, 1, 0.03],
+      [3, 2, 0.04],
+    ],
+  },
+  shown: (tables) => {
+    const rows = (table: string) =>
+      (tables[table] as Row[]).sort(
+        (a, b) => Number(a["id"]) - Number(b["id"]),
+      );
+    const active = (table: string) =>
+      rows(table).map((r) => [r["id"], Boolean(r["is_active"])]);
+    return {
+      contribution_profiles: active("contribution_profiles"),
+      salary_profiles: active("salary_profiles"),
+      retirement_profiles: active("retirement_profiles"),
+      settings: rows("retirement_settings").map((r) => [
+        r["id"],
+        r["profile_id"],
+        Number(r["annual_inflation"]),
+      ]),
+    };
+  },
+};
+
 type Entries = Record<string, object>;
 /** A Salary Profile's entries with every field v0.12.7 saves: a restore refuses one that lacks any. */
 const wholeEntries = (entries: Entries): Entries =>
@@ -272,6 +347,7 @@ const HOUSEHOLDS: readonly Household[] = [
     shown: held.shown,
   },
   COUPLE,
+  TWO_OF_EACH_KIND,
 ];
 
 /** Rows as SQLite holds them: each JSON value as text. */
@@ -495,6 +571,22 @@ export function savedVersionConversionCases(fresh: () => Promise<FenceDb>) {
       await done();
     }
   }, 300_000);
+
+  it("a v0.12.7 backup with two profiles of each kind imports with the ones its settings named active", async () => {
+    const { db, done } = await fresh();
+    try {
+      const { importBackup, exportBackup } = await app();
+      const { before, after, shown } = TWO_OF_EACH_KIND;
+      await importBackup(
+        db,
+        { ...frozen("v0.12.7.json.gz"), tables: before },
+        admin,
+      );
+      expect(shown((await exportBackup(db)).tables)).toEqual(after);
+    } finally {
+      await done();
+    }
+  }, 60_000);
 
   it("keeps each original as a backup file that imports, readable by its owner only", async () => {
     const { db, done } = await fresh();
