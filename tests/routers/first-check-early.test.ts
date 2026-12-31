@@ -118,6 +118,41 @@ describe("jobs.setFirstCheckEarly", () => {
     });
   });
 
+  it("paid on its day moves no figure, and one answer replaces the other", async () => {
+    goTo("2026-12-30");
+    await robin("2027-01-01", async (id, caller) => {
+      const before = await figures(caller);
+      const onTime = await caller.jobs.setFirstCheckEarly({
+        id,
+        year: 2027,
+        early: false,
+      });
+      expect(onTime).toMatchObject({
+        firstCheckEarlyYear: null,
+        firstCheckOnTimeYear: 2027,
+      });
+      expect(await figures(caller)).toEqual(before);
+      const early = await caller.jobs.setFirstCheckEarly({
+        id,
+        year: 2027,
+        early: true,
+      });
+      expect(early).toMatchObject({
+        firstCheckEarlyYear: 2027,
+        firstCheckOnTimeYear: null,
+      });
+      const back = await caller.jobs.setFirstCheckEarly({
+        id,
+        year: 2027,
+        early: false,
+      });
+      expect(back).toMatchObject({
+        firstCheckEarlyYear: null,
+        firstCheckOnTimeYear: 2027,
+      });
+    });
+  });
+
   it("takes this year or the next, from an admin only", async () => {
     goTo("2026-07-01");
     await robin("2026-01-01", async (id, caller) => {

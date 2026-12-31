@@ -56,6 +56,9 @@ export const jobs = sqliteTable(
     /** The year whose January 1 check was paid the December before, set by the person. Null: every
      *  check is paid on its calendar day (PayCalendar in lib/pure/paycheck/pay-periods-in-year.ts). */
     firstCheckEarlyYear: integer("first_check_early_year"),
+    /** The year whose January 1 check the person said is paid on its day: that January 1 isn't asked
+     *  about again. No figure reads it. A save clears the other of the two years. */
+    firstCheckOnTimeYear: integer("first_check_on_time_year"),
   },
   (table) => [
     index("jobs_person_id_idx").on(table.personId),

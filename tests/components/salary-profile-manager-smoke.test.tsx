@@ -77,6 +77,7 @@ function jobOption(
     startDate: "2021-04-05",
     endDate: null,
     firstCheckEarlyYear: null,
+    firstCheckOnTimeYear: null,
     hasEntry: salary !== null,
     ...BLANK_SALARY_ENTRY,
     salary: salary ?? 0,
@@ -238,7 +239,11 @@ describe("SalaryProfileManager smoke", () => {
   });
 
   // Every two weeks from Thursday January 1, 2026: 27 checks to December 31.
-  it("Pay schedule notes a year of 27 paychecks in every profile, and picking 26 saves to the job", () => {
+  const twentySevenPaychecks = (
+    answer: Partial<
+      Pick<JobOption, "firstCheckEarlyYear" | "firstCheckOnTimeYear">
+    >,
+  ) =>
     setQuery("salaryProfile.getById", (input) => {
       const view = detail((input as { id: number }).id);
       const salaryDetails = view.salaryDetails.map((row) => ({
@@ -247,15 +252,52 @@ describe("SalaryProfileManager smoke", () => {
           ...job,
           payPeriod: "biweekly" as const,
           anchorPayDate: job.id === 10 ? "2026-01-01" : "2026-01-08",
+          ...answer,
         })),
       }));
       return { ...view, salaryDetails };
     });
-    const note = "27 paychecks in 2026, not the usual 26";
+  const note = "27 paychecks in 2026, not the usual 26";
+
+  it("Pay schedule keeps the note once answered, with the answer lit so it can be changed", () => {
+    twentySevenPaychecks({ firstCheckOnTimeYear: 2026 });
+    const { unmount } = renderManager();
+    expect(screen.getByText(note)).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "27" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "26" }));
+    expect(mutationCalls("jobs.setFirstCheckEarly")).toEqual([
+      { id: 10, year: 2026, early: true },
+    ]);
+    unmount();
+
+    twentySevenPaychecks({ firstCheckEarlyYear: 2026 });
+    renderManager();
+    expect(
+      screen.getByText(
+        "26 paychecks in 2026: your January 1 check was paid in December 2025",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "26" })).toBeChecked();
+  });
+
+  it("whoever can't change the answer sees the note only until it is answered", () => {
+    twentySevenPaychecks({});
+    const { unmount } = renderManager(true);
+    expect(screen.getByText(note)).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "26" })).toBeNull();
+    unmount();
+    twentySevenPaychecks({ firstCheckOnTimeYear: 2026 });
+    renderManager(true);
+    expect(screen.queryByText(note)).toBeNull();
+  });
+
+  it("Pay schedule notes a year of 27 paychecks in every profile, and picking 26 saves to the job", () => {
+    twentySevenPaychecks({});
     renderManager();
     expect(screen.getByText(note)).toBeInTheDocument();
     selectRow("Both Working");
     expect(screen.getByText(note)).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "27" })).not.toBeChecked();
     fireEvent.click(screen.getByRole("radio", { name: "26" }));
     expect(mutationCalls("jobs.setFirstCheckEarly")).toEqual([
       { id: 10, year: 2026, early: true },

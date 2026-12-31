@@ -1,3 +1,0 @@
--- v0.12.8: 0032_v0128_bridge, the last migration of the bridge release. No schema change and no
--- converter: it is recorded with the conversions before it, in one transaction, so a database, a
--- backup or a saved version that carries it has been through all of them. v0.13.0 opens only those.

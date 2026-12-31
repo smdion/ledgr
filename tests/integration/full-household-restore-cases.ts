@@ -492,11 +492,64 @@ export function fullHouseholdRestoreCases(fresh: () => Promise<FenceDb>) {
       const backup = structuredClone(await exported(db));
       backup.schemaVersion = "0016_v0124_limited_account_scaling";
       const jobRows = backup.tables.jobs as Record<string, unknown>[];
-      for (const job of jobRows) delete job.first_check_early_year;
+      for (const job of jobRows) {
+        delete job.first_check_early_year;
+        delete job.first_check_on_time_year;
+      }
       await importBackup(db, backup, admin);
       const jobs = await db.select().from(schema.jobs);
       expect(jobs.length).toBeGreaterThan(0);
-      for (const job of jobs) expect(job.firstCheckEarlyYear).toBeNull();
+      for (const job of jobs)
+        expect(job).toMatchObject({
+          firstCheckEarlyYear: null,
+          firstCheckOnTimeYear: null,
+        });
+    } finally {
+      await done();
+    }
+  }, 60_000);
+
+  it("a v0.12.7 backup restores with no January 1 check answered as paid on its day, its early one kept", async () => {
+    const { db, done } = await fresh();
+    try {
+      const { importBackup, schema } = await app();
+      await seedFullHousehold(db);
+      const backup = structuredClone(await exported(db));
+      backup.schemaVersion = "0020_v0126_portfolio_brokerage_only";
+      const jobRows = backup.tables.jobs as Record<string, unknown>[];
+      for (const job of jobRows) delete job.first_check_on_time_year;
+      await importBackup(db, backup, admin);
+      const jobs = await db.select().from(schema.jobs);
+      expect(jobs.map((job) => job.firstCheckEarlyYear)).toContain(2026);
+      for (const job of jobs) expect(job.firstCheckOnTimeYear).toBeNull();
+    } finally {
+      await done();
+    }
+  }, 60_000);
+
+  it("a January 1 check answered as paid on its day comes back from a backup", async () => {
+    const { db, done } = await fresh();
+    try {
+      const { importBackup, schema } = await app();
+      await seedFullHousehold(db);
+      const jobId = await firstId(db, schema.jobs);
+      const answer = (firstCheckOnTimeYear: number | null) =>
+        db
+          .update(schema.jobs)
+          .set({ firstCheckEarlyYear: null, firstCheckOnTimeYear })
+          .where(eq(schema.jobs.id, jobId));
+      await answer(2027);
+      const backup = structuredClone(await exported(db));
+      await answer(null);
+      await importBackup(db, backup, admin);
+      const [job] = await db
+        .select()
+        .from(schema.jobs)
+        .where(eq(schema.jobs.id, jobId));
+      expect(job).toMatchObject({
+        firstCheckEarlyYear: null,
+        firstCheckOnTimeYear: 2027,
+      });
     } finally {
       await done();
     }

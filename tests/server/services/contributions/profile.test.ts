@@ -198,6 +198,7 @@ describe("resolveProfile", () => {
     startDate: "2020-01-01",
     isSpeculative: false,
     firstCheckEarlyYear: null,
+    firstCheckOnTimeYear: null,
     afterTaxContributionAmount: null,
     afterTaxContributionYear: null,
   } as (typeof import("@/lib/db/schema").jobs)["$inferSelect"];

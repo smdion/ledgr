@@ -107,7 +107,7 @@ export const STORED_TABLES: readonly HouseholdTable[] = [
   stored(
     schema.jobs,
     "jobs",
-    "Pay isn't here: it's in the paycheck page. is_speculative = 1 is a what-if job, not a real one. first_check_early_year is a year the person picked because its January 1 paycheck was paid the December before: that year counts one check fewer (26, not 27) and the year before one more. Empty means none was picked.",
+    "Pay isn't here: it's in the paycheck page. is_speculative = 1 is a what-if job, not a real one. first_check_early_year is a year the person picked because its January 1 paycheck was paid the December before: that year counts one check fewer (26, not 27) and the year before one more. first_check_on_time_year is a year whose January 1 paycheck the person said is paid on its day, which changes no count. Empty means none was picked.",
   ),
   stored(
     schema.historicalSalaries,

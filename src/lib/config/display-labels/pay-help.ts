@@ -70,9 +70,9 @@ export const PAYCHECK_COUNT_TEXT = {
       : `Paydays run from ${first} to ${last}, counted from your known payday, ${known}.`,
   picker: (year: number) => `Paychecks in ${year}`,
   pickThisYear: (usual: number, year: number) =>
-    `Pick ${usual} if your January 1 check was paid in December ${year - 1}.`,
-  pickNextYear: (more: number, year: number) =>
-    `Pick ${more} if your January 1, ${year + 1} check is paid in December ${year}.`,
+    `Pick ${usual} if your January 1 check was paid in December ${year - 1}. Otherwise pick ${usual + 1}.`,
+  pickNextYear: (usual: number, year: number) =>
+    `Pick ${usual + 1} if your January 1, ${year + 1} check is paid in December ${year}. Otherwise pick ${usual}.`,
 } as const;
 
 /** The Paycheck card's other tips. */

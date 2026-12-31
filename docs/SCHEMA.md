@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0032_v0128_bridge`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0033_v0128_bridge`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                              | PostgreSQL | SQLite |
 | ---- | --------------------------------- | ---------- | ------ |
@@ -42,7 +42,8 @@
 | 0029 | v0128_held_values                 | yes        | yes    |
 | 0030 | v0128_one_settings_row            | yes        | yes    |
 | 0031 | v0128_active_profiles             | yes        | yes    |
-| 0032 | v0128_bridge                      | yes        | yes    |
+| 0032 | v0128_first_check_on_time         | yes        | yes    |
+| 0033 | v0128_bridge                      | yes        | yes    |
 
 ## Relations
 
@@ -354,6 +355,7 @@ erDiagram
     numeric_14_2 after_tax_contribution_amount
     integer after_tax_contribution_year
     integer first_check_early_year
+    integer first_check_on_time_year
   }
   loan_home_values_before_bridge {
     serial id PK
@@ -1445,6 +1447,7 @@ erDiagram
 | after_tax_contribution_amount | numeric(14, 2) |          |         |                                     |
 | after_tax_contribution_year   | integer        |          |         |                                     |
 | first_check_early_year        | integer        |          |         |                                     |
+| first_check_on_time_year      | integer        |          |         |                                     |
 
 - Unique: (person_id) where is_speculative = true
 

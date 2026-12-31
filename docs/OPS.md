@@ -117,7 +117,7 @@ new release's own migrations stay incremental after the baseline. Rules:
   changed, the old record included.
 - Until v0.13.0, keep the old tags, hashes and converters: the bridge and its
   restores run them. v0.13.0 deletes them.
-- v0.13.0 asks for exactly v0.12.8's migrations, the last one `0032_v0128_bridge`.
+- v0.13.0 asks for exactly v0.12.8's migrations, the last one `0033_v0128_bridge`.
   So v0.12.8's migration files never change, and once v0.13.0 is released no v0.12
   release adds one: a wrong conversion is repaired in v0.13.x. Keep v0.12.8's image
   and release for good, because old backups need them.

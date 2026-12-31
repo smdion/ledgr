@@ -201,14 +201,14 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 
 ## `jobs`
 
-| Procedure                      | Kind     | Auth                 | Source    | Description                                                                                                           |
-| ------------------------------ | -------- | -------------------- | --------- | --------------------------------------------------------------------------------------------------------------------- |
-| `jobs.create`                  | mutation | `adminProcedure`     | `jobs.ts` | Add a job; returns it.                                                                                                |
-| `jobs.delete`                  | mutation | `adminProcedure`     | `jobs.ts` | Refused for the speculative job; deletes it with its Salary Profile entries.                                          |
-| `jobs.list`                    | query    | `protectedProcedure` | `jobs.ts` | Every job, speculative pegs included, by person then start date.                                                      |
-| `jobs.setAfterTaxContribution` | mutation | `adminProcedure`     | `jobs.ts` | Save the after-tax money put into a job's plan this tax year; null clears it (not entered).                           |
-| `jobs.setFirstCheckEarly`      | mutation | `adminProcedure`     | `jobs.ts` | Save whether a job's January 1 check of `year` (this year or the next) was paid the December before; returns the job. |
-| `jobs.update`                  | mutation | `adminProcedure`     | `jobs.ts` | Save a job; returns it.                                                                                               |
+| Procedure                      | Kind     | Auth                 | Source    | Description                                                                                                                         |
+| ------------------------------ | -------- | -------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `jobs.create`                  | mutation | `adminProcedure`     | `jobs.ts` | Add a job; returns it.                                                                                                              |
+| `jobs.delete`                  | mutation | `adminProcedure`     | `jobs.ts` | Refused for the speculative job; deletes it with its Salary Profile entries.                                                        |
+| `jobs.list`                    | query    | `protectedProcedure` | `jobs.ts` | Every job, speculative pegs included, by person then start date.                                                                    |
+| `jobs.setAfterTaxContribution` | mutation | `adminProcedure`     | `jobs.ts` | Save the after-tax money put into a job's plan this tax year; null clears it (not entered).                                         |
+| `jobs.setFirstCheckEarly`      | mutation | `adminProcedure`     | `jobs.ts` | Save whether a job's January 1 check of `year` (this year or the next) is paid the December before, or on its day; returns the job. |
+| `jobs.update`                  | mutation | `adminProcedure`     | `jobs.ts` | Save a job; returns it.                                                                                                             |
 
 ## `milestones`
 
