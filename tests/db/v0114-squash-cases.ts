@@ -79,6 +79,18 @@ import {
   shown as homeShown,
   TAG as HOME_TAG,
 } from "./home-cases";
+import {
+  AFTER as OLD_SHAPES_AFTER,
+  BASIS,
+  BASIS_ROWS,
+  basisShown,
+  BEFORE as OLD_SHAPES_BEFORE,
+  shown as oldShapesShown,
+  SPLIT_ROWS,
+  SPLITS,
+  splitsShown,
+  TAG as OLD_SHAPES_TAG,
+} from "./old-shapes-cases";
 import { COUNTS_AS_TAG } from "@/lib/db/backup/restore-counts-as";
 import { DROP_UNREAD_TAG } from "@/lib/db/migrate/v0128-drops";
 import { ONE_VALUE_TAG } from "@/lib/db/migrate/v0128-social-security-in-amount";
@@ -472,10 +484,49 @@ export function squashCases(db: SquashDatabase): void {
             `INSERT INTO "${table}" (${Object.keys(row)
               .map((c) => `"${c}"`)
               .join(", ")}) VALUES (${Object.values(row)
-              .map((v) => (typeof v === "string" ? `'${v}'` : String(v)))
+              .map((v) =>
+                typeof v === "string"
+                  ? `'${v}'`
+                  : typeof v === "object" && v !== null
+                    ? `'${JSON.stringify(v)}'`
+                    : String(v),
+              )
               .join(", ")})`,
           );
     }
+
+    /** `tables`' settings rows with the columns this install has: a v0.11.3 one needs
+     *  withdrawal_rate, and later tags drop it and return_after_retirement. */
+    async function settingsRows(tables: Record<string, Row[]>) {
+      const columns = (await db.columns()).get("retirement_settings")!;
+      return tables["retirement_settings"]!.map((row) =>
+        Object.fromEntries(
+          Object.entries({ ...row, withdrawal_rate: "0.040000" }).filter(
+            ([column]) => columns.includes(column),
+          ),
+        ),
+      );
+    }
+
+    it.each(startsBefore(OLD_SHAPES_TAG))(
+      "%s: each shape an older version saved becomes today's, what can't be read stays, and a second start changes none",
+      async (_from, start) => {
+        await start();
+        await addRows({
+          ...SPLIT_ROWS,
+          retirement_settings: await settingsRows(SPLIT_ROWS),
+          ...BASIS_ROWS,
+          ...OLD_SHAPES_BEFORE,
+        });
+        await db.migrate();
+        const after = await dump();
+        expect(oldShapesShown(after.tables)).toEqual(OLD_SHAPES_AFTER);
+        expect(splitsShown(after.tables)).toEqual(SPLITS.map(([, , a]) => a));
+        expect(basisShown(after.tables)).toEqual(BASIS.map(([, , a]) => a));
+        await db.migrate();
+        expect(await dump()).toEqual(after);
+      },
+    );
 
     it.each(startsBefore(PORTFOLIO_TAG))(
       "%s: a retirement account marked Portfolio becomes Retirement money, and a second start changes none",

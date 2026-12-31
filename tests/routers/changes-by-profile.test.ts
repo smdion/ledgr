@@ -15,8 +15,20 @@ import { retirementRouter } from "@/server/routers/retirement";
 
 const createTestCaller = createTestCallerFor({ retirement: retirementRouter });
 
+/** Whole, so a save adds nothing to it. */
 const LUMP_SUM = [
-  { year: 2030, lumpSums: [{ amount: 5000, targetAccount: "ira" }] },
+  {
+    year: 2030,
+    lumpSums: [
+      {
+        amount: 5000,
+        targetAccount: "ira",
+        taxType: "traditional" as const,
+        targetOwnerName: "",
+        targetPerformanceAccountId: null,
+      },
+    ],
+  },
 ];
 const ORDER = [{ year: 2050, withdrawalOrder: ["401k", "ira"] }];
 const EVENT = [
@@ -27,6 +39,7 @@ const EVENT = [
     targetAccount: "brokerage",
     targetAccountName: "",
     targetOwnerName: "",
+    targetPerformanceAccountId: null,
     taxType: "",
     label: "Invented",
   },

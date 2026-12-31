@@ -327,7 +327,15 @@ describe("projection router — computeProjection", () => {
     const lumpSum = (
       targetAccount: "ira" | "brokerage",
       targetParentCategory: "Retirement" | "Portfolio",
-    ) => ({ amount: 50_000, targetAccount, targetParentCategory });
+    ) => ({
+      // Whole, as a save stores it.
+      amount: 50_000,
+      targetAccount,
+      targetParentCategory,
+      taxType: "traditional" as const,
+      targetOwnerName: "",
+      targetPerformanceAccountId: null,
+    });
     const yearWith = async (sent: Record<string, unknown>) => {
       const { result } = await caller.projection.computeProjection(sent);
       const row = result!.projectionByYear.find((r) => r.year === year)!;

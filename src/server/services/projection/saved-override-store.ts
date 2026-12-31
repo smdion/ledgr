@@ -4,6 +4,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { firstRow } from "@/lib/utils/first-row";
 import type { Db, DbOrTx } from "@/lib/db";
+import { missingKeys } from "@/lib/db/migrate/v0128-lump-sum-shape";
 import { personForSave } from "@/server/services/household/person-for-save";
 import { performanceAccountForSave } from "@/server/services/household/performance-account-for-save";
 import { storedRows, withStoredUnknownTypes } from "./saved-override-rows";
@@ -86,6 +87,28 @@ async function refuseUnknownTargets(
   }
 }
 
+/** A lump sum or Brokerage event with the owner, account and tax side its
+ *  sender may leave out (an event always sends its side). */
+const wholeTarget = (entry: Record<string, unknown>) => ({
+  ...entry,
+  ...missingKeys(entry, "traditional"),
+});
+
+const withWholeLumpSums = (row: Record<string, unknown>) =>
+  row.lumpSums === undefined
+    ? row
+    : { ...row, lumpSums: storedRows(row.lumpSums).map(wholeTarget) };
+
+/** Each kind's entry with its targets whole. */
+const WHOLE_ENTRY: Record<
+  SavedSetKind,
+  (entry: Record<string, unknown>) => Record<string, unknown>
+> = {
+  accumulation: withWholeLumpSums,
+  decumulation: withWholeLumpSums,
+  brokerage: wholeTarget,
+};
+
 /** Stores an editor's set as `user`, with the stored entries for account types
  *  this version doesn't know merged back (`withStoredUnknownTypes`), in one
  *  transaction: the stored row (none when a clear leaves nothing) and the notes. */
@@ -102,7 +125,7 @@ export function storeSet(
     await refuseUnknownTargets(tx, kind, saved, stored);
     const { rows, unknownTypeNotes } = withStoredUnknownTypes(
       kind,
-      saved,
+      saved.map(WHOLE_ENTRY[kind]),
       stored,
     );
     if (clearing && rows.length === 0) {

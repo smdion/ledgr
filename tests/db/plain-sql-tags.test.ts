@@ -29,14 +29,19 @@ const PEOPLE = [
   { id: 72, name: "Invented Ben", date_of_birth: "1962-08-15" },
   { id: 73, name: "Invented Cal", date_of_birth: "1990-02-10" },
 ];
-/** Invented limits: a rate, a dollar limit and one over $999,999.999999. */
+/** Limits Ledgr uses, with invented values: a rate, a dollar limit and one over $999,999.999999. */
 const LIMITS = [
-  { id: 1, tax_year: 2026, limit_type: "invented_rate", value: "0.370000" },
-  { id: 2, tax_year: 2026, limit_type: "invented_limit", value: "23500.00" },
+  {
+    id: 1,
+    tax_year: 2026,
+    limit_type: "supplemental_mandatory_rate",
+    value: "0.370000",
+  },
+  { id: 2, tax_year: 2026, limit_type: "ira_limit", value: "23500.00" },
   {
     id: 3,
     tax_year: 2026,
-    limit_type: "invented_million",
+    limit_type: "supplemental_mandatory_threshold",
     value: "1000000.000000",
   },
 ];

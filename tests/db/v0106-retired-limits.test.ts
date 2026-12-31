@@ -42,12 +42,21 @@ describe("the stored-JSON tag's retired limits", () => {
     expect(r.updates).toEqual([]);
   });
 
-  it("a restore from the tag before deletes the same", () => {
+  it("a restore from the tag before deletes the same; a household's own key then moves to the kept limits", () => {
     const { tables } = transformBackupToCurrentSchema(
       backup(),
       BEFORE,
       CURRENT,
     );
-    expect(ids(tables)).toEqual(KEPT);
+    expect(ids(tables)).toEqual([903]);
+    const settings = tables["app_settings"] as { value: unknown }[];
+    expect(settings.map((r) => r.value)).toContainEqual([
+      {
+        taxYear: 2019,
+        limitType: "household_own_cap",
+        value: "1000",
+        notes: null,
+      },
+    ]);
   });
 });

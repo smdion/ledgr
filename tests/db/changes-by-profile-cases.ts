@@ -11,9 +11,17 @@ const ALEX = 801;
 const SAM = 802;
 const PROFILES = [811, 812];
 
+/** Whole, so the old-shapes tag adds nothing to it. */
+const LUMP_SUM = {
+  amount: 5000,
+  targetAccount: "ira",
+  taxType: "traditional",
+  targetOwnerName: "",
+  targetPerformanceAccountId: null,
+};
 const EARLY = [
   { year: 2030, contributionRate: 0.1 },
-  { year: 2031, lumpSums: [{ amount: 5000, targetAccount: "ira" }] },
+  { year: 2031, lumpSums: [LUMP_SUM] },
 ];
 const LATER = [{ year: 2050, withdrawalOrder: ["401k", "ira"] }];
 const EVENTS = [{ id: "e1", year: "2032", amount: "-900" }];

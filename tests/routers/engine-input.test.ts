@@ -9,7 +9,12 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
-import { createTestCallerFor, seedRetirementProfile } from "./setup";
+import { LUMP_SUM_SHAPE_CONVERTER } from "@/lib/db/migrate/v0128-lump-sum-shape";
+import {
+  createTestCallerFor,
+  seedPerformanceAccount,
+  seedRetirementProfile,
+} from "./setup";
 import { shippedTaxTables } from "../helpers/tax-data";
 import {
   buildDecumulationDefaults,
@@ -415,7 +420,44 @@ describe("projectionOverrides.save", () => {
         await ctx.caller.retirement.projectionOverrides.get({
           overrideType: "brokerage",
         }),
-      ).toEqual(events);
+      ).toEqual([{ ...events[0], targetPerformanceAccountId: null }]);
+    } finally {
+      ctx.cleanup();
+    }
+  });
+
+  it("stores each lump sum whole, so the old-shapes tag finds nothing to add", async () => {
+    const ctx = await createTestCaller();
+    try {
+      const { save } = ctx.caller.retirement.projectionOverrides;
+      const lumpSum = { amount: 1000, targetAccount: "401k" };
+      const accountId = seedPerformanceAccount(ctx.db);
+      const joint = { ...lumpSum, targetPerformanceAccountId: accountId };
+      const overrides = [{ year: 2040, lumpSums: [lumpSum, joint] }];
+      const profileId = ctx.plan.retirementProfileId;
+      await save({ overrideType: "accumulation", profileId, overrides });
+      await save({ overrideType: "decumulation", profileId, overrides });
+      const rows = ctx.db.select().from(schema.projectionOverrides).all();
+      const whole = { taxType: "traditional", targetOwnerName: "" };
+      for (const row of rows)
+        expect(row.overrides).toEqual([
+          {
+            year: 2040,
+            lumpSums: [
+              { ...lumpSum, ...whole, targetPerformanceAccountId: null },
+              { ...joint, ...whole, targetOwnerPersonId: null },
+            ],
+          },
+        ]);
+      expect(
+        LUMP_SUM_SHAPE_CONVERTER.convert({
+          projection_overrides: rows.map((r) => ({
+            id: r.id,
+            override_type: r.overrideType,
+            overrides: r.overrides,
+          })),
+        }).updates,
+      ).toEqual([]);
     } finally {
       ctx.cleanup();
     }

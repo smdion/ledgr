@@ -778,9 +778,15 @@ describe("the saved sets the editors read and save, naming an account type this 
     expect(stored("accumulation")).toEqual([
       {
         ...newerRow,
-        // The lump sum to the unknown type goes back after the row's own.
+        // The lump sum to the unknown type goes back after the row's own, as it was stored.
         lumpSums: [
-          { amount: 3000, targetAccount: "401k" },
+          {
+            amount: 3000,
+            targetAccount: "401k",
+            taxType: "traditional",
+            targetOwnerName: "",
+            targetPerformanceAccountId: null,
+          },
           { amount: 5000, targetAccount: "future_type" },
         ],
       },
@@ -813,7 +819,7 @@ describe("the saved sets the editors read and save, naming an account type this 
       overrides: [event("c", "brokerage")],
     });
     expect(stored("brokerage")).toEqual([
-      event("c", "brokerage"),
+      { ...event("c", "brokerage"), targetPerformanceAccountId: null },
       unknownEvent,
     ]);
     expect(await clear({ overrideType: "brokerage" })).toEqual({
