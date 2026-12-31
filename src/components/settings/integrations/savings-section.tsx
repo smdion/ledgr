@@ -146,7 +146,7 @@ export function SavingsSection({
         <div className="space-y-0.5">
           {savings.matches.map((m) => (
             <React.Fragment key={m.goalId}>
-              <div className="flex min-h-[24px] items-center gap-1.5 text-xs">
+              <div className="flex min-h-[24px] items-center gap-1.5 text-xs max-sm:flex-wrap">
                 <StatusBadge status={m.status} />
                 <span className="text-secondary max-w-[120px] min-w-[80px] truncate">
                   {m.goalName}
@@ -155,7 +155,7 @@ export function SavingsSection({
 
                 {m.status === "linked" && (
                   <>
-                    <span className="text-muted flex-1 truncate">
+                    <span className="text-muted flex-1 truncate max-sm:min-w-20">
                       {m.apiCategoryName}
                     </span>
                     <Badge

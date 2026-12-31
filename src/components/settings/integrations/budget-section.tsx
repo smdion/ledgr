@@ -322,7 +322,7 @@ export function BudgetSection({
                     {items.map((m) => (
                       <div
                         key={m.budgetItemId}
-                        className="flex min-h-[24px] items-center gap-1 text-xs"
+                        className="flex min-h-[24px] items-center gap-1 text-xs max-sm:flex-wrap"
                       >
                         <StatusBadge status={m.status} />
                         <span
@@ -336,7 +336,7 @@ export function BudgetSection({
                         {m.status === "linked" && (
                           <>
                             <span
-                              className="text-muted flex-1 truncate"
+                              className="text-muted flex-1 truncate max-sm:min-w-20"
                               title={`${m.apiGroupName} > ${m.apiCategoryName}`}
                             >
                               {m.apiCategoryName}
@@ -494,7 +494,7 @@ export function BudgetSection({
             <div className="space-y-1">
               {budget.unmatchedApiCategories.map((c) => (
                 <div key={c.id} className="space-y-0.5">
-                  <div className="flex items-center gap-1.5 text-xs">
+                  <div className="flex items-center gap-1.5 text-xs max-sm:flex-wrap">
                     <Badge
                       color="purple"
                       size="sm"
@@ -504,7 +504,7 @@ export function BudgetSection({
                       API only
                     </Badge>
                     <span
-                      className="text-muted flex-1 truncate"
+                      className="text-muted flex-1 truncate max-sm:min-w-36"
                       title={`${c.groupName} > ${c.name}`}
                     >
                       {c.groupName} &rsaquo; {c.name}
