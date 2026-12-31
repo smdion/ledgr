@@ -95,7 +95,7 @@ export function ContributionCard({
             )
               onDeleteContribution(c.id);
           }}
-          className="absolute top-1 right-1 opacity-0 transition-opacity group-hover/card:opacity-100 focus-visible:opacity-100"
+          className="absolute top-0 right-0 opacity-0 transition-opacity group-hover/card:opacity-100 focus-visible:opacity-100"
           title="Delete contribution account"
           aria-label="Delete contribution account"
         >
