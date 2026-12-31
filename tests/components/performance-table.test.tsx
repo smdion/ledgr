@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { cleanup, render, screen, fireEvent } from "@testing-library/react";
 import { PerformanceTable } from "@/components/performance/performance-table";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { setPrivacyMode } from "@/lib/utils/privacy-mode";
@@ -8,6 +8,8 @@ import {
   PERF_CATEGORY_HSA,
   PERF_CATEGORY_ALL,
   PERF_CATEGORY_RETIREMENT,
+  HISTORY_ROW_HELP,
+  HISTORY_ROW_LABEL,
   UNCOUNTED_ROW_HELP,
   UNCOUNTED_ROW_LABEL,
 } from "@/lib/config/display-labels";
@@ -47,6 +49,7 @@ const annualRows: AnnualRow[] = [
     isCurrentYear: true,
     isFinalized: false,
     uncountedByAccounts: false,
+    holdsHistory: false,
     nothingTyped: false,
   },
 ];
@@ -278,6 +281,22 @@ describe("PerformanceTable", () => {
   it("names no row whose money its accounts count", () => {
     renderTable();
     expect(screen.queryByText(UNCOUNTED_ROW_LABEL)).toBeNull();
+    expect(screen.queryByText(HISTORY_ROW_LABEL)).toBeNull();
+  });
+
+  it("names a row that counts recorded history, and one that holds only that history once", () => {
+    const [row] = annualRows;
+    renderTable({ filtered: [{ ...row!, holdsHistory: true }] });
+    expect(screen.getByText(HISTORY_ROW_LABEL)).toHaveAttribute(
+      "title",
+      HISTORY_ROW_HELP,
+    );
+    cleanup();
+    renderTable({
+      filtered: [{ ...row!, holdsHistory: true, uncountedByAccounts: true }],
+    });
+    expect(screen.getByText(UNCOUNTED_ROW_LABEL)).toBeInTheDocument();
+    expect(screen.queryByText(HISTORY_ROW_LABEL)).toBeNull();
   });
 
   it("shows a brokerage's cost basis and unrealized gain as a dash until one is entered", () => {

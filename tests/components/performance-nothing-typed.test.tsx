@@ -30,6 +30,7 @@ const annual = (nothingTyped: boolean): AnnualRow => ({
   isCurrentYear: true,
   isFinalized: false,
   uncountedByAccounts: false,
+  holdsHistory: false,
   nothingTyped,
 });
 const account: AccountRow = {

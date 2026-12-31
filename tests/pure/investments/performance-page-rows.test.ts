@@ -78,6 +78,29 @@ describe("performancePageRows", () => {
     });
   });
 
+  it("says which rows count recorded history, and not where it brings only a return or a lifetime", () => {
+    const zeros = Object.fromEntries(
+      Object.keys(FLOWS).map((f) => [f, 0]),
+    ) as typeof FLOWS;
+    const marked = (more: typeof typed) =>
+      performancePageRows(
+        rows,
+        { records, history: more, closedYears: new Set() },
+        null,
+      )
+        .filter((r) => r.holdsHistory)
+        .map((r) => `${r.year} ${r.category}`);
+    expect(marked([typed[2]!])).toEqual(["2025 Brokerage", "2025 Portfolio"]);
+    expect(marked([typed[1]!])).toEqual([
+      "2025 HSA",
+      "2025 Portfolio",
+      "2025 Retirement",
+    ]);
+    expect(marked([{ ...typed[1]!, ...zeros, annualReturnPct: 0.1 }])).toEqual(
+      [],
+    );
+  });
+
   it("gives every row its lifetime, and Retirement none", () => {
     expect(of(2025, "HSA").lifetimeGains).toBe(80);
     expect(of(2025, "Retirement")).toMatchObject({

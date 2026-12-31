@@ -14,6 +14,8 @@ import {
   isRollupCategory,
   CASH_BASIS_HELP,
   combineCashBasisGainLoss,
+  HISTORY_ROW_HELP,
+  HISTORY_ROW_LABEL,
 } from "@/lib/config/display-labels";
 import {
   isDiscountBasisEmployerContribution,
@@ -150,6 +152,15 @@ export function YearRow({
               </Badge>
             )}
             {!onlyBasis && <UncountedNote row={row} />}
+            {!onlyBasis && row.holdsHistory && !row.uncountedByAccounts && (
+              <Badge
+                color="gray"
+                className="rounded-full"
+                title={HISTORY_ROW_HELP}
+              >
+                {HISTORY_ROW_LABEL}
+              </Badge>
+            )}
           </span>
           {comparesGain && <GainsBehindLine accounts={accounts} />}
         </td>

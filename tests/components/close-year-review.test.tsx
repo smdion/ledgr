@@ -43,6 +43,7 @@ function annual(
     isCurrentYear: true,
     isFinalized: false,
     uncountedByAccounts: false,
+    holdsHistory: false,
     nothingTyped: false,
   };
 }

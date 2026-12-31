@@ -1,12 +1,19 @@
 /** The Performance page's rows for the totals `performanceTotals` works out, and what its tabs and
  *  lifetime cards read from them. */
 import {
+  FULLY_RETIREMENT_PERF_CATEGORIES,
   isRollupCategory,
   PARENT_CATEGORY_ROLLUPS,
   PERF_CATEGORY_ALL,
+  PERF_CATEGORY_RETIREMENT,
 } from "@/lib/config/display-labels";
 import { sumBy } from "@/lib/utils/math";
-import type { TotalsRow } from "./performance-totals";
+import { toNumber } from "@/lib/utils/numbers";
+import {
+  FIGURES,
+  type TotalsRow,
+  type YearFigures,
+} from "./performance-totals";
 
 type YearAndCategory = Pick<TotalsRow, "year" | "category">;
 const NO_LIFETIME = {
@@ -17,19 +24,32 @@ const NO_LIFETIME = {
 /** A row the page builds, with no stored row to edit. */
 const BUILT_ON_READ = -1;
 
+/** Whether a history row's money counts in a total's category, the rollups included. */
+const countsIn = (history: YearAndCategory, total: YearAndCategory) =>
+  history.year === total.year &&
+  (history.category === total.category ||
+    total.category === PERF_CATEGORY_ALL ||
+    (total.category === PERF_CATEGORY_RETIREMENT &&
+      FULLY_RETIREMENT_PERF_CATEGORIES.some((c) => c === history.category)));
+
 /** Each total with the row an edit to it changes: its history row, where no account's record stands
- *  behind the category that year. A total with accounts is edited on the account. */
+ *  behind the category that year. A total with accounts is edited on the account. `holdsHistory`:
+ *  it counts money that no account's record holds. */
 export function performancePageRows(
   rows: readonly TotalsRow[],
   stored: {
     records: readonly YearAndCategory[];
-    history: readonly (YearAndCategory & { id: number })[];
+    history: readonly (YearAndCategory &
+      Record<keyof YearFigures, string | number> & { id: number })[];
     closedYears: ReadonlySet<number>;
   },
   currentYear: number | null,
 ) {
   const isOf = (row: YearAndCategory) => (other: YearAndCategory) =>
     other.year === row.year && other.category === row.category;
+  const money = stored.history.filter((h) =>
+    FIGURES.some((f) => toNumber(h[f]) !== 0),
+  );
   return rows.map(({ lifetime, ...row }) => {
     const typed = stored.records.some(isOf(row))
       ? undefined
@@ -40,6 +60,7 @@ export function performancePageRows(
       id: typed?.id ?? BUILT_ON_READ,
       isCurrentYear: row.year === currentYear,
       isFinalized: stored.closedYears.has(row.year),
+      holdsHistory: money.some((h) => countsIn(h, row)),
     };
   });
 }
