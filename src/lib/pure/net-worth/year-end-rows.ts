@@ -3,7 +3,11 @@ import { calendarYear } from "@/lib/utils/date";
 import { netWorthOf } from "./net-worth";
 import { storedPortfolioByType } from "./year-end-columns";
 import { computeHomeImpCumulative } from "./historical";
-import { computeMortgageBalance } from "@/lib/pure/debts/mortgage-balance";
+import {
+  buildMortgageInputs,
+  computeMortgageBalance,
+} from "@/lib/pure/debts/mortgage-balance";
+import { loanStartDate } from "@/lib/pure/debts/loan-dates";
 import {
   accountTypeToPerformanceCategory,
   isRollupCategory,
@@ -358,21 +362,20 @@ export function yearEndPerformanceSummary(
 }
 
 export function mortgageBalanceByYearFrom(
-  mortgageLoans: (Parameters<typeof computeMortgageBalance>[0][number] & {
-    firstPaymentDate: string;
-  })[],
+  mortgageLoans: Parameters<typeof computeMortgageBalance>[0],
   nwRows: { yearEndDate: string }[],
   extraPayments: Parameters<typeof computeMortgageBalance>[1],
   asOfDate: Date,
 ) {
-  const earliestLoanYear =
-    mortgageLoans.length > 0
-      ? Math.min(...mortgageLoans.map((l) => calendarYear(l.firstPaymentDate)))
-      : Infinity;
+  const { loanInputs } = buildMortgageInputs(mortgageLoans, []);
+  // Infinity with no loan.
+  const earliestLoanYear = Math.min(
+    ...loanInputs.map((l) => loanStartDate(l, loanInputs).getUTCFullYear()),
+  );
   const mortgageBalanceByYear = new Map<number, number>();
   for (const r of nwRows) {
     const year = calendarYear(r.yearEndDate);
-    if (mortgageLoans.length > 0 && year >= earliestLoanYear) {
+    if (year >= earliestLoanYear) {
       const yearEnd = new Date(year, 11, 31); // Dec 31
       mortgageBalanceByYear.set(
         year,

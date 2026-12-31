@@ -252,6 +252,35 @@ describe("storedYearEndRows", () => {
       ytdRatio: 1,
     });
   });
+
+  it("a year end reads the loans from the year the first one is owed", () => {
+    const loan = {
+      id: 1,
+      name: "Home loan",
+      isActive: true,
+      refinancedFromId: null,
+      paidOffDate: null,
+      principalAndInterest: "1000",
+      interestRate: "0",
+      termYears: 30,
+      originalLoanAmount: "360000",
+      // Closed in December 2024.
+      firstPaymentDate: "2025-02-01",
+      apiBalance: null,
+      apiBalanceDate: null,
+    };
+    const { mortgageBalanceByYear } = mortgageBalanceByYearFrom(
+      [loan],
+      [2023, 2024, 2025].map((y) => ({ yearEndDate: `${y}-12-31` })),
+      [],
+      new Date(2026, 2, 7),
+    );
+    expect([...mortgageBalanceByYear]).toEqual([
+      [2024, 360_000],
+      [2025, 349_000],
+    ]);
+  });
+
   it("reads a stored AGI of 0 as none entered", () => {
     const { history } = storedYearEndRows({
       ...performance(),

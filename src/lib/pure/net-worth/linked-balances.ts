@@ -5,7 +5,8 @@ import {
   computeMortgageBalance,
 } from "@/lib/pure/debts/mortgage-balance";
 import { unpaidByDate } from "@/lib/pure/debts/debt-balance";
-import { addMonths, endReached } from "@/lib/pure/debts/loan-dates";
+import { isLoanOwedOn, startReached } from "@/lib/pure/debts/loan-dates";
+import type { MortgageLoanInput } from "@/lib/pure/debts/mortgage.types";
 import { resolveOtherAssetsForYear } from "@/lib/pure/net-worth/historical";
 import { homeMarketValue, type Home } from "@/lib/pure/net-worth/home-value";
 import { addDays, calendarYear, utcDayOf } from "@/lib/utils/date";
@@ -174,6 +175,15 @@ function otherLiabilitiesOn(
   ]);
 }
 
+const endOf = (day: string) => new Date(`${day}T23:59:59`);
+
+/** Is the loan first owed after the year-end row's day? */
+const startsAfterYearEnd = (
+  loan: MortgageLoanInput,
+  loans: readonly MortgageLoanInput[],
+  { yearEndDate }: YearEndRow,
+) => !startReached(loan, loans, endOf(yearEndDate));
+
 /** The mortgages on `day`: a linked loan from its budget account, any other from its schedule.
  *  Null when a loan's feed or an extra payment says the schedule isn't that day's balance. */
 function mortgageOn(
@@ -182,24 +192,21 @@ function mortgageOn(
   row: YearEndRow,
   day: string,
 ): number | null {
-  const startsAfterYearEnd = (l: Loan) => l.firstPaymentDate > row.yearEndDate;
-  if (
-    toNumber(row.mortgageBalance) > 0 &&
-    mortgageLoans.every(startsAfterYearEnd)
-  )
-    return null;
-  const endOfDay = new Date(`${day}T23:59:59`);
   const { loanInputs, extras } = buildMortgageInputs(
     mortgageLoans,
     extraPayments,
   );
+  if (
+    toNumber(row.mortgageBalance) > 0 &&
+    loanInputs.every((l) => startsAfterYearEnd(l, loanInputs, row))
+  )
+    return null;
+  const endOfDay = endOf(day);
   const dayOfMonth = Number(day.slice(8));
   const loansOnDay: Loan[] = [];
   for (const [i, loan] of mortgageLoans.entries()) {
     const input = loanInputs[i]!;
-    const isOwed =
-      addMonths(input.startDate, -1) <= endOfDay &&
-      !endReached(input, loanInputs, endOfDay);
+    const isOwed = isLoanOwedOn(input, loanInputs, endOfDay);
     const linked = accounts.loans.get(loan.id);
     let apiBalance: string | null = null;
     if (isOwed && linked !== undefined) {
@@ -241,11 +248,13 @@ function homeOn(
     return value === null ? null : { value, isLinked: true };
   }
   const atYearEnd = toNumber(row.houseValue);
+  const { loanInputs } = buildMortgageInputs(mortgageLoans, []);
   const wasBoughtOrSold =
     atYearEnd > 0 !== homeMarketValue(home) > 0 ||
-    mortgageLoans.some(
+    loanInputs.some(
       (l) =>
-        l.refinancedFromId === null && l.firstPaymentDate > row.yearEndDate,
+        l.refinancedFromId === undefined &&
+        startsAfterYearEnd(l, loanInputs, row),
     );
   return wasBoughtOrSold ? null : { value: atYearEnd, isLinked: false };
 }

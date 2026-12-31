@@ -1,5 +1,5 @@
-/** Loan dates: month steps on a schedule, the rules for when a loan ended (an inactive one's
- *  end, an active one's payoff, whether it is still owed), and the note for a loan with no end. */
+/** Loan dates: month steps on a schedule, the rules for when a loan is first owed and when it
+ *  ended (an inactive one's end, an active one's payoff), and the note for a loan with no end. */
 import type {
   AmortizationEntry,
   MortgageLoanInput,
@@ -23,6 +23,32 @@ export function addMonths(date: Date, months: number): Date {
     result.setUTCDate(0); // moves to the last day of the previous month
   }
   return result;
+}
+
+/** The day a loan is first owed. No closing date is stored, so a purchase loan's is two months
+ *  before its first payment, the longest a lender leaves between them (Fannie Mae Selling Guide
+ *  C2-2-01): a September 20 closing pays first on November 1. One that refinances another
+ *  (`old`) takes over the day `old` was paid off, else a month before its first payment. */
+export function loanStartDate(
+  loan: MortgageLoanInput,
+  loans: readonly MortgageLoanInput[],
+): Date {
+  const old = loans.find((l) => l.id === loan.refinancedFromId);
+  if (!old) return addMonths(loan.startDate, -2);
+  return old.paidOffDate ?? addMonths(loan.startDate, -1);
+}
+
+/** Is a loan owed yet at `asOfDate`? One that took over on a typed payoff day starts as the old
+ *  loan ends (`endReached`), so exactly one of the two is owed. */
+export function startReached(
+  loan: MortgageLoanInput,
+  loans: readonly MortgageLoanInput[],
+  asOfDate: Date,
+): boolean {
+  const old = loans.find((l) => l.id === loan.refinancedFromId);
+  return old?.paidOffDate
+    ? endReached(old, loans, asOfDate)
+    : asOfDate >= loanStartDate(loan, loans);
 }
 
 /** When an inactive loan ended: its payoff date, else a month before its refinancing loan's
@@ -53,7 +79,7 @@ export function loanEndedOn(
 
 /** Has a loan's end come by `asOfDate`? A Paid Off Date is a stored day, reached on the as-of's
  *  pay-calendar day. An inactive loan's refinance end is a schedule date (12:00 UTC), reached at
- *  the instant, as its successor's `owedFrom` is. An active loan ends only at its Paid Off Date. */
+ *  the instant, as its successor's start is. An active loan ends only at its Paid Off Date. */
 export function endReached(
   loan: MortgageLoanInput,
   loans: readonly MortgageLoanInput[],
@@ -62,6 +88,17 @@ export function endReached(
   if (loan.paidOffDate) return payCalendarDay(asOfDate) >= loan.paidOffDate;
   const end = loan.isActive ? undefined : loanEndDate(loan, loans);
   return end !== undefined && asOfDate >= end;
+}
+
+/** Is a loan owed at `asOfDate`: started, and not ended? */
+export function isLoanOwedOn(
+  loan: MortgageLoanInput,
+  loans: readonly MortgageLoanInput[],
+  asOfDate: Date,
+): boolean {
+  return (
+    startReached(loan, loans, asOfDate) && !endReached(loan, loans, asOfDate)
+  );
 }
 
 /** A schedule's rows paid before a loan's end: a payment due that day is part of the payoff. */

@@ -130,6 +130,27 @@ describe("mortgage Paid Off Date: owed until the local day reaches it", () => {
     }
   });
 
+  it("so does one handed over on a typed payoff day", () => {
+    const loans = [
+      loan({ isActive: false, paidOffDate: new Date("2026-07-14") }),
+      loan({
+        id: 2,
+        originalBalance: 150_000,
+        startDate: new Date("2026-09-01"),
+        refinancedFromId: 1,
+      }),
+    ];
+    for (const [tz, instant, isNew] of [
+      // 20:00 CDT on Jul 13 is Jul 14 in UTC; 08:00 JST on Jul 14 is Jul 13.
+      ["America/Chicago", "2026-07-13T20:00:00-05:00", false],
+      ["Asia/Tokyo", "2026-07-14T08:00:00+09:00", true],
+    ] as const) {
+      const { total } = owedAt(tz, instant, loans);
+      if (isNew) expect(total).toBe(150_000);
+      else expect(total).toBeGreaterThan(150_000);
+    }
+  });
+
   it("the evening of Dec 31 still owes a Jan 1 payoff (Chicago)", () => {
     // 20:00 CST on Dec 31 is 02:00 UTC on Jan 1, the Paid Off Date.
     const r = oneLoanAt("America/Chicago", "2026-12-31T20:00:00-06:00", {

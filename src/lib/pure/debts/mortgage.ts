@@ -209,7 +209,6 @@ function amortizeLoan(
     originalBalance: loan.originalBalance,
     currentBalance: roundToCents(currentBalance),
     monthlyPI: loan.monthlyPI,
-    owedFrom: addMonths(loan.startDate, -1),
     payoffPercent,
     totalInterestPaid: roundToCents(totalInterestPaid),
     totalInterestLife: roundToCents(totalInterestLife),

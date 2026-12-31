@@ -310,6 +310,21 @@ describe("linkedBalancesOn", () => {
       expect(linkedBalancesOn(accounts(), bought, row(), DAY)).toBeNull();
     });
 
+    it("one bought in December, its first payment in February, was already there", () => {
+      const bought = inputs({
+        home,
+        mortgageLoans: [{ ...loan, firstPaymentDate: "2025-02-01" }],
+      });
+      const atYearEnd = row({
+        houseValue: "450000",
+        mortgageBalance: "360000",
+      });
+      // Five payments of 1,000 by June 30.
+      expect(
+        linkedBalancesOn(accounts(), bought, atYearEnd, DAY),
+      ).toMatchObject({ mortgageBalance: 355_000, home: { value: 450_000 } });
+    });
+
     it("so does one bought, or sold, without a mortgage", () => {
       const held = row({ houseValue: "450000" });
       const on = (now: typeof home | null, before: Row) =>

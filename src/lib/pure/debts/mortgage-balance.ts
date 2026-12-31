@@ -3,7 +3,7 @@
  */
 import { daysInMonth } from "../../utils/date";
 import { calculateMortgage } from "@/lib/pure/debts/mortgage";
-import { endReached, leftOutLoanNotes } from "@/lib/pure/debts/loan-dates";
+import { isLoanOwedOn, leftOutLoanNotes } from "@/lib/pure/debts/loan-dates";
 import type {
   MortgageLoanInput,
   MortgageLoanResult,
@@ -148,17 +148,16 @@ export function computeMortgageBalance(
 }
 
 /** The balance owed at `asOfDate` from the mortgage result of `loans`: every loan owed then,
- *  from `owedFrom` until its end (`endReached`). An inactive loan with neither end is
- *  left out, and `leftOutMortgageNotes` names it. */
+ *  from its start until its end (`isLoanOwedOn`). An inactive loan with neither
+ *  end is left out, and `leftOutMortgageNotes` names it. */
 export function owedMortgageBalance(
   result: MortgageResult,
   loans: readonly MortgageLoanInput[],
   asOfDate: Date,
 ): number {
   const owed = (l: MortgageLoanResult) =>
-    l.owedFrom <= asOfDate &&
     loans.some(
-      (loan) => loan.id === l.loanId && !endReached(loan, loans, asOfDate),
+      (loan) => loan.id === l.loanId && isLoanOwedOn(loan, loans, asOfDate),
     );
   return (
     sumBy(result.loans.filter(owed), (l) => l.currentBalance) +
