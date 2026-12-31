@@ -73,10 +73,6 @@ export const JSONB_SHAPES: Record<string, JsonbShape> = {
     parsed: "read and write",
     reader: "lib/db/stored-active-fields.ts#readContributionActiveFields",
   },
-  "fpl_by_household.amounts": {
-    shape: `${SCHEMAS}#fplByHouseholdAmountsSchema`,
-    parsed: "write",
-  },
   "irmaa_brackets.brackets": {
     shape: `${SCHEMAS}#irmaaBracketsSchema`,
     parsed: "write",

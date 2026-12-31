@@ -11,6 +11,7 @@ import {
   createTestCallerFor,
   seedContributionProfile,
   seedPerson,
+  seedRetirementProfile,
   seedSalaryProfile,
 } from "./setup";
 import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
@@ -27,9 +28,11 @@ describe("a profile a Changes by year row uses", () => {
   let t: Awaited<ReturnType<typeof createTestCaller>>;
   let alex: number;
   let sam: number;
+  let base: number;
 
   beforeEach(async () => {
     t = await createTestCaller();
+    base = await seedRetirementProfile(t.db, "Base");
     alex = await seedPerson(t.db, "Alex", "1988-03-04");
     sam = await seedPerson(t.db, "Sam", "1990-05-06");
   });
@@ -42,8 +45,10 @@ describe("a profile a Changes by year row uses", () => {
     personId: number,
     projectionYear: number,
     profile: { contributionProfileId?: number; salaryProfileId?: number },
+    profileId = base,
   ) =>
     t.caller.retirement.retirementSalaryOverrides.create({
+      profileId,
       personId,
       projectionYear,
       overrideSalary: "90000",
@@ -65,16 +70,18 @@ describe("a profile a Changes by year row uses", () => {
       remove: (id: number) => t.caller.salaryProfile.delete({ id }),
     },
   ])("$name", ({ column, seed, remove }) => {
-    it("isn't deleted: each year and its person is named, in order", async () => {
+    it("isn't deleted: each year and its person is named under its Retirement Profile, in order", async () => {
       const id = seed("Used");
       seed("Other");
+      const early = await seedRetirementProfile(t.db, "Early");
+      await change(sam, 2031, { [column]: id }, early);
       await change(alex, 2032, { [column]: id });
       await change(alex, 2030, { [column]: id });
       await change(sam, 2030, { [column]: id });
       await expect(remove(id)).rejects.toThrow(
-        "Can't delete: Changes by year uses this profile in 2030 (Alex), 2030 (Sam), 2032 (Alex). An admin can delete those changes on the Retirement page first.",
+        `Can't delete: Changes by year uses this profile in 2030 (Alex), 2030 (Sam), 2032 (Alex) of Retirement Profile "Base"; 2031 (Sam) of Retirement Profile "Early". An admin can delete those changes on the Retirement page first.`,
       );
-      expect(rows().map((r) => r[column])).toEqual([id, id, id]);
+      expect(rows().map((r) => r[column])).toEqual([id, id, id, id]);
     });
 
     it("is deleted once no year uses it, and other years are untouched", async () => {
@@ -82,7 +89,9 @@ describe("a profile a Changes by year row uses", () => {
       const other = seed("Other");
       await change(alex, 2031, { [column]: other });
       const { id: row } = (await change(alex, 2030, { [column]: id }))!;
-      await expect(remove(id)).rejects.toThrow("in 2030 (Alex). An admin");
+      await expect(remove(id)).rejects.toThrow(
+        `in 2030 (Alex) of Retirement Profile "Base". An admin`,
+      );
       await t.caller.retirement.retirementSalaryOverrides.delete({ id: row });
       await expect(remove(id)).resolves.toEqual({ ok: true });
       expect(rows().map((r) => r[column])).toEqual([other]);

@@ -2,10 +2,7 @@ import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { Db, DbOrTx } from "@/lib/db";
 import { firstRow } from "@/lib/utils/first-row";
-import { lockPickedProfile } from "@/server/data/lock-row";
-import { storedRowId } from "@/lib/utils/stored-integer";
 import {
-  SK_ACTIVE_RETIREMENT_PROFILE_ID,
   SK_TAX_FILING_STATUS,
   SK_TAX_FILING_STATUS_UPGRADE,
 } from "@/lib/constants/settings-keys";
@@ -32,17 +29,10 @@ export function upsertSetting(
 }
 
 /** Save one app setting, or delete it on null (the default applies); the saved row, or null.
- *  The filing status also settles the upgrade marker, so the confirm prompt ends. The active
- *  Retirement Profile is refused when that profile is gone. All in one transaction. */
+ *  The filing status also settles the upgrade marker, so the confirm prompt ends. All in one
+ *  transaction. */
 export function writeAppSetting(db: DbOrTx, key: string, value: unknown) {
   return db.transaction(async (tx) => {
-    if (key === SK_ACTIVE_RETIREMENT_PROFILE_ID && value !== null)
-      // A value that is no row id names no profile: no row has the id 0.
-      await lockPickedProfile(
-        tx,
-        schema.retirementProfiles,
-        storedRowId(value, 0),
-      );
     if (key === SK_TAX_FILING_STATUS)
       await upsertSetting(tx, SK_TAX_FILING_STATUS_UPGRADE, "settled");
     if (value === null) {

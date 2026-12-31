@@ -7,7 +7,6 @@ import { loadActiveRetirementSettings } from "@/server/data/retirement-settings"
 import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
 import { childBirthYearsSetting } from "@/lib/pure/tax/child-birth-years.schema";
 import { returnFilerSetting } from "@/lib/pure/tax/filing-status";
-import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { capPeopleOf } from "@/lib/pure/contributions/cap-contributions";
 import type { DbOrTx } from "@/lib/db";
 import { loadYearIrsLimits } from "./year-irs-limits";
@@ -25,11 +24,7 @@ export async function loadCapHousehold(
   reads: Reads = readsOf(db),
 ) {
   const appSettings = await reads.load(listAppSettings);
-  const settings = await loadActiveRetirementSettings(
-    reads,
-    appSettings,
-    getPrimaryPerson(people)?.id ?? null,
-  );
+  const settings = await loadActiveRetirementSettings(reads);
   // This year's return; unknown: married rules off, never assumed.
   const thisYear = thisYearFilingStatus(appSettings, settings?.filingStatus);
   return {

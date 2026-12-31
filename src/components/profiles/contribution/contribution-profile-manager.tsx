@@ -32,7 +32,6 @@ export function ContributionProfileManager({
     profilesQuery,
     compareData,
     compareQuery,
-    settingsQuery,
     setSelectedProfileId,
     creatingNew,
     setCreatingNew,
@@ -51,7 +50,7 @@ export function ContributionProfileManager({
     isViewingNonActive,
   } = useProfileManagerState();
 
-  const queries = [profilesQuery, compareQuery, settingsQuery];
+  const queries = [profilesQuery, compareQuery];
   if (queryPending(queries) || !compareData)
     return <ProfileTabPending query={queries} what="Contribution Profiles" />;
 

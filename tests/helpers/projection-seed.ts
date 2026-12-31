@@ -5,17 +5,15 @@ import {
   seedStandardDataset,
 } from "../routers/setup";
 
-/** The household a projection test runs: its filing status and size, and
+/** The household a projection test runs: its filing status, and
  *  the raise rate on each person's row (null: none stored). */
 export type ProjectionHousehold = {
   filingStatus: (typeof schema.retirementSettings.$inferInsert)["filingStatus"];
-  householdSize: number;
   salaryAnnualIncrease: string | null;
 };
 
 const MARRIED_NO_RAISE: ProjectionHousehold = {
   filingStatus: "MFJ",
-  householdSize: 2,
   salaryAnnualIncrease: "0",
 };
 
@@ -34,17 +32,13 @@ export function seedFullProjectionData(
   db.insert(schema.retirementSettings)
     .values({
       personId,
-      returnAfterRetirement: "0.05",
       annualInflation: "0.03",
       spendingRaise: "0.025",
       taxMultiplier: "1.0",
-      grossUpForTaxes: true,
       withdrawalStrategy: "fixed",
       gkSkipInflationAfterLoss: true,
       enableRothConversions: false,
       enableIrmaaAwareness: false,
-      enableAcaAwareness: false,
-      householdSize: household.householdSize,
       filingStatus: household.filingStatus,
     })
     .run();

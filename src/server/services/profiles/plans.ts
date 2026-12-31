@@ -19,23 +19,15 @@ import {
   planInUseMessage,
   planProfileIds,
 } from "@/lib/pure/household/plans";
-import { resolveRetirementProfileIdFrom } from "@/lib/pure/household/retirement-profile";
 import type { Db, DbOrTx } from "@/lib/db";
-import { listAppSettings, upsertSetting } from "@/server/data/settings";
+import { upsertSetting } from "@/server/data/settings";
 import { writtenRow } from "@/server/data/written-row";
 import { writeStamp } from "@/lib/utils/clock";
-import { getActiveBudgetProfile } from "@/server/data/budget-profiles";
 import {
-  ACTIVE_SETTING_KEY,
-  activeProfileIdFrom,
+  PROFILE_TABLE,
+  activeProfileId,
+  makeActive,
 } from "@/server/data/active-profile";
-
-export const PROFILE_TABLE = {
-  budget: schema.budgetProfiles,
-  contribution: schema.contributionProfiles,
-  salary: schema.salaryProfiles,
-  retirement: schema.retirementProfiles,
-} as const;
 
 /** A Plan save's checks: its name is free (`exceptId`: the Plan saved), and each profile
  *  it names exists. A Plan never stores a profile that's gone. */
@@ -126,21 +118,15 @@ export async function assertNoPlanUses(
   });
 }
 
-/** The active profile of each kind, as the server resolves it. */
+/** The active profile of each kind. */
 async function readActiveProfileIds(db: Db): Promise<PlanProfileIds> {
-  const [settings, retirementProfiles, activeBudget] = await Promise.all([
-    listAppSettings(db),
-    db
-      .select({ id: schema.retirementProfiles.id })
-      .from(schema.retirementProfiles),
-    getActiveBudgetProfile(db),
+  const [salary, contribution, budget, retirement] = await Promise.all([
+    activeProfileId(db, "salary"),
+    activeProfileId(db, "contribution"),
+    activeProfileId(db, "budget"),
+    activeProfileId(db, "retirement"),
   ]);
-  return {
-    salary: activeProfileIdFrom(settings, "salary"),
-    contribution: activeProfileIdFrom(settings, "contribution"),
-    budget: activeBudget?.id ?? null,
-    retirement: resolveRetirementProfileIdFrom(settings, retirementProfiles),
-  };
+  return { salary, contribution, budget, retirement };
 }
 
 /**
@@ -172,15 +158,7 @@ export async function applyPlan(db: Db, planId: number): Promise<void> {
           code: "NOT_FOUND",
           message: `This Plan's ${PLAN_PROFILE_KIND_LABELS[kind]} profile no longer exists.`,
         });
-      if (kind === "budget") {
-        await tx.update(schema.budgetProfiles).set({ isActive: false });
-        await tx
-          .update(schema.budgetProfiles)
-          .set({ isActive: true })
-          .where(eq(schema.budgetProfiles.id, id));
-      } else {
-        await upsertSetting(tx, ACTIVE_SETTING_KEY[kind], id);
-      }
+      await makeActive(tx, kind, id);
     }
     await upsertSetting(tx, SK_LAST_APPLIED_PLAN_ID, plan.id);
   });

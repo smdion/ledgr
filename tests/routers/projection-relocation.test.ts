@@ -47,17 +47,13 @@ function seedRetirementSettings(
   db.insert(schema.retirementSettings)
     .values({
       personId,
-      returnAfterRetirement: "0.05",
       annualInflation: "0.03",
       spendingRaise: "0.025",
       taxMultiplier: "1.0",
-      grossUpForTaxes: true,
       withdrawalStrategy: "fixed",
       gkSkipInflationAfterLoss: true,
       enableRothConversions: false,
       enableIrmaaAwareness: false,
-      enableAcaAwareness: false,
-      householdSize: 2,
       filingStatus: "MFJ",
     })
     .run();
@@ -223,7 +219,6 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
           termYears: 30,
           originalLoanAmount: "150000",
           firstPaymentDate: "2020-01-01",
-          propertyValuePurchase: "200000",
           paidOffDate: "2028-06-30",
         });
         seedBudgetItem(db, relocProfileId, {

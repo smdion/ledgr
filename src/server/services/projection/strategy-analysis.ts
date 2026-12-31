@@ -100,7 +100,6 @@ export async function computeStrategyComparison(
             : {
                 [strategyKey]: comparedStrategyParams(
                   strategyKey,
-                  activeStrategy,
                   userStrategyParams,
                 ),
               };
@@ -199,7 +198,7 @@ export async function computeStrategyComparison(
     retirementAge: plan.retirementAge,
     run: plan.compared.run,
   };
-  await writeProjectionCache(ctx.db, inputHash, result, null);
+  await writeProjectionCache(ctx.db, inputHash, result);
   return { ...result, ...uncached };
 }
 
@@ -207,9 +206,6 @@ export async function analyzeStrategy(
   ctx: { db: Db; scope: RequestScope; signal?: AbortSignal },
   input: StrategyScope | undefined,
 ) {
-  // The household's saved "Changes by year" apply to every strategy
-  // (D6) — a comparison without them describes a different plan.
-  const saved = await resolveProjectionOverrides(ctx, {});
   const { profiles, data, payload } = await prepareProjectionRun(ctx, {
     selection: input?.selection,
     snapshotId: input?.snapshotId,
@@ -243,6 +239,9 @@ export async function analyzeStrategy(
       notConfigured,
     };
 
+  // The plan's saved "Changes by year" apply to every strategy
+  // (D6) — a comparison without them describes a different plan.
+  const saved = await resolveProjectionOverrides(ctx, payload.plan, {});
   const activeStrategy = readStoredStrategy(settings.withdrawalStrategy);
   const strategyMeta = getStrategyMeta(activeStrategy);
   const userStrategyParams = buildStrategyParams(settings);

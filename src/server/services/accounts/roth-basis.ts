@@ -76,8 +76,8 @@ export async function saveRothBasisEntry(
 }
 
 /**
- * Finalize the year's non-finalized rothBasis rows and seed next year's with the same
- * values. A no-op without rows: an account with no basis is never created at $0.
+ * Carries the closing year's Roth basis rows into the next year at the same values. A no-op
+ * without rows: an account with no basis is never created at $0.
  */
 export async function finalizeRothBasisForYear(
   tx: Db,
@@ -86,12 +86,7 @@ export async function finalizeRothBasisForYear(
   const rowsAtYear = await tx
     .select()
     .from(schema.accountBasis)
-    .where(
-      and(
-        eq(schema.accountBasis.year, year),
-        eq(schema.accountBasis.isFinalized, false),
-      ),
-    );
+    .where(eq(schema.accountBasis.year, year));
 
   if (rowsAtYear.length === 0) return;
 
@@ -107,7 +102,7 @@ export async function finalizeRothBasisForYear(
     existingNext.map((r) => `${r.performanceAccountId}|${r.ownerPersonId}`),
   );
 
-  const { idsToFinalize, rowsToSeed } = computeRothBasisRollover(
+  const rowsToSeed = computeRothBasisRollover(
     rowsAtYear.map((r) => ({
       id: r.id,
       performanceAccountId: r.performanceAccountId,
@@ -115,17 +110,9 @@ export async function finalizeRothBasisForYear(
       year: r.year,
       contributionBasis: toNumber(r.contributionBasis),
       conversionBasis: toNumber(r.conversionBasis),
-      isFinalized: r.isFinalized,
     })),
     existingNextYearPairs,
   );
-
-  for (const id of idsToFinalize) {
-    await tx
-      .update(schema.accountBasis)
-      .set({ isFinalized: true })
-      .where(eq(schema.accountBasis.id, id));
-  }
 
   if (rowsToSeed.length > 0) {
     await tx

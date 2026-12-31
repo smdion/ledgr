@@ -1,13 +1,13 @@
 /**
  * Pure business logic for profile management, active job detection, and profile linking.
- * No DB or I/O dependency.
+ * No DB or I/O dependency. Imports by path: the migrator bundles this file (through row-pay.ts).
  */
 
 import {
   calendarYear,
   localMidnight,
   parseLocalDateOnly,
-} from "@/lib/utils/date";
+} from "../../utils/date";
 
 // --- Profile deletion guards ---
 
@@ -26,7 +26,7 @@ export function canDeleteBudgetProfile(profile: {
 
 /**
  * Whether a contribution profile can be deleted: at least one profile must remain
- * for the active setting to point at. The "used by a Plan" guard lives in the
+ * to make active. The "used by a Plan" guard lives in the
  * router (assertNoPlanUses), which names the Plans.
  */
 export function canDeleteContributionProfile(

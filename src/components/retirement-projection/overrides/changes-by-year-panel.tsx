@@ -6,6 +6,7 @@
  * rows took with them, and each lump sum that picks no single account.
  */
 import { useEffect, type ComponentProps } from "react";
+import { skipToken } from "@tanstack/react-query";
 import { trpc } from "@/lib/trpc";
 import {
   categoriesWithTaxPreference,
@@ -37,8 +38,17 @@ export function ChangesByYearPanel(
 ) {
   const utils = trpc.useUtils();
   const listNotes = trpc.retirement.projectionOverrides.listUnknownTypeNotes;
-  const accumulation = listNotes.useQuery({ overrideType: "accumulation" });
-  const decumulation = listNotes.useQuery({ overrideType: "decumulation" });
+  const profileId = props.state.retirementProfileId;
+  const accumulation = listNotes.useQuery(
+    profileId === null
+      ? skipToken
+      : { overrideType: "accumulation", profileId },
+  );
+  const decumulation = listNotes.useQuery(
+    profileId === null
+      ? skipToken
+      : { overrideType: "decumulation", profileId },
+  );
   const { saveProjectionOverrides: save, clearProjectionOverrides: clear } =
     props.state;
   // A save can delete a row that held such entries: read the notes again.
@@ -58,7 +68,8 @@ export function ChangesByYearPanel(
   return (
     <div className="space-y-2">
       <EngineWarnings warnings={notes} />
-      <OverridesPanel {...props} />
+      {/* Keyed by profile: a change being typed belongs to the profile it was opened on. */}
+      <OverridesPanel key={profileId} {...props} />
     </div>
   );
 }

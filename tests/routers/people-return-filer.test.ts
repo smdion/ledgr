@@ -48,7 +48,6 @@ describe("people.setReturnFiler", () => {
       .insert(schema.retirementSettings)
       .values({
         personId: ann,
-        returnAfterRetirement: "0.06",
         annualInflation: "0.03",
         filingStatus: "Single",
       })

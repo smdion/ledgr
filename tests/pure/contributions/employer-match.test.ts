@@ -5,9 +5,9 @@ import {
   discountShare,
   matchedSiblings,
   newMatchedSiblings,
-  storedMatchRate,
   type GroupableMatchRow,
 } from "@/lib/pure/contributions/employer-match";
+import { storedMatchRate } from "@/lib/pure/contributions/contribution-amount";
 import { shippedLimits } from "../../helpers/tax-data";
 
 describe("computeEmployerMatch", () => {

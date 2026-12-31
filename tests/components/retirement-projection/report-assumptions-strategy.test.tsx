@@ -69,7 +69,7 @@ describe("ReportAssumptionsSummary — strategy parameters", () => {
           withdrawalStrategy: "constant_percentage",
           cpWithdrawalPercent: "0.045",
           cpFloorPercent: "0.9",
-          cpSsInAmount: true,
+          ssInAmount: true,
         }}
         retirementBudget={60000}
       />,

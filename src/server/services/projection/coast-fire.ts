@@ -106,7 +106,7 @@ export async function computeCoastFireSimulation(
       probesRun: probes.count(),
       mcResult: fullResult,
     };
-    await writeProjectionCache(ctx.db, inputHash, result, null);
+    await writeProjectionCache(ctx.db, inputHash, result);
     return { result, computedAt: writeStamp().toISOString() };
   }
 
@@ -123,7 +123,7 @@ export async function computeCoastFireSimulation(
       probesRun: probes.count(),
       mcResult: stopNowResult,
     };
-    await writeProjectionCache(ctx.db, inputHash, result, null);
+    await writeProjectionCache(ctx.db, inputHash, result);
     return { result, computedAt: writeStamp().toISOString() };
   }
 
@@ -139,7 +139,7 @@ export async function computeCoastFireSimulation(
       probesRun: probes.count(),
       mcResult: stopLateResult,
     };
-    await writeProjectionCache(ctx.db, inputHash, result, null);
+    await writeProjectionCache(ctx.db, inputHash, result);
     return { result, computedAt: writeStamp().toISOString() };
   }
 
@@ -167,6 +167,6 @@ export async function computeCoastFireSimulation(
     probesRun: probes.count(),
     mcResult: finalResult,
   };
-  await writeProjectionCache(ctx.db, inputHash, result, null);
+  await writeProjectionCache(ctx.db, inputHash, result);
   return { result, computedAt: writeStamp().toISOString() };
 }

@@ -28,7 +28,7 @@ export const peopleProcedures = {
       peopleWithResolvedPrimary(await getAllPeople(ctx.db)),
     ),
     /**
-     * Add a person with their speculative-job peg and their rows in every Retirement profile
+     * Add a person with their speculative-job peg and their row in every Retirement profile
      * (cloned from the primary person's); returns the person. Marked primary, they replace the
      * primary person. Sets onboarding complete unless it is already a boolean.
      */
@@ -129,8 +129,8 @@ export const peopleProcedures = {
             tx,
             speculative.map((j) => j.id),
           );
-          // The household's own retirement settings live on the primary person's rows: someone
-          // else must be primary first.
+          // The plan counts its years on the primary person's age: someone else must be primary
+          // first.
           const everyone = await tx.select().from(schema.people);
           if (
             everyone.length > 1 &&
@@ -141,11 +141,8 @@ export const peopleProcedures = {
               message:
                 "They're the primary person — make someone else primary first",
             });
-          // Their per-profile retirement rows and changes by year are
-          // settings about them, not history: they go with them.
-          await tx
-            .delete(schema.retirementSettings)
-            .where(eq(schema.retirementSettings.personId, input.id));
+          // Their changes by year (and, by cascade, their per-profile rows) are settings about
+          // them, not history: they go with them.
           await tx
             .delete(schema.retirementSalaryOverrides)
             .where(eq(schema.retirementSalaryOverrides.personId, input.id));

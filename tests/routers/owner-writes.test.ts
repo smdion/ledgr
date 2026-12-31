@@ -253,14 +253,14 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
 
   it("retirement overrides and a profile's person row refuse a person not among the people", () =>
     withoutForeignKeys(async (caller, db) => {
-      const year = { personId: 99, projectionYear: 2030 };
+      const profileId = await seedRetirementProfile(db);
+      const year = { profileId, personId: 99, projectionYear: 2030 };
       await expect(
         caller.retirement.retirementSalaryOverrides.create({
           ...year,
           overrideSalary: "1000",
         }),
       ).rejects.toThrow(REFUSAL);
-      const profileId = await seedRetirementProfile(db);
       const ages = { retirementAge: 65, endAge: 90 };
       await expect(
         caller.retirement.retirementProfilePeople.upsertPerson({
@@ -279,12 +279,11 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
       ).resolves.toMatchObject({ personId: 98, endAge: 90 });
     }));
 
-  it("a retirement settings save refuses a person not among the people, and keeps a stored one", () =>
+  it("a retirement settings save refuses a person not among the people, and stores nothing", () =>
     withoutForeignKeys(async (caller, db) => {
       const settings = {
         retirementAge: 65,
         endAge: 95,
-        returnAfterRetirement: "0.04",
         annualInflation: "0.03",
       };
       await expect(
@@ -295,34 +294,9 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
       ).rejects.toThrow(
         `${REFUSAL}, so this retirement settings row isn't saved`,
       );
-      const personId = await seedPerson(db);
-      const profileId = await seedRetirementProfile(db);
-      await caller.retirement.retirementSettings.upsert({
-        ...settings,
-        personId,
-        profileId,
-      });
-      await db
-        .delete(sqliteSchema.retirementProfilePeople)
-        .where(eq(sqliteSchema.retirementProfilePeople.personId, personId));
-      await db
-        .delete(sqliteSchema.people)
-        .where(eq(sqliteSchema.people.id, personId));
-      await expect(
-        caller.retirement.retirementSettings.upsert({
-          ...settings,
-          personId,
-          profileId,
-          retirementAge: 66,
-        }),
-      ).resolves.toMatchObject({ personId });
-      expect(
-        db
-          .select()
-          .from(sqliteSchema.retirementProfilePeople)
-          .where(eq(sqliteSchema.retirementProfilePeople.personId, personId))
-          .get()?.retirementAge,
-      ).toBe(66);
+      expect(db.select().from(sqliteSchema.retirementSettings).all()).toEqual(
+        [],
+      );
     }));
 
   it("a Brokerage saved set refuses an event's owner not among the people, and keeps a stored one", () =>
@@ -354,16 +328,9 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
       const personId = await seedPerson(db);
       await save([event("a", personId)]);
       await db
-        .insert(sqliteSchema.projectionOverrides)
-        .values({
-          overrideType: "brokerage",
-          overrides: [event("a", 98)],
-          createdBy: "test",
-        })
-        .onConflictDoUpdate({
-          target: sqliteSchema.projectionOverrides.overrideType,
-          set: { overrides: [event("a", 98)] },
-        });
+        .update(sqliteSchema.projectionOverrides)
+        .set({ overrides: [event("a", 98)] })
+        .where(eq(sqliteSchema.projectionOverrides.overrideType, "brokerage"));
       await expect(
         save([event("a", 98), event("b", personId)]),
       ).resolves.toBeDefined();
@@ -373,7 +340,8 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
     }));
 
   it("a Changes by year save refuses a lump sum's owner not among the people", () =>
-    withoutForeignKeys(async (caller) => {
+    withoutForeignKeys(async (caller, db) => {
+      const profileId = await seedRetirementProfile(db);
       const lumpSum = (targetOwnerPersonId: number) => ({
         amount: 1000,
         targetAccount: "brokerage",
@@ -382,6 +350,7 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
       const save = (overrideType: "accumulation" | "decumulation") =>
         caller.retirement.projectionOverrides.save({
           overrideType,
+          profileId,
           overrides: [{ year: 2030, lumpSums: [lumpSum(99)] }],
         });
       await expect(save("accumulation")).rejects.toThrow(
@@ -449,10 +418,12 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("saved set target accounts", () => {
     }));
 
   it("a Changes by year save refuses a lump sum's account not among the performance accounts", () =>
-    withoutForeignKeys(async (caller) => {
+    withoutForeignKeys(async (caller, db) => {
+      const profileId = await seedRetirementProfile(db);
       const save = (overrideType: "accumulation" | "decumulation") =>
         caller.retirement.projectionOverrides.save({
           overrideType,
+          profileId,
           overrides: [
             {
               year: 2030,
@@ -474,6 +445,7 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("saved set target accounts", () => {
 
   it("a save refuses a named lump sum without its account id key and takes a null id; a stored one still reads", () =>
     withoutForeignKeys(async (caller, db) => {
+      const profileId = await seedRetirementProfile(db);
       const UNKEYED = "names an account without its id, so it isn't saved";
       const lumpSum = {
         amount: 1000,
@@ -487,6 +459,7 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("saved set target accounts", () => {
         const save = (overrides: Record<string, unknown>[]) =>
           caller.retirement.projectionOverrides.save({
             overrideType,
+            profileId,
             overrides,
           });
         await expect(save(yearSet({}))).rejects.toThrow(UNKEYED);
@@ -520,6 +493,7 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("saved set target accounts", () => {
       await expect(
         caller.retirement.projectionOverrides.get({
           overrideType: "accumulation",
+          profileId,
         }),
       ).resolves.toMatchObject([{ year: 2030, lumpSums: [lumpSum] }]);
     }));

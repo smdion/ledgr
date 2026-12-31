@@ -702,7 +702,8 @@ describe("resetAllData", () => {
 
   it("clears the settings that point at the wiped data, keeps the rest", async () => {
     await withCaller(createTestCaller, async (ctx) => {
-      seedAppSetting(ctx.db, "active_retirement_profile_id", "7");
+      const old = "converted_active_retirement_profile_id";
+      seedAppSetting(ctx.db, old, "7");
       seedAppSetting(ctx.db, "milestone_first_reached", "{}");
       seedAppSetting(ctx.db, "household_timezone", "America/Chicago");
       await ctx.caller.version.resetAllData({ confirmation: "delete" });
@@ -711,7 +712,7 @@ describe("resetAllData", () => {
         .from(sqliteSchema.appSettings)
         .all()
         .map((s) => s.key);
-      expect(keys).not.toContain("active_retirement_profile_id");
+      expect(keys).not.toContain(old);
       expect(keys).not.toContain("milestone_first_reached");
       expect(keys).toContain("household_timezone");
     });

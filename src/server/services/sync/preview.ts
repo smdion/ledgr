@@ -26,7 +26,8 @@ import {
 import { listAppSettings } from "@/server/data/settings";
 import { getLastSnapshotRow } from "@/server/data/snapshot-rows";
 import { loadPortfolioParts } from "@/server/services/sync/portfolio-parts";
-import { loanMarketValue } from "@/lib/pure/net-worth/home-value";
+import { getHome } from "@/server/data/homes";
+import { homeMarketValue } from "@/lib/pure/net-worth/home-value";
 import {
   matchBudgetItems,
   matchSavingsGoals,
@@ -54,6 +55,7 @@ export async function computeSyncPreview(
     savingsGoalRows,
     latestSnapshot,
     assetItems,
+    home,
     activeMortgageLoans,
     mortgageExtraPayments,
   ] = await Promise.all([
@@ -66,6 +68,7 @@ export async function computeSyncPreview(
     loadSavingsFunds(ctx.db),
     getLastSnapshotRow(ctx.db),
     ctx.db.select().from(schema.otherAssetItems),
+    getHome(ctx.db),
     ctx.db
       .select()
       .from(schema.mortgageLoans)
@@ -227,7 +230,6 @@ export async function computeSyncPreview(
   const mortgageAccounts: Array<{
     label: string;
     id: number;
-    type: "propertyValue" | "loanBalance";
     value: number;
     calculatedBalance?: number;
     apiBalance?: number;
@@ -235,17 +237,10 @@ export async function computeSyncPreview(
     fedBySimplefin?: boolean;
   }> = [];
   for (const loan of activeMortgageLoans) {
-    mortgageAccounts.push({
-      label: `${loan.name} — Property Value`,
-      id: loan.id,
-      type: "propertyValue",
-      value: loanMarketValue(loan),
-    });
     const loanResult = mortResult?.loans.find((r) => r.loanId === loan.id);
     mortgageAccounts.push({
       label: `${loan.name} — Loan Balance`,
       id: loan.id,
-      type: "loanBalance",
       value: -(loanResult?.currentBalance ?? Number(loan.originalLoanAmount)),
       calculatedBalance:
         loanResult?.calculatedBalance ?? loanResult?.currentBalance,
@@ -321,6 +316,7 @@ export async function computeSyncPreview(
       snapshotDate: latestSnapshot?.snapshotDate ?? null,
       localAccounts: portfolioLocalAccounts,
       assetAccounts: assetLocalAccounts,
+      homeValue: home && homeMarketValue(home),
       mortgageAccounts,
       debtAccounts,
       trackingAccounts,

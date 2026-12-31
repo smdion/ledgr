@@ -10,7 +10,12 @@ import {
   cannedSimulation,
 } from "./projection-coverage-mocks";
 import { vi, describe, it, expect, assert } from "vitest";
-import { seedSnapshot, seedActiveContributions, adminSession } from "./setup";
+import {
+  seedSnapshot,
+  seedActiveContributions,
+  adminSession,
+  firstRetirementProfileId,
+} from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
@@ -128,10 +133,10 @@ describe("projection router — computeStrategyComparison", () => {
       };
       await change({
         withdrawalStrategy: "constant_percentage",
-        cpSsInAmount: false,
+        ssInAmount: false,
       });
       const onTop = await endowment();
-      await change({ cpSsInAmount: true });
+      await change({ ssInAmount: true });
       const compared = await endowment();
       await change({ withdrawalStrategy: "endowment" });
       expect(await endowment()).toEqual(compared);
@@ -195,6 +200,7 @@ describe("projection router — computeStrategyComparison", () => {
       const before = await fixedEnd();
       await caller.retirement.projectionOverrides.save({
         overrideType: "accumulation",
+        profileId: firstRetirementProfileId(db),
         overrides: [
           { year: new Date().getFullYear() + 2, contributionRate: 0 },
         ],
@@ -506,7 +512,6 @@ describe("projection router — computeStrategyAnalysis", () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db, {
         filingStatus: "Single",
-        householdSize: 1,
         salaryAnnualIncrease: "0",
       });
       // More than the plan can pay: the claim-later lever is tried only on a plan that falls short.

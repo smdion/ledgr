@@ -93,7 +93,8 @@ export function buildProfileSwitches<TJob extends CapJob>({
   profileSwitchOverrides,
   switchProfileMap,
   switchSalaryProfileMap,
-  data,
+  salaryOverrideRows,
+  contributionAccounts,
   planned,
   payInput,
   salaryProfileActiveMap,
@@ -109,7 +110,9 @@ export function buildProfileSwitches<TJob extends CapJob>({
   switchSalaryProfileMap: Awaited<
     ReturnType<typeof loadSwitchProfiles>
   >["switchSalaryProfileMap"];
-  data: Pick<RetirementData, "contributionAccounts" | "salaryOverrideRows">;
+  /** The Retirement Profile's salary changes, switches or not. */
+  salaryOverrideRows: readonly SalaryOverrideRow[];
+  contributionAccounts: RetirementData["contributionAccounts"];
   /** The plan's jobs (plannedJobs), and what each year's pay reads of the plan. */
   planned: TJob[];
   payInput: PayInput;
@@ -125,7 +128,6 @@ export function buildProfileSwitches<TJob extends CapJob>({
    *  active profile's, on that profile's pay. */
   capHousehold: CapRequestHousehold & Pick<ProfileStepsHousehold, "ended">;
 }) {
-  const { salaryOverrideRows } = data;
   const currentYear = capHousehold.asOf.getFullYear();
   const perPersonSalaryAdds: {
     personId: number;
@@ -218,7 +220,7 @@ export function buildProfileSwitches<TJob extends CapJob>({
     // when this row also sets one.
     const resolved = resolveProfile(
       contribProfile,
-      data.contributionAccounts.known,
+      contributionAccounts.known,
       planned,
       planned.map((j) => ({
         job: { id: j.id, personId: j.personId },

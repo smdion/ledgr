@@ -11,6 +11,7 @@ import { spawnSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { tmpdir } from "node:os";
+import { readSchemaVersion } from "@/lib/db/backup/schema-version";
 import { runSQLite } from "../../db-migrate";
 
 const TSX = path.join(process.cwd(), "node_modules", ".bin", "tsx");
@@ -55,13 +56,17 @@ function runScript(script: string, dbPath: string, args: string[]) {
 }
 
 /**
- * Run a script (repo-relative) from `cwd`, whose `.env` holds `envFile`; the
- * database settings come from that file alone. VITEST is unset so
- * db-migrate.ts runs.
+ * Run a script (repo-relative) from `cwd`, a checkout whose `.env` holds
+ * `envFile`; the database settings come from that file alone. VITEST is
+ * unset so db-migrate.ts runs.
  */
 function runWithEnvFile(script: string, envFile: string, args: string[]) {
   const cwd = path.join(dir, "install");
-  fs.mkdirSync(cwd, { recursive: true });
+  if (!fs.existsSync(cwd)) {
+    fs.mkdirSync(cwd);
+    for (const folder of ["drizzle", "drizzle-sqlite"])
+      fs.symlinkSync(path.resolve(folder), path.join(cwd, folder));
+  }
   fs.writeFileSync(path.join(cwd, ".env"), envFile);
   const childEnv: NodeJS.ProcessEnv = { ...process.env };
   for (const name of ["DATABASE_URL", "SQLITE_PATH", "VITEST"]) {
@@ -189,6 +194,35 @@ describe("backup CLI safety", () => {
     expect(backup.tables.savings_goals).toEqual([]);
   });
 
+  it.each([
+    [
+      "an older version",
+      "DELETE FROM __drizzle_migrations WHERE id = (SELECT max(id) FROM __drizzle_migrations)",
+    ],
+    [
+      "a newer version",
+      "INSERT INTO __drizzle_migrations (hash, created_at) VALUES ('a-later-one', 9999999999999)",
+    ],
+    ["a lost record", "DROP TABLE __drizzle_migrations"],
+  ])("stops, writing nothing, on a database at %s", (_, change) => {
+    const source = freshDatabase("source.db");
+    const db = new Database(source);
+    db.exec(change);
+    db.close();
+    const backupFile = path.join(dir, "backup.json");
+
+    const exported = runScript("export-backup.ts", source, [
+      "--out",
+      backupFile,
+    ]);
+    expect(exported.status).toBe(1);
+    expect(exported.stderr).toMatch(
+      /Export failed: This database isn't on this version of Ledgr yet\..*No backup was written\.\n$/,
+    );
+    expect(exported.stdout).toBe("");
+    expect(fs.existsSync(backupFile)).toBe(false);
+  });
+
   it("reads the SQLite path from .env", () => {
     const source = freshDatabase("source.db");
     const db = new Database(source);
@@ -228,7 +262,7 @@ describe("backup CLI safety", () => {
 
     fs.writeFileSync(
       backupFile,
-      JSON.stringify({ schemaVersion: "unknown", tables: {} }),
+      JSON.stringify({ schemaVersion: readSchemaVersion(), tables: {} }),
     );
     const imported = runWithEnvFile("scripts/import-backup.ts", envFile, [
       backupFile,

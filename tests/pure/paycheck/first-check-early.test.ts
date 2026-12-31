@@ -15,6 +15,7 @@ import {
 import { getExtraPaycheckMonthKeys } from "@/lib/pure/paycheck/extra-paycheck-months";
 import { jobChecksLeft } from "@/lib/pure/paycheck/job-last-check";
 import {
+  isAnswered,
   saysPaidEarly,
   yearPaycheckCount,
 } from "@/lib/pure/paycheck/year-paycheck-count";
@@ -173,6 +174,7 @@ describe("yearPaycheckCount", () => {
     payPeriod: "biweekly" as const,
     anchorPayDate: THURSDAYS as string | null,
     firstCheckEarlyYear: null as number | null,
+    firstCheckOnTimeYear: null as number | null,
     startDate: "2020-01-02",
     endDate: null as string | null,
   };
@@ -185,14 +187,14 @@ describe("yearPaycheckCount", () => {
       firstPayday: "2026-01-01",
       lastPayday: "2026-12-31",
       knownPayday: "2026-01-01",
-      january: { year: 2026, early: false },
+      january: { year: 2026, answered: false },
     });
     expect(
       yearPaycheckCount({ ...job, firstCheckEarlyYear: 2026 }, 2026),
     ).toMatchObject({
       count: 26,
       firstPayday: "2026-01-15",
-      january: { year: 2026, early: true },
+      january: { year: 2026, answered: true },
     });
   });
 
@@ -201,15 +203,57 @@ describe("yearPaycheckCount", () => {
     expect(yearPaycheckCount(fridays, 2026)).toMatchObject({
       count: 26,
       lastPayday: "2026-12-18",
-      january: { year: 2027, early: false },
+      january: { year: 2027, answered: false },
     });
     expect(
       yearPaycheckCount({ ...fridays, firstCheckEarlyYear: 2027 }, 2026),
     ).toMatchObject({
       count: 27,
       lastPayday: "2026-12-31",
-      january: { year: 2027, early: true },
+      january: { year: 2027, answered: true },
     });
+  });
+
+  it("paid on its day: answered in both years that ask, and the count stays the calendar's", () => {
+    const answered = {
+      ...job,
+      anchorPayDate: FRIDAYS,
+      firstCheckOnTimeYear: 2027,
+    };
+    expect(yearPaycheckCount(answered, 2026)).toMatchObject({
+      count: 26,
+      january: { year: 2027, answered: true },
+    });
+    expect(yearPaycheckCount(answered, 2027)).toMatchObject({
+      count: 27,
+      january: { year: 2027, answered: true },
+    });
+  });
+
+  it("another January 1 is asked about again: a later one, or a moved known payday's", () => {
+    // Fridays every two weeks from January 1, 2027 next fall on January 1 in 2038.
+    const answered = {
+      ...job,
+      anchorPayDate: FRIDAYS,
+      firstCheckOnTimeYear: 2027,
+    };
+    for (const year of [2037, 2038])
+      expect(yearPaycheckCount(answered, year)?.january).toEqual({
+        year: 2038,
+        answered: false,
+      });
+    expect(
+      yearPaycheckCount({ ...answered, anchorPayDate: THURSDAYS }, 2026)
+        ?.january,
+    ).toEqual({ year: 2026, answered: false });
+  });
+
+  it("isAnswered: only a January 1 check has an answer", () => {
+    expect(isAnswered({ january: null })).toBe(false);
+    expect(isAnswered({ january: { year: 2027, answered: false } })).toBe(
+      false,
+    );
+    expect(isAnswered({ january: { year: 2027, answered: true } })).toBe(true);
   });
 
   it("weekly pay, and no known payday: counted from the start date", () => {

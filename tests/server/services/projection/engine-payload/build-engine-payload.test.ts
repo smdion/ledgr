@@ -6,6 +6,7 @@
 import "../../../../routers/setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import {
+  firstRetirementProfileId,
   seedAppSetting,
   seedPerson,
   seedJob,
@@ -32,6 +33,7 @@ import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import type { Db } from "@/lib/db";
 import { openingTotals } from "@/lib/pure/accounts/opening-totals";
+import { activateProfile } from "../../../../helpers/active-profile";
 import { pastTypedBudgetNote } from "@/lib/config/display-labels/retirement-projection";
 import { projectionNotCovered } from "@/lib/config/plan-exclusions";
 
@@ -161,7 +163,6 @@ describe("buildEnginePayload — two-person household wiring", () => {
     personBId = await seedPerson(db, "Sam", "1964-01-01");
     await markPrimary(db, personAId);
     await seedRetirementSettings(db, personAId);
-    await seedRetirementSettings(db, personBId);
     seedFirstProfileWithRaise(db, null, PERSON_VALUES);
 
     const jobAId = seedJob(db, personAId, { annualSalary: "150000" });
@@ -361,7 +362,6 @@ describe("buildEnginePayload — job dates bound the years worked", () => {
     personBId = await seedPerson(db, "Sam", "1990-01-01");
     await markPrimary(db, personAId);
     await seedRetirementSettings(db, personAId);
-    await seedRetirementSettings(db, personBId);
     seedFirstProfileWithRaise(db, null, PERSON_VALUES);
     // Alex's job ends in 2030; Sam has no job now and starts one in 2028.
     const jobAId = seedJob(db, personAId, {
@@ -437,7 +437,6 @@ describe("buildEnginePayload — the one earner isn't the primary person", () =>
     spouseId = await seedPerson(ctx.db, "Spouse", "1986-01-01");
     await markPrimary(db, primary);
     await seedRetirementSettings(db, primary);
-    await seedRetirementSettings(db, spouseId);
     // Each raise rate lives on the person's row in the profile.
     const profileId = await seedRetirementProfile(db);
     await seedRetirementProfilePerson(db, profileId, primary, {
@@ -468,16 +467,25 @@ describe("buildEnginePayload — the one earner isn't the primary person", () =>
 
   afterAll(() => cleanup());
 
-  it("grows that pay at the earner's own raise, and keeps their overrides", async () => {
+  it("grows that pay at the earner's own raise, and keeps their overrides, not another profile's", async () => {
     const schema = await getSchema();
+    const { id: other } = db
+      .insert(sqliteSchema.retirementProfiles)
+      .values({ name: "Other", growthChoice: "default" })
+      .returning({ id: sqliteSchema.retirementProfiles.id })
+      .get();
+    const change = { personId: spouseId, projectionYear: 2040 };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
     (db as any)
       .insert(schema.retirementSalaryOverrides)
-      .values({
-        personId: spouseId,
-        projectionYear: 2040,
-        overrideSalary: "150000",
-      })
+      .values([
+        {
+          ...change,
+          profileId: firstRetirementProfileId(db),
+          overrideSalary: "150000",
+        },
+        { ...change, profileId: other, overrideSalary: "90000" },
+      ])
       .run();
     const data = await fetchRetirementData(appDb, { contributionProfileId });
     const payload = await buildEnginePayload(appDb, data, {
@@ -522,10 +530,7 @@ describe("each retirement profile stands alone", () => {
       .insert(schema.retirementProfilePeople)
       .values({ profileId: other, personId, retirementAge: 50, endAge: 95 })
       .run();
-    anyDb
-      .insert(schema.appSettings)
-      .values({ key: "active_retirement_profile_id", value: active })
-      .run();
+    activateProfile(db, "retirement", active!);
   });
 
   afterAll(() => cleanup());
@@ -549,18 +554,16 @@ describe("the planned retirement year reads each age as the engine does", () => 
     const schema = await getSchema();
     const alex = await seedPerson(db, "Alex", "1980-01-01");
     await markPrimary(db, alex);
-    const sam = await seedPerson(db, "Sam", "1990-01-01");
+    // Sam has no per-person row: the engine reads the household person's (Alex's) age, 62, for Sam.
+    await seedPerson(db, "Sam", "1990-01-01");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const anyDb = db as any;
     const profileId = anyDb
       .insert(schema.retirementProfiles)
-      .values({ name: "Plan", growthChoice: "default" })
+      .values({ name: "Plan", growthChoice: "default", isActive: true })
       .returning({ id: schema.retirementProfiles.id })
       .get().id as number;
     await seedRetirementSettings(db, alex, { profileId });
-    // Sam has a settings row but no per-person row: the engine reads the
-    // household person's (Alex's) per-person age, 62, for Sam.
-    await seedRetirementSettings(db, sam, { profileId });
     anyDb
       .insert(schema.retirementProfilePeople)
       .values({ profileId, personId: alex, retirementAge: 62, endAge: 95 })
@@ -665,7 +668,7 @@ describe("buildEnginePayload — a budget figure typed before the projection's f
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     activeProfileId = (db as any)
       .insert(schema.retirementProfiles)
-      .values({ name: "Current Plan", growthChoice: "default" })
+      .values({ name: "Current Plan", growthChoice: "default", isActive: true })
       .returning({ id: schema.retirementProfiles.id })
       .get().id;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

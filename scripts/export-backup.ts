@@ -17,6 +17,11 @@ import {
 import { writeBackupFile } from "../src/lib/db/backup/backup-file";
 import { readSchemaVersion } from "../src/lib/db/backup/schema-version";
 import { loadEnvFile } from "../src/lib/db/env-file";
+import {
+  isAtJournal,
+  pgRecordedHashes,
+  sqliteRecordedHashes,
+} from "../src/lib/db/migrate/migration-record";
 
 function getDialect(): "postgresql" | "sqlite" {
   const url = process.env.DATABASE_URL;
@@ -29,13 +34,19 @@ function getDialect(): "postgresql" | "sqlite" {
   return "sqlite";
 }
 
-/** The latest migration tag (readSchemaVersion); "unknown" when the journal can't be read. */
-function currentSchemaVersion(): string {
-  try {
-    return readSchemaVersion();
-  } catch {
-    return "unknown";
-  }
+/** The export stops: its message says what to do. */
+class ExportRefusal extends Error {}
+
+/** The backup is labelled with this checkout's newest migration, so the database must have
+ *  recorded it: a restore converts nothing the label says is done. */
+function assertAtThisVersion(
+  migrationsFolder: string,
+  recorded: ReadonlySet<string>,
+): void {
+  if (isAtJournal(migrationsFolder, recorded)) return;
+  throw new ExportRefusal(
+    "This database isn't on this version of Ledgr yet. Export it with the version it runs, or upgrade it first. No backup was written.",
+  );
 }
 
 // VERSION_TABLE_NAMES imported from src/lib/db/backup/version-tables.ts (canonical registry)
@@ -80,7 +91,7 @@ export async function readTablesPostgres(
   return tables;
 }
 
-async function exportPostgres(): Promise<Record<string, unknown[]>> {
+export async function exportPostgres(): Promise<Record<string, unknown[]>> {
   const { Pool } = await import("pg");
   const pool = new Pool({
     connectionString: process.env.DATABASE_URL,
@@ -91,6 +102,7 @@ async function exportPostgres(): Promise<Record<string, unknown[]>> {
   });
   const client = await pool.connect();
   try {
+    assertAtThisVersion("./drizzle", await pgRecordedHashes(client));
     return await readTablesPostgres(client);
   } finally {
     client.release();
@@ -135,6 +147,7 @@ function exportSqlite(): Record<string, unknown[]> {
   const sqlite = new Database(dbPath, { readonly: true });
   sqlite.pragma("journal_mode = WAL");
   try {
+    assertAtThisVersion("./drizzle-sqlite", sqliteRecordedHashes(sqlite));
     return readTablesSqlite(sqlite);
   } finally {
     sqlite.close();
@@ -148,7 +161,7 @@ async function run() {
   const outPath = outIndex >= 0 ? args[outIndex + 1] : null;
 
   const dialect = getDialect();
-  const schemaVersion = currentSchemaVersion();
+  const schemaVersion = readSchemaVersion();
 
   console.error(
     `Exporting backup (dialect: ${dialect}, schema: ${schemaVersion})...`,
@@ -188,7 +201,10 @@ async function run() {
 const invokedAs = process.argv[1] ? fs.realpathSync(process.argv[1]) : "";
 if (invokedAs === fs.realpathSync(fileURLToPath(import.meta.url))) {
   run().catch((err) => {
-    console.error("Export failed:", err);
+    console.error(
+      "Export failed:",
+      err instanceof ExportRefusal ? err.message : err,
+    );
     process.exit(1);
   });
 }

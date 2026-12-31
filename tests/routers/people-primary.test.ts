@@ -10,10 +10,14 @@ import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { createTestCallerFor, seedPerson } from "./setup";
 import { investmentsRouter } from "@/server/routers/investments";
 import { peopleProcedures } from "@/server/routers/people";
+import { projectionRouter } from "@/server/routers/projection";
+import { retirementRouter } from "@/server/routers/retirement";
 
 const createTestCaller = createTestCallerFor({
   ...peopleProcedures,
   investments: investmentsRouter,
+  projection: projectionRouter,
+  retirement: retirementRouter,
 });
 
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
@@ -98,6 +102,100 @@ describe("one primary person", () => {
       dateOfBirth: "1960-05-01",
     });
     expect(await primaries()).toEqual(["Ann Lee"]);
+  });
+
+  it("the plan keeps its settings when the primary person changes", async () => {
+    await t.caller.retirement.retirementSettings.upsert({
+      personId: ann,
+      retirementAge: 65,
+      endAge: 92,
+      annualInflation: "0.025",
+    });
+    const plan = async () => {
+      const metadata = await t.caller.projection.getProjectionMetadata({});
+      if (!("settings" in metadata)) throw new Error("no plan");
+      return metadata.settings;
+    };
+    const edit = {
+      annualInflation: "0.035",
+      withdrawalStrategy: "guyton_klinger",
+      enableRothConversions: true,
+      filingStatus: "Single",
+    } as const;
+    const { personId, profileId } = await plan();
+    await t.caller.retirement.retirementSettings.upsert({
+      personId,
+      profileId,
+      ...edit,
+    });
+    await t.caller.people.update({
+      id: ben,
+      name: "Ben",
+      dateOfBirth: "1990-02-10",
+      isPrimaryUser: true,
+    });
+    const after = await plan();
+    expect(after.personId).toBe(ben);
+    expect(after).toMatchObject({
+      annualInflation: "0.035",
+      withdrawalStrategy: "guyton_klinger",
+      enableRothConversions: true,
+      filingStatusExplicit: "Single",
+    });
+    // Ledgr asks for the switch before the old primary person can be deleted: their row in the
+    // profile goes, the profile's settings stay.
+    await t.caller.people.delete({ id: ann });
+    expect((await plan()).annualInflation).toBe("0.035");
+  });
+
+  it("a new primary person, then another active Retirement Profile: the plan reads that profile's settings, and each keeps its own", async () => {
+    await t.caller.retirement.retirementSettings.upsert({
+      personId: ann,
+      retirementAge: 65,
+      endAge: 92,
+      annualInflation: "0.025",
+    });
+    const { retirementProfiles, retirementSettings } = t.caller.retirement;
+    const [first] = await retirementProfiles.list();
+    const second = await retirementProfiles.duplicate({
+      sourceProfileId: first!.id,
+      name: "Second",
+    });
+    await retirementSettings.upsert({
+      personId: ann,
+      profileId: second.id,
+      annualInflation: "0.04",
+    });
+    const plan = async () => {
+      const metadata = await t.caller.projection.getProjectionMetadata({});
+      if (!("settings" in metadata)) throw new Error("no plan");
+      const { profileId, personId, annualInflation } = metadata.settings;
+      return { profileId, personId, annualInflation };
+    };
+    await t.caller.people.update({
+      id: ben,
+      name: "Ben",
+      dateOfBirth: "1990-02-10",
+      isPrimaryUser: true,
+    });
+    const firstPlan = {
+      profileId: first!.id,
+      personId: ben,
+      annualInflation: "0.025",
+    };
+    const secondPlan = {
+      profileId: second.id,
+      personId: ben,
+      annualInflation: "0.04",
+    };
+    expect(await plan()).toEqual(firstPlan);
+    await retirementProfiles.setActive({ id: second.id });
+    expect(await plan()).toEqual(secondPlan);
+    // A save that names no profile is the active one's.
+    await retirementSettings.upsert({ personId: ben, annualInflation: "0.05" });
+    expect(await plan()).toEqual({ ...secondPlan, annualInflation: "0.05" });
+    await retirementProfiles.setActive({ id: first!.id });
+    expect(await plan()).toEqual(firstPlan);
   });
 
   it("a save of no stored person clears no one", async () => {

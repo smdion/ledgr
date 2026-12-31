@@ -70,7 +70,8 @@ export function projectionSettings({
     // app_settings["brokerage_contribution_increase"] from the server-resolved
     // payload, so the assumptions report can state it.
     brokerageContributionIncrease: baseEngineInput.brokerageContributionRamp,
-    personId: settings.personId,
+    // The household person: the primary one.
+    personId: household.primaryPerson.id,
     // Client writes scope back to the profile these values came from, not the
     // globally-active one (see retirementSettings.upsert).
     profileId: settings.profileId,

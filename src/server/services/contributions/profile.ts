@@ -173,7 +173,6 @@ export function buildSandboxContribRow(
     ownership: "individual",
     performanceAccountId: null,
     targetAnnual: null,
-    allocationPriority: 0,
     notes: null,
     isPayrollDeducted: null,
     fromBonus: false,

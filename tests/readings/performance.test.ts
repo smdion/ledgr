@@ -6,7 +6,6 @@
  */
 import "../routers/setup-mocks";
 import { afterEach, describe, expect, it } from "vitest";
-import * as schema from "@/lib/db/schema-sqlite";
 import {
   PERF_CATEGORY_ALL,
   PERF_CATEGORY_DEFAULT,
@@ -23,6 +22,7 @@ import { NOTHING_TYPED_SAYS } from "@/server/readings/meanings/performance";
 import { readingTool } from "@/server/tools/reading-tools";
 import type { Envelope } from "@/server/readings/envelope";
 import type { performanceReading } from "@/server/services/readings/performance";
+import { seedClosedYears, seedHistory } from "../helpers/history-seed";
 import { createTestCaller } from "../routers/setup-app";
 import { unexplainedFigures } from "../server/tools/figure-meanings";
 import { shapedBy } from "./contract";
@@ -36,45 +36,40 @@ afterEach(() => {
   cleanups = [];
 });
 
-type Row = typeof schema.annualPerformance.$inferInsert;
-const row = (over: Partial<Row> & Pick<Row, "year" | "category">): Row => ({
-  beginningBalance: "100000",
-  totalContributions: "20000",
-  yearlyGainLoss: "11000",
-  endingBalance: "131000",
-  employerContributions: "4000",
-  distributions: "0",
-  fees: "100",
-  rollovers: "0",
-  lifetimeGains: "41000",
-  lifetimeContributions: "90000",
-  lifetimeMatch: "14000",
-  isCurrentYear: false,
-  isFinalized: true,
-  ...over,
-});
-
+/** 2024 closed and 2025 open, all of it recorded history: 2025's 401(k) and IRA money, and beside it
+ *  what only Portfolio's own total held. Lifetimes come to $34,500, $110,000 and $14,000. */
 async function household() {
   const opened = await createTestCaller();
   cleanups.push(opened.cleanup);
-  opened.db
-    .insert(schema.annualPerformance)
-    .values([
-      row({ year: 2024, category: PERF_CATEGORY_ALL }),
-      row({
-        year: 2025,
-        category: PERF_CATEGORY_ALL,
-        beginningBalance: "131000",
-        yearlyGainLoss: "-6500",
-        endingBalance: "144400",
-        lifetimeGains: "34500",
-        lifetimeContributions: "110000",
-        isCurrentYear: true,
-        isFinalized: false,
-      }),
-      row({ year: 2025, category: PERF_CATEGORY_DEFAULT, isCurrentYear: true }),
-    ])
-    .run();
+  const year = {
+    beginningBalance: "100000",
+    totalContributions: "20000",
+    yearlyGainLoss: "11000",
+    endingBalance: "131000",
+    employerContributions: "4000",
+    fees: "100",
+  };
+  seedClosedYears(opened.db, 2024);
+  seedHistory(opened.db, {
+    ...year,
+    year: 2024,
+    category: PERF_CATEGORY_ALL,
+    lifetimeGains: "30000",
+    lifetimeContributions: "70000",
+    lifetimeMatch: "6000",
+  });
+  seedHistory(opened.db, {
+    ...year,
+    year: 2025,
+    category: PERF_CATEGORY_DEFAULT,
+  });
+  seedHistory(opened.db, {
+    year: 2025,
+    category: PERF_CATEGORY_ALL,
+    beginningBalance: "31000",
+    yearlyGainLoss: "-17500",
+    endingBalance: "13400",
+  });
   return opened.caller;
 }
 

@@ -16,12 +16,8 @@ import {
   viewerSession,
 } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
-import {
-  SK_ACTIVE_CONTRIB_PROFILE_ID,
-  SK_ACTIVE_RETIREMENT_PROFILE_ID,
-  SK_ACTIVE_SALARY_PROFILE_ID,
-  SK_LAST_APPLIED_PLAN_ID,
-} from "@/lib/constants/settings-keys";
+import { SK_LAST_APPLIED_PLAN_ID } from "@/lib/constants/settings-keys";
+import { activeProfileIdOf } from "../helpers/active-profile";
 import { budgetRouter } from "@/server/routers/budget";
 import { settingsRouter } from "@/server/routers/settings";
 
@@ -123,13 +119,11 @@ describe("Plans", () => {
     });
     await ctx.caller.settings.scenarios.activate({ id: plan!.id });
 
-    expect(setting(ctx.db, SK_ACTIVE_SALARY_PROFILE_ID)).toBe(
-      ids.salaryProfileId,
-    );
-    expect(setting(ctx.db, SK_ACTIVE_CONTRIB_PROFILE_ID)).toBe(
+    expect(activeProfileIdOf(ctx.db, "salary")).toBe(ids.salaryProfileId);
+    expect(activeProfileIdOf(ctx.db, "contribution")).toBe(
       ids.contributionProfileId,
     );
-    expect(setting(ctx.db, SK_ACTIVE_RETIREMENT_PROFILE_ID)).toBe(
+    expect(activeProfileIdOf(ctx.db, "retirement")).toBe(
       ids.retirementProfileId,
     );
     expect(setting(ctx.db, SK_LAST_APPLIED_PLAN_ID)).toBe(plan!.id);
@@ -176,9 +170,7 @@ describe("Plans", () => {
       .returning()
       .all();
     await ctx.caller.settings.scenarios.activate({ id: plan!.id });
-    expect(setting(ctx.db, SK_ACTIVE_SALARY_PROFILE_ID)).toBe(
-      ids.salaryProfileId,
-    );
+    expect(activeProfileIdOf(ctx.db, "salary")).toBe(ids.salaryProfileId);
     const activeBudget = ctx.db
       .select()
       .from(schema.budgetProfiles)
@@ -200,7 +192,7 @@ describe("Plans", () => {
       await expect(
         viewer.caller.settings.scenarios.activate({ id: plan!.id }),
       ).rejects.toMatchObject({ code: "FORBIDDEN" });
-      expect(setting(viewer.db, SK_ACTIVE_SALARY_PROFILE_ID)).not.toBe(
+      expect(activeProfileIdOf(viewer.db, "salary")).not.toBe(
         ids.salaryProfileId,
       );
       const activeBudget = viewer.db

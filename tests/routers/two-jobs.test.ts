@@ -3,7 +3,7 @@
 import "./setup-mocks";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as s from "@/lib/db/schema-sqlite";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { activateProfile } from "../helpers/active-profile";
 import {
   householdLimits,
   limitRoomLeft,
@@ -95,8 +95,9 @@ async function mia({
     second,
     match ? MATCH_TO_6 : {},
   );
-  setting(
-    SK_ACTIVE_CONTRIB_PROFILE_ID,
+  activateProfile(
+    t.db,
+    "contribution",
     seedContributionProfile(t.db, {
       contributionActiveFields: { contributionAccounts: active },
     } as never),

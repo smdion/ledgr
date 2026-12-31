@@ -289,6 +289,7 @@ describe("what a query can read", () => {
       tables.find((t) => t.name === name)?.columns;
     expect(columnsOf("account_performance")).toContain("figures_through?");
     expect(columnsOf("jobs")).toContain("first_check_early_year?");
+    expect(columnsOf("jobs")).toContain("first_check_on_time_year?");
     expect(columnsOf("people")).toEqual([
       "id",
       "name",

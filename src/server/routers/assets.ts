@@ -6,7 +6,9 @@ import { zId, zMoneyNumber, zYear } from "@/lib/utils/zod-fields";
 import { createTRPCRouter, protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { upsertHistoricalNote } from "@/server/data/historical-notes";
+import { zHome } from "@/lib/pure/net-worth/home.schema";
 import { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
+import { getHome, removeHome, saveHome } from "@/server/data/homes";
 import { dropMappingsTo } from "@/server/data/delete-references";
 import { getNetWorthRowOfYear } from "@/server/data/net-worth-rows";
 import { getPropertyTaxList } from "@/server/data/property-tax-list";
@@ -20,15 +22,27 @@ export const assetsRouter = createTRPCRouter({
     .input(zYearEndTargeting)
     .query(({ ctx, input }) => computeAssetSummary(ctx, input)),
 
-  /** Update simple asset fields (cash, houseValue) on a net_worth_annual row. */
+  /** The household's home: its purchase price and estimated value. Null with none entered. */
+  getHome: protectedProcedure.query(({ ctx }) => getHome(ctx.db)),
+
+  /** Enter or change the household's one home. */
+  saveHome: adminProcedure.input(zHome).mutation(async ({ ctx, input }) => {
+    await ctx.db.transaction((tx) => saveHome(tx, input));
+    return { ok: true };
+  }),
+
+  /** Remove the home and the budget-app link to its value. */
+  removeHome: adminProcedure.mutation(async ({ ctx }) => {
+    await ctx.db.transaction((tx) => removeHome(tx));
+    return { ok: true };
+  }),
+
+  /** Update the cash on a net_worth_annual row. */
   updateAsset: adminProcedure
     .input(
       z.object({
         year: zYear,
-        fields: z.object({
-          cash: zMoneyNumber.optional(),
-          houseValue: zMoneyNumber.optional(),
-        }),
+        fields: z.object({ cash: zMoneyNumber.optional() }),
       }),
     )
     .mutation(async ({ ctx, input }) => {

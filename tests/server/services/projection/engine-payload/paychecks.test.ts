@@ -30,7 +30,6 @@ describe("payload/D7: each earner's paycheck is the Paycheck page's", () => {
       db.insert(schema.retirementSettings)
         .values({
           personId,
-          returnAfterRetirement: "0.06",
           annualInflation: "0.03",
           filingStatus: "Single",
         })

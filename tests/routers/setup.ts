@@ -26,11 +26,7 @@ import {
   ROUTERS_ON_POSTGRES,
 } from "./postgres-router-db";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
-import {
-  SK_ACTIVE_CONTRIB_PROFILE_ID,
-  SK_ACTIVE_RETIREMENT_PROFILE_ID,
-  SK_ACTIVE_SALARY_PROFILE_ID,
-} from "@/lib/constants/settings-keys";
+import { activateProfile, activeProfileIdOf } from "../helpers/active-profile";
 import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
 import type { PortfolioTaxType } from "@/lib/config/enum-values";
 
@@ -238,21 +234,37 @@ export async function seedPerson(
  * `retirement.retirementProfiles` — the only creation path is `duplicate`,
  * which needs a real profile to clone FROM, so tests exercising duplicate/
  * update/delete have to bootstrap their first profile the same way a real
- * pre-migration install did, not through the router under test.
+ * pre-migration install did, not through the router under test. The first one
+ * seeded is active, as an install's first is.
  */
 export async function seedRetirementProfile(
   db: BetterSQLite3Database<typeof sqliteSchema>,
   name = "Current Plan",
 ): Promise<number> {
+  const isActive = activeProfileIdOf(db, "retirement") === null;
   const profile = db
     .insert(sqliteSchema.retirementProfiles)
-    .values({ name, growthChoice: "default" })
+    .values({ name, growthChoice: "default", isActive })
     .returning({ id: sqliteSchema.retirementProfiles.id })
     .get();
   db.update(sqliteSchema.retirementSettings)
     .set({ profileId: profile.id })
     .run();
   return profile.id;
+}
+
+/** The household's first Retirement Profile, whose plan a test's changes by year belong to. */
+export function firstRetirementProfileId(
+  db: BetterSQLite3Database<typeof sqliteSchema>,
+): number {
+  const { id } = sqliteSchema.retirementProfiles;
+  const first = db
+    .select({ id })
+    .from(sqliteSchema.retirementProfiles)
+    .orderBy(id)
+    .get();
+  if (!first) throw new Error("no Retirement Profile is seeded");
+  return first.id;
 }
 
 /** A person's own retirement values, as their per-person row holds them. */
@@ -265,8 +277,8 @@ export type SeededPersonValues = {
   ssStartAge?: number | null;
 };
 
-/** After settings rows seeded with no profile: the first Retirement profile,
- *  active, holding them, and each settings row's person their own row with
+/** After a settings row seeded with no profile: the first Retirement profile,
+ *  active, holding it, and everyone in the household their own row with
  *  `values` (one set for everyone, or by person id) and the given raise rate,
  *  as an install has them after tag 0037 (those values' only copy is that row). */
 export function seedFirstProfileWithRaise(
@@ -276,20 +288,18 @@ export function seedFirstProfileWithRaise(
 ): number {
   const { id: profileId } = db
     .insert(sqliteSchema.retirementProfiles)
-    .values({ name: "Current Plan", growthChoice: "default" })
+    .values({ name: "Current Plan", growthChoice: "default", isActive: true })
     .returning({ id: sqliteSchema.retirementProfiles.id })
     .get();
   db.update(sqliteSchema.retirementSettings).set({ profileId }).run();
-  db.insert(sqliteSchema.appSettings)
-    .values({ key: SK_ACTIVE_RETIREMENT_PROFILE_ID, value: profileId })
-    .run();
-  for (const s of db.select().from(sqliteSchema.retirementSettings).all()) {
-    const own = values instanceof Map ? values.get(s.personId) : values;
-    if (!own) throw new Error(`no values for person ${s.personId}`);
+  const people = db.select().from(sqliteSchema.people).all();
+  for (const { id: personId } of people) {
+    const own = values instanceof Map ? values.get(personId) : values;
+    if (!own) throw new Error(`no values for person ${personId}`);
     db.insert(sqliteSchema.retirementProfilePeople)
       .values({
         profileId,
-        personId: s.personId,
+        personId,
         retirementAge: own.retirementAge,
         endAge: own.endAge,
         socialSecurityPia:
@@ -349,7 +359,6 @@ export async function seedProfilePlan(
     .values({
       profileId,
       personId,
-      returnAfterRetirement: "0.05",
       annualInflation,
       spendingRaise: "0.025",
       withdrawalStrategy: "fixed",
@@ -397,27 +406,18 @@ export async function seedBudgetProfile(
  * "Every salary follows its job record" — see 0008_kill_live_sentinel),
  * so the active-profile row already exists before any test runs; this
  * merges into THAT row rather than fighting over a separate one. Only a
- * genuinely fresh DB with no active setting at all gets a brand-new
- * profile created and activated here.
+ * DB with none active gets a brand-new profile created and activated here.
  */
 function seedDefaultSalaryProfileEntry(
   db: BetterSQLite3Database<typeof sqliteSchema>,
   jobId: number,
   entry: SalaryEntry,
 ): number {
-  const settingRow = db
+  const activeProfile = db
     .select()
-    .from(sqliteSchema.appSettings)
-    .where(eq(sqliteSchema.appSettings.key, SK_ACTIVE_SALARY_PROFILE_ID))
+    .from(sqliteSchema.salaryProfiles)
+    .where(eq(sqliteSchema.salaryProfiles.isActive, true))
     .get();
-  const activeId = settingRow ? Number(settingRow.value) : NaN;
-  const activeProfile = Number.isFinite(activeId)
-    ? db
-        .select()
-        .from(sqliteSchema.salaryProfiles)
-        .where(eq(sqliteSchema.salaryProfiles.id, activeId))
-        .get()
-    : undefined;
 
   if (activeProfile) {
     const salaries = {
@@ -436,22 +436,10 @@ function seedDefaultSalaryProfileEntry(
     .values({
       name: "Test Default Salary Profile",
       salaries: { [String(jobId)]: entry },
+      isActive: true,
     })
     .returning({ id: sqliteSchema.salaryProfiles.id })
     .get();
-  if (settingRow) {
-    db.update(sqliteSchema.appSettings)
-      .set({ value: String(created.id) })
-      .where(eq(sqliteSchema.appSettings.key, SK_ACTIVE_SALARY_PROFILE_ID))
-      .run();
-  } else {
-    db.insert(sqliteSchema.appSettings)
-      .values({
-        key: SK_ACTIVE_SALARY_PROFILE_ID,
-        value: String(created.id),
-      })
-      .run();
-  }
   return created.id;
 }
 
@@ -784,13 +772,7 @@ export function seedActiveContributions(
       ),
     },
   });
-  db.insert(sqliteSchema.appSettings)
-    .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value: String(profileId) })
-    .onConflictDoUpdate({
-      target: sqliteSchema.appSettings.key,
-      set: { value: String(profileId) },
-    })
-    .run();
+  activateProfile(db, "contribution", profileId);
   return profileId;
 }
 

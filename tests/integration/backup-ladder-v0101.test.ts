@@ -3,7 +3,7 @@
  * restore runs it through the whole transform ladder. A current-shape
  * export of each baseline household, labelled 0013, comes back unchanged
  * apart from the displayNameActive rename, migration 0016's match rate
- * (a percent match's whole percent as a fraction), the overlay switch, a $0 of
+ * (a percent match's whole percent as a fraction), an empty Roth target, a $0 of
  * Social Security, which becomes "not entered", and what each budget line
  * counts as, which comes from its category's name. Settings rows without a
  * retirement profile are the one state the ladder adds to: it creates one.
@@ -104,14 +104,10 @@ function withMatchRates(tables: Tables): Tables {
   return tables;
 }
 
-/** Migration 0022's step: a settings row with no Roth overlay switch keeps
- *  the overlay on, an empty target at the 12% it read. */
-function withOverlay(tables: Tables): Tables {
+/** The v0.11.1 step: an empty Roth target becomes the 12% it read. */
+function withRothTarget(tables: Tables): Tables {
   for (const row of tables["retirement_settings"] ?? [])
-    if (row["roth_bracket_overlay"] == null) {
-      row["roth_bracket_overlay"] = true;
-      row["roth_bracket_target"] ??= "0.12";
-    }
+    row["roth_bracket_target"] ??= "0.12";
   return tables;
 }
 
@@ -145,7 +141,7 @@ function withCountsAs(tables: Tables): Tables {
 
 describe("a v0.10.1 backup (schema 0013) through the restore ladder", () => {
   it.each(HOUSEHOLDS.map((h) => [h.key, h] as const))(
-    "%s comes back unchanged except for the rename, the match rate, the overlay switch, a $0 of Social Security and what budget lines count as",
+    "%s comes back unchanged except for the rename, the match rate, an empty Roth target, a $0 of Social Security and what budget lines count as",
     async (_key, household) => {
       const { input, expected } = withOldKey(await exported(household));
       const before = structuredClone(input);
@@ -158,7 +154,9 @@ describe("a v0.10.1 backup (schema 0013) through the restore ladder", () => {
       expect(tables).toEqual(
         withSettledMarker(
           withCountsAs(
-            withSocialSecurityNotEntered(withOverlay(withMatchRates(expected))),
+            withSocialSecurityNotEntered(
+              withRothTarget(withMatchRates(expected)),
+            ),
           ),
         ),
       );
@@ -186,9 +184,23 @@ describe("a v0.10.1 backup (schema 0013) through the restore ladder", () => {
       CURRENT,
     );
     const { retirement_profiles: added, ...others } = out;
+    // The step that adds the profile names it in a setting, which the active-profile tag retires.
+    const settings = unchanged["app_settings"]!;
+    const named = {
+      id: Math.max(...settings.map((s) => Number(s["id"]))) + 1,
+      key: "converted_active_retirement_profile_id",
+      value: 1,
+    };
     expect(others).toEqual(
       withSettledMarker(
-        withCountsAs(withOverlay(withMatchRates(structuredClone(unchanged)))),
+        withCountsAs(
+          withRothTarget(
+            withMatchRates({
+              ...structuredClone(unchanged),
+              app_settings: [...settings, named],
+            }),
+          ),
+        ),
       ),
     );
     // The settings rows already name profile 1, so they now point at it.
@@ -204,6 +216,7 @@ describe("a v0.10.1 backup (schema 0013) through the restore ladder", () => {
         tax_params_year: null,
         // The household row's Initial Withdrawal Rate.
         fi_rate: "0.035",
+        is_active: true,
       },
     ]);
   });

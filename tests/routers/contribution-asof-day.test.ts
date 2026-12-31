@@ -18,7 +18,7 @@ import {
   seedSnapshot,
 } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { activateProfile } from "../helpers/active-profile";
 import { contributionRouter } from "@/server/routers/contribution";
 import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
 
@@ -94,10 +94,7 @@ describe("contributions: the as-of is the household's calendar day", () => {
         deductions: {},
       },
     });
-    db.delete(sqliteSchema.appSettings)
-      .where(eq(sqliteSchema.appSettings.key, SK_ACTIVE_CONTRIB_PROFILE_ID))
-      .run();
-    seedAppSetting(db, SK_ACTIVE_CONTRIB_PROFILE_ID, profileId);
+    activateProfile(db, "contribution", profileId);
     seedAppSetting(db, "performance_last_updated", PERF_STAMP);
     // The year-end history's live row for this year reads the latest snapshot.
     seedSnapshot(db, "2026-08-01", [

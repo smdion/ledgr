@@ -49,8 +49,6 @@ function seedYearEndRow(
       otherAssets: "0",
       mortgageBalance: "0",
       otherLiabilities: "0",
-      taxFreeTotal: "0",
-      taxDeferredTotal: "0",
       portfolioTotal: "0",
       portfolioByTaxLocation: { retirement: {}, portfolio: {} },
     })
@@ -268,8 +266,6 @@ describe("historical router — update", () => {
         otherAssets: "0",
         mortgageBalance: "250000",
         otherLiabilities: "5000",
-        taxFreeTotal: "0",
-        taxDeferredTotal: "0",
         portfolioTotal: "0",
         portfolioByTaxLocation: { retirement: {}, portfolio: {} },
       })
@@ -626,8 +622,6 @@ describe("historical router — home improvement items", () => {
         otherAssets: "0",
         mortgageBalance: "0",
         otherLiabilities: "0",
-        taxFreeTotal: "0",
-        taxDeferredTotal: "0",
         portfolioTotal: "0",
         portfolioByTaxLocation: { retirement: {}, portfolio: {} },
       })
@@ -647,8 +641,6 @@ describe("historical router — home improvement items", () => {
         otherAssets: "0",
         mortgageBalance: "0",
         otherLiabilities: "0",
-        taxFreeTotal: "0",
-        taxDeferredTotal: "0",
         portfolioTotal: "0",
         portfolioByTaxLocation: { retirement: {}, portfolio: {} },
       })
@@ -740,8 +732,6 @@ describe("historical router — other asset items", () => {
         otherAssets: "0",
         mortgageBalance: "0",
         otherLiabilities: "0",
-        taxFreeTotal: "0",
-        taxDeferredTotal: "0",
         portfolioTotal: "0",
         portfolioByTaxLocation: { retirement: {}, portfolio: {} },
       })
@@ -761,8 +751,6 @@ describe("historical router — other asset items", () => {
         otherAssets: "0",
         mortgageBalance: "0",
         otherLiabilities: "0",
-        taxFreeTotal: "0",
-        taxDeferredTotal: "0",
         portfolioTotal: "0",
         portfolioByTaxLocation: { retirement: {}, portfolio: {} },
       })

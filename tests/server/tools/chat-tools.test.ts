@@ -172,7 +172,6 @@ describe("the chat's tools", () => {
     db.insert(schema.retirementSettings)
       .values({
         personId,
-        returnAfterRetirement: "0.045",
         annualInflation: "0.025",
         spendingRaise: "0.02",
       })

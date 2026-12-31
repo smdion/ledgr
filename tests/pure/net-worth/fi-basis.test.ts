@@ -13,19 +13,16 @@ import {
 describe("activeFiRate", () => {
   it("reads the active profile's FI rate, not another profile's", () => {
     expect(
-      activeFiRate(
-        [{ key: "active_retirement_profile_id", value: 2 }],
-        [
-          { id: 1, fiRate: "0.05" },
-          { id: 2, fiRate: "0.03" },
-        ],
-      ),
+      activeFiRate([
+        { id: 1, isActive: false, fiRate: "0.05" },
+        { id: 2, isActive: true, fiRate: "0.03" },
+      ]),
     ).toEqual({ fiRate: 0.03, fiRateIsDefault: false });
   });
 
   it("reads the default FI rate with no profile, or a profile whose rate is empty", () => {
-    for (const profiles of [[], [{ id: 1, fiRate: null }]])
-      expect(activeFiRate([], profiles)).toEqual({
+    for (const profiles of [[], [{ id: 1, isActive: true, fiRate: null }]])
+      expect(activeFiRate(profiles)).toEqual({
         fiRate: 0.04,
         fiRateIsDefault: true,
       });
@@ -35,18 +32,15 @@ describe("activeFiRate", () => {
 describe("activeFiSpendingMode", () => {
   it("reads the active profile's choice, not another profile's", () => {
     expect(
-      activeFiSpendingMode(
-        [{ key: "active_retirement_profile_id", value: 2 }],
-        [
-          { id: 1, fiSpending: "todays_budget" },
-          { id: 2, fiSpending: "retirement_budget" },
-        ],
-      ),
+      activeFiSpendingMode([
+        { id: 1, isActive: false, fiSpending: "todays_budget" },
+        { id: 2, isActive: true, fiSpending: "retirement_budget" },
+      ]),
     ).toBe("retirement_budget");
   });
 
   it("reads Today's Budget with no profile", () => {
-    expect(activeFiSpendingMode([], [])).toBe("todays_budget");
+    expect(activeFiSpendingMode([])).toBe("todays_budget");
   });
 });
 

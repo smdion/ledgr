@@ -148,6 +148,97 @@
       "when": 1798626801203,
       "tag": "0020_v0126_portfolio_brokerage_only",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798693067568,
+      "tag": "0021_v0128_performance_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798693809111,
+      "tag": "0022_v0128_drop_stored_totals",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798697455219,
+      "tag": "0023_v0128_drop_unread",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798697464352,
+      "tag": "0024_v0128_one_value",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798713497581,
+      "tag": "0025_v0128_changes_by_profile",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798714342275,
+      "tag": "0026_v0128_home",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798714346433,
+      "tag": "0027_v0128_drop_loan_home_values",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798715031623,
+      "tag": "0028_v0128_old_shapes",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798716052847,
+      "tag": "0029_v0128_held_values",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798723971354,
+      "tag": "0030_v0128_one_settings_row",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798726480469,
+      "tag": "0031_v0128_active_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798729249528,
+      "tag": "0032_v0128_first_check_on_time",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798729254345,
+      "tag": "0033_v0128_bridge",
+      "breakpoints": true
     }
   ]
 }

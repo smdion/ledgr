@@ -76,7 +76,6 @@ export const contributionAccounts = pgTable(
       { onDelete: "set null" },
     ),
     targetAnnual: decimal("target_annual", { precision: 14, scale: 2 }),
-    allocationPriority: integer("allocation_priority").notNull().default(0),
     notes: text("notes"),
     isPayrollDeducted: boolean("is_payroll_deducted"),
     priorYearContribAmount: decimal("prior_year_contrib_amount", {

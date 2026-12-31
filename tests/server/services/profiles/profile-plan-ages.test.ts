@@ -54,7 +54,6 @@ describe("profilePlanAges, on a couple with two profiles and a snapshot", () => 
         .values({
           personId: primary,
           profileId,
-          returnAfterRetirement: "0.04",
           annualInflation: "0.03",
           filingStatus: "MFJ",
         })

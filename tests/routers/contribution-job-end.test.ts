@@ -5,7 +5,6 @@
  */
 import "./setup-mocks";
 import { vi, describe, it, expect, afterAll, beforeAll } from "vitest";
-import { eq } from "drizzle-orm";
 import {
   createTestCallerFor,
   seedContributionProfile,
@@ -14,7 +13,7 @@ import {
   seedPerson,
 } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { activateProfile } from "../helpers/active-profile";
 import { contributionRouter } from "@/server/routers/contribution";
 
 const createTestCaller = createTestCallerFor({
@@ -83,12 +82,7 @@ describe("contribution summary — a job ending this year", () => {
         deductions: {},
       },
     });
-    db.delete(sqliteSchema.appSettings)
-      .where(eq(sqliteSchema.appSettings.key, SK_ACTIVE_CONTRIB_PROFILE_ID))
-      .run();
-    db.insert(sqliteSchema.appSettings)
-      .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value: profileId })
-      .run();
+    activateProfile(db, "contribution", profileId);
 
     const result = await ctx.caller.contribution.computeSummary({
       contributionProfileId: profileId,

@@ -70,7 +70,8 @@ function frozen(release: string): BackupData {
   return JSON.parse(gunzipSync(gz).toString("utf8")) as BackupData;
 }
 
-/** The household's own tables: every row comes back with its id. */
+/** The household's own tables: every row comes back with its id. The stored Performance totals, which
+ *  a restore converts, are held to the page in performance-totals.test.ts. */
 const HOUSEHOLD_TABLES = [
   "people",
   "jobs",
@@ -85,7 +86,6 @@ const HOUSEHOLD_TABLES = [
   "retirement_settings",
   "performance_accounts",
   "account_performance",
-  "annual_performance",
   "portfolio_snapshots",
   "portfolio_accounts",
   "mortgage_loans",
@@ -113,8 +113,15 @@ const DEMO_CHANGES: {
   {
     before: "v0.9.9",
     table: "retirement_settings",
-    columns: "*",
-    why: "the demo seeded one settings row, not one per person (a1152570)",
+    columns: [
+      "filing_status",
+      "ss_in_amount",
+      "cp_ss_in_amount",
+      "en_ss_in_amount",
+      "vd_ss_in_amount",
+      "rmd_ss_in_amount",
+    ],
+    why: "the demo seeded a filing status until v0.9.3, and older rows were given a Social Security choice where newer ones are blank",
   },
   {
     before: "v0.11.0",
@@ -153,12 +160,6 @@ const DEMO_CHANGES: {
     why: "the demo seeded the IRMAA-on-top and Roth bracket overlay switches the other way",
   },
   {
-    before: "v0.11.1",
-    table: "annual_performance",
-    columns: "*",
-    why: "the demo seeded its yearly Performance rows by another category, with other balances and returns",
-  },
-  {
     before: "v0.12.4",
     table: "account_performance",
     columns: ["figures_through"],
@@ -169,6 +170,12 @@ const DEMO_CHANGES: {
     table: "budget_items",
     columns: ["counts_as"],
     why: "the demo now says what each line counts as; an older one is filled in from its category (e9b5d6649)",
+  },
+  {
+    before: "v0.12.8",
+    table: "retirement_settings",
+    columns: ["person_id"],
+    why: "the demo's settings row names no person; an older one keeps the person it named, which nothing reads (3a5b0875a)",
   },
 ];
 
@@ -267,7 +274,10 @@ describe("frozen backups from released versions", () => {
         for (const table of HOUSEHOLD_TABLES)
           expect([table, ids(tables[table])]).toEqual([
             table,
-            ids(backup.tables[table]),
+            // One a profile: the second person's unread copy goes (v0128-one-settings-row.ts).
+            table === "retirement_settings"
+              ? ids(backup.tables[table]).slice(0, 1)
+              : ids(backup.tables[table]),
           ]);
         expect(ids(backup.tables["people"]).length).toBeGreaterThan(0);
         restored.set(

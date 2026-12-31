@@ -24,10 +24,8 @@ import {
 } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
-import {
-  SK_ACTIVE_SALARY_PROFILE_ID,
-  SK_BUDGET_ACTIVE_COLUMN,
-} from "@/lib/constants/settings-keys";
+import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
+import { activeProfileIdOf } from "../helpers/active-profile";
 import {
   computeMaxMonthlyFunding,
   deriveBudgetMonthlyTotal,
@@ -1649,14 +1647,7 @@ describe("savings.extraPaycheckRouting", () => {
    *  globally-active Salary Profile — same place
    *  writeJobExtraPaycheckRouting (savings.ts) writes it. */
   function getRouting(jobId: number) {
-    const activeSettingRow = db
-      .select()
-      .from(sqliteSchemaTables.appSettings)
-      .where(
-        eq(sqliteSchemaTables.appSettings.key, SK_ACTIVE_SALARY_PROFILE_ID),
-      )
-      .get();
-    const activeSalaryProfileId = Number(activeSettingRow!.value);
+    const activeSalaryProfileId = activeProfileIdOf(db, "salary")!;
     const activeSalaryProfile = db
       .select()
       .from(sqliteSchemaTables.salaryProfiles)
@@ -1741,15 +1732,7 @@ describe("savings.extraPaycheckRouting", () => {
 
   /** The active Salary Profile's id and its stored entries. */
   function activeSalaries() {
-    const id = Number(
-      db
-        .select()
-        .from(sqliteSchemaTables.appSettings)
-        .where(
-          eq(sqliteSchemaTables.appSettings.key, SK_ACTIVE_SALARY_PROFILE_ID),
-        )
-        .get()!.value,
-    );
+    const id = activeProfileIdOf(db, "salary")!;
     const row = db
       .select()
       .from(sqliteSchemaTables.salaryProfiles)

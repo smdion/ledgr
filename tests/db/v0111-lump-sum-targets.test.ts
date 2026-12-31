@@ -84,6 +84,7 @@ describe("the lump-sum-targets tag", () => {
       before,
       TAGS.at(-1)!,
     );
-    expect(setsOf(tables)).toEqual(SETS.map((c) => c.after));
+    // The old-shapes tag then adds the keys each lump sum still lacks.
+    expect(setsOf(tables)).toMatchObject(SETS.map((c) => c.after));
   });
 });

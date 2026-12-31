@@ -27,9 +27,15 @@ import { VERSION_TABLE_NAMES } from "./src/lib/db/backup/version-tables";
 import { loadEnvFile } from "./src/lib/db/env-file";
 import { MigrationRefusal } from "./src/lib/db/migrate/converter-refusal";
 import {
+  resolveWritableBackupDir,
   restrictBackupFile,
   writeBackupFile,
 } from "./src/lib/db/backup/backup-file";
+import {
+  fileHash,
+  pgRecordedHashes,
+  sqliteRecordedHashes,
+} from "./src/lib/db/migrate/migration-record";
 import {
   MIGRATION_CONVERTERS,
   runConverterPg,
@@ -97,47 +103,6 @@ type SquashResult = {
   schemaVersion: string | null;
   wasSquash: boolean;
 };
-
-/**
- * First directory that actually accepts a write, from an ordered candidate
- * list. The pre-upgrade backup is the safety net before a destructive
- * squash / DROP, so "the directory exists" is not enough: in a container
- * with a read-only rootfs `/app/data` can be present but not a writable
- * mount, and `writeFileSync` there throws EROFS.
- *
- *  1. `LEDGR_BACKUP_DIR` — point this at a writable volume mount in the
- *     deployment (what a read-only-rootfs container needs).
- *  2. `/app/data` — the default data directory; works when it IS a writable
- *     mount.
- *  3. `/tmp` — last resort that still beats no backup: it survives the
- *     migration run (long enough for an operator to copy the file out),
- *     just not a container restart. Usually a tmpfs even on a read-only
- *     rootfs.
- *  4. `.` — local/dev.
- *
- * Returns `null` only when every candidate rejects a probe write — a
- * genuinely unwritable environment, which the callers log at error level.
- */
-function resolveWritableBackupDir(): string | null {
-  const candidates = [
-    process.env.LEDGR_BACKUP_DIR,
-    "/app/data",
-    "/tmp",
-    ".",
-  ].filter((d): d is string => !!d && d.trim().length > 0);
-  for (const dir of candidates) {
-    try {
-      fs.mkdirSync(dir, { recursive: true });
-      const probe = path.join(dir, `.pre-upgrade-backup-probe-${process.pid}`);
-      fs.writeFileSync(probe, "");
-      fs.unlinkSync(probe);
-      return dir;
-    } catch {
-      // not writable — try the next candidate
-    }
-  }
-  return null;
-}
 
 /** How many pre-upgrade backups to keep in the backup directory (newest first). */
 const PRE_UPGRADE_BACKUPS_KEPT = 5;
@@ -308,18 +273,6 @@ function readJournal(migrationsFolder: string): Journal {
   );
 }
 
-function fileHash(
-  crypto: typeof import("crypto"),
-  filePath: string,
-): string | null {
-  const p = path.resolve(filePath);
-  if (!fs.existsSync(p)) return null;
-  return crypto
-    .createHash("sha256")
-    .update(fs.readFileSync(p, "utf-8"))
-    .digest("hex");
-}
-
 /** Table → column names of a journal entry's drizzle snapshot. */
 export function snapshotColumns(
   migrationsFolder: string,
@@ -345,6 +298,10 @@ export function snapshotColumns(
     ]),
   );
 }
+
+/** A snapshot's columns in the form the database's are read in. */
+const asSets = (m: Map<string, string[]>) =>
+  new Map([...m].map(([table, cols]) => [table, new Set(cols)]));
 
 /** What a snapshot has that the database doesn't ("table" or "table.column"). */
 export function missingFromSnapshot(
@@ -381,7 +338,9 @@ function columnMap(
  * journal cleared by a failed run), else — the baseline's schema — the
  * squashed line's tip. The label restore transforms key on: a database not
  * yet past a drop must never be labelled at or after it, or its backup
- * would skip the restore step that removes the dropped column.
+ * would skip the restore step that removes the dropped column. An entry
+ * that changes no column is passed over: the columns can't show that its
+ * data was converted, so a restore converts it again, as the replay does.
  */
 export function schemaLabel(
   journal: Journal,
@@ -402,6 +361,11 @@ export function schemaLabel(
     const at = snapshotColumns(migrationsFolder, entry.idx);
     if (missingFromSnapshot(at, actual).length > 0) continue;
     const before = snapshotColumns(migrationsFolder, entry.idx - 1);
+    if (
+      missingFromSnapshot(at, asSets(before)).length === 0 &&
+      missingFromSnapshot(before, asSets(at)).length === 0
+    )
+      continue;
     const dropped = [...before].some(([table, cols]) => {
       const kept = at.get(table);
       return cols.some((c) => !kept?.includes(c) && actual.get(table)?.has(c));
@@ -423,8 +387,6 @@ function isPastBaseline(
   const [baseline, ...later] = journal.entries;
   if (!baseline) return false;
   const base = snapshotColumns(migrationsFolder, baseline.idx);
-  const asSets = (m: Map<string, string[]>) =>
-    new Map([...m].map(([table, cols]) => [table, new Set(cols)]));
   return later.some((entry) => {
     const at = snapshotColumns(migrationsFolder, entry.idx);
     if (missingFromSnapshot(at, actual).length > 0) return false;
@@ -533,7 +495,7 @@ export function installState(
       `This database's migration record is incomplete, so this release can't tell which Ledgr last migrated it. To repair it, ${VIA_LINE_TIP}`,
     );
   throw new UpgradePathError(
-    `This database records ${unknown} migration(s) this release doesn't know. If a newer Ledgr last used it, run that version. Otherwise, ${VIA_LINE_TIP}`,
+    "This Ledgr doesn't know the version that last used this database. If it was a newer Ledgr, start that version again. To go back to this one, restore the backup made before the upgrade. Only if the database is from before v0.11.3: start Ledgr v0.11.3 once, then this version. Nothing has been changed.",
   );
 }
 
@@ -626,20 +588,6 @@ async function pgColumns(
     "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'public'",
   );
   return columnMap(rows);
-}
-
-async function pgRecordedHashes(
-  client: import("pg").PoolClient,
-): Promise<Set<string>> {
-  const { rows } = await client.query<{ exists: boolean }>(
-    `SELECT EXISTS (SELECT 1 FROM information_schema.tables
-       WHERE table_schema = 'drizzle' AND table_name = '__drizzle_migrations') AS exists`,
-  );
-  if (!rows[0]?.exists) return new Set();
-  const { rows: hashes } = await client.query<{ hash: string }>(
-    "SELECT hash FROM drizzle.__drizzle_migrations ORDER BY id",
-  );
-  return new Set(hashes.map((r) => r.hash));
 }
 
 async function installStatePg(
@@ -1339,22 +1287,6 @@ function sqliteColumns(sqlite: SqliteDb): Map<string, Set<string>> {
         "SELECT m.name AS table_name, p.name AS column_name FROM sqlite_master m JOIN pragma_table_info(m.name) p WHERE m.type = 'table'",
       )
       .all() as { table_name: string; column_name: string }[],
-  );
-}
-
-function sqliteRecordedHashes(sqlite: SqliteDb): Set<string> {
-  const exists = sqlite
-    .prepare(
-      "SELECT 1 FROM sqlite_master WHERE type='table' AND name='__drizzle_migrations'",
-    )
-    .get();
-  if (!exists) return new Set();
-  return new Set(
-    (
-      sqlite
-        .prepare("SELECT hash FROM __drizzle_migrations ORDER BY rowid")
-        .all() as { hash: string }[]
-    ).map((r) => r.hash),
   );
 }
 

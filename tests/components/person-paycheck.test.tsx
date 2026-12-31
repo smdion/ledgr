@@ -93,6 +93,7 @@ const baseJob = {
   payWeek: "A",
   anchorPayDate: "2026-01-09" as string | null,
   firstCheckEarlyYear: null as number | null,
+  firstCheckOnTimeYear: null as number | null,
   endDate: null,
   personId: 1,
   w4FilingStatus: "married",
@@ -229,7 +230,6 @@ describe("PersonPaycheck", () => {
       autoMaximize: false,
       isActive: true,
       targetAnnual: null,
-      allocationPriority: 0,
       notes: null,
       performanceAccountId: id,
     });
@@ -287,26 +287,36 @@ describe("PersonPaycheck", () => {
       ).toBeInTheDocument();
       expect(
         screen.getByText(
-          "Pick 26 if your January 1 check was paid in December 2025.",
+          "Pick 26 if your January 1 check was paid in December 2025. Otherwise pick 27.",
         ),
       ).toBeInTheDocument();
       expect(screen.getByText(/salary ÷ 26 each/)).toBeInTheDocument();
       expect(screen.queryByText(/checks this year/)).toBeNull();
-      expect(screen.getByRole("radio", { name: "27" })).toBeChecked();
+      for (const name of ["26", "27"])
+        expect(screen.getByRole("radio", { name })).not.toBeChecked();
       fireEvent.click(screen.getByRole("radio", { name: "26" }));
       expect(mutationCalls("jobs.setFirstCheckEarly")).toEqual([
         { id: 1, year: 2026, early: true },
       ]);
     });
 
-    it("says why once 26 is picked", () => {
-      show({ ...thursdays, firstCheckEarlyYear: 2026 });
-      expect(
-        screen.getByText(
-          "26 paychecks in 2026: your January 1 check was paid in December 2025",
-        ),
-      ).toBeInTheDocument();
-      expect(screen.getByText(/^Paydays run from Jan 15/)).toBeInTheDocument();
+    it("either answer takes the note away, for a viewer too, and the count joins the schedule line", () => {
+      for (const answer of [
+        { firstCheckEarlyYear: 2026 },
+        { firstCheckOnTimeYear: 2026 },
+      ])
+        for (const viewer of [false, true]) {
+          const { unmount } = show({ ...thursdays, ...answer }, viewer);
+          expect(screen.queryByText(/^Paydays run from/)).toBeNull();
+          expect(screen.queryByRole("radio", { name: "26" })).toBeNull();
+          expect(screen.getByText(/27 checks this year/)).toBeInTheDocument();
+          unmount();
+        }
+    });
+
+    it("an answer for another January 1 leaves this one to answer", () => {
+      show({ ...thursdays, firstCheckOnTimeYear: 2021 });
+      expect(screen.getByRole("radio", { name: "26" })).not.toBeChecked();
     });
 
     it("asks the year before, and picking 27 marks the next January's check", () => {
@@ -316,9 +326,15 @@ describe("PersonPaycheck", () => {
       ).toBeInTheDocument();
       expect(
         screen.getByText(
-          "Pick 27 if your January 1, 2027 check is paid in December 2026.",
+          "Pick 27 if your January 1, 2027 check is paid in December 2026. Otherwise pick 26.",
         ),
       ).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("radio", { name: "26" }));
+      expect(mutationCalls("jobs.setFirstCheckEarly").at(-1)).toEqual({
+        id: 1,
+        year: 2027,
+        early: false,
+      });
       fireEvent.click(screen.getByRole("radio", { name: "27" }));
       expect(mutationCalls("jobs.setFirstCheckEarly").at(-1)).toEqual({
         id: 1,

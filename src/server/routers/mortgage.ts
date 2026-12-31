@@ -12,6 +12,8 @@ import {
   zInt4,
 } from "@/lib/utils/zod-fields";
 import { dropMappingsTo } from "@/server/data/delete-references";
+import { zHome } from "@/lib/pure/net-worth/home.schema";
+import { getHome, saveHome } from "@/server/data/homes";
 import { getMortgageLoans } from "@/server/data/mortgages";
 import { writtenRow } from "@/server/data/written-row";
 import { firstRow } from "@/lib/utils/first-row";
@@ -32,9 +34,6 @@ const mortgageLoanInput = z.object({
   termYears: zInt4.min(1).max(50),
   originalLoanAmount: zDecimal,
   firstPaymentDate: zCalendarDate,
-  propertyValuePurchase: zDecimal,
-  propertyValueEstimated: zDecimal.nullable().optional(),
-  usePurchaseOrEstimated: z.string().default("purchase"),
 });
 
 const mortgageWhatIfInput = z.object({
@@ -70,14 +69,23 @@ export const mortgageRouter = createTRPCRouter({
   mortgageLoans: createTRPCRouter({
     /** Every mortgage loan, by id. */
     list: protectedProcedure.query(({ ctx }) => getMortgageLoans(ctx.db)),
+    /** Add a loan. The form sends `home` when none is entered yet: both save together, so the
+     *  debt never counts without the home. A home entered since is kept. */
     create: adminProcedure
-      .input(mortgageLoanInput.superRefine(loanBounds))
-      .mutation(({ ctx, input }) =>
-        ctx.db
-          .insert(schema.mortgageLoans)
-          .values(input)
-          .returning()
-          .then(firstRow),
+      .input(
+        mortgageLoanInput
+          .extend({ home: zHome.optional() })
+          .superRefine(loanBounds),
+      )
+      .mutation(({ ctx, input: { home, ...loan } }) =>
+        ctx.db.transaction(async (tx) => {
+          if (home && !(await getHome(tx))) await saveHome(tx, home);
+          return tx
+            .insert(schema.mortgageLoans)
+            .values(loan)
+            .returning()
+            .then(firstRow);
+        }),
       ),
     update: adminProcedure
       .input(updateInputOf(mortgageLoanInput).superRefine(loanBounds))

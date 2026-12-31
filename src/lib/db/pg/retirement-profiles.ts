@@ -11,11 +11,11 @@ import {
   uniqueIndex,
   index,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { decimal } from "../pg-decimal";
 import { people } from "./people";
 import { budgetProfiles } from "./budget";
 import type { SimulationPresetKey } from "@/lib/constants";
-import type { GrowthChoice } from "@/lib/constants/growth-choice";
 import type { ReturnSource } from "@/lib/constants/return-source";
 import {
   FI_SPENDING_DEFAULT,
@@ -70,12 +70,6 @@ export const retirementProfiles = pgTable(
       .notNull()
       .default("history")
       .$type<ReturnSource>(),
-    /** Stored, never read: no figure takes a per-profile growth choice. Closed set:
-     *  GROWTH_CHOICES. */
-    growth: varchar("growth", { length: 10 })
-      .notNull()
-      .default("table")
-      .$type<GrowthChoice>(),
     /** The FI rate: the FI target is yearly spending over it. No withdrawal strategy reads it.
      *  Null (a profile with no settings rows at the upgrade) reads the default 4%. */
     fiRate: decimal("fi_rate", { precision: 8, scale: 6 }),
@@ -84,6 +78,7 @@ export const retirementProfiles = pgTable(
       .$type<FiSpendingMode>()
       .notNull()
       .default(FI_SPENDING_DEFAULT),
+    isActive: boolean("is_active").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -92,6 +87,10 @@ export const retirementProfiles = pgTable(
     index("retirement_profiles_retirement_budget_profile_id_idx").on(
       table.retirementBudgetProfileId,
     ),
+    // At most one active Retirement Profile.
+    uniqueIndex("retirement_profiles_one_active_idx")
+      .on(table.isActive)
+      .where(sql`${table.isActive} = true`),
   ],
 );
 

@@ -2,6 +2,7 @@ import { asc } from "drizzle-orm";
 import { z } from "zod/v4";
 import { protectedProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import { getHome } from "@/server/data/homes";
 import { getExtraPayments, getMortgageLoans } from "@/server/data/mortgages";
 import { getHomeImprovements } from "@/server/data/home-improvements";
 import { getEffectiveOtherAssets } from "@/server/services/net-worth/other-assets";
@@ -10,7 +11,7 @@ import {
   comparisonPoint,
 } from "@/lib/pure/net-worth/comparison";
 import { loadLinkedAccounts } from "@/server/services/net-worth/linked-accounts";
-import { nearestToYearEnd } from "@/lib/pure/investments/finalize-year";
+import { nearestSnapshot } from "@/lib/pure/investments/closing-figures";
 import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { toNumber } from "@/lib/utils/numbers";
 import { portfolioByTaxTypeFrom } from "@/lib/pure/net-worth/tax-location";
@@ -33,6 +34,7 @@ export const comparisonProcedures = {
       const { dateFrom, dateTo = today, useMarketValue } = input;
 
       const [
+        home,
         mortgageLoans,
         extraPayments,
         settings,
@@ -40,6 +42,7 @@ export const comparisonProcedures = {
         homeImprovementItems,
         yearEnds,
       ] = await Promise.all([
+        getHome(ctx.db),
         getMortgageLoans(ctx.db),
         getExtraPayments(ctx.db),
         ctx.db.select().from(schema.appSettings),
@@ -63,7 +66,7 @@ export const comparisonProcedures = {
         ]);
 
       async function pointAt(date: string) {
-        const [nearest] = nearestToYearEnd(date, allSnapshots);
+        const nearest = nearestSnapshot(date, allSnapshots);
         const accounts = nearest && (await getSnapshotRows(ctx.db, nearest.id));
         const snapshot = accounts && {
           total: accounts.reduce((s, a) => s + toNumber(a.amount), 0),
@@ -71,6 +74,7 @@ export const comparisonProcedures = {
           snapshotDate: nearest.snapshotDate,
         };
         return comparisonPoint(date, snapshot, {
+          home,
           mortgageLoans,
           extraPayments,
           homeImprovementItems,

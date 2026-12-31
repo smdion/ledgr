@@ -56,11 +56,6 @@ export const performanceAccounts = pgTable(
      *  for Rule of 55 eligibility. Null = not separated / not applicable / not entered; the UI
      *  suggests one from linked jobs but never writes it. */
     separationDate: date("separation_date"),
-    /** Nothing reads or writes it: locked money is drawn last on every account. The column goes
-     *  in the bridge release. */
-    allowPenalizedWithdrawals: boolean("allow_penalized_withdrawals")
-      .notNull()
-      .default(false),
     parentCategory: text("parent_category").notNull(),
     isActive: boolean("is_active").notNull().default(true),
     displayOrder: integer("display_order").notNull().default(0),
@@ -91,8 +86,8 @@ export const performanceAccounts = pgTable(
 );
 
 /** Tracked Roth basis (contributions/conversions, penalty-free under IRS ordering) vs growth,
- *  per (account, owner, year) since one account can hold two owners' balances. Mutable while
- *  current; finalizeRothBasisForYear locks it when performance.finalizeYear runs. */
+ *  per (account, owner, year) since one account can hold two owners' balances. The latest year's
+ *  row is the current one; finalizeRothBasisForYear carries it on when a year closes. */
 export const accountBasis = pgTable(
   "account_basis",
   {
@@ -116,10 +111,6 @@ export const accountBasis = pgTable(
     conversionBasis: decimal("conversion_basis", { precision: 14, scale: 2 })
       .notNull()
       .default("0"),
-    /** Latest tax year with a conversion, as an older version saved it. Nothing reads or writes it;
-     *  the bridge release drops it. */
-    latestConversionYear: integer("latest_conversion_year"),
-    isFinalized: boolean("is_finalized").notNull().default(false),
     /** True for a row finalizeRothBasisForYear carried forward unreviewed (it would understate
      *  basis, which normally grows); updateRothBasis clears it. */
     isSeeded: boolean("is_seeded").notNull().default(false),
@@ -189,8 +180,68 @@ export const portfolioAccounts = pgTable(
   ],
 );
 
-export const annualPerformance = pgTable(
-  "annual_performance",
+/** Money recorded for a category's year (or Portfolio's) that no account's record holds, as amounts
+ *  to add to the accounts' own (performance-totals.ts). No CHECKs: any of them can be negative. */
+export const performanceHistory = pgTable(
+  "performance_history",
+  {
+    id: serial("id").primaryKey(),
+    year: integer("year").notNull(),
+    category: text("category").notNull(),
+    beginningBalance: decimal("beginning_balance", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+    totalContributions: decimal("total_contributions", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+    yearlyGainLoss: decimal("yearly_gain_loss", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+    endingBalance: decimal("ending_balance", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+    employerContributions: decimal("employer_contributions", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+    distributions: decimal("distributions", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+    fees: decimal("fees", { precision: 14, scale: 2 }).notNull(),
+    rollovers: decimal("rollovers", { precision: 14, scale: 2 }).notNull(),
+    /** A recorded return, which wins over the formula. Null: worked out. */
+    annualReturnPct: decimal("annual_return_pct", { precision: 8, scale: 6 }),
+    /** Lifetime money the year brought in from before it, never a running total. */
+    lifetimeGains: decimal("lifetime_gains", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+    lifetimeContributions: decimal("lifetime_contributions", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+    lifetimeMatch: decimal("lifetime_match", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("performance_history_year_category_idx").on(
+      table.year,
+      table.category,
+    ),
+  ],
+);
+
+/** annual_performance as the bridge read it, so a conversion fault can be repaired. Rows here say
+ *  the conversion has run; nothing else reads them. It goes once no release can need the repair. */
+export const annualPerformanceBeforeBridge = pgTable(
+  "annual_performance_before_bridge",
   {
     id: serial("id").primaryKey(),
     year: integer("year").notNull(),
@@ -215,16 +266,13 @@ export const annualPerformance = pgTable(
     employerContributions: decimal("employer_contributions", {
       precision: 14,
       scale: 2,
-    })
-      .notNull()
-      .default("0"),
-    distributions: decimal("distributions", { precision: 14, scale: 2 })
-      .notNull()
-      .default("0"),
-    fees: decimal("fees", { precision: 14, scale: 2 }).notNull().default("0"),
-    rollovers: decimal("rollovers", { precision: 14, scale: 2 })
-      .notNull()
-      .default("0"),
+    }).notNull(),
+    distributions: decimal("distributions", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+    fees: decimal("fees", { precision: 14, scale: 2 }).notNull(),
+    rollovers: decimal("rollovers", { precision: 14, scale: 2 }).notNull(),
     lifetimeGains: decimal("lifetime_gains", {
       precision: 14,
       scale: 2,
@@ -237,21 +285,9 @@ export const annualPerformance = pgTable(
       precision: 14,
       scale: 2,
     }).notNull(),
-    isCurrentYear: boolean("is_current_year").notNull().default(false),
-    /** Once true, the lifetime_* fields are authoritative. No edit sends them (updateAnnual's
-     *  input has none); an account edit moves them by its change. No CHECKs: lifetime_gains can be negative. */
-    isFinalized: boolean("is_finalized").notNull().default(false),
+    isCurrentYear: boolean("is_current_year").notNull(),
+    isFinalized: boolean("is_finalized").notNull(),
   },
-  (table) => [
-    uniqueIndex("annual_performance_year_cat_idx").on(
-      table.year,
-      table.category,
-    ),
-    check(
-      "annual_perf_finalized_not_current",
-      sql`NOT (${table.isFinalized} AND ${table.isCurrentYear})`,
-    ),
-  ],
 );
 
 export const accountPerformance = pgTable(
@@ -280,7 +316,6 @@ export const accountPerformance = pgTable(
       precision: 14,
       scale: 2,
     }).notNull(),
-    annualReturnPct: decimal("annual_return_pct", { precision: 8, scale: 6 }),
     employerContributions: decimal("employer_contributions", {
       precision: 14,
       scale: 2,
@@ -299,7 +334,6 @@ export const accountPerformance = pgTable(
     figuresThrough: date("figures_through"),
     parentCategory: text("parent_category").notNull(),
     isActive: boolean("is_active").notNull().default(true),
-    isFinalized: boolean("is_finalized").notNull().default(false),
     performanceAccountId: integer("performance_account_id")
       .notNull()
       .references(() => performanceAccounts.id, { onDelete: "restrict" }),

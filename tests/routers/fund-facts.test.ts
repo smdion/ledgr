@@ -87,7 +87,7 @@ describe("fund facts", () => {
     // inflation goes on top of the mix's return.
     id.profile = db
       .insert(sqliteSchema.retirementProfiles)
-      .values({ name: "Example Plan", growthChoice: "custom" })
+      .values({ name: "Example Plan", growthChoice: "custom", isActive: true })
       .returning()
       .get().id;
     await seedProfilePlan(db, id.profile, person, "0.03");

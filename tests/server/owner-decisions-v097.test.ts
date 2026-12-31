@@ -2,9 +2,7 @@
 import "../routers/setup-mocks";
 import { describe, expect, it } from "vitest";
 import { rowPaySchedule } from "@/lib/pure/contributions/row-pay";
-import { retirementProfileIsFallback } from "@/lib/pure/household/retirement-profile";
 import { isGoalMet } from "@/lib/pure/savings/savings-goal-met";
-import { SK_ACTIVE_RETIREMENT_PROFILE_ID } from "@/lib/constants/settings-keys";
 
 describe("a joint account paid per paycheck", () => {
   const joint = {
@@ -31,21 +29,6 @@ describe("a joint account paid per paycheck", () => {
         { id: 2, personId: 2, payPeriod: "semimonthly" },
       ]).incomplete,
     ).toBe(true);
-  });
-});
-
-describe("retirementProfileIsFallback", () => {
-  const setting = (value: unknown) => [
-    { key: SK_ACTIVE_RETIREMENT_PROFILE_ID, value },
-  ];
-  const profiles = [{ id: 2 }, { id: 5 }];
-  it("is false for a valid active profile, or with no profiles at all", () => {
-    expect(retirementProfileIsFallback(setting(5), profiles)).toBe(false);
-    expect(retirementProfileIsFallback([], [])).toBe(false);
-  });
-  it("is true when the setting is missing or names a deleted profile", () => {
-    expect(retirementProfileIsFallback([], profiles)).toBe(true);
-    expect(retirementProfileIsFallback(setting(9), profiles)).toBe(true);
   });
 });
 

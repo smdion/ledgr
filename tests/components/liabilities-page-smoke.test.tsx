@@ -107,7 +107,6 @@ describe("Liabilities page", () => {
       originalLoanAmount: "150000",
       firstPaymentDate: "2010-01-01",
       principalAndInterest: "805.23",
-      propertyValuePurchase: "180000",
       paidOffDate: "2015-06-30",
     } as never);
     page.fresh();
@@ -126,7 +125,6 @@ describe("Liabilities page", () => {
       originalLoanAmount: "200000",
       firstPaymentDate: "2030-01-01",
       principalAndInterest: "1073.64",
-      propertyValuePurchase: "250000",
     } as never);
     const { current } = await caller.assets.computeSummary({});
     page.fresh();

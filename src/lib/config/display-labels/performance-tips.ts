@@ -7,6 +7,7 @@ import {
   PERF_CATEGORY_DEFAULT,
   PERF_CATEGORY_HSA,
   PERF_CATEGORY_RETIREMENT,
+  type UnsplitYear,
 } from "./performance";
 
 /** What each category tab covers, shown on hover. */
@@ -76,14 +77,9 @@ export const balanceMismatchSays = (
 ) =>
   `Performance account totals (${performanceTotal}) differ from portfolio snapshot (${snapshotTotal}) by ${gap}. Check that ending balances and snapshot values are consistent.`;
 
-const UNSPLIT_REASONS = {
+const UNSPLIT_REASONS: Record<UnsplitYear["reason"], string> = {
   noAccounts: "the year has no account rows to split it by",
   accountsDiffer: "the year's accounts don't add up to its category totals",
-} as const;
-/** A year the Retirement rollup leaves out, and why. */
-export type UnsplitYear = {
-  year: number;
-  reason: keyof typeof UNSPLIT_REASONS;
 };
 
 /** Why the Retirement rollup has no figure for `years`, as its tab's note says:

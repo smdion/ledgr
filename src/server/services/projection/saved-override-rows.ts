@@ -21,7 +21,7 @@ import { isRecord } from "@/lib/utils/is-record";
 
 /** Each kind's per-category fields: lists and records of account categories. */
 export const CATEGORY_FIELDS = {
-  accumulation: ["accountOrder", "accountSplits", "taxSplits"],
+  accumulation: ["taxSplits"],
   decumulation: [
     "withdrawalOrder",
     "withdrawalSplits",
@@ -329,19 +329,20 @@ function withStoredRowEntries(
   return { rows, unknownTypeNotes };
 }
 
-/** Both saved sets in one read, shared by the request's plan readings. */
+/** Every saved set in one read, shared by the request's plan readings. */
 export const loadSavedOverrideRows = (db: DbOrTx) =>
   db
     .select({
+      profileId: schema.projectionOverrides.profileId,
       overrideType: schema.projectionOverrides.overrideType,
       overrides: schema.projectionOverrides.overrides,
     })
     .from(schema.projectionOverrides);
 type SavedOverrideRows = Awaited<ReturnType<typeof loadSavedOverrideRows>>;
 
-/** The household's saved set of one kind, parsed after `withKnownCategories`
- *  (its drops in `drops`); a set its schema still refuses is logged once and
- *  read row by row, each refused part left out with a note (FALLBACKS). */
+/** The saved set of one kind among a Retirement Profile's `rows`, parsed after
+ *  `withKnownCategories` (its drops in `drops`); a set its schema still refuses is logged once
+ *  and read row by row, each refused part left out with a note (FALLBACKS). */
 export function savedOverrides<S extends z.ZodArray<z.ZodType>>(
   rows: SavedOverrideRows,
   overrideType: "accumulation" | "decumulation",

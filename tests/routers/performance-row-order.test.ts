@@ -1,8 +1,8 @@
 /**
  * performance.computeSummary lists a year's rows in one order on either
  * database: account rows by institution, label, owner (no owner first),
- * then id; stored annual rows by category. SQLite answered `ORDER BY year`
- * from the unique (year, institution, account_label, owner) and (year,
+ * then id; totals by category, then the rollups. SQLite answered `ORDER BY
+ * year` from the unique (year, institution, account_label, owner) and (year,
  * category) indexes; PostgreSQL left a year's rows in its scan order, so a
  * backup restored there listed them differently. The indexes are dropped
  * here, so the database's plan decides nothing.
@@ -15,6 +15,7 @@ import {
   seedPerformanceAccount,
   seedPerson,
 } from "./setup";
+import { seedHistory } from "../helpers/history-seed";
 import { performanceRouter } from "@/server/routers/performance";
 
 const createTestCaller = createTestCallerFor({
@@ -29,7 +30,7 @@ let t: Ctx;
 beforeEach(async () => {
   t = await createTestCaller();
   t.sqlite.exec('DROP INDEX "account_perf_year_inst_label_owner_idx"');
-  t.sqlite.exec('DROP INDEX "annual_performance_year_cat_idx"');
+  t.sqlite.exec('DROP INDEX "performance_history_year_category_idx"');
 });
 afterEach(() => t.cleanup());
 
@@ -92,25 +93,16 @@ describe("performance.computeSummary row order", () => {
     ]);
   });
 
-  it("lists a year's stored annual rows by category, whatever order they were stored in", async () => {
-    for (const category of ["Portfolio", "401k/IRA"])
-      t.db
-        .insert(schema.annualPerformance)
-        .values({
-          year: 2025,
-          category,
-          ...zero,
-          lifetimeGains: "0",
-          lifetimeContributions: "0",
-          lifetimeMatch: "0",
-        })
-        .run();
+  it("lists a year's totals by category, whatever order its history was stored in", async () => {
+    for (const category of ["Portfolio", "HSA", "401k/IRA"])
+      seedHistory(t.db, { year: 2025, category, endingBalance: "100" });
 
     const { annualRows } = await t.caller.performance.computeSummary();
-    expect(
-      annualRows
-        .map((r) => r.category)
-        .filter((c) => c === "Portfolio" || c === "401k/IRA"),
-    ).toEqual(["401k/IRA", "Portfolio"]);
+    expect(annualRows.map((r) => r.category)).toEqual([
+      "401k/IRA",
+      "HSA",
+      "Portfolio",
+      "Retirement",
+    ]);
   });
 });

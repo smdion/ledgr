@@ -85,9 +85,9 @@ describe("projection cache read/write lifecycle", () => {
     expect(hit).toBeNull();
   });
 
-  it("returns the written result and seed on a hit", async () => {
+  it("returns the written result on a hit", async () => {
     const hash = hashEngineInput("deterministic", { salary: 123 });
-    await writeProjectionCache(ctx.rawDb, hash, { totalBalance: 500000 }, null);
+    await writeProjectionCache(ctx.rawDb, hash, { totalBalance: 500000 });
 
     const hit = await readProjectionCache<{ totalBalance: number }>(
       ctx.rawDb,
@@ -95,24 +95,12 @@ describe("projection cache read/write lifecycle", () => {
     );
     expect(hit).not.toBeNull();
     expect(hit!.result.totalBalance).toBe(500000);
-    expect(hit!.seed).toBeNull();
-  });
-
-  it("persists a seed and returns the same one on subsequent hits", async () => {
-    const hash = hashEngineInput("monteCarlo", { numTrials: 1000 });
-    const seed = 777;
-    await writeProjectionCache(ctx.rawDb, hash, { successRate: 0.9 }, seed);
-
-    const hit1 = await readProjectionCache(ctx.rawDb, hash);
-    const hit2 = await readProjectionCache(ctx.rawDb, hash);
-    expect(hit1!.seed).toBe(seed);
-    expect(hit2!.seed).toBe(seed);
   });
 
   it("a second write to the same hash replaces the row (upsert), not duplicates it", async () => {
     const hash = hashEngineInput("deterministic", { salary: 999 });
-    await writeProjectionCache(ctx.rawDb, hash, { v: 1 }, null);
-    await writeProjectionCache(ctx.rawDb, hash, { v: 2 }, null);
+    await writeProjectionCache(ctx.rawDb, hash, { v: 1 });
+    await writeProjectionCache(ctx.rawDb, hash, { v: 2 });
 
     const rows = ctx.db
       .select()
@@ -131,7 +119,6 @@ describe("projection cache read/write lifecycle", () => {
       .insert(schema.projectionCache)
       .values({
         inputHash: hash,
-        seed: null,
         result: { v: 1 },
         expiresAt: new Date(Date.now() - 1000),
         engineVersion: PROJECTION_CACHE_ENGINE_VERSION,
@@ -163,7 +150,6 @@ describe("projection cache read/write lifecycle", () => {
         .insert(schema.projectionCache)
         .values({
           inputHash: hash,
-          seed: null,
           result: { v: 1 },
           expiresAt: new Date(Date.now() + 1000 * 60 * 60),
           lastReadAt: new Date(Date.now() - minutesAgo * 60 * 1000),
@@ -189,7 +175,6 @@ describe("projection cache read/write lifecycle", () => {
       .insert(schema.projectionCache)
       .values({
         inputHash: hash,
-        seed: null,
         result: { v: 1 },
         expiresAt: new Date(Date.now() + 1000 * 60 * 60),
         engineVersion: PROJECTION_CACHE_ENGINE_VERSION ^ 1,

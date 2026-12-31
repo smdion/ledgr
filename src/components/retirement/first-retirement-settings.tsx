@@ -9,7 +9,6 @@ import { FormField } from "@/components/forms/form-field";
 import { FormInput } from "@/components/forms/form-input";
 import {
   DEFAULT_INFLATION_RATE,
-  DEFAULT_RETURN_RATE,
   MAX_INFLATION_RATE,
   MAX_PLAN_END_AGE,
   MAX_RETIREMENT_AGE,
@@ -93,9 +92,6 @@ export const firstRetirementAnswers = (values: FirstRetirementValues) => ({
   settings: {
     retirementAge: Number(values.retirementAge),
     endAge: Number(values.endAge),
-    // Every row stores one; no projection reads it (growth comes from
-    // the profile's growth model).
-    returnAfterRetirement: String(DEFAULT_RETURN_RATE),
     annualInflation: wholeToDecimal(values.inflation) ?? undefined,
     // Blank is left out: the saver's row stores no amount ("Not entered"). A typed 0 is sent.
     socialSecurityPia: values.socialSecurityPia || undefined,

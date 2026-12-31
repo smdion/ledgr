@@ -18,7 +18,7 @@ import {
   seedJob,
   seedPerson,
 } from "./setup";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { activateProfile } from "../helpers/active-profile";
 import * as schema from "@/lib/db/schema-sqlite";
 import { cents } from "../fixtures/answer-key";
 import { contributionRouter } from "@/server/routers/contribution";
@@ -39,10 +39,8 @@ function seedSingleFiler(t: TestCaller, personId: number) {
     .insert(schema.retirementSettings)
     .values({
       personId,
-      returnAfterRetirement: "0.06",
       annualInflation: "0.03",
       taxMultiplier: "1.0",
-      grossUpForTaxes: true,
       enableRothConversions: false,
       withdrawalStrategy: "fixed",
       gkSkipInflationAfterLoss: true,
@@ -53,9 +51,7 @@ function seedSingleFiler(t: TestCaller, personId: number) {
 
 /** Make `profileId` the active Contribution Profile. */
 function activate(t: TestCaller, profileId: number) {
-  t.sqlite.exec(
-    `INSERT OR REPLACE INTO app_settings (key, value) VALUES ('${SK_ACTIVE_CONTRIB_PROFILE_ID}', '${profileId}')`,
-  );
+  activateProfile(t.db, "contribution", profileId);
 }
 
 /** One type's figures on the Contributions summary for the person. */

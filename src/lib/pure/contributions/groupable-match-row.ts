@@ -1,6 +1,7 @@
 /** A stored contribution row as the grouped employer match reads it (computeGroupedEmployerMatch). */
 import { toNumber } from "@/lib/utils/numbers";
-import { type GroupableMatchRow, storedMatchRate } from "./employer-match";
+import { storedMatchRate } from "./contribution-amount";
+import type { GroupableMatchRow } from "./employer-match";
 import type { ContributionRow } from "./contribution-rows";
 
 type StoredMatchFields =

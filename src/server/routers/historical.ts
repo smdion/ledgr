@@ -97,8 +97,11 @@ export const historicalRouter = createTRPCRouter({
       }
 
       // Merge all data into year-end rows
+      const { propTaxByYear } = loaded.yearEnd.inputs.stored;
       const history = years.map(({ row, assets }) => ({
         ...row,
+        /** House has the year's property tax, so it shows here and is edited there. */
+        propertyTaxFromHouse: propTaxByYear.has(row.year),
         homeImprovementItems: assets.homeImprovementItems,
         otherAssets: assets.otherAssets,
         otherAssetItems: assets.otherAssetItems,

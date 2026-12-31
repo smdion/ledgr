@@ -240,16 +240,6 @@ export function shippedReferenceRows(file: TaxDataFile): ShippedRow[] {
           supersedes: s.supersedes?.[status] ?? [],
         });
     }
-    if (data.fpl)
-      rows.push({
-        table: "fpl_by_household",
-        keyCols: ["tax_year"],
-        keyVals: [year],
-        valueCol: "amounts",
-        value: data.fpl.amounts,
-        json: true,
-        supersedes: data.fpl.supersedes ?? [],
-      });
   }
   return rows;
 }

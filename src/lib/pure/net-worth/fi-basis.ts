@@ -3,7 +3,7 @@ import {
   FI_SPENDING_DEFAULT,
   type FiSpendingMode,
 } from "@/lib/config/fi-spending";
-import { resolveRetirementProfileIdFrom } from "@/lib/pure/household/retirement-profile";
+import { pickActiveProfile } from "@/lib/pure/household/active-profile";
 import { profileFiRate } from "./net-worth";
 import {
   computeFiTarget,
@@ -44,31 +44,26 @@ export function fiFigures(basis: FiBasis): FiFigures {
 
 /** The active Retirement Profile's FI rate. */
 export function activeFiRate(
-  settings: { key: string; value: unknown }[],
-  retirementProfileRows: { id: number; fiRate: string | null }[],
+  retirementProfileRows: {
+    id: number;
+    isActive: boolean;
+    fiRate: string | null;
+  }[],
 ): { fiRate: number; fiRateIsDefault: boolean } {
-  const activeProfileId = resolveRetirementProfileIdFrom(
-    settings,
-    retirementProfileRows,
-  );
-  const fiRate = profileFiRate(
-    retirementProfileRows.find((p) => p.id === activeProfileId),
-  );
+  const fiRate = profileFiRate(pickActiveProfile(retirementProfileRows));
   return { fiRate: fiRate.rate, fiRateIsDefault: fiRate.isDefault };
 }
 
 /** The active Retirement Profile's "FI target spending" choice; with no
  *  active profile, the default. */
 export function activeFiSpendingMode(
-  settings: { key: string; value: unknown }[],
-  retirementProfileRows: { id: number; fiSpending: FiSpendingMode }[],
+  retirementProfileRows: {
+    id: number;
+    isActive: boolean;
+    fiSpending: FiSpendingMode;
+  }[],
 ): FiSpendingMode {
-  const activeProfileId = resolveRetirementProfileIdFrom(
-    settings,
-    retirementProfileRows,
-  );
   return (
-    retirementProfileRows.find((p) => p.id === activeProfileId)?.fiSpending ??
-    FI_SPENDING_DEFAULT
+    pickActiveProfile(retirementProfileRows)?.fiSpending ?? FI_SPENDING_DEFAULT
   );
 }

@@ -36,7 +36,6 @@ describe("a projection on a snapshot that no longer exists", () => {
       .insert(schema.retirementSettings)
       .values({
         personId: ids.personId,
-        returnAfterRetirement: "0.05",
         annualInflation: "0.03",
         filingStatus: "MFJ",
       })

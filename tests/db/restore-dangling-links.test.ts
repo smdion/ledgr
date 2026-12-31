@@ -9,25 +9,25 @@ import { log } from "@/lib/logger";
 
 vi.mock("@/lib/logger", () => ({ log: vi.fn() }));
 
-const people = () => [
-  { id: 1, name: "Invented Earner", spouse_person_id: 2 },
-  { id: 2, name: "Invented Spouse", spouse_person_id: 1 },
-  { id: 3, name: "Invented Widow", spouse_person_id: 9 },
+const goals = () => [
+  { id: 1, name: "Invented Car", parent_goal_id: 2 },
+  { id: 2, name: "Invented Vehicles", parent_goal_id: null },
+  { id: 3, name: "Invented Roof", parent_goal_id: 9 },
 ];
 
 describe("nullDanglingLinks", () => {
-  it("nulls a spouse link whose person the backup lacks, and keeps the rest", () => {
-    const tables = { people: people() };
+  it("nulls a parent link whose goal the backup lacks, and keeps the rest", () => {
+    const tables = { savings_goals: goals() };
     const { tables: out, linkNotes } = nullDanglingLinks(tables, "import");
-    expect(out["people"]).toEqual([
-      { id: 1, name: "Invented Earner", spouse_person_id: 2 },
-      { id: 2, name: "Invented Spouse", spouse_person_id: 1 },
-      { id: 3, name: "Invented Widow", spouse_person_id: null },
+    expect(out["savings_goals"]).toEqual([
+      { id: 1, name: "Invented Car", parent_goal_id: 2 },
+      { id: 2, name: "Invented Vehicles", parent_goal_id: null },
+      { id: 3, name: "Invented Roof", parent_goal_id: null },
     ]);
     expect(linkNotes).toEqual([
-      { table: "people", column: "spouse_person_id", rows: 1 },
+      { table: "savings_goals", column: "parent_goal_id", rows: 1 },
     ]);
-    expect(tables.people[2]!.spouse_person_id).toBe(9);
+    expect(tables.savings_goals[2]!.parent_goal_id).toBe(9);
   });
 
   it("nulls an RMD target whose account the backup lacks, matching ids across text and numbers", () => {
@@ -55,9 +55,9 @@ describe("nullDanglingLinks", () => {
   it("leaves a link alone when the backup holds no parent table, and a key that isn't SET NULL alone", () => {
     const tables = {
       retirement_settings: [
-        { id: 1, person_id: 99, rmd_excess_target_performance_account_id: 82 },
+        { id: 1, profile_id: 99, rmd_excess_target_performance_account_id: 82 },
       ],
-      people: [{ id: 1 }],
+      retirement_profiles: [{ id: 1 }],
     };
     const { tables: out, linkNotes } = nullDanglingLinks(tables, "import");
     expect(out).toEqual(tables);
@@ -66,11 +66,11 @@ describe("nullDanglingLinks", () => {
 
   it("warns naming the table, column and row ids, never a stored value", () => {
     vi.mocked(log).mockClear();
-    nullDanglingLinks({ people: people() }, "restore");
+    nullDanglingLinks({ savings_goals: goals() }, "restore");
     expect(log).toHaveBeenCalledWith("warn", "backup_dangling_link_nulled", {
       from: "restore",
-      table: "people",
-      column: "spouse_person_id",
+      table: "savings_goals",
+      column: "parent_goal_id",
       rowIds: [3],
       rows: 1,
     });

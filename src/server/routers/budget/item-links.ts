@@ -1,6 +1,5 @@
 import { currentLoan } from "@/server/services/projection/engine-payload/expense-endings";
 import { resolveRetirementBudget } from "@/lib/pure/budget/retirement-budget";
-import { resolveRetirementProfileIdFrom } from "@/lib/pure/household/retirement-profile";
 import { eq, asc, inArray, and } from "drizzle-orm";
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
@@ -10,7 +9,7 @@ import { getActiveBudgetProfile } from "@/server/data/budget-profiles";
 import { listBudgetProfiles } from "@/server/data/budget-rows";
 import { listTrackedAccounts } from "@/server/data/account-names";
 import { listPersonalContributionAccounts } from "@/server/data/contribution-accounts";
-import { listAppSettings } from "@/server/data/settings";
+import { loadActiveRetirementProfile } from "@/server/data/active-retirement-profile";
 import { writtenRow } from "@/server/data/written-row";
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
 import { TAX_TREATMENT_LABELS } from "@/lib/config/display-labels";
@@ -23,26 +22,21 @@ export const itemLinkProcedures = {
   listMortgageItemChoices: protectedProcedure
     .input(z.object({ loanId: zId }))
     .query(async ({ ctx, input }) => {
-      const [active, settings, loans, profiles, items, retirementProfiles] =
+      const [active, loans, profiles, items, activeRetirement] =
         await Promise.all([
           getActiveBudgetProfile(ctx.db),
-          listAppSettings(ctx.db),
           ctx.db.select().from(schema.mortgageLoans),
           listBudgetProfiles(ctx.db),
           ctx.db
             .select()
             .from(schema.budgetItems)
             .orderBy(asc(schema.budgetItems.sortOrder)),
-          ctx.db.select().from(schema.retirementProfiles),
+          loadActiveRetirementProfile(ctx.scope),
         ]);
       // The working budget and the active Retirement Profile's Retirement
       // budget can be different profiles; a line is linked per profile.
-      const retirementId = resolveRetirementProfileIdFrom(
-        settings,
-        retirementProfiles,
-      );
       const retirement = resolveRetirementBudget(
-        retirementProfiles.find((p) => p.id === retirementId),
+        activeRetirement ?? undefined,
         profiles,
       );
       const shown = profiles.filter(

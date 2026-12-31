@@ -163,8 +163,12 @@ export function AssetsContent() {
             href="/house"
           >
             <Metric
-              value={formatCurrency(current.houseEquity)}
-              label={`${formatCurrency(current.houseValue)} value − ${formatCurrency(current.mortgageBalance)} mortgage`}
+              value={currencyOrDash(current.houseEquity)}
+              label={
+                current.houseValue === null
+                  ? "Home not entered"
+                  : `${formatCurrency(current.houseValue)} value − ${formatCurrency(current.mortgageBalance)} mortgage`
+              }
             />
           </Card>
         ) : (
@@ -236,44 +240,35 @@ export function AssetsContent() {
                   Home Value
                   {current.houseValueSynced && <SyncBadge source={apiLabel} />}
                 </span>
-                {!current.houseValueSynced ? (
-                  <AssetFigureEdit
-                    canEdit={canEdit}
-                    value={current.houseValue}
-                    onSave={(houseValue) =>
-                      updateMutation.mutate({
-                        year: currentYear,
-                        fields: { houseValue },
-                      })
-                    }
-                  />
-                ) : (
-                  <span className="font-medium">
-                    {formatCurrency(current.houseValue)}
-                  </span>
-                )}
+                <span className="font-medium">
+                  {currencyOrDash(current.houseValue)}
+                </span>
               </div>
-              <div className="border-subtle flex items-center justify-between border-b py-1.5">
-                <span className="text-muted">
-                  Mortgage Balance
-                  {current.mortgageSynced && (
-                    <SyncBadge
-                      source={current.mortgageFromFeed ? "simplefin" : apiLabel}
+              {current.mortgageBalance > 0 && (
+                <div className="border-subtle flex items-center justify-between border-b py-1.5">
+                  <span className="text-muted">
+                    Mortgage Balance
+                    {current.mortgageSynced && (
+                      <SyncBadge
+                        source={
+                          current.mortgageFromFeed ? "simplefin" : apiLabel
+                        }
+                      />
+                    )}
+                    <ExternalLink
+                      href="/liabilities"
+                      label="Manage on Liabilities page"
                     />
-                  )}
-                  <ExternalLink
-                    href="/liabilities"
-                    label="Manage on Liabilities page"
-                  />
-                </span>
-                <span className="font-medium text-red-600">
-                  −{formatCurrency(current.mortgageBalance)}
-                </span>
-              </div>
+                  </span>
+                  <span className="font-medium text-red-600">
+                    −{formatCurrency(current.mortgageBalance)}
+                  </span>
+                </div>
+              )}
               <div className="text-faint flex items-center justify-between py-1 text-xs">
                 <span>Equity</span>
                 <span className="text-secondary font-medium">
-                  {formatCurrency(current.houseEquity)}
+                  {currencyOrDash(current.houseEquity)}
                 </span>
               </div>
               {current.homeImprovements > 0 && (

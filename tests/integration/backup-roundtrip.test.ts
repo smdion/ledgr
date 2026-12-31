@@ -36,6 +36,7 @@ import {
 import type { BackupData } from "@/lib/db/backup/backup-writer";
 import { tablesLostOnRestore } from "@/lib/db/backup/restore-data-loss";
 import { admin } from "../fixtures/restore-callers";
+import { seedClosedYears } from "../helpers/history-seed";
 
 type TestCtx = Awaited<ReturnType<typeof createTestCaller>>;
 
@@ -61,16 +62,19 @@ async function seedHousehold(db: TestCtx["db"]) {
   db.update(sqliteSchema.performanceAccounts)
     .set({ contributionScaling: "fixed_amount" })
     .run();
-  const second = await seedPerson(db, "Second Person", "1992-03-01");
-  // A stored spouse pair (tag 0024): each row points at the other, so the
-  // restore's insert holds a self-reference to a row later in the batch.
-  db.update(sqliteSchema.people)
-    .set({ spousePersonId: second })
-    .where(eq(sqliteSchema.people.id, first))
-    .run();
-  db.update(sqliteSchema.people)
-    .set({ spousePersonId: first })
-    .where(eq(sqliteSchema.people.id, second))
+  await seedPerson(db, "Second Person", "1992-03-01");
+  // A goal inside one stored after it, so the restore's insert holds a
+  // self-reference to a row later in the batch.
+  const goal = (name: string) =>
+    db
+      .insert(sqliteSchema.savingsGoals)
+      .values({ name, targetMode: "ongoing" })
+      .returning()
+      .get().id;
+  const inner = goal("Inner goal");
+  db.update(sqliteSchema.savingsGoals)
+    .set({ parentGoalId: goal("Outer goal") })
+    .where(eq(sqliteSchema.savingsGoals.id, inner))
     .run();
   // A Retirement profile with its settings row and per-person row, as the
   // writers store them (the FI rate copied from its first settings row):
@@ -81,6 +85,7 @@ async function seedHousehold(db: TestCtx["db"]) {
       name: "Fixture Retirement",
       fiRate: "0.04",
       growthChoice: "default",
+      isActive: true,
     })
     .returning()
     .get().id;
@@ -88,9 +93,7 @@ async function seedHousehold(db: TestCtx["db"]) {
     .values({
       profileId: retirementProfile,
       personId: first,
-      returnAfterRetirement: "0.05",
       annualInflation: "0.03",
-      rothBracketOverlay: true,
     })
     .run();
   db.insert(sqliteSchema.retirementProfilePeople)
@@ -368,6 +371,38 @@ describe("The data-loss warning", () => {
         VERSION_TABLE_NAMES.filter((t) => t !== "api_connections"),
       );
       expect(lost.map((t) => t.tableName)).toEqual(["api_connections"]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("counts a year's close only when it recorded the plan and pay, which no backup from before can bring back", async () => {
+    const { db, rawDb, cleanup } = await createTestCaller();
+    try {
+      const backup = [
+        ...VERSION_TABLE_NAMES.filter(
+          (t) => t !== "year_close_records" && t !== "performance_history",
+        ),
+        "annual_performance",
+      ];
+      seedClosedYears(db, 2024);
+      expect(await tablesLostOnRestore(rawDb, backup)).toEqual([]);
+      const notRecorded = { status: "notRecorded", reason: "failed" } as const;
+      db.update(sqliteSchema.yearCloseRecords)
+        .set({
+          recordedOn: "2025-01-04",
+          record: {
+            profiles: null,
+            verdict: notRecorded,
+            targetMix: notRecorded,
+            matchTerms: notRecorded,
+            takeHome: notRecorded,
+          },
+        })
+        .run();
+      expect(await tablesLostOnRestore(rawDb, backup)).toEqual([
+        { tableName: "year_close_records", currentRows: 1 },
+      ]);
     } finally {
       cleanup();
     }

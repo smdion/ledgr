@@ -18,6 +18,7 @@ import {
 } from "./setup";
 import { eq } from "drizzle-orm";
 import { accountDisplayName } from "@/lib/utils/account-name";
+import { seedClosedYears, seedHistory } from "../helpers/history-seed";
 import { withCaller } from "../helpers/with-caller";
 import * as schema from "@/lib/db/schema-sqlite";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
@@ -363,7 +364,7 @@ describe("performance router", () => {
       }
     });
 
-    it("synthesizes annualRows from account data when no annual_performance exists", async () => {
+    it("adds up annualRows from the accounts' records", async () => {
       const summary = await caller.performance.computeSummary();
       // Should have synthesized annual rows for years 2022, 2023, 2024
       expect(summary.annualRows.length).toBeGreaterThanOrEqual(1);
@@ -450,36 +451,6 @@ describe("performance router", () => {
       expect(row!.figuresThrough?.slice(0, 4)).toBe(String(row!.year));
     });
 
-    it("updates annualReturnPct to a specific value", async () => {
-      const result = await caller.performance.updateAccount({
-        id: accountPerfId,
-        annualReturnPct: "0.085",
-      });
-      expect(result).toMatchObject({ ok: true });
-
-      const row = db
-        .select()
-        .from(schema.accountPerformance)
-        .all()
-        .find((r) => r.id === accountPerfId);
-      expect(row!.annualReturnPct).toBe("0.085");
-    });
-
-    it("updates annualReturnPct to null", async () => {
-      const result = await caller.performance.updateAccount({
-        id: accountPerfId,
-        annualReturnPct: null,
-      });
-      expect(result).toMatchObject({ ok: true });
-
-      const row = db
-        .select()
-        .from(schema.accountPerformance)
-        .all()
-        .find((r) => r.id === accountPerfId);
-      expect(row!.annualReturnPct).toBeNull();
-    });
-
     it("returns success when no fields are provided", async () => {
       const result = await caller.performance.updateAccount({
         id: accountPerfId,
@@ -506,7 +477,6 @@ describe("performance router", () => {
     it.each([
       ["a figure", { fees: "250" }],
       ["a figure, as a preview", { fees: "250", dryRun: true }],
-      ["the return only", { annualReturnPct: "0.05" }],
     ])(
       "refuses an edit to %s on a row that isn't stored, never answers ok",
       async (_, edit) => {
@@ -526,32 +496,20 @@ describe("performance router", () => {
     let annualId: number;
 
     beforeAll(() => {
-      // Seed an annual_performance row directly
-      const row = db
-        .insert(schema.annualPerformance)
-        .values({
-          year: 2019,
-          category: "401k/IRA",
-          beginningBalance: "100000",
-          totalContributions: "20000",
-          yearlyGainLoss: "15000",
-          endingBalance: "135000",
-          employerContributions: "5000",
-          distributions: "0",
-          fees: "500",
-          rollovers: "0",
-          lifetimeGains: "50000",
-          lifetimeContributions: "80000",
-          lifetimeMatch: "20000",
-          isCurrentYear: true,
-          isFinalized: false,
-        })
-        .returning({ id: schema.annualPerformance.id })
-        .get();
-      annualId = row.id;
+      // A year no account has a record in.
+      annualId = seedHistory(db, {
+        year: 2019,
+        category: "401k/IRA",
+        beginningBalance: "100000",
+        totalContributions: "20000",
+        yearlyGainLoss: "15000",
+        endingBalance: "135000",
+        employerContributions: "5000",
+        fees: "500",
+      });
     });
 
-    it("updates beginningBalance on an annual_performance row", async () => {
+    it("updates beginningBalance on a history row", async () => {
       const result = await caller.performance.updateAnnual({
         id: annualId,
         beginningBalance: "105000",
@@ -560,7 +518,7 @@ describe("performance router", () => {
 
       const row = db
         .select()
-        .from(schema.annualPerformance)
+        .from(schema.performanceHistory)
         .all()
         .find((r) => r.id === annualId);
       expect(row!.beginningBalance).toBe("105000");
@@ -578,7 +536,7 @@ describe("performance router", () => {
 
       const row = db
         .select()
-        .from(schema.annualPerformance)
+        .from(schema.performanceHistory)
         .all()
         .find((r) => r.id === annualId);
       expect(row!.totalContributions).toBe("22000");
@@ -596,7 +554,7 @@ describe("performance router", () => {
 
       const row = db
         .select()
-        .from(schema.annualPerformance)
+        .from(schema.performanceHistory)
         .all()
         .find((r) => r.id === annualId);
       expect(row!.annualReturnPct).toBe("0.12");
@@ -611,7 +569,7 @@ describe("performance router", () => {
 
       const row = db
         .select()
-        .from(schema.annualPerformance)
+        .from(schema.performanceHistory)
         .all()
         .find((r) => r.id === annualId);
       expect(row!.annualReturnPct).toBeNull();
@@ -635,7 +593,7 @@ describe("performance router", () => {
 
       const row = db
         .select()
-        .from(schema.annualPerformance)
+        .from(schema.performanceHistory)
         .all()
         .find((r) => r.id === annualId);
       expect(row!.distributions).toBe("1000");
@@ -669,52 +627,38 @@ describe("performance router", () => {
       ).rejects.toMatchObject({ code: "NOT_FOUND" });
     });
 
-    it.each(["Portfolio", "Retirement"])(
-      "refuses a stored %s row: a rollup adds up its categories",
-      async (category) => {
-        const { id } = db
-          .insert(schema.annualPerformance)
-          .values({
-            year: 2018,
-            category,
-            beginningBalance: "100",
-            totalContributions: "10",
-            yearlyGainLoss: "5",
-            endingBalance: "115",
-            employerContributions: "0",
-            distributions: "0",
-            fees: "0",
-            rollovers: "0",
-            lifetimeGains: "5",
-            lifetimeContributions: "10",
-            lifetimeMatch: "0",
-            isCurrentYear: false,
-            isFinalized: false,
-          })
-          .returning({ id: schema.annualPerformance.id })
-          .get();
-        await expect(
-          caller.performance.updateAnnual({ id, totalContributions: "99" }),
-        ).rejects.toMatchObject({
-          code: "BAD_REQUEST",
-          message: expect.stringMatching(/adds up the account categories/),
-        });
-        const stored = db
-          .select()
-          .from(schema.annualPerformance)
-          .where(eq(schema.annualPerformance.id, id))
-          .get();
-        expect(stored!.totalContributions).toBe("10");
-        db.delete(schema.annualPerformance)
-          .where(eq(schema.annualPerformance.id, id))
-          .run();
-      },
-    );
+    it("refuses Portfolio's own row: a rollup adds up its categories", async () => {
+      const h = schema.performanceHistory;
+      const id = seedHistory(db, {
+        year: 2018,
+        category: "Portfolio",
+        totalContributions: "10",
+      });
+      await expect(
+        caller.performance.updateAnnual({ id, totalContributions: "99" }),
+      ).rejects.toMatchObject({
+        code: "BAD_REQUEST",
+        message: expect.stringMatching(/adds up the account categories/),
+      });
+      const stored = db.select().from(h).where(eq(h.id, id)).get();
+      expect(stored!.totalContributions).toBe("10");
+      db.delete(h).where(eq(h.id, id)).run();
+    });
+
+    it("refuses a category's year that an account has a record in", async () => {
+      const h = schema.performanceHistory;
+      const id = seedHistory(db, {
+        year: 2023,
+        category: "401k/IRA",
+        fees: "10",
+      });
+      await expect(
+        caller.performance.updateAnnual({ id, fees: "99" }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+      expect(db.select().from(h).where(eq(h.id, id)).get()!.fees).toBe("10");
+      db.delete(h).where(eq(h.id, id)).run();
+    });
   });
-
-  // ── deleteAccount (account_performance) ──
-
-  // ── computeSummary with annualPerformance + accountPerformance seeded ──
 
   describe("computeSummary (with annual + account data)", () => {
     let perfAcct2Id: number;
@@ -793,39 +737,25 @@ describe("performance router", () => {
     });
   });
 
-  // ── computeSummary with finalized annual rows ──
+  // ── computeSummary with a closed year's history ──
 
-  describe("computeSummary (finalized annual rows)", () => {
-    let _finalizedAnnualId: number;
-
+  describe("computeSummary (a closed year only history holds)", () => {
     beforeAll(() => {
-      // Insert a finalized annual row for a prior year
-      const row = db
-        .insert(schema.annualPerformance)
-        .values({
-          year: 2021,
-          category: "401k/IRA",
-          beginningBalance: "80000",
-          totalContributions: "15000",
-          yearlyGainLoss: "12000",
-          endingBalance: "107000",
-          annualReturnPct: "0.135",
-          employerContributions: "4000",
-          distributions: "0",
-          fees: "300",
-          rollovers: "0",
-          lifetimeGains: "30000",
-          lifetimeContributions: "60000",
-          lifetimeMatch: "15000",
-          isCurrentYear: false,
-          isFinalized: true,
-        })
-        .returning({ id: schema.annualPerformance.id })
-        .get();
-      _finalizedAnnualId = row.id;
+      seedClosedYears(db, 2021);
+      seedHistory(db, {
+        year: 2021,
+        category: "401k/IRA",
+        beginningBalance: "80000",
+        totalContributions: "15000",
+        yearlyGainLoss: "12000",
+        endingBalance: "107000",
+        annualReturnPct: "0.135",
+        employerContributions: "4000",
+        fees: "300",
+      });
     });
 
-    it("preserves finalized annual rows without recomputation", async () => {
+    it("shows the history row's figures and its typed return", async () => {
       const summary = await caller.performance.computeSummary();
       const finalized = summary.annualRows.find(
         (r: { year: number; category: string }) =>
@@ -833,37 +763,22 @@ describe("performance router", () => {
       );
       expect(finalized).toBeDefined();
       expect(finalized!.isFinalized).toBe(true);
-      // Finalized row values should be preserved as-is
       expect(finalized!.beginningBalance).toBe(80000);
       expect(finalized!.endingBalance).toBe(107000);
+      expect(finalized!.annualReturnPct).toBe(0.135);
+      // 2019's $18,000 and this year's $12,000.
       expect(finalized!.lifetimeGains).toBe(30000);
     });
 
-    it("non-finalized rows accumulate lifetime from finalized baseline", async () => {
+    it("an open year's lifetime goes on from the closed one", async () => {
       const summary = await caller.performance.computeSummary();
-      // 401k/IRA rows sorted by year — finalized rows have authoritative lifetime values,
-      // and non-finalized rows accumulate from the last finalized baseline
       const category401k = summary.annualRows
         .filter((r: { category: string }) => r.category === "401k/IRA")
         .sort((a: { year: number }, b: { year: number }) => a.year - b.year);
 
-      // Verify that at least one finalized and one non-finalized row exist
-      const finalized = category401k.filter(
-        (r: { isFinalized: boolean }) => r.isFinalized,
-      );
-      const nonFinalized = category401k.filter(
-        (r: { isFinalized: boolean }) => !r.isFinalized,
-      );
-      expect(finalized.length).toBeGreaterThanOrEqual(1);
-      expect(nonFinalized.length).toBeGreaterThanOrEqual(1);
-
-      // Non-finalized rows should have lifetime gains that include their own yearly gains
-      for (const row of nonFinalized) {
-        // lifetimeGains should be > 0 if yearlyGainLoss is positive (accumulation happened)
-        if (row.yearlyGainLoss > 0) {
-          expect(row.lifetimeGains).toBeGreaterThan(0);
-        }
-      }
+      const [closed, open] = category401k.filter((r) => r.year >= 2021);
+      expect([closed!.isFinalized, open!.isFinalized]).toEqual([true, false]);
+      expect(open!.lifetimeGains).toBe(30000 + open!.yearlyGainLoss);
     });
   });
 
@@ -897,30 +812,19 @@ describe("performance router", () => {
 
   describe("computeSummary (return % computation)", () => {
     beforeAll(() => {
-      // Add an annual row with null return % — should be computed
-      db.insert(schema.annualPerformance)
-        .values({
-          year: 2020,
-          category: "401k/IRA",
-          beginningBalance: "60000",
-          totalContributions: "10000",
-          yearlyGainLoss: "8000",
-          endingBalance: "78000",
-          annualReturnPct: null,
-          employerContributions: "3000",
-          distributions: "0",
-          fees: "200",
-          rollovers: "0",
-          lifetimeGains: "18000",
-          lifetimeContributions: "45000",
-          lifetimeMatch: "11000",
-          isCurrentYear: false,
-          isFinalized: true,
-        })
-        .run();
+      seedHistory(db, {
+        year: 2020,
+        category: "401k/IRA",
+        beginningBalance: "60000",
+        totalContributions: "10000",
+        yearlyGainLoss: "8000",
+        endingBalance: "78000",
+        employerContributions: "3000",
+        fees: "200",
+      });
     });
 
-    it("fills in null annualReturnPct via Simple Dietz formula", async () => {
+    it("works out a return nobody typed, by Simple Dietz", async () => {
       const summary = await caller.performance.computeSummary();
       const row = summary.annualRows.find(
         (r: { year: number; category: string }) =>
@@ -1017,7 +921,6 @@ describe("performance router", () => {
           year: 2024,
           contributionBasis: "8000",
           conversionBasis: "1200",
-          isFinalized: true,
           isSeeded: false,
         })
         .run();
@@ -1105,34 +1008,8 @@ describe("performance router", () => {
     });
   });
 
-  // ── computeSummary Retirement rollup — regression: a stale stored
-  // "Retirement" annual_performance row must never shadow the freshly
-  // synthesized one (the bug this guards against: Array.find() returns the
-  // FIRST match for a year, so a stray historical row with a wrong
-  // isCurrentYear flag would silently win forever). ──
-
-  describe("computeSummary (Retirement rollup — no stale duplicate)", () => {
+  describe("computeSummary (Retirement beside Portfolio)", () => {
     beforeAll(() => {
-      // A fullyRetirementCats ("401k/IRA") row for 2025 puts 2025 in the
-      // Retirement synthesis loop's retYears.
-      db.insert(schema.annualPerformance)
-        .values({
-          year: 2025,
-          category: "401k/IRA",
-          beginningBalance: "135000",
-          totalContributions: "5000",
-          yearlyGainLoss: "3000",
-          endingBalance: "143000",
-          lifetimeGains: "53000",
-          lifetimeContributions: "85000",
-          lifetimeMatch: "22000",
-          isFinalized: false,
-        })
-        .run();
-      // The Portfolio-synthesis loop separately only runs for years with a
-      // real account_performance row (allAccountYears), so seed one here
-      // too — otherwise 2025 never gets a Portfolio row synthesized at all
-      // and the double-count regression test below has nothing to check.
       const acctId = seedPerformanceAccount(db, {
         institution: "Schwab",
         accountType: "401k",
@@ -1154,27 +1031,9 @@ describe("performance router", () => {
           isActive: true,
         })
         .run();
-
-      // Insert a stale, wrongly-flagged "Retirement" row for that same
-      // year directly, exactly reproducing the historical-import bug.
-      db.insert(schema.annualPerformance)
-        .values({
-          year: 2025,
-          category: "Retirement",
-          beginningBalance: "1",
-          totalContributions: "1",
-          yearlyGainLoss: "1",
-          endingBalance: "1",
-          lifetimeGains: "1",
-          lifetimeContributions: "1",
-          lifetimeMatch: "1",
-          isCurrentYear: false,
-          isFinalized: false,
-        })
-        .run();
     });
 
-    it("never returns more than one Retirement annual row for a given year", async () => {
+    it("returns one Retirement row for the year", async () => {
       const summary = await caller.performance.computeSummary();
       const retirement2025 = summary.annualRows.filter(
         (r: { year: number; category: string }) =>
@@ -1183,18 +1042,7 @@ describe("performance router", () => {
       expect(retirement2025.length).toBe(1);
     });
 
-    it("the Retirement row is never shadowed by a stale stored one", async () => {
-      const summary = await caller.performance.computeSummary();
-      const retirement2025 = summary.annualRows.find(
-        (r: { year: number; category: string }) =>
-          r.year === 2025 && r.category === "Retirement",
-      );
-      expect(retirement2025).toBeDefined();
-      // The stale row says $1.
-      expect(retirement2025!.endingBalance).toBeGreaterThan(1);
-    });
-
-    it("Portfolio never sums the stale Retirement row on top of the real account-type categories (double-count regression)", async () => {
+    it("Portfolio never sums the Retirement row on top of the account-type categories", async () => {
       const summary = await caller.performance.computeSummary();
       const categoryRows2025 = summary.annualRows.filter(
         (r: { year: number; category: string }) =>
@@ -1211,8 +1059,6 @@ describe("performance router", () => {
           r.year === 2025 && r.category === "Portfolio",
       );
       expect(portfolio2025).toBeDefined();
-      // The stale Retirement row's endingBalance is 1 — if it leaked into
-      // Portfolio's sum, this would be off by exactly that much.
       expect(portfolio2025!.endingBalance).toBeCloseTo(expectedEnding, 5);
     });
   });
@@ -1619,7 +1465,7 @@ describe("performanceAccounts.update", () => {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Helpers to seed account_performance and annual_performance rows directly
+// Helpers to seed account_performance rows directly
 // ─────────────────────────────────────────────────────────────────────────────
 
 function seedAccountPerf(
@@ -1651,40 +1497,11 @@ function seedAccountPerf(
   return result.id;
 }
 
-function seedAnnualPerf(
-  db: BetterSQLite3Database<typeof sqliteSchema>,
-  overrides: Partial<typeof schema.annualPerformance.$inferInsert> = {},
-): number {
-  const result = db
-    .insert(schema.annualPerformance)
-    .values({
-      year: 2024,
-      category: "401k/IRA",
-      beginningBalance: "50000",
-      totalContributions: "10000",
-      yearlyGainLoss: "5000",
-      endingBalance: "65000",
-      employerContributions: "3000",
-      distributions: "0",
-      fees: "100",
-      rollovers: "0",
-      lifetimeGains: "5000",
-      lifetimeContributions: "10000",
-      lifetimeMatch: "3000",
-      isCurrentYear: true,
-      isFinalized: false,
-      ...overrides,
-    })
-    .returning({ id: schema.annualPerformance.id })
-    .get();
-  return result.id;
-}
-
 // ─────────────────────────────────────────────────────────────────────────────
-// computeSummary — synthesize annual rows from account data (lines 371-425)
+// computeSummary — a category's year from its accounts and its history
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe("performance.computeSummary — synthesize + recompute annual rows", () => {
+describe("performance.computeSummary — a category's year", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
   let db: BetterSQLite3Database<typeof sqliteSchema>;
   let cleanup: () => void;
@@ -1707,8 +1524,7 @@ describe("performance.computeSummary — synthesize + recompute annual rows", ()
 
   afterAll(() => cleanup());
 
-  it("synthesizes annual row when no annual_performance row exists for a year", async () => {
-    // Only account_performance for 2023 — no annual_performance row
+  it("adds up its accounts' records", async () => {
     seedAccountPerf(db, perfAcctId, {
       year: 2023,
       beginningBalance: "40000",
@@ -1737,45 +1553,15 @@ describe("performance.computeSummary — synthesize + recompute annual rows", ()
     expect(row2023!.annualReturnPct).not.toBeNull();
   });
 
-  it("recomputes non-finalized existing annual row from account data", async () => {
-    // Seed an annual row with wrong values (non-finalized)
-    seedAnnualPerf(db, {
-      year: 2023,
-      category: "401k/IRA",
-      beginningBalance: "0",
-      totalContributions: "0",
-      yearlyGainLoss: "0",
-      endingBalance: "0",
-      isFinalized: false,
-      isCurrentYear: false,
-    });
-
-    const summary = await caller.performance.computeSummary();
-    const row2023 = summary.annualRows.find(
-      (r: { year: number; category: string }) =>
-        r.year === 2023 && r.category === "401k/IRA",
-    );
-    expect(row2023).toBeDefined();
-    // Should be recomputed from account data, not the zeroed-out annual row
-    expect(row2023!.beginningBalance).toBe(40000);
-    expect(row2023!.endingBalance).toBe(51000);
-  });
-
-  it("does NOT recompute finalized annual rows", async () => {
-    // Seed a finalized annual row with specific values
-    // First clear existing 2022 data
-    seedAnnualPerf(db, {
+  it("adds what a closed year's history holds beside them", async () => {
+    seedClosedYears(db, 2022);
+    seedHistory(db, {
       year: 2022,
       category: "401k/IRA",
-      beginningBalance: "99999",
-      totalContributions: "1111",
-      yearlyGainLoss: "2222",
-      endingBalance: "103332",
-      isFinalized: true,
-      isCurrentYear: false,
+      beginningBalance: "700",
+      yearlyGainLoss: "50",
+      endingBalance: "750",
     });
-
-    // Seed account data that differs
     seedAccountPerf(db, perfAcctId, {
       year: 2022,
       beginningBalance: "30000",
@@ -1790,9 +1576,11 @@ describe("performance.computeSummary — synthesize + recompute annual rows", ()
         r.year === 2022 && r.category === "401k/IRA",
     );
     expect(row2022).toBeDefined();
-    // Finalized row should keep its stored values
-    expect(row2022!.beginningBalance).toBe(99999);
-    expect(row2022!.endingBalance).toBe(103332);
+    expect(row2022!.beginningBalance).toBe(30000 + 700);
+    expect(row2022!.yearlyGainLoss).toBe(1000 + 50);
+    expect(row2022!.endingBalance).toBe(36000 + 750);
+    // Accounts stand behind it, so the money is edited on them.
+    expect(row2022!.id).toBe(-1);
   });
 });
 
@@ -1963,7 +1751,7 @@ describe("performance.computeSummary — lifetime cumulative + null return fill"
     expect(row2021!.lifetimeMatch).toBe(2000 + 2500);
   });
 
-  it("uses finalized row lifetime values as baseline for next year", async () => {
+  it("starts a lifetime from what a year's history brought in", async () => {
     const perfAcctId2 = seedPerformanceAccount(db, {
       institution: "BaselineInst",
       accountType: "ira",
@@ -1971,22 +1759,13 @@ describe("performance.computeSummary — lifetime cumulative + null return fill"
       ownershipType: "individual",
     });
 
-    // Finalized year with authoritative lifetime values
-    seedAnnualPerf(db, {
+    seedHistory(db, {
       year: 2019,
       category: "401k/IRA",
-      beginningBalance: "50000",
-      totalContributions: "5000",
-      yearlyGainLoss: "3000",
-      endingBalance: "58000",
-      lifetimeGains: "20000",
-      lifetimeContributions: "40000",
-      lifetimeMatch: "10000",
-      isFinalized: true,
-      isCurrentYear: false,
+      lifetimeGains: "17000",
+      lifetimeContributions: "35000",
+      lifetimeMatch: "9000",
     });
-
-    // Non-finalized year after the finalized baseline
     seedAccountPerf(db, perfAcctId2, {
       year: 2019,
       institution: "BaselineInst",
@@ -2000,22 +1779,20 @@ describe("performance.computeSummary — lifetime cumulative + null return fill"
 
     const summary = await caller.performance.computeSummary();
 
-    // The finalized 2019 row should retain its lifetime values
-    const finalized2019 = summary.annualRows.find(
-      (r: { year: number; category: string; isFinalized: boolean }) =>
-        r.year === 2019 && r.category === "401k/IRA" && r.isFinalized,
-    );
-    if (finalized2019) {
-      expect(finalized2019.lifetimeGains).toBe(20000);
-      expect(finalized2019.lifetimeContributions).toBe(40000);
-      expect(finalized2019.lifetimeMatch).toBe(10000);
-    }
+    const lifetimeOf = (year: number) => {
+      const row = summary.annualRows.find(
+        (r) => r.year === year && r.category === "401k/IRA",
+      )!;
+      return [row.lifetimeGains, row.lifetimeContributions, row.lifetimeMatch];
+    };
+    expect(lifetimeOf(2019)).toEqual([20000, 40000, 10000]);
+    // 2020 and 2021 go on from it, by the test above's flows.
+    expect(lifetimeOf(2021)).toEqual([24000, 62000, 14500]);
   });
 
-  it("fills null annualReturnPct on rows with financial data", async () => {
-    // Seed an annual row with null return but non-zero financials
+  it("works out a history year's return when none was typed", async () => {
     // totalContributions includes employer (25000 = 20000 employee + 5000 employer)
-    seedAnnualPerf(db, {
+    seedHistory(db, {
       year: 2018,
       category: "401k/IRA",
       beginningBalance: "100000",
@@ -2023,14 +1800,7 @@ describe("performance.computeSummary — lifetime cumulative + null return fill"
       yearlyGainLoss: "10000",
       endingBalance: "135000",
       employerContributions: "5000",
-      distributions: "0",
       fees: "200",
-      rollovers: "0",
-      lifetimeGains: "10000",
-      lifetimeContributions: "25000",
-      lifetimeMatch: "5000",
-      isFinalized: true,
-      isCurrentYear: false,
     });
 
     const summary = await caller.performance.computeSummary();
@@ -2039,7 +1809,6 @@ describe("performance.computeSummary — lifetime cumulative + null return fill"
         r.year === 2018 && r.category === "401k/IRA",
     );
     expect(row2018).toBeDefined();
-    // Return should be computed since it was null in stored row
     // Simple Dietz: 10000 / (100000 + (25000 - 200) / 2) = 10000 / 112400
     const expected = 10000 / (100000 + (25000 - 200) / 2);
     expect(row2018!.annualReturnPct).toBeCloseTo(expected, 4);
@@ -2238,9 +2007,7 @@ describe("performance.computeSummary — enriched accountRows", () => {
 import {
   computeReturn,
   sumAccounts,
-  sumAnnualRows,
   type AccountLike,
-  type AnnualRowLike,
 } from "@/lib/pure/investments/returns";
 import { performanceRouter } from "@/server/routers/performance";
 
@@ -2346,58 +2113,6 @@ describe("finalizeYear — pure computation logic", () => {
       expect(sums.beginBal).toBe(0);
       expect(sums.endBal).toBe(0);
       expect(sums.contribs).toBe(0);
-    });
-  });
-
-  describe("sumAnnualRows (Portfolio rollup from categories)", () => {
-    it("sums category rows into Portfolio totals with lifetime carry-forward", () => {
-      const rows: AnnualRowLike[] = [
-        {
-          beginningBalance: 100000,
-          totalContributions: 20000,
-          yearlyGainLoss: 12000,
-          endingBalance: 135000,
-          employerContributions: 5000,
-          distributions: 0,
-          fees: 200,
-          rollovers: 0,
-          lifetimeGains: 45000,
-          lifetimeContributions: 80000,
-          lifetimeMatch: 20000,
-        },
-        {
-          beginningBalance: 30000,
-          totalContributions: 3000,
-          yearlyGainLoss: 2000,
-          endingBalance: 35000,
-          employerContributions: 0,
-          distributions: 500,
-          fees: 50,
-          rollovers: 0,
-          lifetimeGains: 8000,
-          lifetimeContributions: 15000,
-          lifetimeMatch: 0,
-        },
-      ];
-
-      const sums = sumAnnualRows(rows);
-      expect(sums.beginBal).toBe(130000);
-      expect(sums.contribs).toBe(23000);
-      expect(sums.gainLoss).toBe(14000);
-      expect(sums.endBal).toBe(170000);
-      expect(sums.employer).toBe(5000);
-      expect(sums.distributions).toBe(500);
-      expect(sums.fees).toBe(250);
-      // Lifetime fields summed across categories
-      expect(sums.lifetimeGains).toBe(53000);
-      expect(sums.lifetimeContributions).toBe(95000);
-      expect(sums.lifetimeMatch).toBe(20000);
-    });
-
-    it("returns zeros for empty array", () => {
-      const sums = sumAnnualRows([]);
-      expect(sums.beginBal).toBe(0);
-      expect(sums.lifetimeGains).toBe(0);
     });
   });
 

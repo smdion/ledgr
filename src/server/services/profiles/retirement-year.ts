@@ -14,14 +14,14 @@ export async function householdWithdrawalsStart(
   asOf: Date,
   reads = readsOf(db),
 ) {
-  const [profile, personRows, { people, jobs, settings }] = await Promise.all([
+  const [profile, personRows, { people, jobs, primary }] = await Promise.all([
     loadActiveRetirementProfile(reads),
     db.select().from(schema.retirementProfilePeople),
     loadPlanHousehold(reads, asOf),
   ]);
   const id = profile?.id ?? null;
   const profilePeople = personRows.filter((r) => r.profileId === id);
-  const baseRow = profilePeople.find((r) => r.personId === settings?.personId);
+  const baseRow = profilePeople.find((r) => r.personId === primary?.id);
   const planned = people.flatMap((p) => {
     const born = Number(String(p.dateOfBirth).slice(0, 4));
     const age = baseRow

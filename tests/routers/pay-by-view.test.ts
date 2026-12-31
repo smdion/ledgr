@@ -5,7 +5,7 @@
 import "./setup-mocks";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as s from "@/lib/db/schema-sqlite";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { activateProfile } from "../helpers/active-profile";
 import {
   atFullYearPay,
   buildMilestoneInput,
@@ -48,9 +48,9 @@ const setting = (t: T, key: string, value: unknown) =>
 
 /** The accounts' active percents of pay, by row id. */
 const activate = (t: T, percents: [number, string][]) =>
-  setting(
-    t,
-    SK_ACTIVE_CONTRIB_PROFILE_ID,
+  activateProfile(
+    t.db,
+    "contribution",
     seedContributionProfile(t.db, {
       contributionActiveFields: {
         contributionAccounts: Object.fromEntries(
@@ -271,7 +271,6 @@ describe("Sam: an $80,000 job to June 30, a $100,000 one from July 1, 10% into e
           beginningBalance: "0",
           totalContributions: recorded2025,
           figuresThrough: "2025-12-31",
-          isFinalized: true,
           yearlyGainLoss: "0",
           endingBalance: recorded2025,
           parentCategory: "Retirement",
@@ -443,9 +442,9 @@ it("Milestones judge a job started July 1, and $7,000 a year into an IRA, on a f
   });
   const ira = seedContributionAccount(t.db, { personId, accountType: "ira" });
   seedSnapshot(t.db, "2026-10-31");
-  setting(
-    t,
-    SK_ACTIVE_CONTRIB_PROFILE_ID,
+  activateProfile(
+    t.db,
+    "contribution",
     seedContributionProfile(t.db, {
       contributionActiveFields: {
         contributionAccounts: {

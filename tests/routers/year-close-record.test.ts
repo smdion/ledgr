@@ -17,8 +17,10 @@ import {
   seedPerson,
 } from "./setup";
 import { createTestCaller } from "./setup-app";
+import { activateProfile } from "../helpers/active-profile";
 import { investor } from "../fixtures/reading-households";
 import { recordedMatchTerms } from "@/lib/pure/net-worth/year-close-record";
+import { listClosedYears } from "@/server/data/performance-rows";
 import { activeProfileNames } from "@/server/data/active-profile-names";
 import { computePaycheckSummary } from "@/server/services/paycheck/summary";
 import { assetMixReading } from "@/server/services/readings/asset-mix";
@@ -112,17 +114,11 @@ async function closeYear(ctx: Ctx, year = 2026): Promise<YearCloseRecord> {
   await ctx.caller.performance.finalizeYear({ year });
   const rows = records(ctx);
   expect(rows).toHaveLength(1);
-  return rows[0]!.record;
+  return rows[0]!.record!;
 }
 
-function isClosed({ db }: Ctx, year = 2026) {
-  const rows = db
-    .select()
-    .from(schema.annualPerformance)
-    .where(eq(schema.annualPerformance.year, year))
-    .all();
-  return rows.length > 0 && rows.every((row) => row.isFinalized);
-}
+const isClosed = async ({ rawDb }: Ctx, year = 2026) =>
+  (await listClosedYears(rawDb)).has(year);
 
 /** Alex's 401(k) through the current job matches 50% of the first 6% of pay. */
 async function matchedInvestor(db: Ctx["db"]) {
@@ -198,7 +194,7 @@ describe("closing a year with everything set", () => {
   it("in January, reads the pay and the match of the year that ended", () =>
     household(matchedInvestor, async (ctx) => {
       const december = await closeYear(ctx);
-      ctx.db.delete(schema.annualPerformance).run();
+      ctx.db.delete(schema.yearCloseRecords).run();
       vi.setSystemTime(JANUARY);
       // Alex leaves on Jan 2: the job was held through the year that ended.
       ctx.db
@@ -298,7 +294,7 @@ describe("closing a year with parts missing", () => {
   ])("with %s, closes and names each missing part", (_, seed) =>
     household(seed, async (ctx) => {
       const record = await closeYear(ctx);
-      expect(isClosed(ctx)).toBe(true);
+      expect(await isClosed(ctx)).toBe(true);
       expect(record.verdict).toEqual(NOT_SET_UP);
       expect(record.takeHome).toEqual({
         status: "notRecorded",
@@ -312,9 +308,7 @@ describe("closing a year with parts missing", () => {
       async (db) => {
         await investor(db);
         db.delete(schema.retirementProfileGlidePaths).run();
-        db.delete(schema.appSettings)
-          .where(eq(schema.appSettings.key, "active_contrib_profile_id"))
-          .run();
+        activateProfile(db, "contribution", null);
       },
       async (ctx) => {
         const record = await closeYear(ctx);
@@ -362,7 +356,7 @@ describe("closing a year with parts missing", () => {
         const logged = vi.spyOn(console, "error").mockReturnValue();
         breakReading();
         const record = await closeYear(ctx);
-        expect(isClosed(ctx)).toBe(true);
+        expect(await isClosed(ctx)).toBe(true);
         const { [part]: failed, ...rest } = record;
         expect(failed).toEqual(missing);
         for (const kept of Object.values(rest))
@@ -387,40 +381,21 @@ describe("closing a year again, late, or with a joint account", () => {
       expect(records(ctx)).toEqual(before);
     }));
 
-  it("a year open again gets a whole new record in place of the old one", () =>
-    household(matchedInvestor, async (ctx) => {
-      ctx.db
-        .insert(schema.yearCloseRecords)
-        .values({
-          year: 2026,
-          recordedOn: "2026-12-01",
-          record: { stale: true } as never,
-        })
-        .run();
-      expect(await closeYear(ctx)).not.toHaveProperty("stale");
-      expect(records(ctx)[0]?.recordedOn).toBe("2026-12-20");
-    }));
-
-  it("a year closed two years late gets no record, and one written nearer it stays", async () => {
-    const lateClose = (seeded: { year: number; recordedOn: string }[]) =>
-      household(
-        matchedInvestor,
-        async (ctx) => {
-          for (const row of seeded)
-            ctx.db
-              .insert(schema.yearCloseRecords)
-              .values({ ...row, record: { nearer: true } as never })
-              .run();
-          const before = records(ctx);
-          await ctx.caller.performance.finalizeYear({ year: 2024 });
-          expect(isClosed(ctx, 2024)).toBe(true);
-          expect(records(ctx)).toEqual(before);
-        },
-        2024,
-      );
-    await lateClose([]);
-    await lateClose([{ year: 2024, recordedOn: "2025-01-05" }]);
-  });
+  it("a year closed two years late is closed, with nothing recorded about it", () =>
+    household(
+      matchedInvestor,
+      async (ctx) => {
+        await ctx.caller.performance.finalizeYear({ year: 2024 });
+        expect(await isClosed(ctx, 2024)).toBe(true);
+        expect(records(ctx)).toMatchObject([
+          { year: 2024, recordedOn: null, record: null },
+        ]);
+        await expect(
+          ctx.caller.performance.finalizeYear({ year: 2024 }),
+        ).rejects.toThrow(/already finalized/);
+      },
+      2024,
+    ));
 
   it("an account with no job keeps its match, and a joint one names no person", () =>
     household(

@@ -169,8 +169,6 @@ export async function buildEnginePayload(
     individualAccounts,
   } = startingAccounts(data, {
     settings,
-    activeProfileId,
-    opts,
     perPersonSettings,
     asOfDate,
   });
@@ -332,7 +330,7 @@ export async function buildEnginePayload(
       jobSalaries,
       totalCompensation,
       salaryByPerson: household.salaryByPerson,
-      salaryOverrideRows: data.salaryOverrideRows,
+      salaryOverrideRows: profile.salaryOverrideRows,
       perPersonSettings,
       householdPerson: household.householdPerson,
       age,
@@ -341,6 +339,8 @@ export async function buildEnginePayload(
     },
     /** The Retirement Profile: its settings, growth and tax rates, and what each phase spends. */
     plan: {
+      /** The profile's id: whose Changes by year the plan reads. */
+      retirementProfileId: activeProfileId,
       settings,
       filingStatus,
       fiRate: profileFiRate(viewedProfile).rate,

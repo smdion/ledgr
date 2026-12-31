@@ -33,7 +33,7 @@ describe("computeYearReturnRanges", () => {
   async function profileWithPlan(inflation: string) {
     const profileId = ctx.db
       .insert(sqliteSchema.retirementProfiles)
-      .values({ name: "Example Plan", growthChoice: "default" })
+      .values({ name: "Example Plan", growthChoice: "default", isActive: true })
       .returning()
       .get().id;
     await seedProfilePlan(ctx.db, profileId, personId, inflation);

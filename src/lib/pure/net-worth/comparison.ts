@@ -6,7 +6,7 @@ import { safeDivide, sumBy } from "@/lib/utils/math";
 import { toNumber } from "@/lib/utils/numbers";
 import { balancesAsOf } from "./as-of-year";
 import { computeHomeImpCumulative } from "./historical";
-import { homeMarketValue, homeValueAtCostBasis } from "./home-value";
+import { homeMarketValue, homeValueAtCostBasis, type Home } from "./home-value";
 import { linkedBalancesOn, type LinkedAccounts } from "./linked-balances";
 import { netWorthOf } from "./net-worth";
 import { mortgageBalanceByYearFrom } from "./year-end-rows";
@@ -21,8 +21,8 @@ type YearEnd = {
 };
 
 type ComparisonInputs = {
-  mortgageLoans: (Parameters<typeof mortgageBalanceByYearFrom>[0][number] &
-    Parameters<typeof homeMarketValue>[0][number])[];
+  home: Home | null;
+  mortgageLoans: Parameters<typeof mortgageBalanceByYearFrom>[0];
   extraPayments: Parameters<typeof computeMortgageBalance>[1];
   homeImprovementItems: Parameters<typeof computeHomeImpCumulative>[0];
   yearEnds: YearEnd[];
@@ -67,11 +67,11 @@ function balancesAt(
       mortgageBalance: null,
       otherLiabilities: null,
     };
-  const home = (marketValue: number, year: number) =>
+  const homeValue = (marketValue: number, year: number) =>
     inputs.useMarketValue
       ? marketValue
       : homeValueAtCostBasis(
-          mortgageLoans,
+          inputs.home,
           marketValue,
           computeHomeImpCumulative(inputs.homeImprovementItems, year),
         );
@@ -80,7 +80,7 @@ function balancesAt(
       balancesFrom: source,
       daysDiffer: isFromAnotherDay(inputs.today),
       ...inputs.todayBalances,
-      homeValue: home(homeMarketValue(mortgageLoans), asOf.getFullYear()),
+      homeValue: homeValue(homeMarketValue(inputs.home), asOf.getFullYear()),
       mortgageBalance: computeMortgageBalance(
         mortgageLoans,
         extraPayments,
@@ -95,6 +95,7 @@ function balancesAt(
     const onDay = linkedBalancesOn(
       inputs.linked,
       {
+        home: inputs.home,
         mortgageLoans,
         extraPayments,
         todayOtherAssets: inputs.todayBalances.otherAssets,
@@ -114,7 +115,7 @@ function balancesAt(
         },
         daysDiffer: yearEndParts.length > 0,
         ...balances,
-        homeValue: home(
+        homeValue: homeValue(
           homeOnDay.value,
           homeOnDay.isLinked ? calendarYear(snapshotDate) : year,
         ),
@@ -130,7 +131,7 @@ function balancesAt(
   return {
     balancesFrom: { from, year },
     daysDiffer: isFromAnotherDay(row.yearEndDate),
-    homeValue: home(toNumber(row.houseValue), year),
+    homeValue: homeValue(toNumber(row.houseValue), year),
     cash: toNumber(row.cash),
     otherAssets: toNumber(row.otherAssets),
     mortgageBalance:

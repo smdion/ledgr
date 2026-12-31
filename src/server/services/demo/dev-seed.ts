@@ -2,12 +2,8 @@
  * `pnpm seed [<household>]`: one invented demo household (lib/demo) into the
  * empty dev database `.env` names, after `pnpm db:migrate`. Never real data.
  */
-import { inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { DEMO_PROFILES, getDemoProfile } from "@/lib/demo";
-import {
-  SK_ACTIVE_CONTRIB_PROFILE_ID,
-  SK_ACTIVE_SALARY_PROFILE_ID,
-} from "@/lib/constants/settings-keys";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import { loadEnvFile } from "@/lib/db/env-file";
@@ -43,13 +39,7 @@ export async function seedDevDatabase(
   // its own, as a demo schema does.
   await db
     .delete(schema.appSettings)
-    .where(
-      inArray(schema.appSettings.key, [
-        SK_ACTIVE_CONTRIB_PROFILE_ID,
-        SK_ACTIVE_SALARY_PROFILE_ID,
-        SETTLED_MARKER.key,
-      ]),
-    );
+    .where(eq(schema.appSettings.key, SETTLED_MARKER.key));
   await db.delete(schema.contributionProfiles);
   await db.delete(schema.salaryProfiles);
   await seedProfile(db, profile, seededOn);

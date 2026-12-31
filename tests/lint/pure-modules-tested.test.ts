@@ -57,7 +57,6 @@ const UNTESTED_KNOWN = [
   "engine/projection-year-handlers/year-end-rows.ts",
   "engine/projection-year-handlers/year-end.ts",
   "engine/projection-year-handlers/year-need.ts",
-  "engine/types/overrides.schema.ts",
   "engine/withdrawal-routing/split-shares.ts",
   "household/what-if.schema.ts",
   "net-worth/short-day.ts",

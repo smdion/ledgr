@@ -8,13 +8,13 @@ import "../routers/setup-mocks";
 import { afterEach, describe, expect, it } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
 import {
-  SK_ACTIVE_CONTRIB_PROFILE_ID,
   SK_TAX_FILING_STATUS,
   SK_HIGH_INCOME_THRESHOLD,
   SK_SAVINGS_RATE_INCLUDE_PORTFOLIO,
   SK_SAVINGS_RATE_MATCH,
   SK_SAVINGS_RATE_THRESHOLDS,
 } from "@/lib/constants/settings-keys";
+import { activateProfile } from "../helpers/active-profile";
 import { householdSavings } from "@/lib/pure/contributions/savings-rate";
 import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 import { formatSavingsRate } from "@/lib/utils/format";
@@ -107,8 +107,8 @@ async function household(settings: Record<string, unknown> = {}) {
       ),
     },
   });
+  activateProfile(t.db, "contribution", contributionProfileId);
   const saved = {
-    [SK_ACTIVE_CONTRIB_PROFILE_ID]: contributionProfileId,
     // The household's return status (a W-4 never stands in for it).
     [SK_TAX_FILING_STATUS]: "MFJ",
     ...settings,
@@ -368,7 +368,7 @@ describe("savings_rate meets the reading contract", () => {
       taxTreatment: "after_tax",
       performanceAccountId,
     });
-    const value = seedContributionProfile(t.db, {
+    const profileId = seedContributionProfile(t.db, {
       contributionActiveFields: {
         contributionAccounts: {
           [String(own)]: {
@@ -378,11 +378,7 @@ describe("savings_rate meets the reading contract", () => {
         },
       },
     });
-    t.db
-      .insert(schema.appSettings)
-      .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value })
-      .onConflictDoUpdate({ target: schema.appSettings.key, set: { value } })
-      .run();
+    activateProfile(t.db, "contribution", profileId);
     const reading = await t.caller.projection.readings.getSavingsRate({
       viewMode: "ytd",
     });

@@ -12,7 +12,7 @@ Settled product and architecture choices. A changed decision replaces its entry;
 ## Words and screens
 
 - **One term per meaning.** A Plan is a saved set of four profiles. The Projection is the retirement forecast. The Simulation is never "Monte Carlo". (11-02)
-- **Each profile is its own world.** None is a default. Its changes by year are not its own yet. (10-19)
+- **Each profile is its own world.** None is a default. Its changes by year are its own. (10-19)
 - **Plan dates show the year,** with ages on hover. (10-31)
 - **One reading per headline,** for pages, the report and the chat. (12-12)
 - **Design changes how something is shown.** Removing content needs a decision. (11-02)
@@ -136,7 +136,6 @@ All 12-27 unless dated.
 - The plan's notes say what the plan did.
 - Income tax comes from the rate table. A linked mortgage payment stays flat.
 - Social Security is one amount, at full retirement age.
-- "Changes by year" belongs to the profile.
 
 **Limits and pay**
 
@@ -164,7 +163,7 @@ All 12-27 unless dated.
 - **The bridge is the last v0.12 release, with conversions only.** v0.13.0 refuses anything older, before changing it.
 - No migration ships between them. What the bridge read stays one more release.
 - After the bridge, bad stored data stops with a clear error.
-- Budget links that never sent anything go. A push never becomes a pull. A save names what wasn't sent. The bridge asks once about investment links that pull.
+- Budget links that never sent anything go. A push never becomes a pull. A save names what wasn't sent. An investment link keeps its saved direction, and Settings changes it.
 - A pull gives each owner's part of an account its own linked balance.
 - Turning a budget item into a goal keeps its amount: each Budget profile's goal gets that profile's own amount.
 

@@ -8,17 +8,10 @@ import { getHomeImprovements } from "@/server/data/home-improvements";
 import { getNetWorthRowOfYear } from "@/server/data/net-worth-rows";
 import {
   getAccountRowsOfYear,
-  getAnnualRowsBefore,
-  getAnnualRowsOfYear,
+  listClosedYears,
 } from "@/server/data/performance-rows";
-import { listAppSettings } from "@/server/data/settings";
 import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
 import { computeHomeImpCumulative } from "@/lib/pure/net-worth/historical";
-import {
-  latestByCategory,
-  resolveCategoryValues,
-  type YearRow,
-} from "@/lib/pure/investments/year-row-values";
 import {
   filterAccountsForNextYear,
   assembleNetWorthValues,
@@ -26,10 +19,7 @@ import {
 } from "@/lib/pure/investments/year-close";
 import type { z } from "zod/v4";
 import type { finalizeYearInput } from "@/lib/db/shapes/finalize-year-input";
-import {
-  buildPerfAccountLookups,
-  getEffectiveCategory,
-} from "@/lib/pure/investments/annual-rollups";
+import { buildPerfAccountLookups } from "@/lib/pure/investments/annual-rollups";
 import { finalizeRothBasisForYear } from "@/server/services/accounts/roth-basis";
 import { loadYearCloseFigures } from "@/server/services/performance/year-close-figures";
 import {
@@ -37,17 +27,12 @@ import {
   saveYearCloseRecord,
 } from "@/server/services/performance/year-close-record";
 import { stampPerformanceUpdated } from "@/server/services/performance/last-updated";
-import {
-  captureYearRollups,
-  syncYearRollups,
-} from "@/server/services/performance/performance-rollups";
+import { recordsReplaceHistory } from "@/server/services/performance/history-edits";
 import {
   beginNextYear,
   listOpenYears,
   makeYearRecords,
 } from "@/server/services/performance/year-records";
-import { finalizePortfolio } from "@/server/services/performance/finalize-portfolio";
-import { finalizedAnnualFields } from "@/lib/pure/investments/finalize-year";
 import { newYearRecord } from "@/lib/pure/investments/year-records";
 import { calendarYear } from "@/lib/utils/date";
 import { yearEndSnapshot } from "@/lib/pure/investments/closing-figures";
@@ -66,14 +51,13 @@ export async function finalizePerformanceYear(
   const { year, figures } = input;
   const nextYear = year + 1;
   // Net Worth's live FI basis, read outside the transaction: its reads run in parallel.
-  const settings = await listAppSettings(ctx.db);
-  const fi = fiRecordOf(await loadFiBasis(ctx.db, ctx.scope.asOf, settings));
+  const fi = fiRecordOf(await loadFiBasis(ctx.db, ctx.scope.asOf));
   const record = await loadYearCloseRecord(ctx, year);
 
   return await ctx.db.transaction(async (tx) => {
     // Guard: reject if year is already finalized.
     const openYears = await listOpenYears(tx, calendarYear(ctx.scope.today));
-    if ((await getAnnualRowsOfYear(tx, year)).some((r) => r.isFinalized)) {
+    if ((await listClosedYears(tx)).has(year)) {
       throw new TRPCError({
         code: "CONFLICT",
         message: `Year ${year} is already finalized. Adjust its figures in the Performance table instead.`,
@@ -85,7 +69,6 @@ export async function finalizePerformanceYear(
       tx,
       openYears.filter((y) => y <= year),
     );
-    const existingAnnualRows = await getAnnualRowsOfYear(tx, year);
     const finalizedAccounts = await getAccountRowsOfYear(tx, year);
 
     if (finalizedAccounts.length === 0) {
@@ -95,70 +78,20 @@ export async function finalizePerformanceYear(
       });
     }
 
-    // 2. Every earlier year's annual rows: each category's latest lifetime
-    const prevAnnualRows = await getAnnualRowsBefore(tx, year);
-    const latestPrev = latestByCategory(prevAnnualRows);
-
-    const allPerfAccounts = await listPerformanceAccounts(tx);
-    const finalizeLookups = buildPerfAccountLookups(allPerfAccounts);
-
-    // 3. Compute rollups and persist finalized values for each category, then Portfolio
-    // Categories derived from accountType (Brokerage, HSA, 401k/IRA), not parentCategory
-    const accountCategories = Array.from(
-      new Set(
-        finalizedAccounts.map((a) => getEffectiveCategory(a, finalizeLookups)),
-      ),
-    );
-
-    // First pass: each category's finalized values, which Portfolio adds
-    const finalizedCatValues = new Map<string, YearRow>();
-    for (const category of accountCategories) {
-      const catAccounts = finalizedAccounts.filter(
-        (a) => getEffectiveCategory(a, finalizeLookups) === category,
-      );
-      if (catAccounts.length === 0) continue;
-      const prev = latestPrev.get(category);
-      const own = existingAnnualRows.find((r) => r.category === category);
-      const row = resolveCategoryValues(catAccounts, prev, own);
-      finalizedCatValues.set(category, row);
-
-      // Upsert: a category can have account rows but no annual row
-      // yet — an update alone would leave the year unfinalized.
-      const catFields = finalizedAnnualFields(row);
-      await tx
-        .insert(schema.annualPerformance)
-        .values({ year, category, ...catFields })
-        .onConflictDoUpdate({
-          target: [
-            schema.annualPerformance.year,
-            schema.annualPerformance.category,
-          ],
-          set: catFields,
-        });
-    }
-
-    // Second pass: the Portfolio row, and category rows with no account rows
-    await finalizePortfolio(
-      tx,
-      year,
-      finalizedCatValues,
-      existingAnnualRows,
-      prevAnnualRows,
-    );
-
-    // 4a. Mark account_performance rows as finalized for this year, their money whole through its end
+    // 2. The accounts' money is whole through the year's end
     await tx
       .update(schema.accountPerformance)
-      .set({ isFinalized: true, figuresThrough: `${year}-12-31` })
+      .set({ figuresThrough: `${year}-12-31` })
       .where(eq(schema.accountPerformance.year, year));
 
-    // 4a-roth. Finalize this year's Roth basis rows and seed next year's, in
-    // their own table (accountPerformance doesn't split a joint account per owner).
+    // 3. Next year's Roth basis starts at this year's, in its own table (accountPerformance
+    // doesn't split a joint account per owner).
     await finalizeRothBasisForYear(tx, year);
 
-    // 5. Next year: a record for each active account a snapshot hasn't already given one, then every
+    // 4. Next year: a record for each active account a snapshot hasn't already given one, then every
     // record begins at this year's ending balance.
-    const nextRollups = await captureYearRollups(tx, nextYear);
+    const allPerfAccounts = await listPerformanceAccounts(tx);
+    const lookups = buildPerfAccountLookups(allPerfAccounts);
     const started = new Set(
       (await getAccountRowsOfYear(tx, nextYear)).map(
         (r) => r.performanceAccountId,
@@ -173,7 +106,7 @@ export async function finalizePerformanceYear(
         missing.map((a) => {
           const balance = toNumber(a.endingBalance);
           const parentCategory =
-            finalizeLookups.get(a.performanceAccountId)?.parentCategory ??
+            lookups.get(a.performanceAccountId)?.parentCategory ??
             a.parentCategory;
           return newYearRecord({ ...a, parentCategory }, nextYear, {
             beginning: balance,
@@ -181,10 +114,10 @@ export async function finalizePerformanceYear(
           });
         }),
       );
-    await syncYearRollups(tx, nextRollups);
+    await recordsReplaceHistory(tx, [nextYear]);
     await beginNextYear(tx, year);
 
-    // 6. Create or update net_worth_annual row for the finalized year
+    // 5. Create or update net_worth_annual row for the finalized year
     // Portfolio data comes from finalized account_performance; non-portfolio from app state
     const portfolioTotal = computePortfolioTotal(finalizedAccounts);
 
@@ -219,7 +152,8 @@ export async function finalizePerformanceYear(
       propertyTaxes,
     });
 
-    // portfolio_by_tax_location is stored now, because snapshots can be pruned later.
+    // A closed year's split is read from its own last snapshot. This copy stands in for one that
+    // had none, or whose snapshot is deleted.
     const [onOrAfter] = await tx
       .select()
       .from(schema.portfolioSnapshots)

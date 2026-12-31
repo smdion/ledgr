@@ -38,11 +38,10 @@ import {
   seedJob,
 } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
-import { eq } from "drizzle-orm";
 import { loadLiveContribData } from "@/server/services/contributions/live-data";
 import { resolveProfile } from "@/server/services/contributions/profile";
 import type { SalaryEntryMap } from "@/lib/pure/household/compensation";
-import { SK_ACTIVE_SALARY_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { activateProfile as makeActive } from "../helpers/active-profile";
 import { salaryProfileRouter } from "@/server/routers/salary-profiles";
 import { readsOf } from "@/server/data/request-scope";
 
@@ -67,21 +66,7 @@ function activateProfile(
     .values({ name, salaries })
     .returning({ id: sqliteSchema.salaryProfiles.id })
     .get().id;
-  const existing = db
-    .select()
-    .from(sqliteSchema.appSettings)
-    .where(eq(sqliteSchema.appSettings.key, SK_ACTIVE_SALARY_PROFILE_ID))
-    .get();
-  if (existing) {
-    db.update(sqliteSchema.appSettings)
-      .set({ value: String(profileId) })
-      .where(eq(sqliteSchema.appSettings.key, SK_ACTIVE_SALARY_PROFILE_ID))
-      .run();
-  } else {
-    db.insert(sqliteSchema.appSettings)
-      .values({ key: SK_ACTIVE_SALARY_PROFILE_ID, value: String(profileId) })
-      .run();
-  }
+  makeActive(db, "salary", profileId);
   return profileId;
 }
 

@@ -1,5 +1,5 @@
 import { clampBudgetColumn } from "./item-amount";
-import { pickActiveBudgetProfile } from "./active-profile";
+import { pickActiveProfile } from "@/lib/pure/household/active-profile";
 
 type SyncProfile = {
   id: number;
@@ -30,7 +30,7 @@ export function resolveSyncTarget<P extends SyncProfile>(
     link?.linkedProfileId != null
       ? profiles.find((p) => p.id === link.linkedProfileId)
       : undefined;
-  const profile = linked ?? pickActiveBudgetProfile(profiles) ?? null;
+  const profile = linked ?? pickActiveProfile(profiles) ?? null;
   // A connection with no column chosen syncs the first.
   const chosen = link?.linkedColumnIndex;
   const firstColumnUnlessChosen = typeof chosen === "number" ? chosen : 0;

@@ -56,7 +56,6 @@ const moneyIn = (plainPaidFrom: "bank" | "paycheck", jobEnds?: string) =>
     db.insert(schema.retirementSettings)
       .values({
         personId,
-        returnAfterRetirement: "0.04",
         annualInflation: "0.03",
         filingStatus: "Single",
       })

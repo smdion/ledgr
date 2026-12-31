@@ -82,7 +82,6 @@ describe("paycheck: the household's filing status", () => {
       personId,
       retirementAge: 65,
       endAge: 95,
-      returnAfterRetirement: "0.06",
       annualInflation: "0.03",
       filingStatus: "MFJ",
     });
@@ -164,14 +163,12 @@ describe("a Retirement Profile's filing status: Auto, saves, the ask", () => {
   const base = {
     retirementAge: 65,
     endAge: 95,
-    returnAfterRetirement: "0.06",
     annualInflation: "0.03",
   };
   const stored = () =>
     ctx.db
       .select({ f: schema.retirementSettings.filingStatus })
       .from(schema.retirementSettings)
-      .where(eq(schema.retirementSettings.personId, personId))
       .get()?.f;
   const engineStatus = async () => {
     const data = await fetchRetirementData(ctx.rawDb, {});
@@ -258,7 +255,6 @@ describe("a Retirement Profile on another status than this year's return", () =>
       personId,
       retirementAge: 65,
       endAge: 95,
-      returnAfterRetirement: "0.06",
       annualInflation: "0.03",
       filingStatus,
     });
@@ -297,7 +293,6 @@ describe("a Retirement Profile on another status than this year's return", () =>
       personId,
       retirementAge: 65,
       endAge: 95,
-      returnAfterRetirement: "0.06",
       annualInflation: "0.03",
       filingStatus: null,
     });

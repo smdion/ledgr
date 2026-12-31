@@ -99,6 +99,33 @@ import {
   PORTFOLIO_BROKERAGE_ONLY_CONVERTER,
   PORTFOLIO_BROKERAGE_ONLY_TAG,
 } from "./v0126-portfolio-brokerage-only";
+import {
+  PERFORMANCE_HISTORY_CONVERTER,
+  PERFORMANCE_HISTORY_TAG,
+} from "./v0128-performance-history";
+import { DROP_UNREAD_TAG } from "./v0128-drops";
+import { LINK_DIRECTIONS_CONVERTER } from "./v0128-link-directions";
+import { ONE_OWNER_CONVERTER } from "./v0128-one-owner";
+import {
+  ONE_VALUE_TAG,
+  SOCIAL_SECURITY_IN_AMOUNT_CONVERTER,
+} from "./v0128-social-security-in-amount";
+import { UNREAD_VALUES_CONVERTER } from "./v0128-unread-values";
+import {
+  CHANGES_BY_PROFILE_CONVERTER,
+  CHANGES_BY_PROFILE_TAG,
+} from "./v0128-changes-by-profile";
+import { HOME_CONVERTER, HOME_TAG } from "./v0128-home";
+import { OLD_SHAPES_CONVERTERS } from "./v0128-old-shapes";
+import { HELD_VALUES_CONVERTERS } from "./v0128-held-values";
+import {
+  ONE_SETTINGS_ROW_CONVERTER,
+  ONE_SETTINGS_ROW_TAG,
+} from "./v0128-one-settings-row";
+import {
+  ACTIVE_PROFILES_CONVERTER,
+  ACTIVE_PROFILES_TAG,
+} from "./v0128-active-profiles";
 /** A table's rows as read: snake_case keys, JSON as object or text. */
 export type ConverterTables = Record<string, readonly unknown[] | undefined>;
 
@@ -174,6 +201,19 @@ export const MIGRATION_CONVERTERS: Readonly<Record<string, TagConverters>> = {
   [FIGURES_THROUGH_TAG]: FIGURES_THROUGH_CONVERTER,
   [LIMITED_ACCOUNT_SCALING_TAG]: LIMITED_ACCOUNT_SCALING_CONVERTER,
   [PORTFOLIO_BROKERAGE_ONLY_TAG]: PORTFOLIO_BROKERAGE_ONLY_CONVERTER,
+  [PERFORMANCE_HISTORY_TAG]: PERFORMANCE_HISTORY_CONVERTER,
+  [DROP_UNREAD_TAG]: UNREAD_VALUES_CONVERTER,
+  [ONE_VALUE_TAG]: [
+    SOCIAL_SECURITY_IN_AMOUNT_CONVERTER,
+    LINK_DIRECTIONS_CONVERTER,
+    ONE_OWNER_CONVERTER,
+  ],
+  [CHANGES_BY_PROFILE_TAG]: CHANGES_BY_PROFILE_CONVERTER,
+  [HOME_TAG]: HOME_CONVERTER,
+  ...OLD_SHAPES_CONVERTERS,
+  ...HELD_VALUES_CONVERTERS,
+  [ONE_SETTINGS_ROW_TAG]: ONE_SETTINGS_ROW_CONVERTER,
+  [ACTIVE_PROFILES_TAG]: ACTIVE_PROFILES_CONVERTER,
 };
 
 type Phase = DataConverter["runs"];

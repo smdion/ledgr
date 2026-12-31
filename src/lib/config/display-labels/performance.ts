@@ -60,6 +60,12 @@ export const FULLY_RETIREMENT_PERF_CATEGORIES = [
   PERF_CATEGORY_HSA,
 ] as const;
 
+/** A year the Retirement rollup leaves out, and why (performance-tips.ts words the reason). */
+export type UnsplitYear = {
+  year: number;
+  reason: "noAccounts" | "accountsDiffer";
+};
+
 /** Parent-category rollup names used in performance data. */
 export const PARENT_CATEGORY_ROLLUPS = ["Retirement", "Portfolio"] as const;
 
@@ -73,6 +79,12 @@ export function isRollupCategory(category: string): boolean {
 export const UNCOUNTED_ROW_LABEL = "No accounts";
 export const UNCOUNTED_ROW_HELP =
   "No accounts count in this category this year. If an account changed type, set this row to zero.";
+
+/** A Performance row that counts money no account's record holds (its `holdsHistory`): its badge and
+ *  what the badge says. */
+export const HISTORY_ROW_LABEL = "History";
+export const HISTORY_ROW_HELP =
+  "Counts money recorded for the whole category, not for one account.";
 
 /** A save refused for a performance account not among the household's;
  *  `saved` names what isn't saved. */

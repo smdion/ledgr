@@ -180,8 +180,8 @@
  "Assets": {
   "Total assets": 0,
   "Cash": 0,
-  "Home value": 0,
-  "Home equity": 0,
+  "Home value": null,
+  "Home equity": null,
   "Home improvements": 0,
   "Other assets": 0,
   "By year: total": null,

@@ -110,8 +110,8 @@ function matchedCategoryForYear(
   return null;
 }
 
-/** A whole-category selection uses the stored annual row, which finalizing can set apart from
- *  its accounts' sum; anything else sums live. */
+/** A whole category's closed year uses its total, which can count recorded history beside its
+ *  accounts; anything else adds up the accounts. */
 function filteredYearRowsOf(
   data: Summary,
   annualRows: AnnualRow[],

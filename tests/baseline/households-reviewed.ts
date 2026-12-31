@@ -27,7 +27,6 @@ import {
 } from "./household-parts";
 
 const flat = {
-  returnAfterRetirement: "0",
   annualInflation: "0",
   salaryAnnualIncrease: "0",
 };
@@ -134,7 +133,6 @@ export const REVIEWED_HOUSEHOLDS: Household[] = [
       A: { retirementAge: 60, endAge: 92, ssMonthly: "2100", ssStartAge: 67 },
     },
     settings: plainSettings("Single", "forgo_inflation_after_loss", {
-      returnAfterRetirement: "0.05",
       annualInflation: "0.03",
       salaryAnnualIncrease: "0.03",
     }),
@@ -493,7 +491,7 @@ export const REVIEWED_HOUSEHOLDS: Household[] = [
     retirement: {
       A: { retirementAge: 52, endAge: 95, ssMonthly: "0", ssStartAge: 67 },
     },
-    settings: ledgerSettings("Single", "0", "0", "0", ["brokerage"]),
+    settings: ledgerSettings("Single", "0", "0", ["brokerage"]),
     returnRates: [[0, "0"]],
   },
   {
@@ -796,9 +794,7 @@ export const REVIEWED_HOUSEHOLDS: Household[] = [
       termYears: 30,
       originalLoanAmount: "480000",
       firstPaymentDate: "2022-06-01",
-      propertyValuePurchase: "600000",
-      propertyValueEstimated: "680000",
-      usePurchaseOrEstimated: "estimated",
+      home: { purchasePrice: "600000", estimatedValue: "680000" },
     },
     savingsGoals: [
       {

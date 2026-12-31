@@ -1,12 +1,5 @@
-/**
- * Tests for pure business logic extracted from performance router's finalizeYear.
- * Covers: resolveCategoryValues (year-row-values.ts), filterAccountsForNextYear,
- * assembleNetWorthValues, computePortfolioTotal,
- * (the dated job rule moved to lib/pure/household/profiles.ts — tests/pure/household/profiles.test.ts).
- * computeHomeImpCumulative (formerly a duplicate here as
- * computeHomeImprovementsCumulative) now lives in lib/pure/net-worth/historical.ts —
- * see tests/pure/net-worth/historical.test.ts.
- */
+/** An account year's gain and return, years chained into one return, and what closing a year writes
+ *  (year-close.ts). */
 import { describe, it, expect } from "vitest";
 import {
   computeGainLoss,
@@ -21,105 +14,6 @@ import {
   assembleNetWorthValues,
   computePortfolioTotal,
 } from "@/lib/pure/investments/year-close";
-import {
-  resolveCategoryValues,
-  rowColumns,
-  storedCategoryYear,
-} from "@/lib/pure/investments/year-row-values";
-
-/** No previous row: lifetime starts from this year's flows. */
-const zeroPrev = undefined;
-
-describe("resolveCategoryValues", () => {
-  const accounts = [
-    {
-      beginningBalance: "10000",
-      totalContributions: "5000",
-      yearlyGainLoss: "2000",
-      endingBalance: "17000",
-      employerContributions: "1000",
-      distributions: "0",
-      fees: "50",
-      rollovers: "0",
-    },
-    {
-      beginningBalance: "20000",
-      totalContributions: "3000",
-      yearlyGainLoss: "1500",
-      endingBalance: "24500",
-      employerContributions: "500",
-      distributions: "200",
-      fees: "30",
-      rollovers: "100",
-    },
-  ];
-
-  it("computes from accounts", () => {
-    const row = resolveCategoryValues(accounts, zeroPrev);
-    const { sums, lifetime } = row;
-    expect(sums.beginBal).toBe(30000);
-    expect(sums.contribs).toBe(8000);
-    expect(sums.gainLoss).toBe(3500);
-    expect(sums.endBal).toBe(41500);
-    expect(sums.employer).toBe(1500);
-    expect(sums.distributions).toBe(200);
-    expect(sums.fees).toBe(80);
-    expect(sums.rollovers).toBe(100);
-    // Lifetime = prev + current
-    expect(lifetime.lifetimeGains).toBe(3500);
-    expect(lifetime.lifetimeContributions).toBe(8000);
-    expect(lifetime.lifetimeMatch).toBe(1500);
-    expect(rowColumns(row).annualReturnPct).not.toBeNull();
-  });
-
-  it("carries forward lifetime from previous year", () => {
-    const prev = {
-      category: "401k/IRA",
-      year: 2023,
-      beginningBalance: "0",
-      totalContributions: "0",
-      yearlyGainLoss: "0",
-      endingBalance: "0",
-      employerContributions: "0",
-      distributions: "0",
-      fees: "0",
-      rollovers: "0",
-      lifetimeGains: "10000",
-      lifetimeContributions: "20000",
-      lifetimeMatch: "5000",
-    };
-    const { lifetime } = resolveCategoryValues(accounts, prev);
-    expect(lifetime.lifetimeGains).toBe(13500);
-    expect(lifetime.lifetimeContributions).toBe(28000);
-    expect(lifetime.lifetimeMatch).toBe(6500);
-  });
-});
-
-describe("storedCategoryYear", () => {
-  const row = (year: number, contributions: string, lifetime: string) => ({
-    category: "HSA" as const,
-    year,
-    beginningBalance: "0",
-    totalContributions: contributions,
-    yearlyGainLoss: "0",
-    endingBalance: contributions,
-    employerContributions: "0",
-    distributions: "0",
-    fees: "0",
-    rollovers: "0",
-    lifetimeGains: "0",
-    lifetimeContributions: lifetime,
-    lifetimeMatch: "0",
-  });
-
-  it("opens from the latest earlier row, else from what the row itself carried in", () => {
-    const own = row(2026, "200", "10200");
-    const lifetime = (prev?: ReturnType<typeof row>) =>
-      storedCategoryYear(own, prev).lifetime.lifetimeContributions;
-    expect(lifetime(row(2025, "500", "10500"))).toBe(10700);
-    expect(lifetime()).toBe(10200);
-  });
-});
 
 describe("filterAccountsForNextYear", () => {
   const activeMasterIds = new Set([1, 2, 3]);

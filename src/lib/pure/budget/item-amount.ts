@@ -1,15 +1,16 @@
 /**
  * One budget item's amount in one column, and a column's monthly sum. Every
  * budget item holds one amount per column of its profile (tag 0018 converted
- * every install and every writer keeps it).
+ * every install and every writer keeps it). Imports by path: the migrator
+ * bundles this file (v0128-held-values.ts).
  */
-import { sumBy } from "@/lib/utils/math";
-import { storedInteger } from "@/lib/utils/stored-integer";
+import { sumBy } from "../../utils/math";
+import { storedInteger } from "../../utils/stored-integer";
 import {
   contributionAmountUnknown,
   type ContributionResolutionStatus,
-} from "@/lib/config/contribution-resolution-labels";
-import type { PushSkipReason } from "@/lib/config/push-skip-labels";
+} from "../../config/contribution-resolution-labels";
+import type { PushSkipReason } from "../../config/push-skip-labels";
 
 /** The parts of a budget profile its annual total reads. */
 export type BudgetColumns = {

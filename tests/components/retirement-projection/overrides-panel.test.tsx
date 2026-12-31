@@ -37,6 +37,7 @@ vi.mock("@/components/ui/help-tip", () => ({
   ),
 }));
 
+import { ChangesByYearPanel } from "@/components/retirement-projection/overrides/changes-by-year-panel";
 import { OverridesPanel } from "@/components/retirement-projection/overrides/overrides-panel";
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -67,8 +68,8 @@ function baseMockState(overrides: Record<string, unknown> = {}): any {
     engineSettings: {
       retirementAge: RETIREMENT_AGE,
       withdrawalStrategy: "fixed",
-      profileId: 3,
     },
+    retirementProfileId: 3,
     result: {
       projectionByYear: [{ age: CURRENT_AGE }],
     },
@@ -332,28 +333,9 @@ describe("OverridesPanel", () => {
     expect(screen.queryByText(/Account Routing/)).not.toBeInTheDocument();
   });
 
-  it("a working-year routing row an older version saved says it does nothing, and can only be deleted", () => {
-    const setAccumOverrides = vi.fn();
-    const saved = [
-      { year: RET_YEAR - 5, routingMode: "waterfall" as const, notes: "Old" },
-    ];
-    const s = baseMockState({ setAccumOverrides, accumOverrides: saved });
-    render(<OverridesPanel state={s} />);
-    expect(screen.getByText("Account Routing")).toBeInTheDocument();
-    expect(
-      screen.getByText("No longer does anything. It can be deleted. · (Old)"),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/active/)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Edit")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByLabelText("Delete"));
-    expect(setAccumOverrides.mock.calls[0]![0](saved)).toEqual([]);
-  });
-
-  it("a cap saved in one row with old routing shows and edits as the cap", () => {
+  it("a saved cap shows and edits as the cap", () => {
     const s = baseMockState({
-      accumOverrides: [
-        { year: 2030, contributionRate: 0.2, routingMode: "waterfall" },
-      ],
+      accumOverrides: [{ year: 2030, contributionRate: 0.2 }],
     });
     render(<OverridesPanel state={s} />);
     expect(screen.getByText("Contribution cap: 20.0%")).toBeInTheDocument();
@@ -448,6 +430,7 @@ describe("OverridesPanel", () => {
     fireEvent.click(screen.getByText("Save"));
 
     expect(createSalaryOverride.mutate).toHaveBeenCalledWith({
+      profileId: 3,
       personId: 1,
       projectionYear: RET_YEAR - 5,
       overrideSalary: "95000",
@@ -487,6 +470,26 @@ describe("OverridesPanel", () => {
     expect(screen.getByText("Editing the change for 2030")).toBeInTheDocument();
     const rateInput = screen.getByPlaceholderText("15") as HTMLInputElement;
     expect(rateInput.value).toBe("15");
+  });
+
+  it("closes a change left open when the page shows another profile, so it saves on neither", () => {
+    const setAccumOverrides = vi.fn();
+    const stateOf = (retirementProfileId: number) =>
+      baseMockState({
+        retirementProfileId,
+        accumOverrides: [{ year: 2030, contributionRate: 0.15 }],
+        setAccumOverrides,
+        saveProjectionOverrides: {},
+        clearProjectionOverrides: {},
+      });
+    const { rerender } = render(<ChangesByYearPanel state={stateOf(3)} />);
+    fireEvent.click(screen.getByLabelText("Edit"));
+    expect(screen.getByText("Editing the change for 2030")).toBeInTheDocument();
+
+    rerender(<ChangesByYearPanel state={stateOf(4)} />);
+    expect(screen.queryByText("Editing the change for 2030")).toBeNull();
+    expect(screen.getByText("+ Add a change")).toBeInTheDocument();
+    expect(setAccumOverrides).not.toHaveBeenCalled();
   });
 
   it("gives a viewer no Delete on a saved salary or budget change", () => {

@@ -102,7 +102,7 @@ describe("yearEndWealthMetrics", () => {
     yearEndWealthMetrics(
       rows,
       people,
-      [{ isActive: true, propertyValuePurchase: "350000" }],
+      { purchasePrice: "350000" },
       basis(0.035, false),
     );
     expect(rows.map((r) => r.year)).toEqual([2024, 2025]);
@@ -137,7 +137,7 @@ describe("yearEndWealthMetrics", () => {
       yearEndWealthMetrics(
         rows,
         [{ dateOfBirth: `${birthYear}-05-20` }],
-        [],
+        null,
         basis(0.04, false),
       );
       return rows.at(-1)!.wealthScoreMarket;
@@ -182,7 +182,7 @@ describe("yearEndWealthMetrics", () => {
           ...(year === 2023 ? unknownYear : {}),
         }),
       );
-      yearEndWealthMetrics(rows, people, [], basis(0.04, false));
+      yearEndWealthMetrics(rows, people, null, basis(0.04, false));
       return rows;
     };
     const unscoredYears = (rows: YearEndRow[]) =>
@@ -233,7 +233,7 @@ describe("yearEndWealthMetrics", () => {
       yearEndWealthMetrics(
         rows,
         [{ dateOfBirth: "1980-05-20" }],
-        [],
+        null,
         basis(0.04, false),
       );
       return rows.map((r) => r.vsIncomeEarned);
@@ -278,7 +278,7 @@ describe("yearEndWealthMetrics", () => {
 
   it("gives every row the basis' FI target: its Budget over its rate", () => {
     const rows = history();
-    yearEndWealthMetrics(rows, people, [], basis(0.04, false));
+    yearEndWealthMetrics(rows, people, null, basis(0.04, false));
     expect(rows.map((r) => r.fiTarget)).toEqual([1500000, 1500000]);
   });
 
@@ -288,7 +288,7 @@ describe("yearEndWealthMetrics", () => {
       { annualAmount: 12000 },
       { annualAmount: 6000, fromSpouseFiling: { annualAmount: 10000 } },
     ]);
-    yearEndWealthMetrics(rows, people, [], basis(0.04, false, spending));
+    yearEndWealthMetrics(rows, people, null, basis(0.04, false, spending));
     for (const r of rows) expect(r.fiTarget).toBeCloseTo(48000 / 0.04, 2);
   });
 });

@@ -26,7 +26,7 @@ import {
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { loadContributionMix } from "@/server/services/contributions/contribution-mix";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { activateProfile } from "../helpers/active-profile";
 import { applyContributionAccountEdit } from "@/server/services/contributions/account-edits";
 import { assertWithinIrsLimits } from "@/server/services/contributions/caps";
 import { eq } from "drizzle-orm";
@@ -54,6 +54,7 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
   let personId: number;
   let perfAcctId: number;
   let profileId: number;
+  let retirementProfileId: number;
   let accountId: number;
   let jobId: number;
 
@@ -92,24 +93,20 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
         },
       },
     });
-    t.sqlite.exec(
-      `INSERT OR REPLACE INTO app_settings (key, value) VALUES ('${SK_ACTIVE_CONTRIB_PROFILE_ID}', '${profileId}')`,
-    );
+    activateProfile(t.db, "contribution", profileId);
     t.db
       .insert(schema.retirementSettings)
       .values({
         personId,
-        returnAfterRetirement: "0.06",
         annualInflation: "0.03",
         taxMultiplier: "1.0",
-        grossUpForTaxes: true,
         enableRothConversions: false,
         withdrawalStrategy: "fixed",
         gkSkipInflationAfterLoss: true,
         filingStatus: "MFJ",
       })
       .run();
-    seedFirstProfileWithRaise(t.db, null, {
+    retirementProfileId = seedFirstProfileWithRaise(t.db, null, {
       retirementAge: 65,
       endAge: 95,
       socialSecurityPia: "2500",
@@ -503,6 +500,7 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
       t.db
         .insert(schema.retirementSalaryOverrides)
         .values({
+          profileId: retirementProfileId,
           personId,
           projectionYear: 2030,
           overrideSalary: "120000",
@@ -536,6 +534,7 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
         .insert(schema.retirementSalaryOverrides)
         .values(
           [2025, 2045].map((projectionYear) => ({
+            profileId: retirementProfileId,
             personId,
             projectionYear,
             overrideSalary: "120000",
@@ -566,6 +565,7 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
       t.db
         .insert(schema.retirementSalaryOverrides)
         .values({
+          profileId: retirementProfileId,
           personId,
           projectionYear: 2030,
           overrideSalary: "120000",

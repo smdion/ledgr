@@ -10,6 +10,7 @@ vi.mock("@/lib/db", () => ({ db: {} }));
 import {
   buildMortgageInputs,
   computeMortgageBalance,
+  getActiveMortgageLoan,
   leftOutMortgageNotes,
   owedMortgageBalance,
 } from "@/lib/pure/debts/mortgage-balance";
@@ -34,9 +35,6 @@ function makeLoanRow(overrides: Record<string, unknown> = {}) {
     pmi: "0",
     insuranceAndTaxes: "0",
     totalEscrow: "0",
-    propertyValuePurchase: "350000",
-    propertyValueEstimated: null,
-    usePurchaseOrEstimated: "purchase",
     ...overrides,
   };
 }
@@ -49,7 +47,6 @@ function makeExtraPaymentRow(overrides: Record<string, unknown> = {}) {
     startDate: null,
     endDate: null,
     amount: "500",
-    isActual: false,
     notes: null,
     ...overrides,
   };
@@ -300,20 +297,59 @@ describe("computeMortgageBalance at a past date: every loan owed then", () => {
     expect(chainAt("2021-12-31")).toBe(alone(refinance, "2021-12-31"));
   });
 
-  it("a later loan is owed from a month before its first payment", () => {
-    const second = makeLoanRow({ id: 3, firstPaymentDate: "2024-01-01" });
+  // CFPB's Closing Disclosure examples: a September 20 closing pays first on November 1, and so
+  // does an October 4 one. Fannie Mae's latest first payment is two months after the closing.
+  it("a purchase loan is owed whole from two months before its first payment", () => {
+    const closedSep20 = makeLoanRow({ id: 3, firstPaymentDate: "2023-11-01" });
     const both = (date: string) =>
       computeMortgageBalance(
-        [makeLoanRow(), second] as never,
+        [makeLoanRow(), closedSep20] as never,
         [],
         new Date(date),
       );
-    // First payment Jan 1: owed from Dec 1, so the Dec 31 before holds it whole.
-    expect(both("2023-11-30")).toBe(alone(makeLoanRow(), "2023-11-30"));
-    expect(both("2023-12-31")).toBe(
-      alone(makeLoanRow(), "2023-12-31") + 280_000,
-    );
+    expect(both("2023-08-31")).toBe(alone(makeLoanRow(), "2023-08-31"));
+    for (const day of ["2023-09-20", "2023-09-30", "2023-10-15"])
+      expect(both(day)).toBe(alone(makeLoanRow(), day) + 280_000);
   });
+
+  // A refinance closed December 14 and the old loan was paid off that day; its first payment is
+  // February 1. Exactly one of the two is owed on every day.
+  it.each([
+    ["unticked", { isActive: false }],
+    ["still ticked Active", { isActive: true }],
+  ])("a refinance takes over on the old loan's payoff day (%s)", (_, old) => {
+    const paidOff = makeLoanRow({ ...old, paidOffDate: "2023-12-14" });
+    const refi = makeLoanRow({
+      id: 2,
+      originalLoanAmount: "250000",
+      firstPaymentDate: "2024-02-01",
+      refinancedFromId: 1,
+    });
+    const at = (date: string) =>
+      computeMortgageBalance([paidOff, refi] as never, [], new Date(date));
+    for (const day of ["2023-12-02", "2023-12-13"])
+      expect(at(day)).toBe(alone(makeLoanRow(), day));
+    for (const day of ["2023-12-15", "2023-12-31", "2024-01-15"])
+      expect(at(day)).toBe(250_000);
+  });
+
+  // The form ticks Active for a new loan, and nothing unticks the one it refinances.
+  it.each([
+    ["unticked", false],
+    ["still ticked Active", true],
+  ])(
+    "with no payoff date, it takes over a month before its first payment (old loan %s)",
+    (_, isActive) => {
+      const at = (date: string) =>
+        computeMortgageBalance(
+          [{ ...original, isActive }, refinance] as never,
+          [],
+          new Date(date),
+        );
+      expect(at("2021-04-30")).toBe(alone(original, "2021-04-30"));
+      expect(at("2021-05-02")).toBe(250_000);
+    },
+  );
 
   it("an inactive loan with no end date and no successor stays out, with a note naming it", () => {
     const switchedOff = makeLoanRow({ isActive: false });
@@ -360,6 +396,14 @@ describe("computeMortgageBalance at a past date: every loan owed then", () => {
   });
 });
 
+describe("getActiveMortgageLoan", () => {
+  it("is the refinance when the loan it replaced is still ticked Active", () => {
+    const old = makeLoanRow();
+    const refi = makeLoanRow({ id: 2, refinancedFromId: 1 });
+    expect(getActiveMortgageLoan([old, refi])).toBe(refi);
+  });
+});
+
 describe("owedMortgageBalance", () => {
   it("sums the loans owed at the date from a mortgage result, as Net Worth does", () => {
     const rows = [
@@ -379,10 +423,10 @@ describe("owedMortgageBalance", () => {
       expect(owed).toBe(computeMortgageBalance(rows, [], asOfDate));
       return { owed, every: sumBy(result.loans, (l) => l.currentBalance) };
     };
-    // The second loan's first payment is Jan 1: not owed on Nov 30, owed on Dec 31.
-    const before = at("2023-11-30");
+    // The second loan's first payment is Jan 1: not owed on Oct 31, owed on Nov 30.
+    const before = at("2023-10-31");
     expect(before.owed).toBeLessThan(before.every);
-    const after = at("2023-12-31");
+    const after = at("2023-11-30");
     expect(after.owed).toBe(after.every);
   });
 });

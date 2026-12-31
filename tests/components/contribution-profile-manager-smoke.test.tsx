@@ -14,7 +14,6 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import type { RouterOutputs } from "@/lib/trpc";
 import { formatCurrency } from "@/lib/utils/format";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import {
   mutationCalls,
   resetTrpcMock,
@@ -59,6 +58,7 @@ const profiles: ProfileList = [
   {
     id: 1,
     name: "Current Jobs",
+    isActive: true,
     description: null,
     createdAt: "2026-01-04T00:00:00.000Z",
     activeFieldCount: 3,
@@ -72,6 +72,7 @@ const profiles: ProfileList = [
   {
     id: 2,
     name: "Max Everything",
+    isActive: false,
     description: "Both 401(k)s at the limit",
     createdAt: "2026-02-11T00:00:00.000Z",
     activeFieldCount: 3,
@@ -115,6 +116,7 @@ function detail(id: number): ProfileDetail {
   return {
     id,
     name: p.name,
+    isActive: p.isActive,
     description: p.description,
     notes: [],
     missing: [],
@@ -185,9 +187,6 @@ beforeEach(() => {
   setQuery("contributionProfile.getById", (input) =>
     detail((input as { id: number }).id),
   );
-  setQuery("settings.appSettings.list", [
-    { key: SK_ACTIVE_CONTRIB_PROFILE_ID, value: 1 },
-  ]);
   setQuery("paycheck.deductions.list", [
     {
       id: 21,
@@ -224,17 +223,14 @@ describe("ContributionProfileManager smoke", () => {
     expect(screen.getByText("Dana Roth IRA")).toBeInTheDocument();
   });
 
-  // The switch warns from these: the profiles' entries, and which one is active.
-  it.each([
-    "contributionProfile.getComparisonData",
-    "settings.appSettings.list",
-  ] as const)("offers no switch while %s is loading", (path) => {
-    setQueryState(path, { isLoading: true });
+  // The switch warns from the profiles' entries.
+  it("offers no switch while the entries are loading", () => {
+    setQueryState("contributionProfile.getComparisonData", { isLoading: true });
     renderManager();
     expect(screen.queryByRole("button", { name: /activate/i })).toBeNull();
   });
 
-  it("manager: activating another profile writes the active-profile setting", async () => {
+  it("manager: activating another profile makes it active", async () => {
     renderManager();
     fireEvent.click(screen.getByRole("button", { name: "activate" }));
     await vi.waitFor(() =>

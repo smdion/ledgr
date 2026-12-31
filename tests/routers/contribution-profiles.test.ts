@@ -20,6 +20,7 @@ import { eq, sql } from "drizzle-orm";
 import { contributionRouter } from "@/server/routers/contribution";
 import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
 import { settingsRouter } from "@/server/routers/settings";
+import { activateProfile } from "../helpers/active-profile";
 import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({
@@ -41,6 +42,11 @@ describe("contributionProfiles router", () => {
   });
 
   afterAll(() => cleanup());
+
+  const activeIds = async () =>
+    (await caller.contributionProfile.list())
+      .filter((p) => p.isActive)
+      .map((p) => p.id);
 
   // ── LIST ──
 
@@ -241,11 +247,7 @@ describe("contributionProfiles router", () => {
       });
       expect(result).toEqual({ ok: true });
 
-      const settings = await caller.settings.appSettings.list();
-      const row = settings.find(
-        (s: { key: string }) => s.key === "active_contrib_profile_id",
-      );
-      expect(row?.value).toBe(target.id);
+      expect(await activeIds()).toEqual([target.id]);
     });
 
     it("throws for a non-existent profile id", async () => {
@@ -254,31 +256,21 @@ describe("contributionProfiles router", () => {
       ).rejects.toThrow("Profile not found");
     });
 
-    it("id: null clears the active-profile app_settings row instead of silently no-op'ing (advisor-caught 2026-09-01)", async () => {
+    it("id: null leaves none active instead of silently no-op'ing (advisor-caught 2026-09-01)", async () => {
       const target = await caller.contributionProfile.create({
         name: "To Clear",
         description: "",
         contributionActiveFields: { contributionAccounts: {} },
       });
       await caller.contributionProfile.setActive({ id: target.id });
-      let settings = await caller.settings.appSettings.list();
-      expect(
-        settings.find(
-          (s: { key: string }) => s.key === "active_contrib_profile_id",
-        )?.value,
-      ).toBe(target.id);
+      expect(await activeIds()).toEqual([target.id]);
 
       const result = await caller.contributionProfile.setActive({
         id: null,
       });
       expect(result).toEqual({ ok: true });
 
-      settings = await caller.settings.appSettings.list();
-      expect(
-        settings.find(
-          (s: { key: string }) => s.key === "active_contrib_profile_id",
-        ),
-      ).toBeUndefined();
+      expect(await activeIds()).toEqual([]);
     });
   });
 
@@ -980,14 +972,7 @@ describe("contributionProfiles coverage", () => {
         const profileId = seedContribProfile(db, {
           name: "ActiveProfile",
         });
-        // Point the active-profile setting at it. The migration already
-        // inserted this key (it must always name a real row), so this is an
-        // update rather than an insert. The value column is mode: "json", so
-        // it holds a number for the strict `activeId === input.id` check.
-        db.update(sqliteSchema.appSettings)
-          .set({ value: profileId })
-          .where(eq(sqliteSchema.appSettings.key, "active_contrib_profile_id"))
-          .run();
+        activateProfile(db, "contribution", profileId);
 
         await expect(
           caller.contributionProfile.delete({ id: profileId }),

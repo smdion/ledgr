@@ -14,7 +14,6 @@ import { decimalText } from "../sqlite-decimal";
 
 import type { BudgetApiService } from "@/lib/config/budget-apps";
 import { budgetProfiles } from "./budget";
-import { jobs } from "./people";
 
 // ────────────────────────────────────────────────────────────────────────────
 // 4. Savings (sinking funds)
@@ -116,8 +115,7 @@ export const savingsPlannedTransactions = sqliteTable(
       .default(false),
     recurrenceMonths: integer("recurrence_months"), // if recurring, repeat every N months
     transferPairId: text("transfer_pair_id"), // non-null + shared between two rows = a transfer pair
-    // 'manual' | 'rule': a settled extra paycheck. An unsettled 'rule' row is an earlier version's
-    // saved copy, which nothing reads.
+    // 'manual' | 'rule': a settled extra paycheck.
     source: text("source").notNull().default("manual"),
   },
   (table) => [
@@ -166,27 +164,6 @@ export const savingsAllocationOverrides = sqliteTable(
   (table) => [
     uniqueIndex("savings_alloc_override_goal_month_idx").on(
       table.goalId,
-      table.monthDate,
-    ),
-  ],
-);
-
-// An earlier version's saved extra-paycheck amounts for jobs in Budget mode. Nothing reads or
-// writes them: active-summary.ts works them out. The table stays until the bridge release.
-export const budgetIncomeAdjustments = sqliteTable(
-  "budget_income_adjustments",
-  {
-    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
-    jobId: integer("job_id")
-      .notNull()
-      .references(() => jobs.id, { onDelete: "cascade" }),
-    monthDate: text("month_date").notNull(), // "YYYY-MM-01"
-    amount: decimalText("amount").notNull(),
-    source: text("source").notNull().default("rule"),
-  },
-  (table) => [
-    uniqueIndex("budget_income_adjustments_job_month_idx").on(
-      table.jobId,
       table.monthDate,
     ),
   ],

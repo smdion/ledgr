@@ -61,6 +61,7 @@ const mockData = {
   cash: 20000,
   cashEntered: true,
   hasHouse: true,
+  homeEntered: true,
   mortgageBalance: 250000,
   otherLiabilities: 0,
   snapshotDate: "2026-04-01",
@@ -134,13 +135,37 @@ describe("NetWorthCard smoke", () => {
     expect(screen.getByText("$380,000.00")).toBeInTheDocument();
   });
 
-  it("hides house-related rows when hasHouse is false", () => {
+  it("shows a home nobody entered, beside its mortgage, as a dash", () => {
     networth({
-      data: { ...mockData, hasHouse: false },
+      data: { ...mockData, homeValueEstimated: 0, homeEntered: false },
       isLoading: false,
       error: null,
     });
     renderCard();
+    expect(
+      screen.getByText("Home (est.)").nextElementSibling!.textContent,
+    ).toBe("—");
+  });
+
+  it("hides house-related rows when hasHouse is false", () => {
+    networth({
+      data: { ...mockData, hasHouse: false, mortgageBalance: 0 },
+      isLoading: false,
+      error: null,
+    });
+    renderCard();
+    expect(screen.queryByText("Home (est.)")).toBeNull();
+    expect(screen.queryByText("Mortgage")).toBeNull();
+  });
+
+  it("has no Mortgage row for a home with nothing owed on it", () => {
+    networth({
+      data: { ...mockData, mortgageBalance: 0 },
+      isLoading: false,
+      error: null,
+    });
+    renderCard();
+    expect(screen.getByText("Home (est.)")).toBeInTheDocument();
     expect(screen.queryByText("Mortgage")).toBeNull();
   });
 

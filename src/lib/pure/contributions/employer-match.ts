@@ -18,11 +18,11 @@ import type { EmployerMoneyKind } from "@/lib/config/account-types.types";
 import { rowTakesFromBonusCheck } from "@/lib/pure/paycheck/bonus";
 import { requireLimit } from "@/lib/pure/tax/tax-limits";
 import { applyCeiling, storedCeiling } from "@/lib/utils/ceiling";
-import { percentFromRate } from "@/lib/utils/match-rate";
 import { safeDivide, sumBy } from "@/lib/utils/math";
 import type { CapPassed } from "./contribution-caps";
 import {
   fractionFromPercent,
+  mergedMatchRate,
   parseEmployerMatch,
   type Fraction,
 } from "@/lib/pure/contributions/contribution-amount";
@@ -104,32 +104,6 @@ function countedDeferral(
   return isPercentOfPay(row) && pay !== row.salary
     ? (row.annual * pay) / row.salary
     : row.annual;
-}
-
-/** A stored rate as a Fraction; null where none is stored. Read as its
- *  whole percent over 100, the double the value read gave before the rate
- *  (66.67 / 100, not 0.6667), so no figure moves by a cent. */
-export function storedMatchRate(stored: unknown): Fraction | null {
-  if (stored == null || stored === "") return null;
-  const percent = percentFromRate(stored);
-  return percent === null ? null : fractionFromPercent(parseFloat(percent));
-}
-
-/** The rate a row carries once a profile entry merges onto it: the entry's
- *  own; none when the entry has a value of its own but no rate (that value
- *  is read); else the row's. */
-export function mergedMatchRate(
-  row: object,
-  entry: Readonly<Record<string, unknown>>,
-): string | number | null {
-  const rate = Object.hasOwn(entry, "employerMatchRate")
-    ? entry["employerMatchRate"]
-    : Object.hasOwn(entry, "employerMatchValue")
-      ? null
-      : "employerMatchRate" in row
-        ? row.employerMatchRate
-        : null;
-  return typeof rate === "string" || typeof rate === "number" ? rate : null;
 }
 
 /** A profile entry as it merges onto a row, with the rate the merged row

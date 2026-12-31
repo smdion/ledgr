@@ -5,7 +5,7 @@
  */
 import { z } from "zod/v4";
 import { zYear } from "@/lib/utils/zod-fields";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import {
   adminProcedure,
   createTRPCRouter,
@@ -38,6 +38,7 @@ import {
 } from "@/lib/pure/sync/simplefin-feeds";
 import { suggestSnapshotAmounts } from "@/lib/pure/net-worth/snapshot-suggestions";
 import { loadContributionMix } from "@/server/services/contributions/contribution-mix";
+import { listClosedYears } from "@/server/data/performance-rows";
 import { loadFillRecord } from "@/server/services/sync/fill-ledger";
 import { toNumber } from "@/lib/utils/numbers";
 import { readStoredRothBasis } from "@/lib/pure/accounts/stored-roth-basis";
@@ -208,17 +209,13 @@ export const investmentSuggestionsRouter = createTRPCRouter({
   listBasisSuggestions: adminProcedure
     .input(z.object({ year: zYear }))
     .query(async ({ ctx, input }) => {
-      const [basisRows, coverage, context, mix, ledger, flows, priorRows] =
+      const closed = (await listClosedYears(ctx.db)).has(input.year);
+      const [ofYear, coverage, context, mix, ledger, flows, priorRows] =
         await Promise.all([
           ctx.db
             .select()
             .from(schema.accountBasis)
-            .where(
-              and(
-                eq(schema.accountBasis.year, input.year),
-                eq(schema.accountBasis.isFinalized, false),
-              ),
-            ),
+            .where(eq(schema.accountBasis.year, input.year)),
           getTransactionCoverageStart(ctx.db),
           ctx.scope.load(loadFeedContext),
           loadContributionMix(ctx.db, ctx.scope.asOf),
@@ -229,6 +226,8 @@ export const investmentSuggestionsRouter = createTRPCRouter({
             .from(schema.accountBasis)
             .where(eq(schema.accountBasis.year, input.year - 1)),
         ]);
+      // A closed year takes no fill.
+      const basisRows = closed ? [] : ofYear;
       const perAccount = rowsPerAccount(basisRows);
       const figures = (row: typeof schema.accountBasis.$inferSelect) =>
         readStoredRothBasis({

@@ -24,7 +24,6 @@ import {
 } from "@/lib/config/filing-status";
 import { WITHDRAWAL_STRATEGY_VALUES } from "@/lib/config/withdrawal-strategies";
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
-import { GROWTH_CHOICES } from "@/lib/constants/growth-choice";
 import { RETURN_SOURCES } from "@/lib/constants/return-source";
 import { WITHDRAWAL_ROUTING_MODES } from "@/lib/config/withdrawal-routing";
 import {
@@ -117,11 +116,10 @@ export function closedSetColumns(): ClosedSetColumn[] {
       {
         growthChoice: SIMULATION_PRESET_KEYS,
         glidePath: SIMULATION_PRESET_KEYS,
-        growth: GROWTH_CHOICES,
         returnSource: RETURN_SOURCES,
         fiSpending: FI_SPENDING_VALUES,
       },
-      ["glidePath", "growth", "returnSource"],
+      ["glidePath", "returnSource"],
     ),
     ...columnsOf(s.netWorthAnnual, { fiSpending: FI_SPENDING_VALUES }),
     ...columnsOf(s.savingsGoals, { targetMode: TARGET_MODE_VALUES }, [
@@ -169,7 +167,6 @@ export function closedSetColumns(): ClosedSetColumn[] {
       "origin",
     ]),
     ...columnsOf(s.contributionLimits, { origin }, ["origin"]),
-    ...columnsOf(s.fplByHousehold, { origin }, ["origin"]),
     ...columnsOf(
       s.budgetItems,
       {

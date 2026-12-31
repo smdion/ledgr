@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { withSettledMarker } from "./filing-status-cases";
+import { BackupRefusal } from "@/lib/db/backup/backup-refusal";
 import {
   transformBackupToCurrentSchema,
   KNOWN_SCHEMA_VERSIONS,
@@ -19,7 +20,6 @@ const CURRENT_VERSION = "0000_v3_initial_schema"; // v0.4.0 squashed
 /** Create a minimal backup table set for testing. */
 function makeBackup(overrides?: Record<string, unknown[]>) {
   return {
-    annual_performance: [],
     account_performance: [],
     retirement_salary_overrides: [],
     retirement_settings: [],
@@ -28,6 +28,10 @@ function makeBackup(overrides?: Record<string, unknown[]>) {
     ...overrides,
   };
 }
+
+/** The Performance totals a restore keeps: a backup's own table of them goes once they are read. */
+const keptTotals = (tables: Record<string, unknown[]>) =>
+  tables["annual_performance_before_bridge"] ?? [];
 
 // ---------------------------------------------------------------------------
 // Current version — the ladder still runs
@@ -55,24 +59,18 @@ describe("transformBackupToCurrentSchema — current version", () => {
 // ---------------------------------------------------------------------------
 
 describe("transformBackupToCurrentSchema — unknown version", () => {
-  it("throws for an unknown schema version", () => {
-    expect(() =>
+  // A BackupRefusal's words reach the Versions page; any other error's stay in the log.
+  it("refuses an unknown version, saying what to do", () => {
+    const run = () =>
       transformBackupToCurrentSchema(
         makeBackup(),
         "9999_future_version",
         CURRENT_VERSION,
-      ),
-    ).toThrow(/Unknown schema version/);
-  });
-
-  it("error message includes the unknown version", () => {
-    expect(() =>
-      transformBackupToCurrentSchema(
-        makeBackup(),
-        "9999_future_version",
-        CURRENT_VERSION,
-      ),
-    ).toThrow("9999_future_version");
+      );
+    expect(run).toThrow(BackupRefusal);
+    expect(run).toThrow(
+      "This Ledgr doesn't know this backup's version (9999_future_version). A newer Ledgr probably made it: import it with that version. Nothing has been changed.",
+    );
   });
 });
 
@@ -86,8 +84,8 @@ describe("transformBackupToCurrentSchema — v0.1.x to v0.2.0", () => {
   it("renames 'Retirement' to '401k/IRA' in annual_performance for pre-0002 backups", () => {
     const tables = makeBackup({
       annual_performance: [
-        { id: 1, category: "Retirement" },
-        { id: 2, category: "Brokerage" },
+        { id: 1, year: 2020, category: "Retirement" },
+        { id: 2, year: 2020, category: "Brokerage" },
       ],
     });
     const result = transformBackupToCurrentSchema(
@@ -96,15 +94,15 @@ describe("transformBackupToCurrentSchema — v0.1.x to v0.2.0", () => {
       CURRENT_VERSION,
     );
     expect(result.transformed).toBe(true);
-    expect(result.tables.annual_performance).toEqual([
-      expect.objectContaining({ id: 1, category: "401k/IRA" }),
-      expect.objectContaining({ id: 2, category: "Brokerage" }),
+    expect(keptTotals(result.tables)).toEqual([
+      expect.objectContaining({ year: 2020, category: "401k/IRA" }),
+      expect.objectContaining({ year: 2020, category: "Brokerage" }),
     ]);
   });
 
   it("does NOT rename category for post-0002 backups", () => {
     const tables = makeBackup({
-      annual_performance: [{ id: 1, category: "Retirement" }],
+      annual_performance: [{ id: 1, year: 2020, category: "Retirement" }],
     });
     const result = transformBackupToCurrentSchema(
       tables,
@@ -112,10 +110,9 @@ describe("transformBackupToCurrentSchema — v0.1.x to v0.2.0", () => {
       CURRENT_VERSION,
     );
     // Should NOT be renamed because 0003 >= 0002
-    expect(
-      (result.tables.annual_performance![0] as Record<string, unknown>)
-        .category,
-    ).toBe("Retirement");
+    expect(keptTotals(result.tables)[0]).toMatchObject({
+      category: "Retirement",
+    });
   });
 
   // ---- 0003: rollovers column ----
@@ -123,7 +120,9 @@ describe("transformBackupToCurrentSchema — v0.1.x to v0.2.0", () => {
   it("adds rollovers column with default '0' for pre-0003 backups", () => {
     const tables = makeBackup({
       account_performance: [{ id: 1, contributions: "100" }],
-      annual_performance: [{ id: 1, contributions: "200" }],
+      annual_performance: [
+        { id: 1, year: 2020, category: "HSA", contributions: "200" },
+      ],
     });
     const result = transformBackupToCurrentSchema(
       tables,
@@ -134,10 +133,7 @@ describe("transformBackupToCurrentSchema — v0.1.x to v0.2.0", () => {
       (result.tables.account_performance![0] as Record<string, unknown>)
         .rollovers,
     ).toBe("0");
-    expect(
-      (result.tables.annual_performance![0] as Record<string, unknown>)
-        .rollovers,
-    ).toBe("0");
+    expect(keptTotals(result.tables)[0]).toMatchObject({ rollovers: "0" });
   });
 
   it("does not overwrite existing rollovers column", () => {
@@ -257,7 +253,7 @@ describe("transformBackupToCurrentSchema — v0.1.x to v0.2.0", () => {
 describe("transformBackupToCurrentSchema — full cumulative from 0000", () => {
   it("applies ALL transforms for a v0.1.0 initial backup", () => {
     const tables = makeBackup({
-      annual_performance: [{ id: 1, category: "Retirement" }],
+      annual_performance: [{ id: 1, year: 2020, category: "Retirement" }],
       account_performance: [{ id: 1, contributions: "100" }],
       retirement_salary_overrides: [{ id: 1, new_salary: "100000" }],
       retirement_budget_overrides: [{ id: 1, amount: "5000" }],
@@ -276,10 +272,9 @@ describe("transformBackupToCurrentSchema — full cumulative from 0000", () => {
     expect(result.transformed).toBe(true);
 
     // Category rename
-    expect(
-      (result.tables.annual_performance![0] as Record<string, unknown>)
-        .category,
-    ).toBe("401k/IRA");
+    expect(keptTotals(result.tables)[0]).toMatchObject({
+      category: "401k/IRA",
+    });
 
     // Rollovers added
     expect(
@@ -436,7 +431,7 @@ describe("transformBackupToCurrentSchema — v0.5_final to v0.6.0", () => {
   it("does not alter other tables during v0.5 transform", () => {
     const tables = makeBackup({
       savings_goals: [{ id: 1, is_api_sync_enabled: false }],
-      annual_performance: [{ id: 1, category: "401k/IRA" }],
+      annual_performance: [{ id: 1, year: 2020, category: "401k/IRA" }],
     });
     const result = transformBackupToCurrentSchema(
       tables,
@@ -446,8 +441,8 @@ describe("transformBackupToCurrentSchema — v0.5_final to v0.6.0", () => {
     expect(result.tables.savings_goals).toEqual([
       { id: 1, is_api_sync_enabled: false },
     ]);
-    expect(result.tables.annual_performance).toEqual([
-      { id: 1, category: "401k/IRA" },
+    expect(keptTotals(result.tables)).toEqual([
+      expect.objectContaining({ year: 2020, category: "401k/IRA" }),
     ]);
   });
 });
@@ -493,7 +488,7 @@ describe("transformBackupToCurrentSchema — v0.6_final to v0.7.0", () => {
   it("does not alter other tables during the v0.6_final transform", () => {
     const tables = makeBackup({
       savings_goals: [{ id: 1, is_api_sync_enabled: false }],
-      annual_performance: [{ id: 1, category: "401k/IRA" }],
+      annual_performance: [{ id: 1, year: 2020, category: "401k/IRA" }],
     });
     const result = transformBackupToCurrentSchema(
       tables,
@@ -503,8 +498,8 @@ describe("transformBackupToCurrentSchema — v0.6_final to v0.7.0", () => {
     expect(result.tables.savings_goals).toEqual([
       { id: 1, is_api_sync_enabled: false },
     ]);
-    expect(result.tables.annual_performance).toEqual([
-      { id: 1, category: "401k/IRA" },
+    expect(keptTotals(result.tables)).toEqual([
+      expect.objectContaining({ year: 2020, category: "401k/IRA" }),
     ]);
   });
 });
@@ -610,7 +605,7 @@ describe("transformBackupToCurrentSchema — v0.7.x Retirement Profiles backfill
     expect(bobRow.ss_start_age).toBe(67);
   });
 
-  it("sets active_retirement_profile_id in app_settings so the Retirement page doesn't render blank", () => {
+  it("makes the backfilled profile the active one so the Retirement page doesn't render blank", () => {
     const tables = makeBackup({
       people: [{ id: 1, name: "Alice", is_primary_user: true }],
       retirement_settings: [
@@ -624,19 +619,9 @@ describe("transformBackupToCurrentSchema — v0.7.x Retirement Profiles backfill
       CURRENT_VERSION,
     );
 
-    const appSettings = result.tables["app_settings"] as Record<
-      string,
-      unknown
-    >[];
-    const activeRow = appSettings.find(
-      (r) => r.key === "active_retirement_profile_id",
-    );
-    expect(activeRow).toBeDefined();
-    const profile = result.tables["retirement_profiles"]![0] as Record<
-      string,
-      unknown
-    >;
-    expect(activeRow!.value).toBe(profile.id);
+    expect(result.tables["retirement_profiles"]).toEqual([
+      expect.objectContaining({ is_active: true }),
+    ]);
   });
 
   it("is a no-op when there is no retirement_settings data at all (fresh household, matches the migration's own WHERE EXISTS guard)", () => {
@@ -679,9 +664,10 @@ describe("transformBackupToCurrentSchema — v0.7.x Retirement Profiles backfill
       CURRENT_VERSION,
     );
     // 0038 adds the nullable retirement_profiles.tax_params_year
-    // column to every restored row; the profile's identity is untouched.
+    // column to every restored row, and the only profile is the active one;
+    // its identity is untouched.
     expect(result.tables["retirement_profiles"]).toEqual([
-      { id: 42, name: "My Real Plan", tax_params_year: null },
+      { id: 42, name: "My Real Plan", tax_params_year: null, is_active: true },
     ]);
     const settingsRow = result.tables["retirement_settings"]![0] as Record<
       string,
@@ -719,16 +705,15 @@ describe("transformBackupToCurrentSchema — v0.7_final / v0.8.0 baseline", () =
           id: 1,
           person_id: 1,
           profile_id: 1,
+          roth_bracket_target: "0.12",
           distribution_tax_rate_traditional: null,
           distribution_tax_rate_roth: null,
           distribution_tax_rate_brokerage: null,
-          distribution_tax_rate_hsa: null,
           cp_ss_in_amount: true,
           en_ss_in_amount: true,
           vd_ss_in_amount: true,
           rmd_ss_in_amount: true,
-          // Tag 0022's switch: set, as every writer since sets it.
-          roth_bracket_overlay: false,
+          ss_in_amount: false,
         },
       ],
       scenarios: [{ id: 1, name: "Base", retirement_profile_id: null }],
@@ -737,7 +722,6 @@ describe("transformBackupToCurrentSchema — v0.7_final / v0.8.0 baseline", () =
         { id: 1, key: "theme", value: '"dark"' },
         { id: 2, key: "active_retirement_profile_id", value: 1 },
       ],
-      fpl_by_household: [{ id: 1, tax_year: 2026, amounts: {} }],
       tax_params: [{ id: 1, tax_year: 2026, version: 1 }],
       savings_planned_tx_settlements: [{ id: 1, planned_tx_id: 1 }],
       budget_item_category_links: [
@@ -755,13 +739,39 @@ describe("transformBackupToCurrentSchema — v0.7_final / v0.8.0 baseline", () =
   for (const tag of ["v0.7_final", "0000_v8_initial_schema"]) {
     it(`round-trips a fully-current export unchanged (${tag})`, () => {
       const tables = currentShapeBackup();
-      const after = JSON.stringify(withSettledMarker(tables));
+      const settled = withSettledMarker<Record<string, unknown[]>>(tables);
+      const settings = settled["app_settings"] as Record<string, unknown>[];
+      // No setting names one of these, so none is active.
+      const inactive = (table: string) =>
+        (settled[table] as Record<string, unknown>[]).map((p) => ({
+          ...p,
+          is_active: false,
+        }));
+      const after = JSON.stringify({
+        ...settled,
+        salary_profiles: inactive("salary_profiles"),
+        contribution_profiles: inactive("contribution_profiles"),
+        retirement_profiles: [
+          {
+            id: 1,
+            name: "Current Plan",
+            tax_params_year: null,
+            is_active: true,
+          },
+        ],
+        app_settings: settings.map((s) =>
+          s["key"] === "active_retirement_profile_id"
+            ? { ...s, key: "converted_active_retirement_profile_id" }
+            : s,
+        ),
+      });
       const result = transformBackupToCurrentSchema(
         tables,
         tag,
         CURRENT_VERSION,
       );
-      // No table added or dropped, no row changed; the filing-status marker added.
+      // No table added or dropped. The filing-status marker is added, and the active
+      // Retirement Profile is marked on its own row instead of named by a setting.
       expect(JSON.stringify(result.tables)).toBe(after);
     });
 
@@ -794,7 +804,7 @@ describe("transformBackupToCurrentSchema — v0.7_final / v0.8.0 baseline", () =
       unknown
     >[];
     const pointer = appSettings.find(
-      (r) => r["key"] === "active_retirement_profile_id",
+      (r) => r["key"] === "converted_active_retirement_profile_id",
     );
     expect(pointer).toBeDefined();
     expect(pointer!["id"]).toBe(8); // max(7) + 1
@@ -839,7 +849,7 @@ describe("edge cases", () => {
     expect(result.transformed).toBe(true);
     // v0.4 transform adds missing tables as empty arrays
     expect(result.tables["projection_overrides"]).toEqual([]);
-    expect(result.tables["mc_user_presets"]).toEqual([]);
+    expect(result.tables["tax_params"]).toEqual([]);
   });
 
   it("handles tables with empty arrays", () => {
@@ -930,7 +940,7 @@ describe("schema-version registry tracks the drizzle journals", () => {
     // The v0.7 line ran 0000 + 0001-0039 (PG) / 0001-0038 (SQLite), with
     // several dialect-divergent names in 0001-0006 and 0025-0031. The
     // registry must still carry them all — a v0.7.x backup names one of
-    // these and must not fall through to "Unknown schema version".
+    // these and must not be refused as unknown.
     const v07ish = known.filter((t) => /^00[0-3]\d_/.test(t));
     expect(v07ish.length).toBeGreaterThanOrEqual(50);
   });

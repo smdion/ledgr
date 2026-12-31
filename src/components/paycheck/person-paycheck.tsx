@@ -27,7 +27,10 @@ import type {
 } from "@/lib/config/enum-values";
 import { payCalendarOf } from "@/lib/pure/paycheck/pay-periods-in-year";
 import type { JobSchedule } from "@/lib/pure/paycheck/paycheck-input";
-import { yearPaycheckCount } from "@/lib/pure/paycheck/year-paycheck-count";
+import {
+  isAnswered,
+  yearPaycheckCount,
+} from "@/lib/pure/paycheck/year-paycheck-count";
 import { checksPerYearLabel } from "@/lib/pure/paycheck/year-paydays";
 import type {
   PaycheckResult,
@@ -144,6 +147,7 @@ export function PersonPaycheck({
     payPeriod: PayPeriod;
     salaryDivisor?: SalaryDivisor;
     extraPaycheckRouting: ExtraPaycheckRoutingData | null;
+    firstCheckOnTimeYear: number | null;
   } & JobSchedule;
   salary: number;
   /** The bonus terms actually in effect (Salary Profile pin, if any, else
@@ -215,6 +219,8 @@ export function PersonPaycheck({
   } | null>(null);
 
   const yearChecks = yearPaycheckCount(job, useToday().getFullYear());
+  // Once answered, the pick is changed on Profiles.
+  const notedChecks = yearChecks && !isAnswered(yearChecks) ? yearChecks : null;
 
   const readOnly = interaction.kind === "readonly";
   const handlers = interaction.kind === "live" ? interaction.handlers : null;
@@ -271,7 +277,7 @@ export function PersonPaycheck({
               {checksPerYearLabel(
                 paycheck.periodsPerYear,
                 job,
-                yearChecks !== null,
+                notedChecks !== null,
               )}
               {paycheck.extraPaycheckMonths.length > 0 && (
                 <>
@@ -295,11 +301,11 @@ export function PersonPaycheck({
             <HeaderPayCaptions bonusGross={paycheck.bonusEstimate.bonusGross} />
           </div>
         </div>
-        {yearChecks && (
+        {notedChecks && (
           <div className="mt-3">
             <PaycheckCountNote
               jobId={job.id}
-              checks={yearChecks}
+              checks={notedChecks}
               canPick={!readOnly && !setupReadOnly}
             />
           </div>

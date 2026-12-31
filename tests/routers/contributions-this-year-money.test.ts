@@ -3,11 +3,9 @@
  *  per-paycheck divisor on the same checks. Invented household and amounts only. */
 import "./setup-mocks";
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { eq } from "drizzle-orm";
 import {
   adminSession,
   createTestCallerFor,
-  seedAppSetting,
   seedContributionAccount,
   seedContributionProfile,
   seedJob,
@@ -19,7 +17,7 @@ import { contributionRouter } from "@/server/routers/contribution";
 import { shownPeople } from "@/components/contributions/shown-people";
 import { savingsRateReadingOf } from "@/lib/pure/contributions/savings-rate-reading";
 import { roundToCents } from "@/lib/utils/math";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { activateProfile } from "../helpers/active-profile";
 
 const createTestCaller = createTestCallerFor({
   contribution: contributionRouter,
@@ -109,17 +107,8 @@ async function summaryFor(
       name: "This year",
       contributionActiveFields: { contributionAccounts: active },
     });
-    if (activeOn) {
-      ctx.db
-        .delete(sqliteSchema.appSettings)
-        .where(eq(sqliteSchema.appSettings.key, SK_ACTIVE_CONTRIB_PROFILE_ID))
-        .run();
-      seedAppSetting(
-        ctx.db,
-        SK_ACTIVE_CONTRIB_PROFILE_ID,
-        contributionProfileId,
-      );
-    }
+    if (activeOn)
+      activateProfile(ctx.db, "contribution", contributionProfileId);
     const summary = await ctx.caller.contribution.computeSummary({
       contributionProfileId,
     });

@@ -51,9 +51,8 @@ export async function profilePlanAges(
       reads.load(listAppSettings),
     ]);
   const primary = getPrimaryPerson(people);
-  const settings =
-    primary && pickProfileSettingsRow(settingsRows, profileId, primary.id);
-  const rows = settings && activeProfileRows(profilePeople, settings.personId);
+  const settings = pickProfileSettingsRow(settingsRows, profileId);
+  const rows = primary && activeProfileRows(profilePeople, primary.id);
   if (!primary || !settings || !rows) return null;
   const asOfDate = snapshot ? parseLocalDateOnly(snapshot.snapshotDate) : asOf;
   const planned = plannedJobs(jobs, asOf);

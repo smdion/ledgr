@@ -32,7 +32,6 @@ async function household(db: Db) {
     .returning();
   await db.insert(schema.retirementSettings).values({
     personId: person!.id,
-    returnAfterRetirement: "0.05",
     annualInflation: "0.025",
     withdrawalStrategy: "guyton_klinger",
   });
@@ -348,13 +347,19 @@ export function danglingReferenceCases(fresh: () => Promise<FenceDb>) {
   it("an import whose rows point at a missing person is refused, and nothing changes", async () => {
     const { db, done } = await fresh();
     try {
-      const { exportBackup, importBackup } = await app();
+      const { schema, exportBackup, importBackup } = await app();
       await household(db);
+      const [robin] = await db.select().from(schema.people);
+      await db.insert(schema.jobs).values({
+        personId: robin!.id,
+        employerName: "Acme",
+        startDate: "2020-01-01",
+      });
       const before = await stored(db);
       const backup = JSON.parse(
         JSON.stringify(await exportBackup(db)),
       ) as Backup;
-      setAll(backup, "retirement_settings", "person_id", 999999);
+      setAll(backup, "jobs", "person_id", 999999);
       await expect(importBackup(db, backup as never, admin)).rejects.toThrow();
       expect(await stored(db)).toEqual(before);
     } finally {
@@ -362,7 +367,7 @@ export function danglingReferenceCases(fresh: () => Promise<FenceDb>) {
     }
   });
 
-  it("an import whose spouse link points at a missing person takes it as no spouse", async () => {
+  it("an import whose goal points at a missing parent goal takes it as none", async () => {
     const { db, done } = await fresh();
     try {
       const { schema, exportBackup, importBackup } = await app();
@@ -370,14 +375,14 @@ export function danglingReferenceCases(fresh: () => Promise<FenceDb>) {
       const backup = JSON.parse(
         JSON.stringify(await exportBackup(db)),
       ) as Backup;
-      setAll(backup, "people", "spouse_person_id", 999999);
+      setAll(backup, "savings_goals", "parent_goal_id", 999999);
       const result = await importBackup(db, backup as never, admin);
       expect(result.linkNotes).toEqual([
-        { table: "people", column: "spouse_person_id", rows: 1 },
+        { table: "savings_goals", column: "parent_goal_id", rows: 1 },
       ]);
-      const people = await db.select().from(schema.people);
-      expect(people.map((p) => [p.name, p.spousePersonId])).toEqual([
-        ["Robin", null],
+      const goals = await db.select().from(schema.savingsGoals);
+      expect(goals.map((g) => [g.name, g.parentGoalId])).toEqual([
+        ["Roof", null],
       ]);
       expect(await stored(db)).toEqual({
         settings: ["guyton_klinger"],

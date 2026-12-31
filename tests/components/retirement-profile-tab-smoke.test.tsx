@@ -61,7 +61,6 @@ const mockSettings = {
   profileId: 1,
   retirementAge: 65,
   endAge: 95,
-  returnAfterRetirement: "0.05",
   annualInflation: "0.03",
   salaryAnnualIncrease: "0.03",
   salaryCap: null,

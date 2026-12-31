@@ -2,7 +2,7 @@
 // config builds its empty balances from. The accessors and mutators are in
 // lib/pure/accounts/account-balance.ts.
 
-import { assertNever } from "@/lib/utils/assert-never";
+import { assertNever } from "../utils/assert-never";
 import type { AccountBalance, BalanceStructure } from "./account-types.types";
 
 /** Create a zero-initialized AccountBalance for the given balance structure. */

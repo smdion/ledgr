@@ -11,6 +11,7 @@ import {
   primaryPersonId,
 } from "../migrate/v0112-retirement-one-source";
 import { asBool, isRow, jsonObject } from "../migrate/converter-rows";
+import { BackupRefusal } from "./backup-refusal";
 import { fillCountsAs } from "./restore-counts-as";
 import { restoreLinks } from "./restore-links";
 import { convertRestoredBackup } from "./restore-conversions";
@@ -84,6 +85,10 @@ const ASSET_CLASS_BUCKETS_TAGS = [
 export const REBUILT_ON_RESTORE: Readonly<Record<string, string>> = {
   asset_class_buckets: "asset_class_params",
   retirement_budget_changes: "retirement_budget_overrides",
+  performance_history: "annual_performance",
+  annual_performance_before_bridge: "annual_performance",
+  homes: "mortgage_loans",
+  loan_home_values_before_bridge: "mortgage_loans",
 };
 
 /**
@@ -583,7 +588,7 @@ function transformV01xToV020(
 
 /**
  * v0.2.x / v0.3.x → v0.4.0: adds what v0.3.x added (three performance_accounts columns with
- * defaults, projection_overrides, mc_user_presets) where missing; a v0.3.x backup may have some.
+ * defaults, projection_overrides) where missing; a v0.3.x backup may have some.
  */
 function transformV02xV03xToV040(tables: TableData): TableData {
   // performance_accounts columns added in v0.3.x
@@ -604,9 +609,6 @@ function transformV02xV03xToV040(tables: TableData): TableData {
   // New tables — ensure they exist as empty arrays if missing
   if (!tables["projection_overrides"]) {
     tables["projection_overrides"] = [];
-  }
-  if (!tables["mc_user_presets"]) {
-    tables["mc_user_presets"] = [];
   }
 
   // v0.4.14+: portfolio_by_tax_location JSONB on net_worth_annual
@@ -863,9 +865,8 @@ export function transformV07xToCurrent(tables: TableData): TableData {
     row.salaries = salaries;
   }
 
-  // 0038: fpl_by_household and tax_params restore empty (the resolver then uses the value
-  // tables' MAX(tax_year)); retirement_profiles.tax_params_year is NULL (track latest).
-  if (!tables["fpl_by_household"]) tables["fpl_by_household"] = [];
+  // 0038: tax_params restores empty (the resolver then uses the value tables'
+  // MAX(tax_year)); retirement_profiles.tax_params_year is NULL (track latest).
   if (!tables["tax_params"]) tables["tax_params"] = [];
   addColumnDefault(tables, "retirement_profiles", "tax_params_year", null);
 
@@ -928,11 +929,8 @@ export function transformBackupToCurrentSchema(
   const current = label === currentVersion;
   const schemaVersion = current ? TAGS_SINCE_V09.at(-1)! : label;
   if (!KNOWN_SCHEMA_VERSIONS.includes(schemaVersion as KnownSchemaVersion)) {
-    throw new Error(
-      `Unknown schema version: "${schemaVersion}". ` +
-        `This backup may be from a newer version of Ledgr. ` +
-        `Current schema: "${currentVersion}". ` +
-        `Known importable versions: ${KNOWN_SCHEMA_VERSIONS.join(", ")}`,
+    throw new BackupRefusal(
+      `This Ledgr doesn't know this backup's version (${schemaVersion}). A newer Ledgr probably made it: import it with that version. Nothing has been changed.`,
     );
   }
 
@@ -971,7 +969,7 @@ export function transformBackupToCurrentSchema(
     // v0.6-line tables/columns + utilities tables
     transformV06xToCurrent(cloned);
   }
-  // v0.7-line tables (retirement_profiles, fpl_by_household, tax_params, …)
+  // v0.7-line tables (retirement_profiles, tax_params, …)
   // + the salary_overrides → salaries reshape + is_default drop. Runs for
   // every era, including a fully-current v0.7.x export (a no-op then).
   transformV07xToCurrent(cloned);
@@ -980,9 +978,10 @@ export function transformBackupToCurrentSchema(
   transformV0810ProfileSets(cloned);
   transformV095SsInAmount(cloned);
   restoreLinks(cloned, schemaVersion);
+  // Before the converters: the bridge's deletes the saved mapping this reads.
+  fillCountsAs(cloned, schemaVersion);
   convertRestoredBackup(cloned, madeAt);
   clearZeroSocialSecurity(cloned, schemaVersion);
-  fillCountsAs(cloned, schemaVersion);
 
   log("info", "backup_transform_complete", {
     from: schemaVersion,

@@ -13,7 +13,7 @@ import {
   seedContributionProfile,
 } from "../../../routers/setup";
 import { createTestCaller } from "../../../routers/setup-app";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { activateProfile } from "../../../helpers/active-profile";
 import { roundToCents } from "@/lib/utils/math";
 
 type Person = "Ana" | "Ben";
@@ -162,16 +162,10 @@ async function household(
       contributionValue,
     };
   }
-  const value = seedContributionProfile(db, {
+  const profileId = seedContributionProfile(db, {
     contributionActiveFields: { contributionAccounts: amounts, deductions: {} },
   });
-  db.insert(sqliteSchema.appSettings)
-    .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value })
-    .onConflictDoUpdate({
-      target: sqliteSchema.appSettings.key,
-      set: { value },
-    })
-    .run();
+  activateProfile(db, "contribution", profileId);
   return t.caller;
 }
 

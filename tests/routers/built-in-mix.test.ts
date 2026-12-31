@@ -26,14 +26,13 @@ async function seedPlan(
     ids.push(await seedPerson(db, `Person ${i + 1}`, `${p.born}-06-01`));
   const profileId = db
     .insert(schema.retirementProfiles)
-    .values({ name: `Plan ${growthChoice}`, growthChoice })
+    .values({ name: `Plan ${growthChoice}`, growthChoice, isActive: true })
     .returning()
     .get().id;
   db.insert(schema.retirementSettings)
     .values({
       personId: ids[0]!,
       profileId,
-      returnAfterRetirement: "0.04",
       annualInflation: "0.03",
     })
     .run();

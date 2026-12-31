@@ -39,11 +39,12 @@ const loan: Inputs["mortgageLoans"][number] = {
   firstPaymentDate: "2025-03-01",
   apiBalance: null,
   apiBalanceDate: null,
-  propertyValuePurchase: "400000",
-  propertyValueEstimated: "500000",
 };
 
 const inputs = (over: Partial<Inputs> = {}): Inputs => ({
+  home: over.mortgageLoans
+    ? { purchasePrice: "400000", estimatedValue: "500000" }
+    : null,
   mortgageLoans: [],
   extraPayments: [],
   homeImprovementItems: [],
@@ -72,6 +73,25 @@ describe("comparisonPoint", () => {
       }),
     );
     expect(point.homeValue).toBe(415_000);
+  });
+
+  it("counts a home with no mortgage today, at market value and at cost", () => {
+    const today = (useMarketValue: boolean) =>
+      comparisonPoint(
+        "2026-03-07",
+        { ...snapshot, snapshotDate: "2026-03-07" },
+        inputs({
+          home: { purchasePrice: "400000", estimatedValue: "500000" },
+          useMarketValue,
+        }),
+      );
+    // 100,000 + 500,000 + 30,000 + 9,000 − 4,000
+    expect(today(true)).toMatchObject({
+      homeValue: 500_000,
+      mortgageBalance: 0,
+      netWorth: 635_000,
+    });
+    expect(today(false).homeValue).toBe(400_000);
   });
 
   it("reads the year-end's own mortgage for a date before the loans", () => {

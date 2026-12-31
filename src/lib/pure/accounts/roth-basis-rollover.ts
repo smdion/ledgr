@@ -1,6 +1,6 @@
 /**
- * Roth basis year lifecycle: picking each (account, owner) pair's current row and computing
- * a year-end finalize's roll-forward (live-then-finalized, like accountPerformance).
+ * Roth basis by year: each (account, owner) pair's current row is its latest year's, and a year's
+ * close carries the year's rows into the next.
  */
 export type RothBasisRollupRow = {
   id: number;
@@ -9,24 +9,20 @@ export type RothBasisRollupRow = {
   year: number;
   contributionBasis: number;
   conversionBasis: number;
-  isFinalized: boolean;
 };
 
 function pairKey(performanceAccountId: number, ownerPersonId: number): string {
   return `${performanceAccountId}|${ownerPersonId}`;
 }
 
-/**
- * One (account, owner) pair's current row: the latest non-finalized row, else the latest
- * finalized one, so a finalize without a successor never drops a locked-in figure.
- */
+/** One (account, owner) pair's current row: its latest year's. */
 export function selectCurrentRothBasisRow(
   rowsForPair: RothBasisRollupRow[],
 ): RothBasisRollupRow | null {
-  if (rowsForPair.length === 0) return null;
-  const nonFinalized = rowsForPair.filter((r) => !r.isFinalized);
-  const pool = nonFinalized.length > 0 ? nonFinalized : rowsForPair;
-  return pool.reduce((latest, r) => (r.year > latest.year ? r : latest));
+  return rowsForPair.reduce<RothBasisRollupRow | null>(
+    (latest, r) => (latest && latest.year >= r.year ? latest : r),
+    null,
+  );
 }
 
 /**
@@ -61,18 +57,14 @@ type SeedRothBasisRow = {
 };
 
 /**
- * A year's finalize: which non-finalized rows to finalize and which pairs need a seeded
- * next-year row. Row-driven (no row → never a $0 seed); existing next-year rows are kept.
+ * The next-year rows a year's close adds. Row-driven (no row → never a $0 one); a next-year row
+ * that exists is kept.
  */
 export function computeRothBasisRollover(
   rowsAtYear: RothBasisRollupRow[],
   existingNextYearPairs: Set<string>,
-): {
-  idsToFinalize: number[];
-  rowsToSeed: SeedRothBasisRow[];
-} {
-  const idsToFinalize = rowsAtYear.map((r) => r.id);
-  const rowsToSeed = rowsAtYear
+): SeedRothBasisRow[] {
+  return rowsAtYear
     .filter(
       (r) =>
         !existingNextYearPairs.has(
@@ -86,5 +78,4 @@ export function computeRothBasisRollover(
       contributionBasis: r.contributionBasis.toFixed(2),
       conversionBasis: r.conversionBasis.toFixed(2),
     }));
-  return { idsToFinalize, rowsToSeed };
 }

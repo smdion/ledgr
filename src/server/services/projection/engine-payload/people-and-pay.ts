@@ -85,7 +85,7 @@ export async function planPeopleAndPay(
     enginePay,
     profileSwitchOverrides,
     perPersonSalaryOverrides,
-  } = salariesByPerson(jobSalaries, primaryPerson, data.salaryOverrideRows);
+  } = salariesByPerson(jobSalaries, primaryPerson, profile.salaryOverrideRows);
 
   return {
     perPersonSettings,

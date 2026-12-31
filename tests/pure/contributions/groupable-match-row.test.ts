@@ -1,7 +1,7 @@
 /** groupableMatchRow: a stored row's match terms as the grouped match reads them. Invented figures. */
 import { describe, expect, it } from "vitest";
 import { groupableMatchRow } from "@/lib/pure/contributions/groupable-match-row";
-import { storedMatchRate } from "@/lib/pure/contributions/employer-match";
+import { storedMatchRate } from "@/lib/pure/contributions/contribution-amount";
 
 const stored = {
   id: 7,

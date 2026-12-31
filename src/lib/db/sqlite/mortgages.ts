@@ -20,8 +20,31 @@ import type {
 import { people } from "./people";
 
 // ────────────────────────────────────────────────────────────────────────────
-// 9. Mortgages
+// 9. The home and its mortgages
 // ────────────────────────────────────────────────────────────────────────────
+
+/** The household's home: one row, or none for a household that rents. It has no link to a loan,
+ *  so a home counts with a mortgage, with one paid off, or with none. */
+export const homes = sqliteTable("homes", {
+  id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+  purchasePrice: decimalText("purchase_price").notNull(),
+  /** What it is worth today, typed or read from the budget app. Null: the purchase price. */
+  estimatedValue: decimalText("estimated_value"),
+});
+
+/** Each loan's home values as the bridge read them, so a conversion fault can be repaired. Nothing
+ *  reads them. It goes once no release can need the repair. */
+export const loanHomeValuesBeforeBridge = sqliteTable(
+  "loan_home_values_before_bridge",
+  {
+    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+    /** The loan's id, with no foreign key: the row outlives its loan. */
+    loanId: integer("loan_id").notNull(),
+    propertyValuePurchase: decimalText("property_value_purchase").notNull(),
+    propertyValueEstimated: decimalText("property_value_estimated"),
+    usePurchaseOrEstimated: text("use_purchase_or_estimated").notNull(),
+  },
+);
 
 export const mortgageLoans = sqliteTable(
   "mortgage_loans",
@@ -48,11 +71,6 @@ export const mortgageLoans = sqliteTable(
     termYears: integer("term_years").notNull(),
     originalLoanAmount: decimalText("original_loan_amount").notNull(),
     firstPaymentDate: text("first_payment_date").notNull(),
-    propertyValuePurchase: decimalText("property_value_purchase").notNull(),
-    propertyValueEstimated: decimalText("property_value_estimated"),
-    usePurchaseOrEstimated: text("use_purchase_or_estimated")
-      .notNull()
-      .default("purchase"),
     apiBalance: decimalText("api_balance"),
     apiBalanceDate: text("api_balance_date"),
   },
@@ -90,10 +108,6 @@ export const mortgageExtraPayments = sqliteTable(
     startDate: text("start_date"),
     endDate: text("end_date"),
     amount: decimalText("amount").notNull(),
-    // Unused: nothing reads or writes it. Dropped at the bridge release.
-    isActual: integer("is_actual", { mode: "boolean" })
-      .notNull()
-      .default(false),
     notes: text("notes"),
   },
   (table) => [index("mortgage_extra_payments_loan_id_idx").on(table.loanId)],

@@ -89,10 +89,7 @@ export function openTestSqlite(): InstanceType<typeof Database> {
 export function clearSimulationPresets(
   db: BetterSQLite3Database<typeof sqliteSchema>,
 ): void {
-  for (const t of [
-    "glide_path_allocations",
-    ...[...SIMULATION_PRESET_TABLES].reverse(),
-  ])
+  for (const t of [...SIMULATION_PRESET_TABLES].reverse())
     db.run(sql.raw(`DELETE FROM ${t}`));
 }
 

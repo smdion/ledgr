@@ -52,7 +52,6 @@ it("the plan drops by what the question said, and the mortgage payment stays fla
     db.insert(schema.retirementSettings)
       .values({
         personId,
-        returnAfterRetirement: "0.04",
         annualInflation: "0.03",
         filingStatus: "Single",
       })
@@ -88,7 +87,6 @@ it("the plan drops by what the question said, and the mortgage payment stays fla
         termYears: 30,
         originalLoanAmount: "314000",
         firstPaymentDate: "2020-01-01",
-        propertyValuePurchase: "400000",
       })
       .returning({ id: schema.mortgageLoans.id })
       .get();

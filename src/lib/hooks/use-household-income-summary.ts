@@ -13,7 +13,7 @@ import { useEffectiveContributionProfileId } from "@/lib/hooks/use-effective-con
 import { SK_PAYCHECK_TAX_YEAR } from "@/lib/constants/settings-keys";
 
 function usePaycheckSummary(taxYearOverride: number | null) {
-  // Independent axes, each the active setting.
+  // Independent axes, each the active profile.
   const { queryInput: salaryProfileInput } = useEffectiveSalaryProfileId();
   const { contributionProfileId, queryInput: contributionProfileInput } =
     useEffectiveContributionProfileId();

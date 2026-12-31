@@ -1,7 +1,6 @@
 /** What a year is closed with: its gross income, and the snapshot its tax split is read from. */
 import { calendarYear } from "@/lib/utils/date";
 import { sumBy } from "@/lib/utils/math";
-import { nearestToYearEnd } from "./finalize-year";
 import {
   type PersonYearIncome,
   yearIncomeTotal,
@@ -30,6 +29,18 @@ export function closingIncome<P extends { id: number; name: string }>(
   return { estimate, known, missing };
 }
 
+/** The snapshot nearest `date`, or none. */
+export function nearestSnapshot<T extends { snapshotDate: string }>(
+  date: string,
+  candidates: readonly (T | undefined)[],
+): T | undefined {
+  const daysFrom = (day: string) =>
+    Math.abs(Date.parse(day) - Date.parse(date));
+  return candidates
+    .filter((x) => x !== undefined)
+    .sort((a, b) => daysFrom(a.snapshotDate) - daysFrom(b.snapshotDate))[0];
+}
+
 /** The snapshot a closed year's tax split is read from: the year's own last one, else of the two
  *  bracketing Dec 31 the nearer. */
 export function yearEndSnapshot<T extends { snapshotDate: string }>(
@@ -42,5 +53,5 @@ export function yearEndSnapshot<T extends { snapshotDate: string }>(
     calendarYear(onOrBefore.snapshotDate) === calendarYear(yearEndDate);
   return ownYear
     ? onOrBefore
-    : nearestToYearEnd(yearEndDate, [onOrBefore, onOrAfter])[0];
+    : nearestSnapshot(yearEndDate, [onOrBefore, onOrAfter]);
 }

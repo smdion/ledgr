@@ -85,6 +85,8 @@ export interface MutationState {
   isSuccess?: boolean;
   error?: unknown;
   data?: unknown;
+  /** What the running or last call was sent. */
+  variables?: unknown;
   reset?: () => void;
 }
 

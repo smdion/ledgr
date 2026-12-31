@@ -1,7 +1,7 @@
 /**
  * A Roth basis figure below zero that an install already holds (saves refuse
- * one now): a restore keeps it as stored, Tax Buckets reads it as 0 and
- * names it, and a save that doesn't enter it leaves it as stored.
+ * one now): Tax Buckets reads it as 0 and names it, a restore stores it as 0,
+ * and a save that doesn't enter it leaves it as stored.
  */
 import "./setup-mocks";
 import { describe, it, expect } from "vitest";
@@ -24,7 +24,7 @@ const createTestCaller = createTestCallerFor({
 });
 
 describe("a stored Roth basis below zero", () => {
-  it("a restore keeps it, and Tax Buckets reads it as 0 with the stored figure named", async () => {
+  it("Tax Buckets reads it as 0 with the stored figure named, and shows the same amounts once a restore has stored 0", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       const personId = await seedPerson(db, "Sam", "1976-04-02");
@@ -51,28 +51,39 @@ describe("a stored Roth basis below zero", () => {
           year: 2026,
           contributionBasis: "-500",
           conversionBasis: "3000",
-          latestConversionYear: 2024,
         })
         .run();
-      const version = await caller.version.create({ name: "older install" });
-      db.delete(sqliteSchema.accountBasis).run();
+      const taxBuckets = async () => {
+        const breakdown = await caller.projection.readings.getTaxBuckets();
+        return breakdown.accounts.find(
+          (a) => a.performanceAccountId === acctId,
+        )!;
+      };
+      const amounts = [
+        ["Contribution basis", 0],
+        ["Conversion basis", 3000],
+        ["Growth", 17_000],
+      ];
 
-      await caller.version.restore({ id: version.id });
-
-      const breakdown = await caller.projection.readings.getTaxBuckets();
-      const entry = breakdown.accounts.find(
-        (a) => a.performanceAccountId === acctId,
-      )!;
-      expect(entry.rothBasisMeta).toMatchObject({
+      const asStored = await taxBuckets();
+      expect(asStored.rothBasisMeta).toMatchObject({
         contributionBasis: 0,
         conversionBasis: 3000,
         belowZero: { contributionBasis: -500 },
       });
-      expect(entry.slices.map((s) => [s.label, s.amount])).toEqual([
-        ["Contribution basis", 0],
-        ["Conversion basis", 3000],
-        ["Growth", 17_000],
-      ]);
+      expect(asStored.slices.map((s) => [s.label, s.amount])).toEqual(amounts);
+
+      const version = await caller.version.create({ name: "older install" });
+      db.delete(sqliteSchema.accountBasis).run();
+      await caller.version.restore({ id: version.id });
+
+      const restored = await taxBuckets();
+      expect(restored.rothBasisMeta).toMatchObject({
+        contributionBasis: 0,
+        conversionBasis: 3000,
+      });
+      expect(restored.rothBasisMeta).not.toHaveProperty("belowZero");
+      expect(restored.slices.map((s) => [s.label, s.amount])).toEqual(amounts);
     } finally {
       cleanup();
     }
@@ -100,7 +111,6 @@ describe("a stored Roth basis below zero", () => {
             year: 2026,
             contributionBasis: contribution,
             conversionBasis: "3000",
-            latestConversionYear: 2024,
             isSeeded: true,
           })
           .run();
@@ -127,7 +137,6 @@ describe("a stored Roth basis below zero", () => {
         const row = h.rowOf(acctId);
         expect(Number(row.contributionBasis)).toBe(-500);
         expect(Number(row.conversionBasis)).toBe(3500);
-        expect(row.latestConversionYear).toBe(2024);
         expect(row.isSeeded).toBe(false);
       } finally {
         h.cleanup();

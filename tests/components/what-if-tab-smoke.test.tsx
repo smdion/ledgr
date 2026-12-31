@@ -18,12 +18,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, fireEvent, waitFor, within } from "@testing-library/react";
 import type { PaycheckPersonView } from "@/lib/hooks/use-paycheck-person-views";
 import type { ViewMode } from "@/lib/pure/contributions/view-mode";
-import {
-  SK_ACTIVE_CONTRIB_PROFILE_ID,
-  SK_ACTIVE_RETIREMENT_PROFILE_ID,
-  SK_ACTIVE_SALARY_PROFILE_ID,
-  SK_BUDGET_ACTIVE_COLUMN,
-} from "@/lib/constants/settings-keys";
+import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
 import { formatCurrency } from "@/lib/utils/format";
 import {
   mutationCalledPaths,
@@ -174,25 +169,20 @@ beforeEach(() => {
   localStorage.clear();
   paycheckViews.mockClear();
   committedPaycheckInputs.length = 0;
-  setQuery("settings.appSettings.list", [
-    { key: SK_ACTIVE_CONTRIB_PROFILE_ID, value: 4 },
-    { key: SK_ACTIVE_SALARY_PROFILE_ID, value: 7 },
-    { key: SK_ACTIVE_RETIREMENT_PROFILE_ID, value: 9 },
-  ]);
   setQuery("budget.listProfileChoices", [
     { id: 2, name: "Lean Year", isActive: false },
     { id: 3, name: "Household 2026", isActive: true },
   ]);
   setQuery("contributionProfile.list", [
-    { id: 4, name: "Current Jobs" },
-    { id: 5, name: "Max Everything" },
+    { id: 4, name: "Current Jobs", isActive: true },
+    { id: 5, name: "Max Everything", isActive: false },
   ]);
   setQuery("salaryProfile.list", [
-    { id: 7, name: "This Year" },
-    { id: 8, name: "Priya Promotion" },
+    { id: 7, name: "This Year", isActive: true },
+    { id: 8, name: "Priya Promotion", isActive: false },
   ]);
   setQuery("retirement.retirementProfiles.list", [
-    { id: 9, name: "Retire at 60" },
+    { id: 9, name: "Retire at 60", isActive: true },
   ]);
   setQuery("budget.computeActiveSummary", {
     columnLabels: ["Standard"],
@@ -266,14 +256,10 @@ describe("WhatIfTab smoke", () => {
   describe("a budget with two columns", () => {
     // Take-home $5,000: $1,000 is left on Standard, $2,200 on Tight.
     const twoColumns = (savedColumn?: number) => {
-      setQuery("settings.appSettings.list", [
-        { key: SK_ACTIVE_CONTRIB_PROFILE_ID, value: 4 },
-        { key: SK_ACTIVE_SALARY_PROFILE_ID, value: 7 },
-        { key: SK_ACTIVE_RETIREMENT_PROFILE_ID, value: 9 },
-        ...(savedColumn === undefined
-          ? []
-          : [{ key: SK_BUDGET_ACTIVE_COLUMN, value: savedColumn }]),
-      ]);
+      if (savedColumn !== undefined)
+        setQuery("settings.appSettings.list", [
+          { key: SK_BUDGET_ACTIVE_COLUMN, value: savedColumn },
+        ]);
       setQuery("budget.computeActiveSummary", {
         columnLabels: ["Standard", "Tight"],
         allColumnResults: [{ totalMonthly: 4000 }, { totalMonthly: 2800 }],

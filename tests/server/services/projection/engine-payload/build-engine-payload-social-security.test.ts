@@ -41,7 +41,7 @@ describe("buildEnginePayload — socialSecurityPia, one-person household", () =>
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     profileId = (db as any)
       .insert(schema.retirementProfiles)
-      .values({ name: "Current Plan", growthChoice: "default" })
+      .values({ name: "Current Plan", growthChoice: "default", isActive: true })
       .returning({ id: schema.retirementProfiles.id })
       .get().id;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -157,12 +157,11 @@ describe("buildEnginePayload — socialSecurityPia, two-person household", () =>
     personBId = await seedPerson(db, "Sam", "1965-09-20"); // FRA 67
     await markPrimary(db, personAId);
     await seedRetirementSettings(db, personAId);
-    await seedRetirementSettings(db, personBId);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     profileId = (db as any)
       .insert(schema.retirementProfiles)
-      .values({ name: "Current Plan", growthChoice: "default" })
+      .values({ name: "Current Plan", growthChoice: "default", isActive: true })
       .returning({ id: schema.retirementProfiles.id })
       .get().id;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -316,12 +315,11 @@ describe("buildEnginePayload — spousal 'worker has filed' gate, mismatched bir
     const spouseId = await seedPerson(db, "Spouse", "1990-06-20");
     await markPrimary(db, workerId);
     await seedRetirementSettings(db, workerId);
-    await seedRetirementSettings(db, spouseId);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const profileId = (db as any)
       .insert(schema.retirementProfiles)
-      .values({ name: "Current Plan", growthChoice: "default" })
+      .values({ name: "Current Plan", growthChoice: "default", isActive: true })
       .returning({ id: schema.retirementProfiles.id })
       .get().id;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

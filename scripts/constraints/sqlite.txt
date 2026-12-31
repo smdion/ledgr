@@ -14,8 +14,7 @@ account_performance: index account_performance_owner_id_idx (owner_person_id)
 account_performance: index account_performance_perf_acct_idx (performance_account_id)
 account_performance: primary key (id)
 account_performance: unique index account_perf_year_inst_label_owner_idx (year, institution, account_label, owner_person_id)
-annual_performance: primary key (id)
-annual_performance: unique index annual_performance_year_cat_idx (year, category)
+annual_performance_before_bridge: primary key (id)
 api_connections: index api_connections_linked_profile_id_idx (linked_profile_id)
 api_connections: primary key (id)
 api_connections: unique index api_connections_service_unique (service)
@@ -35,14 +34,8 @@ asset_class_params: primary key (id)
 asset_class_params: unique index asset_class_params_name_unique (name)
 brokerage_goals: index brokerage_goals_is_active_idx (is_active)
 brokerage_goals: primary key (id)
-brokerage_planned_transactions: foreign key (goal_id) references brokerage_goals(id) on delete cascade on update no action
-brokerage_planned_transactions: index brokerage_planned_tx_goal_id_idx (goal_id)
-brokerage_planned_transactions: primary key (id)
 budget_api_cache: primary key (id)
 budget_api_cache: unique index budget_api_cache_service_key_idx (service, cache_key)
-budget_income_adjustments: foreign key (job_id) references jobs(id) on delete cascade on update no action
-budget_income_adjustments: primary key (id)
-budget_income_adjustments: unique index budget_income_adjustments_job_month_idx (job_id, month_date)
 budget_item_category_links: foreign key (budget_item_id) references budget_items(id) on delete cascade on update no action
 budget_item_category_links: index budget_item_category_links_budget_item_id_idx (budget_item_id)
 budget_item_category_links: primary key (id)
@@ -78,15 +71,10 @@ contribution_limits: primary key (id)
 contribution_limits: unique index contribution_limits_year_type_idx (tax_year, limit_type)
 contribution_profiles: primary key (id)
 contribution_profiles: unique index contribution_profiles_name_unique (name)
+contribution_profiles: unique index contribution_profiles_one_active_idx (is_active) partial
 debts: foreign key (owner_person_id) references people(id) on delete restrict on update no action
 debts: index debts_owner_person_id_idx (owner_person_id)
 debts: primary key (id)
-fpl_by_household: primary key (id)
-fpl_by_household: unique index fpl_by_household_year_idx (tax_year)
-glide_path_allocations: foreign key (asset_class_id) references asset_class_params(id) on delete cascade on update no action
-glide_path_allocations: index glide_path_asset_class_idx (asset_class_id)
-glide_path_allocations: primary key (id)
-glide_path_allocations: unique index glide_path_age_class_idx (age, asset_class_id)
 historical_notes: primary key (id)
 historical_notes: unique index historical_notes_year_field_idx (year, field)
 historical_salaries: foreign key (person_id) references people(id) on delete cascade on update no action
@@ -107,6 +95,7 @@ holding_periods: foreign key (performance_account_id) references performance_acc
 holding_periods: index holding_periods_account_part_start_idx (performance_account_id, sub_key, start_date)
 holding_periods: primary key (id)
 home_improvement_items: primary key (id)
+homes: primary key (id)
 investment_transactions: foreign key (simplefin_account_id) references simplefin_accounts(id) on delete restrict on update no action
 investment_transactions: index investment_transactions_account_posted_idx (simplefin_account_id, posted)
 investment_transactions: primary key (id)
@@ -118,6 +107,7 @@ jobs: index jobs_is_speculative_idx (is_speculative)
 jobs: index jobs_person_id_idx (person_id)
 jobs: primary key (id)
 jobs: unique index jobs_one_speculative_per_person_idx (person_id) partial
+loan_home_values_before_bridge: primary key (id)
 local_admins: primary key (id)
 local_admins: unique index local_admins_email_unique (email)
 ltcg_brackets: primary key (id)
@@ -133,7 +123,6 @@ mc_preset_glide_paths: unique index mc_preset_gp_idx (preset_id, age, asset_clas
 mc_presets: index mc_presets_is_active_idx (is_active)
 mc_presets: primary key (id)
 mc_presets: unique index mc_presets_key_unique (key)
-mc_user_presets: primary key (id)
 mortgage_extra_payments: foreign key (loan_id) references mortgage_loans(id) on delete cascade on update no action
 mortgage_extra_payments: index mortgage_extra_payments_loan_id_idx (loan_id)
 mortgage_extra_payments: primary key (id)
@@ -154,8 +143,6 @@ paycheck_deductions: primary key (id)
 paycheck_earnings: foreign key (job_id) references jobs(id) on delete cascade on update no action
 paycheck_earnings: index paycheck_earnings_job_id_idx (job_id)
 paycheck_earnings: primary key (id)
-people: foreign key (spouse_person_id) references people(id) on delete set null on update no action
-people: index people_spouse_person_id_idx (spouse_person_id)
 people: primary key (id)
 performance_accounts: foreign key (owner_person_id) references people(id) on delete restrict on update no action
 performance_accounts: index idx_perf_accounts_inst_label (institution, account_label)
@@ -164,6 +151,8 @@ performance_accounts: index performance_accounts_is_active_idx (is_active)
 performance_accounts: index performance_accounts_owner_id_idx (owner_person_id)
 performance_accounts: primary key (id)
 performance_accounts: unique index performance_accounts_inst_type_idx (institution, account_type, sub_type, label, owner_person_id)
+performance_history: primary key (id)
+performance_history: unique index performance_history_year_category_idx (year, category)
 portfolio_accounts: foreign key (owner_person_id) references people(id) on delete restrict on update no action
 portfolio_accounts: foreign key (performance_account_id) references performance_accounts(id) on delete set null on update no action
 portfolio_accounts: foreign key (snapshot_id) references portfolio_snapshots(id) on delete cascade on update no action
@@ -180,8 +169,10 @@ portfolio_snapshots: unique index portfolio_snapshots_snapshot_date_unique (snap
 projection_cache: index projection_cache_expires_at_idx (expires_at)
 projection_cache: primary key (id)
 projection_cache: unique index projection_cache_hash_version_idx (input_hash, engine_version)
+projection_overrides: foreign key (profile_id) references retirement_profiles(id) on delete cascade on update no action
 projection_overrides: primary key (id)
-projection_overrides: unique index projection_overrides_type_idx (override_type)
+projection_overrides: unique index projection_overrides_household_type_idx (override_type) partial
+projection_overrides: unique index projection_overrides_profile_type_idx (profile_id, override_type)
 property_taxes: primary key (id)
 property_taxes: unique index property_taxes_year_idx (year)
 relocation_scenarios: primary key (id)
@@ -205,26 +196,28 @@ retirement_profiles: foreign key (retirement_budget_profile_id) references budge
 retirement_profiles: index retirement_profiles_retirement_budget_profile_id_idx (retirement_budget_profile_id)
 retirement_profiles: primary key (id)
 retirement_profiles: unique index retirement_profiles_name_unique (name)
+retirement_profiles: unique index retirement_profiles_one_active_idx (is_active) partial
 retirement_salary_overrides: foreign key (contribution_profile_id) references contribution_profiles(id) on delete set null on update no action
 retirement_salary_overrides: foreign key (person_id) references people(id) on delete restrict on update no action
+retirement_salary_overrides: foreign key (profile_id) references retirement_profiles(id) on delete cascade on update no action
 retirement_salary_overrides: foreign key (salary_profile_id) references salary_profiles(id) on delete set null on update no action
 retirement_salary_overrides: index retirement_salary_overrides_contribution_profile_id_idx (contribution_profile_id)
 retirement_salary_overrides: index retirement_salary_overrides_person_id_idx (person_id)
 retirement_salary_overrides: index retirement_salary_overrides_salary_profile_id_idx (salary_profile_id)
 retirement_salary_overrides: primary key (id)
-retirement_salary_overrides: unique index retirement_salary_overrides_person_year_idx (person_id, projection_year)
-retirement_settings: foreign key (person_id) references people(id) on delete restrict on update no action
+retirement_salary_overrides: unique index retirement_salary_overrides_profile_person_year_idx (profile_id, person_id, projection_year)
+retirement_settings: foreign key (person_id) references people(id) on delete set null on update no action
 retirement_settings: foreign key (profile_id) references retirement_profiles(id) on delete cascade on update no action
 retirement_settings: foreign key (rmd_excess_target_performance_account_id) references performance_accounts(id) on delete set null on update no action
 retirement_settings: index retirement_settings_person_id_idx (person_id)
-retirement_settings: index retirement_settings_profile_id_idx (profile_id)
 retirement_settings: index retirement_settings_rmd_excess_target_idx (rmd_excess_target_performance_account_id)
 retirement_settings: primary key (id)
-retirement_settings: unique index retirement_settings_profile_person_unq (profile_id, person_id)
+retirement_settings: unique index retirement_settings_profile_unq (profile_id)
 return_rate_table: primary key (id)
 return_rate_table: unique index return_rate_table_age_unique (age)
 salary_profiles: primary key (id)
 salary_profiles: unique index salary_profiles_name_unique (name)
+salary_profiles: unique index salary_profiles_one_active_idx (is_active) partial
 savings_allocation_overrides: foreign key (goal_id) references savings_goals(id) on delete cascade on update no action
 savings_allocation_overrides: primary key (id)
 savings_allocation_overrides: unique index savings_alloc_override_goal_month_idx (goal_id, month_date)

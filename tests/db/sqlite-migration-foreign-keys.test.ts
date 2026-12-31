@@ -84,10 +84,11 @@ describe("SQLite table recreates in the real migrator", () => {
     ).map((c) => `"${c.name}"`);
     db.close();
     const create = rows.find((r) => r.type === "table")!.sql;
-    expect(create.startsWith("CREATE TABLE `people`")).toBe(true);
+    // Double quotes: SQLite's own spelling, once a shipped migration has recreated the table.
+    expect(create.startsWith('CREATE TABLE "people"')).toBe(true);
     return {
       create: create.replace(
-        "CREATE TABLE `people`",
+        'CREATE TABLE "people"',
         "CREATE TABLE `__new_people`",
       ),
       indexes: rows.filter((r) => r.type === "index").map((r) => `${r.sql};`),

@@ -1,4 +1,4 @@
-import { eq, inArray, lt } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 import { moneySum } from "@/lib/db/compat";
@@ -14,22 +14,19 @@ const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const byOwner = (a: number | null, b: number | null) =>
   a === b ? 0 : a === null ? -1 : b === null ? 1 : a - b;
 
-/** Every annual_performance row, by year, then category. */
-export async function getAnnualPerformance(db: DbOrTx) {
-  const rows = await db.select().from(schema.annualPerformance);
-  return rows.sort((a, b) => a.year - b.year || byText(a.category, b.category));
+/** The years that are closed. */
+export async function listClosedYears(
+  db: DbOrTx,
+): Promise<ReadonlySet<number>> {
+  const rows = await db
+    .select({ year: schema.yearCloseRecords.year })
+    .from(schema.yearCloseRecords);
+  return new Set(rows.map((r) => r.year));
 }
 
-/** One year's annual_performance rows, in no set order. */
-export function getAnnualRowsOfYear(db: DbOrTx, year: number) {
-  const a = schema.annualPerformance;
-  return db.select().from(a).where(eq(a.year, year));
-}
-
-/** Every earlier year's annual_performance rows, in no set order. */
-export function getAnnualRowsBefore(db: DbOrTx, year: number) {
-  const a = schema.annualPerformance;
-  return db.select().from(a).where(lt(a.year, year));
+/** Every history row (performance_history), in no set order. */
+export function listPerformanceHistory(db: DbOrTx) {
+  return db.select().from(schema.performanceHistory);
 }
 
 /** Every stored Roth basis row (account_basis), in no set order. */

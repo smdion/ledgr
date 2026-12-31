@@ -7,7 +7,6 @@ import {
   integer,
   uniqueIndex,
   index,
-  type AnySQLiteColumn,
 } from "drizzle-orm/sqlite-core";
 import { sql } from "drizzle-orm";
 import { decimalText } from "../sqlite-decimal";
@@ -16,32 +15,22 @@ import { decimalText } from "../sqlite-decimal";
 // 1. People & Jobs
 // ────────────────────────────────────────────────────────────────────────────
 
-export const people = sqliteTable(
-  "people",
-  {
-    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
-    name: text("name").notNull(),
-    dateOfBirth: text("date_of_birth").notNull(),
-    isPrimaryUser: integer("is_primary_user", { mode: "boolean" })
-      .notNull()
-      .default(false),
-    /** Nothing reads or writes this: a joint return's spouses are its two adults (`spousePair`).
-     *  The bridge release drops it. */
-    spousePersonId: integer("spouse_person_id").references(
-      (): AnySQLiteColumn => people.id,
-      { onDelete: "set null" },
-    ),
-    /** Whether they're enrolled in Medicare Part D, once 65. On for every row saved before
-     *  tag 0032. */
-    medicarePartD: integer("medicare_part_d", { mode: "boolean" })
-      .notNull()
-      .default(true),
-    /** The first month Medicare covers them ("YYYY-MM"). Null: the month they turn 65
-     *  (`medicareStartMonth`). */
-    medicareStart: text("medicare_start"),
-  },
-  (table) => [index("people_spouse_person_id_idx").on(table.spousePersonId)],
-);
+export const people = sqliteTable("people", {
+  id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+  name: text("name").notNull(),
+  dateOfBirth: text("date_of_birth").notNull(),
+  isPrimaryUser: integer("is_primary_user", { mode: "boolean" })
+    .notNull()
+    .default(false),
+  /** Whether they're enrolled in Medicare Part D, once 65. On for every row saved before
+   *  tag 0032. */
+  medicarePartD: integer("medicare_part_d", { mode: "boolean" })
+    .notNull()
+    .default(true),
+  /** The first month Medicare covers them ("YYYY-MM"). Null: the month they turn 65
+   *  (`medicareStartMonth`). */
+  medicareStart: text("medicare_start"),
+});
 
 export const jobs = sqliteTable(
   "jobs",
@@ -67,6 +56,9 @@ export const jobs = sqliteTable(
     /** The year whose January 1 check was paid the December before, set by the person. Null: every
      *  check is paid on its calendar day (PayCalendar in lib/pure/paycheck/pay-periods-in-year.ts). */
     firstCheckEarlyYear: integer("first_check_early_year"),
+    /** The year whose January 1 check the person said is paid on its day: that January 1 isn't asked
+     *  about again. No figure reads it. A save clears the other of the two years. */
+    firstCheckOnTimeYear: integer("first_check_on_time_year"),
   },
   (table) => [
     index("jobs_person_id_idx").on(table.personId),

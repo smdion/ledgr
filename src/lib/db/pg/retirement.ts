@@ -1,5 +1,6 @@
 // Part of the Drizzle schema (PostgreSQL) — see schema-pg.ts.
 
+import { sql } from "drizzle-orm";
 import {
   pgTable,
   serial,
@@ -26,15 +27,11 @@ export const retirementSettings = pgTable(
   "retirement_settings",
   {
     id: serial("id").primaryKey(),
-    // One row per person per profile (composite unique index below), so each retirement
-    // profile holds its own household settings.
-    personId: integer("person_id")
-      .notNull()
-      .references(() => people.id, { onDelete: "restrict" }),
-    returnAfterRetirement: decimal("return_after_retirement", {
-      precision: 8,
-      scale: 6,
-    }).notNull(),
+    /** The person each row belonged to when a profile kept one row per person. Unread and unwritten:
+     *  it goes once the bridge is behind. */
+    personId: integer("person_id").references(() => people.id, {
+      onDelete: "set null",
+    }),
     annualInflation: decimal("annual_inflation", {
       precision: 8,
       scale: 6,
@@ -47,15 +44,11 @@ export const retirementSettings = pgTable(
     taxMultiplier: decimal("tax_multiplier", { precision: 8, scale: 6 })
       .notNull()
       .default("1.0"),
-    /** Read by nothing; the bridge drops it. */
-    grossUpForTaxes: boolean("gross_up_for_taxes").notNull().default(true),
     /** Target marginal rate for Roth optimization (e.g. 0.12 = stay in 12% bracket); writers keep it set. */
     rothBracketTarget: decimal("roth_bracket_target", {
       precision: 8,
       scale: 6,
     }).default("0.12"),
-    /** Read by nothing (`REMOVED_SETTINGS`); the bridge drops it. */
-    rothBracketOverlay: boolean("roth_bracket_overlay"),
     /** Enable automatic Roth conversions during decumulation (fills target bracket). */
     enableRothConversions: boolean("enable_roth_conversions")
       .notNull()
@@ -69,12 +62,6 @@ export const retirementSettings = pgTable(
     withdrawalStrategy: varchar("withdrawal_strategy", { length: 30 })
       .notNull()
       .default("fixed"),
-    /** Read by nothing; the bridge drops it. */
-    discretionaryWithdrawalOrder: varchar("discretionary_withdrawal_order", {
-      length: 20,
-    })
-      .notNull()
-      .default("roth_first"),
     /** The household's `withdrawalRoutingMode` (WHICH accounts fund a year; `withdrawalStrategy`
      *  is HOW MUCH), read by `buildDecumulationDefaults`. An enum in zod
      *  (`retirementSettingsInput`), not a CHECK (that forces SQLite's table recreate). */
@@ -164,10 +151,13 @@ export const retirementSettings = pgTable(
     /** VPW: the age the table runs to (null = config default). */
     vpwEndAge: integer("vpw_end_age"),
     /**
-     * Per portfolio-sized strategy: true = Social Security pays part of the strategy's amount
-     * (spending); false = the amount is what leaves the portfolio (the published definition).
-     * Null = the strategy's config default (false). One choice: a save writes all five alike.
+     * For every strategy sized from the balance: true = Social Security pays part of the strategy's
+     * amount (spending); false or null = the amount is what leaves the portfolio (the published
+     * definition).
      */
+    ssInAmount: boolean("ss_in_amount"),
+    /** The choice per strategy that earlier versions kept. Unread: only the bridge's converter
+     *  (v0128-social-security-in-amount.ts) looks at them, so they go once the bridge is behind. */
     cpSsInAmount: boolean("cp_ss_in_amount"),
     enSsInAmount: boolean("en_ss_in_amount"),
     vdSsInAmount: boolean("vd_ss_in_amount"),
@@ -180,58 +170,34 @@ export const retirementSettings = pgTable(
       .default("reinvest"),
     /** The Retirement brokerage reinvested RMD money goes to (never a Portfolio account). Null =
      *  spread over Retirement brokerages by balance, also the fallback (with a warning) for an
-     *  invalid account. Household-grain per profile, on the primary person's row. */
+     *  invalid account. */
     rmdExcessTargetPerformanceAccountId: integer(
       "rmd_excess_target_performance_account_id",
     ).references(() => performanceAccounts.id, { onDelete: "set null" }),
-    /** The removed "Maximize QCD" switch: nothing reads it, and the bridge release drops it. */
-    qcdMaximize: boolean("qcd_maximize").notNull().default(false),
-    /** Read by nothing; the bridge drops it. */
-    rmdSmoothingEnabled: boolean("rmd_smoothing_enabled")
-      .notNull()
-      .default(false),
-    /** Read by nothing; the bridge drops it. */
-    rmdSmoothingMaxBracketTarget: decimal("rmd_smoothing_max_bracket_target", {
-      precision: 8,
-      scale: 6,
-    }),
     /** Enable IRMAA awareness — constrain Roth conversions/withdrawals near Medicare surcharge cliffs (65+). */
     enableIrmaaAwareness: boolean("enable_irmaa_awareness")
       .notNull()
       .default(false),
     /** Years someone with a job has stopped: stop saving altogether. */
     gapYearStopSaving: boolean("gap_year_stop_saving").notNull().default(false),
-    /** Those years, draw what pay doesn't cover; off, spending is cut to it. */
-    gapYearDraws: boolean("gap_year_draws").notNull().default(true),
     /** IRMAA surcharges are paid on top of the retirement budget, not inside
      *  it. The surcharge only: base Part B and D premiums aren't modeled. */
     irmaaOnTopOfBudget: boolean("irmaa_on_top_of_budget")
       .notNull()
       .default(false),
-    /** The removed marketplace (ACA) check's switch: nothing reads it, and the bridge release drops it. */
-    enableAcaAwareness: boolean("enable_aca_awareness")
-      .notNull()
-      .default(false),
-    /** The same check's household size: nothing reads it, and the bridge release drops it. */
-    householdSize: integer("household_size").notNull().default(2),
     /** Filing status for retirement projections. Null = "Auto": follow
      *  this year's filing status (lib/pure/tax/filing-status.ts — the household
      *  setting). Resolved by resolveRetirementFilingStatus. */
     filingStatus: text("filing_status").$type<ReturnFilingStatus>(),
 
-    // --- Retirement Profiles migration, step A (expand) ---------------------
-    // Added additively; nothing reads them yet (step B switches the reads).
-
-    /** The profile this row belongs to; with person_id, the row's key (unique index below).
-     *  Nullable only because SQLite can't SET NOT NULL without a table recreate: every write
-     *  sets it, and a NULL can't weaken the unique index. */
+    /** The profile whose settings these are: the row's key (unique index below). Null only inside
+     *  an install's first save, which then makes the first profile. */
     profileId: integer("profile_id").references(() => retirementProfiles.id, {
       onDelete: "cascade",
     }),
 
-    /** Distribution tax rates, household-grain (same on every person's row). Nullable on
-     *  purpose: null = never set and reads as 0 (`!= null ? rate : 0`), kept distinct from a
-     *  chosen 0%. */
+    /** Distribution tax rates. Nullable on purpose: null = never set and reads as 0
+     *  (`!= null ? rate : 0`), kept distinct from a chosen 0%. */
     distributionTaxRateTraditional: decimal(
       "distribution_tax_rate_traditional",
       {
@@ -243,11 +209,6 @@ export const retirementSettings = pgTable(
       precision: 8,
       scale: 6,
     }),
-    /** A flat extra rate on HSA draws: nothing reads it, and the bridge release drops it. */
-    distributionTaxRateHsa: decimal("distribution_tax_rate_hsa", {
-      precision: 8,
-      scale: 6,
-    }),
     distributionTaxRateBrokerage: decimal("distribution_tax_rate_brokerage", {
       precision: 8,
       scale: 6,
@@ -255,23 +216,26 @@ export const retirementSettings = pgTable(
   },
   (table) => [
     index("retirement_settings_person_id_idx").on(table.personId),
-    index("retirement_settings_profile_id_idx").on(table.profileId),
     index("retirement_settings_rmd_excess_target_idx").on(
       table.rmdExcessTargetPerformanceAccountId,
     ),
-    // profile_id stays nullable (avoids SQLite's table recreate); NULLs are never equal in a
-    // unique index and every write sets one, so this holds one row per person per profile.
-    uniqueIndex("retirement_settings_profile_person_unq").on(
-      table.profileId,
-      table.personId,
-    ),
+    // One row per profile.
+    uniqueIndex("retirement_settings_profile_unq").on(table.profileId),
   ],
 );
 
+/**
+ * A Retirement Profile's salary changes by year, a row per person and year.
+ */
 export const retirementSalaryOverrides = pgTable(
   "retirement_salary_overrides",
   {
     id: serial("id").primaryKey(),
+    /** The Retirement Profile it belongs to. Nullable only because SQLite can't SET NOT NULL
+     *  without a table recreate: every write sets it. */
+    profileId: integer("profile_id").references(() => retirementProfiles.id, {
+      onDelete: "cascade",
+    }),
     personId: integer("person_id")
       .notNull()
       .references(() => people.id, { onDelete: "restrict" }),
@@ -297,7 +261,8 @@ export const retirementSalaryOverrides = pgTable(
     updatedBy: text("updated_by"),
   },
   (table) => [
-    uniqueIndex("retirement_salary_overrides_person_year_idx").on(
+    uniqueIndex("retirement_salary_overrides_profile_person_year_idx").on(
+      table.profileId,
       table.personId,
       table.projectionYear,
     ),
@@ -311,16 +276,32 @@ export const retirementSalaryOverrides = pgTable(
   ],
 );
 
+/**
+ * A Retirement Profile's contribution (`accumulation`) and withdrawal (`decumulation`) changes by
+ * year, a row per kind; and the household's one `brokerage` row, the Brokerage page's planned
+ * events, which no plan reads and no profile owns.
+ */
 export const projectionOverrides = pgTable(
   "projection_overrides",
   {
     id: serial("id").primaryKey(),
+    /** The Retirement Profile whose changes these are; null on the `brokerage` row. */
+    profileId: integer("profile_id").references(() => retirementProfiles.id, {
+      onDelete: "cascade",
+    }),
     overrideType: text("override_type").notNull(),
     overrides: jsonb("overrides").$type<Record<string, unknown>[]>().notNull(),
     createdBy: text("created_by"),
     updatedBy: text("updated_by"),
   },
   (table) => [
-    uniqueIndex("projection_overrides_type_idx").on(table.overrideType),
+    uniqueIndex("projection_overrides_profile_type_idx").on(
+      table.profileId,
+      table.overrideType,
+    ),
+    // NULLs are never equal in a unique index: this holds the household's one row per kind.
+    uniqueIndex("projection_overrides_household_type_idx")
+      .on(table.overrideType)
+      .where(sql`${table.profileId} IS NULL`),
   ],
 );

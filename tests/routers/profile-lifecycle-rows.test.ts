@@ -1,15 +1,14 @@
 /**
  * Every row the profile lifecycle writes, pinned for one invented household:
  * create, duplicate, make active and delete for Contribution and Salary
- * Profiles, and duplicate and delete for Retirement Profiles (which have no
- * bare create, and are made active through the app setting). Each step
+ * Profiles, and duplicate, make active and delete for Retirement Profiles
+ * (which have no bare create). Each step
  * records what the call returned or threw and every row of the tables a
  * profile lives in, so a lifecycle change that writes a different row, picks
  * a different active profile or throws a different error fails here.
  *
  * Covers the refusals as well as the writes: a missing source, the active
- * profile (an explicit setting, an implicit one, a stale one and one stored
- * as a numeric string), the last profile, a profile a Plan uses, a profile
+ * profile, the last profile, a profile a Plan uses, a profile
  * that doesn't exist, a name in use, and a joint percent-of-salary account
  * with no job. Retirement duplicates a household where one person has no
  * row in the source profile.
@@ -26,11 +25,7 @@ import { TRPCError } from "@trpc/server";
 import * as s from "@/lib/db/schema-sqlite";
 import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
 import { BLANK_SALARY_ENTRY } from "@/lib/db/shapes/salary-entry-defaults";
-import {
-  SK_ACTIVE_CONTRIB_PROFILE_ID,
-  SK_ACTIVE_RETIREMENT_PROFILE_ID,
-  SK_ACTIVE_SALARY_PROFILE_ID,
-} from "@/lib/constants/settings-keys";
+import { activeProfileIdOf } from "../helpers/active-profile";
 import {
   createTestCallerFor,
   adminSession,
@@ -44,13 +39,11 @@ import EXPECTED from "../fixtures/profile-lifecycle-rows.json";
 import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
 import { retirementRouter } from "@/server/routers/retirement";
 import { salaryProfileRouter } from "@/server/routers/salary-profiles";
-import { settingsRouter } from "@/server/routers/settings";
 
 const createTestCaller = createTestCallerFor({
   contributionProfile: contributionProfileRouter,
   retirement: retirementRouter,
   salaryProfile: salaryProfileRouter,
-  settings: settingsRouter,
 });
 
 vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
@@ -59,19 +52,16 @@ type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 type Db = Ctx["db"];
 type Step = { step: string; outcome: unknown; rows: unknown };
 
-const ACTIVE_KEYS = new Set<string>([
-  SK_ACTIVE_CONTRIB_PROFILE_ID,
-  SK_ACTIVE_SALARY_PROFILE_ID,
-  SK_ACTIVE_RETIREMENT_PROFILE_ID,
-]);
-
-/** Timestamps come from SQLite's clock: kept as a marker, not a value. */
+/** Timestamps come from SQLite's clock: kept as a marker, not a value. `isActive` is recorded once
+ *  a step, under `active`. */
 function plain(value: unknown): unknown {
   if (value instanceof Date) return "<timestamp>";
   if (Array.isArray(value)) return value.map(plain);
   if (value && typeof value === "object")
     return Object.fromEntries(
-      Object.entries(value).map(([k, v]) => [k, plain(v)]),
+      Object.entries(value)
+        .filter(([k]) => k !== "isActive")
+        .map(([k, v]) => [k, plain(v)]),
     );
   return value;
 }
@@ -89,7 +79,7 @@ const TABLES = {
 };
 type TableName = keyof typeof TABLES;
 
-/** The tables each kind's lifecycle may write, besides the active setting. */
+/** The tables each kind's lifecycle may write. */
 const KIND_TABLES: Record<Kind, TableName[]> = {
   contribution: ["contributionProfiles", "plans"],
   salary: ["salaryProfiles", "plans", "savingsPlannedTransactions"],
@@ -109,14 +99,11 @@ function tableRows(db: Db, name: TableName): unknown {
 function rowsOf(db: Db, names: TableName[]): Record<string, unknown> {
   const rows: Record<string, unknown> = {};
   for (const name of names) rows[name] = tableRows(db, name);
-  rows.activeSettings = plain(
-    db
-      .select()
-      .from(s.appSettings)
-      .orderBy(asc(s.appSettings.key))
-      .all()
-      .filter((r) => ACTIVE_KEYS.has(r.key)),
-  );
+  rows.active = {
+    contribution: activeProfileIdOf(db, "contribution"),
+    salary: activeProfileIdOf(db, "salary"),
+    retirement: activeProfileIdOf(db, "retirement"),
+  };
   return rows;
 }
 
@@ -158,23 +145,12 @@ function recorder(db: Db, kind: Kind) {
     },
     othersUnchanged(): void {
       const after = rowsOf(db, others);
-      delete after.activeSettings;
+      delete after.active;
       const before = { ...othersBefore };
-      delete before.activeSettings;
+      delete before.active;
       expect(after).toEqual(before);
     },
   };
-}
-
-function setSetting(db: Db, key: string, value: number | string): void {
-  db.insert(s.appSettings)
-    .values({ key, value })
-    .onConflictDoUpdate({ target: s.appSettings.key, set: { value } })
-    .run();
-}
-
-function clearSetting(db: Db, key: string): void {
-  db.delete(s.appSettings).where(eq(s.appSettings.key, key)).run();
 }
 
 function seedPlan(
@@ -342,10 +318,6 @@ describe("profile lifecycle rows", () => {
     await r.step("delete the profile that was active", () =>
       caller.contributionProfile.delete({ id: max }),
     );
-    setSetting(db, SK_ACTIVE_CONTRIB_PROFILE_ID, String(jointPct));
-    await r.step("delete with the active id stored as a string", () =>
-      caller.contributionProfile.delete({ id: jointPct }),
-    );
     await r.step("setActive null clears the setting", () =>
       caller.contributionProfile.setActive({ id: null }),
     );
@@ -378,8 +350,6 @@ describe("profile lifecycle rows", () => {
           extraPaycheckRouting: {
             rules: [{ from: "2026-01", to: null, splits: [] }],
             overrides: [],
-            baseNetPayPerCheck: 2400.5,
-            baseYear: 2026,
             yearlyGrowth: {},
           },
         }),
@@ -413,7 +383,6 @@ describe("profile lifecycle rows", () => {
       }),
     );
     const raise = idOf(db, T, "Raise");
-    const empty = idOf(db, T, "Empty");
 
     await r.step("duplicate clears extra-paycheck routing", () =>
       caller.salaryProfile.duplicate({
@@ -451,10 +420,6 @@ describe("profile lifecycle rows", () => {
     await r.step("delete the profile that was active", () =>
       caller.salaryProfile.delete({ id: routed }),
     );
-    setSetting(db, SK_ACTIVE_SALARY_PROFILE_ID, String(empty));
-    await r.step("delete with the active id stored as a string", () =>
-      caller.salaryProfile.delete({ id: empty }),
-    );
     await r.step("setActive null clears the setting", () =>
       caller.salaryProfile.setActive({ id: null }),
     );
@@ -486,7 +451,6 @@ describe("profile lifecycle rows", () => {
         personId: alex,
         retirementAge: 62,
         endAge: 95,
-        returnAfterRetirement: "0.05",
         annualInflation: "0.025",
       });
       await caller.retirement.retirementSettings.upsertPersonRaiseRate({
@@ -497,16 +461,13 @@ describe("profile lifecycle rows", () => {
       return saved;
     });
     const [first] = idsOf(db, T);
-    // Sam's rows in the source go, as on an install where Sam joined later
+    // Sam's row in the source goes, as on an install where Sam joined later
     // and a write failed: duplicate falls back to the primary's row.
     const sam = db
       .select({ id: s.people.id })
       .from(s.people)
       .where(eq(s.people.name, "Sam"))
       .all()[0]!.id;
-    db.delete(s.retirementSettings)
-      .where(eq(s.retirementSettings.personId, sam))
-      .run();
     db.delete(s.retirementProfilePeople)
       .where(eq(s.retirementProfilePeople.personId, sam))
       .run();
@@ -533,15 +494,8 @@ describe("profile lifecycle rows", () => {
     const early = idOf(db, T, "Retire at 60");
     const later = idOf(db, T, "Later");
 
-    clearSetting(db, SK_ACTIVE_RETIREMENT_PROFILE_ID);
-    await r.step("delete refuses the implicitly active (lowest id) one", () =>
-      caller.retirement.retirementProfiles.delete({ id: first! }),
-    );
-    await r.step("make a profile active through the app setting", () =>
-      caller.settings.appSettings.upsert({
-        key: SK_ACTIVE_RETIREMENT_PROFILE_ID,
-        value: early,
-      }),
+    await r.step("setActive", () =>
+      caller.retirement.retirementProfiles.setActive({ id: early }),
     );
     await r.step("delete refuses the active profile", () =>
       caller.retirement.retirementProfiles.delete({ id: early }),
@@ -557,16 +511,7 @@ describe("profile lifecycle rows", () => {
       caller.retirement.retirementProfiles.delete({ id: first! }),
     );
     db.delete(s.scenarios).run();
-    setSetting(db, SK_ACTIVE_RETIREMENT_PROFILE_ID, String(first!));
-    await r.step("delete with the active id stored as a string", () =>
-      caller.retirement.retirementProfiles.delete({ id: first! }),
-    );
-    setSetting(db, SK_ACTIVE_RETIREMENT_PROFILE_ID, 9999);
-    await r.step("delete with a stale active id", () =>
-      caller.retirement.retirementProfiles.delete({ id: first! }),
-    );
-    setSetting(db, SK_ACTIVE_RETIREMENT_PROFILE_ID, early);
-    await r.step("delete the profile that was implicitly active", () =>
+    await r.step("delete the profile that was active", () =>
       caller.retirement.retirementProfiles.delete({ id: first! }),
     );
     await r.step("delete refuses the last profile", () =>

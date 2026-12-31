@@ -68,7 +68,6 @@ export const taxBucketsRouter = createTRPCRouter({
             year: r.year,
             contributionBasis: toNumber(r.contributionBasis),
             conversionBasis: toNumber(r.conversionBasis),
-            isFinalized: r.isFinalized,
           })),
         );
         targetYear = current?.year ?? ctx.scope.asOf.getFullYear();

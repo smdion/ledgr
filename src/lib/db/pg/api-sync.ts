@@ -76,8 +76,7 @@ export const budgetApiCache = pgTable(
 
 /**
  * Server-side cache of projection results (deterministic, Simulation, Coast FIRE Simulation),
- * apart from budgetApiCache (whose clear re-pulls a remote mirror) with its own eviction. `seed`
- * is the one the stored result was drawn on.
+ * apart from budgetApiCache (whose clear re-pulls a remote mirror) with its own eviction.
  */
 export const projectionCache = pgTable(
   "projection_cache",
@@ -86,9 +85,6 @@ export const projectionCache = pgTable(
     /** sha256 of the canonical engine input (hashEngineInput in projection-cache.ts); the
      *  procedure kind is folded into the hashed input, not a separate column. */
     inputHash: text("input_hash").notNull(),
-    /** Random seed used for this computation — null for the deterministic
-     *  engine result, which has no randomness to seed. */
-    seed: integer("seed"),
     result: jsonb("result").$type<unknown>().notNull(),
     computedAt: timestamp("computed_at", { withTimezone: true })
       .notNull()

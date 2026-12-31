@@ -9,10 +9,8 @@
  */
 import "./setup-mocks";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  SK_ACTIVE_CONTRIB_PROFILE_ID,
-  SK_TAX_FILING_STATUS,
-} from "@/lib/constants/settings-keys";
+import { SK_TAX_FILING_STATUS } from "@/lib/constants/settings-keys";
+import { activateProfile } from "../helpers/active-profile";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { contributionRouter } from "@/server/routers/contribution";
 import { paycheckRouter } from "@/server/routers/paycheck";
@@ -125,18 +123,15 @@ async function householdWith(
       ),
     },
   });
-  for (const [key, value] of [
-    [SK_ACTIVE_CONTRIB_PROFILE_ID, profileId],
-    [SK_TAX_FILING_STATUS, "Single"],
-  ] as const)
-    t.db
-      .insert(sqliteSchema.appSettings)
-      .values({ key, value })
-      .onConflictDoUpdate({
-        target: sqliteSchema.appSettings.key,
-        set: { value },
-      })
-      .run();
+  activateProfile(t.db, "contribution", profileId);
+  t.db
+    .insert(sqliteSchema.appSettings)
+    .values({ key: SK_TAX_FILING_STATUS, value: "Single" })
+    .onConflictDoUpdate({
+      target: sqliteSchema.appSettings.key,
+      set: { value: "Single" },
+    })
+    .run();
   return t;
 }
 
@@ -258,7 +253,7 @@ describe("a year's pay with money paid into an account from the bank", () => {
       const { takeHome } = db
         .select()
         .from(sqliteSchema.yearCloseRecords)
-        .get()!.record;
+        .get()!.record!;
       return "regular" in takeHome ? takeHome.regular : null;
     };
     const december30 = await closedOn("2026-12-30T12:00");

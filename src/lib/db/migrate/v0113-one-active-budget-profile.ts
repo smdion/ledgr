@@ -1,5 +1,5 @@
 /** The one-active-budget-profile tag, live and on restore: of the profiles
- *  marked active, the lowest id (pickActiveBudgetProfile's pick) stays active
+ *  marked active, the lowest id (pickActiveProfile's pick) stays active
  *  and the others become inactive before the unique index goes on. */
 // No import from migration-converters.ts, which registers this one.
 import { asBool, isRow, type Update } from "./converter-rows";

@@ -20,7 +20,7 @@ const createTestCaller = createTestCallerFor({
 });
 
 describe("contribution.accounts.update keeps the fields it isn't sent", () => {
-  it("an inline edit keeps the match tax type, auto-maximize and priority", async () => {
+  it("an inline edit keeps the match tax type and auto-maximize", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       const personId = await seedPerson(db, "Alex", "1990-01-01");
       const id = seedContributionAccount(db, {
@@ -31,7 +31,6 @@ describe("contribution.accounts.update keeps the fields it isn't sent", () => {
         employerMatchValue: "1000",
         employerMatchTaxTreatment: "tax_free",
         autoMaximize: true,
-        allocationPriority: 3,
       });
       const updated = await caller.contribution.accounts.update({
         id,
@@ -46,7 +45,6 @@ describe("contribution.accounts.update keeps the fields it isn't sent", () => {
         label: "Renamed",
         employerMatchTaxTreatment: "tax_free",
         autoMaximize: true,
-        allocationPriority: 3,
         ownership: "individual",
       });
     });
@@ -58,7 +56,6 @@ describe("contribution.accounts.update keeps the fields it isn't sent", () => {
       const id = seedContributionAccount(db, {
         personId,
         accountType: "brokerage",
-        allocationPriority: 3,
       });
       const sent = {
         personId,
@@ -72,12 +69,12 @@ describe("contribution.accounts.update keeps the fields it isn't sent", () => {
         id,
         ...sent,
       });
-      expect(updated).toMatchObject({ allocationPriority: 3 });
+      expect(updated).not.toHaveProperty("allocationPriority");
       const created = await caller.contribution.accounts.create({
         ...sent,
         parentCategory: "Portfolio",
       });
-      expect(created).toMatchObject({ allocationPriority: 0 });
+      expect(created).not.toHaveProperty("allocationPriority");
     });
   });
 
@@ -184,7 +181,6 @@ describe("contribution.accounts.create keeps its defaults", () => {
         employerMatchTaxTreatment: "pre_tax",
         autoMaximize: false,
         isActive: true,
-        allocationPriority: 0,
         parentCategory: "Retirement",
       });
       await expect(

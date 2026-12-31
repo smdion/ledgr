@@ -27,18 +27,11 @@
           }
         ],
         "plans": [],
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 1
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 1
-          }
-        ]
+        "active": {
+          "contribution": 1,
+          "salary": 1,
+          "retirement": null
+        }
       }
     },
     {
@@ -99,7 +92,7 @@
           }
         ],
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -165,7 +158,7 @@
           }
         ],
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -179,7 +172,7 @@
       "rows": {
         "contributionProfiles": "unchanged",
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -265,7 +258,7 @@
           }
         ],
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -279,7 +272,7 @@
       "rows": {
         "contributionProfiles": "unchanged",
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -293,7 +286,7 @@
       "rows": {
         "contributionProfiles": "unchanged",
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -306,18 +299,11 @@
       "rows": {
         "contributionProfiles": "unchanged",
         "plans": "unchanged",
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 3
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 1
-          }
-        ]
+        "active": {
+          "contribution": 3,
+          "salary": 1,
+          "retirement": null
+        }
       }
     },
     {
@@ -331,7 +317,7 @@
       "rows": {
         "contributionProfiles": "unchanged",
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -345,7 +331,7 @@
       "rows": {
         "contributionProfiles": "unchanged",
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -404,7 +390,7 @@
           }
         ],
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -418,7 +404,7 @@
       "rows": {
         "contributionProfiles": "unchanged",
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -444,7 +430,7 @@
             "updatedAt": "<timestamp>"
           }
         ],
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -457,18 +443,11 @@
       "rows": {
         "contributionProfiles": "unchanged",
         "plans": "unchanged",
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 4
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 1
-          }
-        ]
+        "active": {
+          "contribution": 4,
+          "salary": 1,
+          "retirement": null
+        }
       }
     },
     {
@@ -512,32 +491,7 @@
           }
         ],
         "plans": "unchanged",
-        "activeSettings": "unchanged"
-      }
-    },
-    {
-      "step": "delete with the active id stored as a string",
-      "outcome": {
-        "error": {
-          "code": "BAD_REQUEST",
-          "message": "Cannot delete the active profile. Switch to a different profile first."
-        }
-      },
-      "rows": {
-        "contributionProfiles": "unchanged",
-        "plans": "unchanged",
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": "2"
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 1
-          }
-        ]
+        "active": "unchanged"
       }
     },
     {
@@ -550,13 +504,11 @@
       "rows": {
         "contributionProfiles": "unchanged",
         "plans": "unchanged",
-        "activeSettings": [
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 1
-          }
-        ]
+        "active": {
+          "contribution": null,
+          "salary": 1,
+          "retirement": null
+        }
       }
     },
     {
@@ -593,7 +545,7 @@
           }
         ],
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -617,7 +569,7 @@
           }
         ],
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -631,7 +583,7 @@
       "rows": {
         "contributionProfiles": "unchanged",
         "plans": [],
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     }
   ],
@@ -712,8 +664,6 @@
                     }
                   ],
                   "overrides": [],
-                  "baseNetPayPerCheck": 2400.5,
-                  "baseYear": 2026,
                   "yearlyGrowth": {}
                 }
               },
@@ -740,18 +690,11 @@
         ],
         "plans": [],
         "savingsPlannedTransactions": [],
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 1
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 1
-          }
-        ]
+        "active": {
+          "contribution": 1,
+          "salary": 1,
+          "retirement": null
+        }
       }
     },
     {
@@ -856,8 +799,6 @@
                     }
                   ],
                   "overrides": [],
-                  "baseNetPayPerCheck": 2400.5,
-                  "baseYear": 2026,
                   "yearlyGrowth": {}
                 }
               },
@@ -909,7 +850,7 @@
         ],
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -996,8 +937,6 @@
                     }
                   ],
                   "overrides": [],
-                  "baseNetPayPerCheck": 2400.5,
-                  "baseYear": 2026,
                   "yearlyGrowth": {}
                 }
               },
@@ -1056,7 +995,7 @@
         ],
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -1071,7 +1010,7 @@
         "salaryProfiles": "unchanged",
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -1193,8 +1132,6 @@
                     }
                   ],
                   "overrides": [],
-                  "baseNetPayPerCheck": 2400.5,
-                  "baseYear": 2026,
                   "yearlyGrowth": {}
                 }
               },
@@ -1295,7 +1232,7 @@
         ],
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -1310,7 +1247,7 @@
         "salaryProfiles": "unchanged",
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -1324,18 +1261,11 @@
         "salaryProfiles": "unchanged",
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 1
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 2
-          }
-        ]
+        "active": {
+          "contribution": 1,
+          "salary": 2,
+          "retirement": null
+        }
       }
     },
     {
@@ -1350,7 +1280,7 @@
         "salaryProfiles": "unchanged",
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -1365,7 +1295,7 @@
         "salaryProfiles": "unchanged",
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -1448,8 +1378,6 @@
                     }
                   ],
                   "overrides": [],
-                  "baseNetPayPerCheck": 2400.5,
-                  "baseYear": 2026,
                   "yearlyGrowth": {}
                 }
               },
@@ -1508,7 +1436,7 @@
         ],
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -1523,7 +1451,7 @@
         "salaryProfiles": "unchanged",
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -1550,7 +1478,7 @@
           }
         ],
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -1564,18 +1492,11 @@
         "salaryProfiles": "unchanged",
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 1
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 3
-          }
-        ]
+        "active": {
+          "contribution": 1,
+          "salary": 3,
+          "retirement": null
+        }
       }
     },
     {
@@ -1664,33 +1585,7 @@
         ],
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": "unchanged"
-      }
-    },
-    {
-      "step": "delete with the active id stored as a string",
-      "outcome": {
-        "error": {
-          "code": "BAD_REQUEST",
-          "message": "Cannot delete the active profile. Switch to a different profile first."
-        }
-      },
-      "rows": {
-        "salaryProfiles": "unchanged",
-        "plans": "unchanged",
-        "savingsPlannedTransactions": "unchanged",
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 1
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": "4"
-          }
-        ]
+        "active": "unchanged"
       }
     },
     {
@@ -1704,13 +1599,11 @@
         "salaryProfiles": "unchanged",
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 1
-          }
-        ]
+        "active": {
+          "contribution": 1,
+          "salary": null,
+          "retirement": null
+        }
       }
     },
     {
@@ -1757,7 +1650,7 @@
         ],
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -1797,7 +1690,7 @@
         ],
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -1812,7 +1705,7 @@
         "salaryProfiles": "unchanged",
         "plans": [],
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     }
   ],
@@ -1825,18 +1718,11 @@
         "retirementSettings": [],
         "retirementProfilePeople": [],
         "plans": [],
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 1
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 1
-          }
-        ]
+        "active": {
+          "contribution": 1,
+          "salary": 1,
+          "retirement": null
+        }
       }
     },
     {
@@ -1844,19 +1730,15 @@
       "outcome": {
         "result": {
           "id": 1,
-          "personId": 1,
-          "returnAfterRetirement": "0.05",
+          "personId": null,
           "annualInflation": "0.025",
           "spendingRaise": null,
           "salaryCap": null,
           "taxMultiplier": "1",
-          "grossUpForTaxes": true,
           "rothBracketTarget": "0.12",
-          "rothBracketOverlay": false,
           "enableRothConversions": false,
           "rothConversionTarget": null,
           "withdrawalStrategy": "fixed",
-          "discretionaryWithdrawalOrder": "roth_first",
           "withdrawalRoutingMode": "bracket_filling",
           "withdrawalOrder": null,
           "withdrawalSplits": null,
@@ -1877,6 +1759,7 @@
           "rmdMultiplier": "1",
           "vpwCap": null,
           "vpwEndAge": null,
+          "ssInAmount": null,
           "cpSsInAmount": null,
           "enSsInAmount": null,
           "vdSsInAmount": null,
@@ -1884,20 +1767,13 @@
           "vpwSsInAmount": null,
           "rmdExcessHandling": "reinvest",
           "rmdExcessTargetPerformanceAccountId": null,
-          "qcdMaximize": false,
-          "rmdSmoothingEnabled": false,
-          "rmdSmoothingMaxBracketTarget": null,
           "enableIrmaaAwareness": false,
           "gapYearStopSaving": false,
-          "gapYearDraws": true,
           "irmaaOnTopOfBudget": true,
-          "enableAcaAwareness": false,
-          "householdSize": 2,
           "filingStatus": null,
           "profileId": 1,
           "distributionTaxRateTraditional": null,
           "distributionTaxRateRoth": null,
-          "distributionTaxRateHsa": null,
           "distributionTaxRateBrokerage": null
         }
       },
@@ -1912,7 +1788,6 @@
             "retirementBudgetColumn": null,
             "glidePath": "default",
             "returnSource": "history",
-            "growth": "table",
             "growthChoice": "default",
             "retirementBudgetAmount": null,
             "fiRate": "0.04",
@@ -1923,19 +1798,15 @@
         "retirementSettings": [
           {
             "id": 1,
-            "personId": 1,
-            "returnAfterRetirement": "0.05",
+            "personId": null,
             "annualInflation": "0.025",
             "spendingRaise": null,
             "salaryCap": null,
             "taxMultiplier": "1",
-            "grossUpForTaxes": true,
             "rothBracketTarget": "0.12",
-            "rothBracketOverlay": false,
             "enableRothConversions": false,
             "rothConversionTarget": null,
             "withdrawalStrategy": "fixed",
-            "discretionaryWithdrawalOrder": "roth_first",
             "withdrawalRoutingMode": "bracket_filling",
             "withdrawalOrder": null,
             "withdrawalSplits": null,
@@ -1956,6 +1827,7 @@
             "rmdMultiplier": "1",
             "vpwCap": null,
             "vpwEndAge": null,
+            "ssInAmount": null,
             "cpSsInAmount": null,
             "enSsInAmount": null,
             "vdSsInAmount": null,
@@ -1963,78 +1835,13 @@
             "vpwSsInAmount": null,
             "rmdExcessHandling": "reinvest",
             "rmdExcessTargetPerformanceAccountId": null,
-            "qcdMaximize": false,
-            "rmdSmoothingEnabled": false,
-            "rmdSmoothingMaxBracketTarget": null,
             "enableIrmaaAwareness": false,
             "gapYearStopSaving": false,
-            "gapYearDraws": true,
             "irmaaOnTopOfBudget": true,
-            "enableAcaAwareness": false,
-            "householdSize": 2,
             "filingStatus": null,
             "profileId": 1,
             "distributionTaxRateTraditional": null,
             "distributionTaxRateRoth": null,
-            "distributionTaxRateHsa": null,
-            "distributionTaxRateBrokerage": null
-          },
-          {
-            "id": 2,
-            "personId": 2,
-            "returnAfterRetirement": "0.05",
-            "annualInflation": "0.025",
-            "spendingRaise": null,
-            "salaryCap": null,
-            "taxMultiplier": "1",
-            "grossUpForTaxes": true,
-            "rothBracketTarget": "0.12",
-            "rothBracketOverlay": false,
-            "enableRothConversions": false,
-            "rothConversionTarget": null,
-            "withdrawalStrategy": "fixed",
-            "discretionaryWithdrawalOrder": "roth_first",
-            "withdrawalRoutingMode": "bracket_filling",
-            "withdrawalOrder": null,
-            "withdrawalSplits": null,
-            "gkUpperGuardrail": "0.8",
-            "gkLowerGuardrail": "1.2",
-            "gkIncreasePct": "0.1",
-            "gkDecreasePct": "0.1",
-            "gkSkipInflationAfterLoss": true,
-            "sdAnnualDeclineRate": "0.02",
-            "cpWithdrawalPercent": "0.05",
-            "cpFloorPercent": "0.9",
-            "enWithdrawalPercent": "0.05",
-            "enRollingYears": 10,
-            "enFloorPercent": "0.9",
-            "vdBasePercent": "0.05",
-            "vdCeilingPercent": "0.05",
-            "vdFloorPercent": "0.025",
-            "rmdMultiplier": "1",
-            "vpwCap": null,
-            "vpwEndAge": null,
-            "cpSsInAmount": null,
-            "enSsInAmount": null,
-            "vdSsInAmount": null,
-            "rmdSsInAmount": null,
-            "vpwSsInAmount": null,
-            "rmdExcessHandling": "reinvest",
-            "rmdExcessTargetPerformanceAccountId": null,
-            "qcdMaximize": false,
-            "rmdSmoothingEnabled": false,
-            "rmdSmoothingMaxBracketTarget": null,
-            "enableIrmaaAwareness": false,
-            "gapYearStopSaving": false,
-            "gapYearDraws": true,
-            "irmaaOnTopOfBudget": true,
-            "enableAcaAwareness": false,
-            "householdSize": 2,
-            "filingStatus": null,
-            "profileId": 1,
-            "distributionTaxRateTraditional": null,
-            "distributionTaxRateRoth": null,
-            "distributionTaxRateHsa": null,
             "distributionTaxRateBrokerage": null
           }
         ],
@@ -2063,23 +1870,11 @@
           }
         ],
         "plans": "unchanged",
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 1
-          },
-          {
-            "id": 4,
-            "key": "active_retirement_profile_id",
-            "value": 1
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 1
-          }
-        ]
+        "active": {
+          "contribution": 1,
+          "salary": 1,
+          "retirement": 1
+        }
       }
     },
     {
@@ -2094,7 +1889,6 @@
           "retirementBudgetColumn": null,
           "glidePath": "default",
           "returnSource": "history",
-          "growth": "table",
           "growthChoice": "default",
           "retirementBudgetAmount": null,
           "fiRate": "0.04",
@@ -2113,7 +1907,6 @@
             "retirementBudgetColumn": null,
             "glidePath": "default",
             "returnSource": "history",
-            "growth": "table",
             "growthChoice": "default",
             "retirementBudgetAmount": null,
             "fiRate": "0.04",
@@ -2129,7 +1922,6 @@
             "retirementBudgetColumn": null,
             "glidePath": "default",
             "returnSource": "history",
-            "growth": "table",
             "growthChoice": "default",
             "retirementBudgetAmount": null,
             "fiRate": "0.04",
@@ -2140,19 +1932,15 @@
         "retirementSettings": [
           {
             "id": 1,
-            "personId": 1,
-            "returnAfterRetirement": "0.05",
+            "personId": null,
             "annualInflation": "0.025",
             "spendingRaise": null,
             "salaryCap": null,
             "taxMultiplier": "1",
-            "grossUpForTaxes": true,
             "rothBracketTarget": "0.12",
-            "rothBracketOverlay": false,
             "enableRothConversions": false,
             "rothConversionTarget": null,
             "withdrawalStrategy": "fixed",
-            "discretionaryWithdrawalOrder": "roth_first",
             "withdrawalRoutingMode": "bracket_filling",
             "withdrawalOrder": null,
             "withdrawalSplits": null,
@@ -2173,6 +1961,7 @@
             "rmdMultiplier": "1",
             "vpwCap": null,
             "vpwEndAge": null,
+            "ssInAmount": null,
             "cpSsInAmount": null,
             "enSsInAmount": null,
             "vdSsInAmount": null,
@@ -2180,37 +1969,26 @@
             "vpwSsInAmount": null,
             "rmdExcessHandling": "reinvest",
             "rmdExcessTargetPerformanceAccountId": null,
-            "qcdMaximize": false,
-            "rmdSmoothingEnabled": false,
-            "rmdSmoothingMaxBracketTarget": null,
             "enableIrmaaAwareness": false,
             "gapYearStopSaving": false,
-            "gapYearDraws": true,
             "irmaaOnTopOfBudget": true,
-            "enableAcaAwareness": false,
-            "householdSize": 2,
             "filingStatus": null,
             "profileId": 1,
             "distributionTaxRateTraditional": null,
             "distributionTaxRateRoth": null,
-            "distributionTaxRateHsa": null,
             "distributionTaxRateBrokerage": null
           },
           {
-            "id": 3,
-            "personId": 1,
-            "returnAfterRetirement": "0.05",
+            "id": 2,
+            "personId": null,
             "annualInflation": "0.025",
             "spendingRaise": null,
             "salaryCap": null,
             "taxMultiplier": "1",
-            "grossUpForTaxes": true,
             "rothBracketTarget": "0.12",
-            "rothBracketOverlay": false,
             "enableRothConversions": false,
             "rothConversionTarget": null,
             "withdrawalStrategy": "fixed",
-            "discretionaryWithdrawalOrder": "roth_first",
             "withdrawalRoutingMode": "bracket_filling",
             "withdrawalOrder": null,
             "withdrawalSplits": null,
@@ -2231,6 +2009,7 @@
             "rmdMultiplier": "1",
             "vpwCap": null,
             "vpwEndAge": null,
+            "ssInAmount": null,
             "cpSsInAmount": null,
             "enSsInAmount": null,
             "vdSsInAmount": null,
@@ -2238,78 +2017,13 @@
             "vpwSsInAmount": null,
             "rmdExcessHandling": "reinvest",
             "rmdExcessTargetPerformanceAccountId": null,
-            "qcdMaximize": false,
-            "rmdSmoothingEnabled": false,
-            "rmdSmoothingMaxBracketTarget": null,
             "enableIrmaaAwareness": false,
             "gapYearStopSaving": false,
-            "gapYearDraws": true,
             "irmaaOnTopOfBudget": true,
-            "enableAcaAwareness": false,
-            "householdSize": 2,
             "filingStatus": null,
             "profileId": 2,
             "distributionTaxRateTraditional": null,
             "distributionTaxRateRoth": null,
-            "distributionTaxRateHsa": null,
-            "distributionTaxRateBrokerage": null
-          },
-          {
-            "id": 4,
-            "personId": 2,
-            "returnAfterRetirement": "0.05",
-            "annualInflation": "0.025",
-            "spendingRaise": null,
-            "salaryCap": null,
-            "taxMultiplier": "1",
-            "grossUpForTaxes": true,
-            "rothBracketTarget": "0.12",
-            "rothBracketOverlay": false,
-            "enableRothConversions": false,
-            "rothConversionTarget": null,
-            "withdrawalStrategy": "fixed",
-            "discretionaryWithdrawalOrder": "roth_first",
-            "withdrawalRoutingMode": "bracket_filling",
-            "withdrawalOrder": null,
-            "withdrawalSplits": null,
-            "gkUpperGuardrail": "0.8",
-            "gkLowerGuardrail": "1.2",
-            "gkIncreasePct": "0.1",
-            "gkDecreasePct": "0.1",
-            "gkSkipInflationAfterLoss": true,
-            "sdAnnualDeclineRate": "0.02",
-            "cpWithdrawalPercent": "0.05",
-            "cpFloorPercent": "0.9",
-            "enWithdrawalPercent": "0.05",
-            "enRollingYears": 10,
-            "enFloorPercent": "0.9",
-            "vdBasePercent": "0.05",
-            "vdCeilingPercent": "0.05",
-            "vdFloorPercent": "0.025",
-            "rmdMultiplier": "1",
-            "vpwCap": null,
-            "vpwEndAge": null,
-            "cpSsInAmount": null,
-            "enSsInAmount": null,
-            "vdSsInAmount": null,
-            "rmdSsInAmount": null,
-            "vpwSsInAmount": null,
-            "rmdExcessHandling": "reinvest",
-            "rmdExcessTargetPerformanceAccountId": null,
-            "qcdMaximize": false,
-            "rmdSmoothingEnabled": false,
-            "rmdSmoothingMaxBracketTarget": null,
-            "enableIrmaaAwareness": false,
-            "gapYearStopSaving": false,
-            "gapYearDraws": true,
-            "irmaaOnTopOfBudget": true,
-            "enableAcaAwareness": false,
-            "householdSize": 2,
-            "filingStatus": null,
-            "profileId": 2,
-            "distributionTaxRateTraditional": null,
-            "distributionTaxRateRoth": null,
-            "distributionTaxRateHsa": null,
             "distributionTaxRateBrokerage": null
           }
         ],
@@ -2349,7 +2063,7 @@
           }
         ],
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -2364,7 +2078,6 @@
           "retirementBudgetColumn": null,
           "glidePath": "default",
           "returnSource": "history",
-          "growth": "table",
           "growthChoice": "default",
           "retirementBudgetAmount": null,
           "fiRate": "0.04",
@@ -2383,7 +2096,6 @@
             "retirementBudgetColumn": null,
             "glidePath": "default",
             "returnSource": "history",
-            "growth": "table",
             "growthChoice": "default",
             "retirementBudgetAmount": null,
             "fiRate": "0.04",
@@ -2399,7 +2111,6 @@
             "retirementBudgetColumn": null,
             "glidePath": "default",
             "returnSource": "history",
-            "growth": "table",
             "growthChoice": "default",
             "retirementBudgetAmount": null,
             "fiRate": "0.04",
@@ -2415,7 +2126,6 @@
             "retirementBudgetColumn": null,
             "glidePath": "default",
             "returnSource": "history",
-            "growth": "table",
             "growthChoice": "default",
             "retirementBudgetAmount": null,
             "fiRate": "0.04",
@@ -2426,19 +2136,15 @@
         "retirementSettings": [
           {
             "id": 1,
-            "personId": 1,
-            "returnAfterRetirement": "0.05",
+            "personId": null,
             "annualInflation": "0.025",
             "spendingRaise": null,
             "salaryCap": null,
             "taxMultiplier": "1",
-            "grossUpForTaxes": true,
             "rothBracketTarget": "0.12",
-            "rothBracketOverlay": false,
             "enableRothConversions": false,
             "rothConversionTarget": null,
             "withdrawalStrategy": "fixed",
-            "discretionaryWithdrawalOrder": "roth_first",
             "withdrawalRoutingMode": "bracket_filling",
             "withdrawalOrder": null,
             "withdrawalSplits": null,
@@ -2459,6 +2165,7 @@
             "rmdMultiplier": "1",
             "vpwCap": null,
             "vpwEndAge": null,
+            "ssInAmount": null,
             "cpSsInAmount": null,
             "enSsInAmount": null,
             "vdSsInAmount": null,
@@ -2466,37 +2173,74 @@
             "vpwSsInAmount": null,
             "rmdExcessHandling": "reinvest",
             "rmdExcessTargetPerformanceAccountId": null,
-            "qcdMaximize": false,
-            "rmdSmoothingEnabled": false,
-            "rmdSmoothingMaxBracketTarget": null,
             "enableIrmaaAwareness": false,
             "gapYearStopSaving": false,
-            "gapYearDraws": true,
             "irmaaOnTopOfBudget": true,
-            "enableAcaAwareness": false,
-            "householdSize": 2,
             "filingStatus": null,
             "profileId": 1,
             "distributionTaxRateTraditional": null,
             "distributionTaxRateRoth": null,
-            "distributionTaxRateHsa": null,
+            "distributionTaxRateBrokerage": null
+          },
+          {
+            "id": 2,
+            "personId": null,
+            "annualInflation": "0.025",
+            "spendingRaise": null,
+            "salaryCap": null,
+            "taxMultiplier": "1",
+            "rothBracketTarget": "0.12",
+            "enableRothConversions": false,
+            "rothConversionTarget": null,
+            "withdrawalStrategy": "fixed",
+            "withdrawalRoutingMode": "bracket_filling",
+            "withdrawalOrder": null,
+            "withdrawalSplits": null,
+            "gkUpperGuardrail": "0.8",
+            "gkLowerGuardrail": "1.2",
+            "gkIncreasePct": "0.1",
+            "gkDecreasePct": "0.1",
+            "gkSkipInflationAfterLoss": true,
+            "sdAnnualDeclineRate": "0.02",
+            "cpWithdrawalPercent": "0.05",
+            "cpFloorPercent": "0.9",
+            "enWithdrawalPercent": "0.05",
+            "enRollingYears": 10,
+            "enFloorPercent": "0.9",
+            "vdBasePercent": "0.05",
+            "vdCeilingPercent": "0.05",
+            "vdFloorPercent": "0.025",
+            "rmdMultiplier": "1",
+            "vpwCap": null,
+            "vpwEndAge": null,
+            "ssInAmount": null,
+            "cpSsInAmount": null,
+            "enSsInAmount": null,
+            "vdSsInAmount": null,
+            "rmdSsInAmount": null,
+            "vpwSsInAmount": null,
+            "rmdExcessHandling": "reinvest",
+            "rmdExcessTargetPerformanceAccountId": null,
+            "enableIrmaaAwareness": false,
+            "gapYearStopSaving": false,
+            "irmaaOnTopOfBudget": true,
+            "filingStatus": null,
+            "profileId": 2,
+            "distributionTaxRateTraditional": null,
+            "distributionTaxRateRoth": null,
             "distributionTaxRateBrokerage": null
           },
           {
             "id": 3,
-            "personId": 1,
-            "returnAfterRetirement": "0.05",
+            "personId": null,
             "annualInflation": "0.025",
             "spendingRaise": null,
             "salaryCap": null,
             "taxMultiplier": "1",
-            "grossUpForTaxes": true,
             "rothBracketTarget": "0.12",
-            "rothBracketOverlay": false,
             "enableRothConversions": false,
             "rothConversionTarget": null,
             "withdrawalStrategy": "fixed",
-            "discretionaryWithdrawalOrder": "roth_first",
             "withdrawalRoutingMode": "bracket_filling",
             "withdrawalOrder": null,
             "withdrawalSplits": null,
@@ -2517,6 +2261,7 @@
             "rmdMultiplier": "1",
             "vpwCap": null,
             "vpwEndAge": null,
+            "ssInAmount": null,
             "cpSsInAmount": null,
             "enSsInAmount": null,
             "vdSsInAmount": null,
@@ -2524,194 +2269,13 @@
             "vpwSsInAmount": null,
             "rmdExcessHandling": "reinvest",
             "rmdExcessTargetPerformanceAccountId": null,
-            "qcdMaximize": false,
-            "rmdSmoothingEnabled": false,
-            "rmdSmoothingMaxBracketTarget": null,
             "enableIrmaaAwareness": false,
             "gapYearStopSaving": false,
-            "gapYearDraws": true,
             "irmaaOnTopOfBudget": true,
-            "enableAcaAwareness": false,
-            "householdSize": 2,
-            "filingStatus": null,
-            "profileId": 2,
-            "distributionTaxRateTraditional": null,
-            "distributionTaxRateRoth": null,
-            "distributionTaxRateHsa": null,
-            "distributionTaxRateBrokerage": null
-          },
-          {
-            "id": 4,
-            "personId": 2,
-            "returnAfterRetirement": "0.05",
-            "annualInflation": "0.025",
-            "spendingRaise": null,
-            "salaryCap": null,
-            "taxMultiplier": "1",
-            "grossUpForTaxes": true,
-            "rothBracketTarget": "0.12",
-            "rothBracketOverlay": false,
-            "enableRothConversions": false,
-            "rothConversionTarget": null,
-            "withdrawalStrategy": "fixed",
-            "discretionaryWithdrawalOrder": "roth_first",
-            "withdrawalRoutingMode": "bracket_filling",
-            "withdrawalOrder": null,
-            "withdrawalSplits": null,
-            "gkUpperGuardrail": "0.8",
-            "gkLowerGuardrail": "1.2",
-            "gkIncreasePct": "0.1",
-            "gkDecreasePct": "0.1",
-            "gkSkipInflationAfterLoss": true,
-            "sdAnnualDeclineRate": "0.02",
-            "cpWithdrawalPercent": "0.05",
-            "cpFloorPercent": "0.9",
-            "enWithdrawalPercent": "0.05",
-            "enRollingYears": 10,
-            "enFloorPercent": "0.9",
-            "vdBasePercent": "0.05",
-            "vdCeilingPercent": "0.05",
-            "vdFloorPercent": "0.025",
-            "rmdMultiplier": "1",
-            "vpwCap": null,
-            "vpwEndAge": null,
-            "cpSsInAmount": null,
-            "enSsInAmount": null,
-            "vdSsInAmount": null,
-            "rmdSsInAmount": null,
-            "vpwSsInAmount": null,
-            "rmdExcessHandling": "reinvest",
-            "rmdExcessTargetPerformanceAccountId": null,
-            "qcdMaximize": false,
-            "rmdSmoothingEnabled": false,
-            "rmdSmoothingMaxBracketTarget": null,
-            "enableIrmaaAwareness": false,
-            "gapYearStopSaving": false,
-            "gapYearDraws": true,
-            "irmaaOnTopOfBudget": true,
-            "enableAcaAwareness": false,
-            "householdSize": 2,
-            "filingStatus": null,
-            "profileId": 2,
-            "distributionTaxRateTraditional": null,
-            "distributionTaxRateRoth": null,
-            "distributionTaxRateHsa": null,
-            "distributionTaxRateBrokerage": null
-          },
-          {
-            "id": 5,
-            "personId": 1,
-            "returnAfterRetirement": "0.05",
-            "annualInflation": "0.025",
-            "spendingRaise": null,
-            "salaryCap": null,
-            "taxMultiplier": "1",
-            "grossUpForTaxes": true,
-            "rothBracketTarget": "0.12",
-            "rothBracketOverlay": false,
-            "enableRothConversions": false,
-            "rothConversionTarget": null,
-            "withdrawalStrategy": "fixed",
-            "discretionaryWithdrawalOrder": "roth_first",
-            "withdrawalRoutingMode": "bracket_filling",
-            "withdrawalOrder": null,
-            "withdrawalSplits": null,
-            "gkUpperGuardrail": "0.8",
-            "gkLowerGuardrail": "1.2",
-            "gkIncreasePct": "0.1",
-            "gkDecreasePct": "0.1",
-            "gkSkipInflationAfterLoss": true,
-            "sdAnnualDeclineRate": "0.02",
-            "cpWithdrawalPercent": "0.05",
-            "cpFloorPercent": "0.9",
-            "enWithdrawalPercent": "0.05",
-            "enRollingYears": 10,
-            "enFloorPercent": "0.9",
-            "vdBasePercent": "0.05",
-            "vdCeilingPercent": "0.05",
-            "vdFloorPercent": "0.025",
-            "rmdMultiplier": "1",
-            "vpwCap": null,
-            "vpwEndAge": null,
-            "cpSsInAmount": null,
-            "enSsInAmount": null,
-            "vdSsInAmount": null,
-            "rmdSsInAmount": null,
-            "vpwSsInAmount": null,
-            "rmdExcessHandling": "reinvest",
-            "rmdExcessTargetPerformanceAccountId": null,
-            "qcdMaximize": false,
-            "rmdSmoothingEnabled": false,
-            "rmdSmoothingMaxBracketTarget": null,
-            "enableIrmaaAwareness": false,
-            "gapYearStopSaving": false,
-            "gapYearDraws": true,
-            "irmaaOnTopOfBudget": true,
-            "enableAcaAwareness": false,
-            "householdSize": 2,
             "filingStatus": null,
             "profileId": 3,
             "distributionTaxRateTraditional": null,
             "distributionTaxRateRoth": null,
-            "distributionTaxRateHsa": null,
-            "distributionTaxRateBrokerage": null
-          },
-          {
-            "id": 6,
-            "personId": 2,
-            "returnAfterRetirement": "0.05",
-            "annualInflation": "0.025",
-            "spendingRaise": null,
-            "salaryCap": null,
-            "taxMultiplier": "1",
-            "grossUpForTaxes": true,
-            "rothBracketTarget": "0.12",
-            "rothBracketOverlay": false,
-            "enableRothConversions": false,
-            "rothConversionTarget": null,
-            "withdrawalStrategy": "fixed",
-            "discretionaryWithdrawalOrder": "roth_first",
-            "withdrawalRoutingMode": "bracket_filling",
-            "withdrawalOrder": null,
-            "withdrawalSplits": null,
-            "gkUpperGuardrail": "0.8",
-            "gkLowerGuardrail": "1.2",
-            "gkIncreasePct": "0.1",
-            "gkDecreasePct": "0.1",
-            "gkSkipInflationAfterLoss": true,
-            "sdAnnualDeclineRate": "0.02",
-            "cpWithdrawalPercent": "0.05",
-            "cpFloorPercent": "0.9",
-            "enWithdrawalPercent": "0.05",
-            "enRollingYears": 10,
-            "enFloorPercent": "0.9",
-            "vdBasePercent": "0.05",
-            "vdCeilingPercent": "0.05",
-            "vdFloorPercent": "0.025",
-            "rmdMultiplier": "1",
-            "vpwCap": null,
-            "vpwEndAge": null,
-            "cpSsInAmount": null,
-            "enSsInAmount": null,
-            "vdSsInAmount": null,
-            "rmdSsInAmount": null,
-            "vpwSsInAmount": null,
-            "rmdExcessHandling": "reinvest",
-            "rmdExcessTargetPerformanceAccountId": null,
-            "qcdMaximize": false,
-            "rmdSmoothingEnabled": false,
-            "rmdSmoothingMaxBracketTarget": null,
-            "enableIrmaaAwareness": false,
-            "gapYearStopSaving": false,
-            "gapYearDraws": true,
-            "irmaaOnTopOfBudget": true,
-            "enableAcaAwareness": false,
-            "householdSize": 2,
-            "filingStatus": null,
-            "profileId": 3,
-            "distributionTaxRateTraditional": null,
-            "distributionTaxRateRoth": null,
-            "distributionTaxRateHsa": null,
             "distributionTaxRateBrokerage": null
           }
         ],
@@ -2773,7 +2337,7 @@
           }
         ],
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -2789,43 +2353,14 @@
         "retirementSettings": "unchanged",
         "retirementProfilePeople": "unchanged",
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
-      "step": "delete refuses the implicitly active (lowest id) one",
-      "outcome": {
-        "error": {
-          "code": "BAD_REQUEST",
-          "message": "Cannot delete the active profile. Switch to a different profile first."
-        }
-      },
-      "rows": {
-        "retirementProfiles": "unchanged",
-        "retirementSettings": "unchanged",
-        "retirementProfilePeople": "unchanged",
-        "plans": "unchanged",
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 1
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 1
-          }
-        ]
-      }
-    },
-    {
-      "step": "make a profile active through the app setting",
+      "step": "setActive",
       "outcome": {
         "result": {
-          "id": 5,
-          "key": "active_retirement_profile_id",
-          "value": 2
+          "ok": true
         }
       },
       "rows": {
@@ -2833,23 +2368,11 @@
         "retirementSettings": "unchanged",
         "retirementProfilePeople": "unchanged",
         "plans": "unchanged",
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 1
-          },
-          {
-            "id": 5,
-            "key": "active_retirement_profile_id",
-            "value": 2
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 1
-          }
-        ]
+        "active": {
+          "contribution": 1,
+          "salary": 1,
+          "retirement": 2
+        }
       }
     },
     {
@@ -2865,7 +2388,7 @@
         "retirementSettings": "unchanged",
         "retirementProfilePeople": "unchanged",
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -2886,7 +2409,6 @@
             "retirementBudgetColumn": null,
             "glidePath": "default",
             "returnSource": "history",
-            "growth": "table",
             "growthChoice": "default",
             "retirementBudgetAmount": null,
             "fiRate": "0.04",
@@ -2902,7 +2424,6 @@
             "retirementBudgetColumn": null,
             "glidePath": "default",
             "returnSource": "history",
-            "growth": "table",
             "growthChoice": "default",
             "retirementBudgetAmount": null,
             "fiRate": "0.04",
@@ -2913,19 +2434,15 @@
         "retirementSettings": [
           {
             "id": 1,
-            "personId": 1,
-            "returnAfterRetirement": "0.05",
+            "personId": null,
             "annualInflation": "0.025",
             "spendingRaise": null,
             "salaryCap": null,
             "taxMultiplier": "1",
-            "grossUpForTaxes": true,
             "rothBracketTarget": "0.12",
-            "rothBracketOverlay": false,
             "enableRothConversions": false,
             "rothConversionTarget": null,
             "withdrawalStrategy": "fixed",
-            "discretionaryWithdrawalOrder": "roth_first",
             "withdrawalRoutingMode": "bracket_filling",
             "withdrawalOrder": null,
             "withdrawalSplits": null,
@@ -2946,6 +2463,7 @@
             "rmdMultiplier": "1",
             "vpwCap": null,
             "vpwEndAge": null,
+            "ssInAmount": null,
             "cpSsInAmount": null,
             "enSsInAmount": null,
             "vdSsInAmount": null,
@@ -2953,37 +2471,26 @@
             "vpwSsInAmount": null,
             "rmdExcessHandling": "reinvest",
             "rmdExcessTargetPerformanceAccountId": null,
-            "qcdMaximize": false,
-            "rmdSmoothingEnabled": false,
-            "rmdSmoothingMaxBracketTarget": null,
             "enableIrmaaAwareness": false,
             "gapYearStopSaving": false,
-            "gapYearDraws": true,
             "irmaaOnTopOfBudget": true,
-            "enableAcaAwareness": false,
-            "householdSize": 2,
             "filingStatus": null,
             "profileId": 1,
             "distributionTaxRateTraditional": null,
             "distributionTaxRateRoth": null,
-            "distributionTaxRateHsa": null,
             "distributionTaxRateBrokerage": null
           },
           {
-            "id": 3,
-            "personId": 1,
-            "returnAfterRetirement": "0.05",
+            "id": 2,
+            "personId": null,
             "annualInflation": "0.025",
             "spendingRaise": null,
             "salaryCap": null,
             "taxMultiplier": "1",
-            "grossUpForTaxes": true,
             "rothBracketTarget": "0.12",
-            "rothBracketOverlay": false,
             "enableRothConversions": false,
             "rothConversionTarget": null,
             "withdrawalStrategy": "fixed",
-            "discretionaryWithdrawalOrder": "roth_first",
             "withdrawalRoutingMode": "bracket_filling",
             "withdrawalOrder": null,
             "withdrawalSplits": null,
@@ -3004,6 +2511,7 @@
             "rmdMultiplier": "1",
             "vpwCap": null,
             "vpwEndAge": null,
+            "ssInAmount": null,
             "cpSsInAmount": null,
             "enSsInAmount": null,
             "vdSsInAmount": null,
@@ -3011,78 +2519,13 @@
             "vpwSsInAmount": null,
             "rmdExcessHandling": "reinvest",
             "rmdExcessTargetPerformanceAccountId": null,
-            "qcdMaximize": false,
-            "rmdSmoothingEnabled": false,
-            "rmdSmoothingMaxBracketTarget": null,
             "enableIrmaaAwareness": false,
             "gapYearStopSaving": false,
-            "gapYearDraws": true,
             "irmaaOnTopOfBudget": true,
-            "enableAcaAwareness": false,
-            "householdSize": 2,
             "filingStatus": null,
             "profileId": 2,
             "distributionTaxRateTraditional": null,
             "distributionTaxRateRoth": null,
-            "distributionTaxRateHsa": null,
-            "distributionTaxRateBrokerage": null
-          },
-          {
-            "id": 4,
-            "personId": 2,
-            "returnAfterRetirement": "0.05",
-            "annualInflation": "0.025",
-            "spendingRaise": null,
-            "salaryCap": null,
-            "taxMultiplier": "1",
-            "grossUpForTaxes": true,
-            "rothBracketTarget": "0.12",
-            "rothBracketOverlay": false,
-            "enableRothConversions": false,
-            "rothConversionTarget": null,
-            "withdrawalStrategy": "fixed",
-            "discretionaryWithdrawalOrder": "roth_first",
-            "withdrawalRoutingMode": "bracket_filling",
-            "withdrawalOrder": null,
-            "withdrawalSplits": null,
-            "gkUpperGuardrail": "0.8",
-            "gkLowerGuardrail": "1.2",
-            "gkIncreasePct": "0.1",
-            "gkDecreasePct": "0.1",
-            "gkSkipInflationAfterLoss": true,
-            "sdAnnualDeclineRate": "0.02",
-            "cpWithdrawalPercent": "0.05",
-            "cpFloorPercent": "0.9",
-            "enWithdrawalPercent": "0.05",
-            "enRollingYears": 10,
-            "enFloorPercent": "0.9",
-            "vdBasePercent": "0.05",
-            "vdCeilingPercent": "0.05",
-            "vdFloorPercent": "0.025",
-            "rmdMultiplier": "1",
-            "vpwCap": null,
-            "vpwEndAge": null,
-            "cpSsInAmount": null,
-            "enSsInAmount": null,
-            "vdSsInAmount": null,
-            "rmdSsInAmount": null,
-            "vpwSsInAmount": null,
-            "rmdExcessHandling": "reinvest",
-            "rmdExcessTargetPerformanceAccountId": null,
-            "qcdMaximize": false,
-            "rmdSmoothingEnabled": false,
-            "rmdSmoothingMaxBracketTarget": null,
-            "enableIrmaaAwareness": false,
-            "gapYearStopSaving": false,
-            "gapYearDraws": true,
-            "irmaaOnTopOfBudget": true,
-            "enableAcaAwareness": false,
-            "householdSize": 2,
-            "filingStatus": null,
-            "profileId": 2,
-            "distributionTaxRateTraditional": null,
-            "distributionTaxRateRoth": null,
-            "distributionTaxRateHsa": null,
             "distributionTaxRateBrokerage": null
           }
         ],
@@ -3122,7 +2565,7 @@
           }
         ],
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -3138,7 +2581,7 @@
         "retirementSettings": "unchanged",
         "retirementProfilePeople": "unchanged",
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -3166,75 +2609,11 @@
             "updatedAt": "<timestamp>"
           }
         ],
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
-      "step": "delete with the active id stored as a string",
-      "outcome": {
-        "error": {
-          "code": "BAD_REQUEST",
-          "message": "Cannot delete the active profile. Switch to a different profile first."
-        }
-      },
-      "rows": {
-        "retirementProfiles": "unchanged",
-        "retirementSettings": "unchanged",
-        "retirementProfilePeople": "unchanged",
-        "plans": [],
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 1
-          },
-          {
-            "id": 5,
-            "key": "active_retirement_profile_id",
-            "value": "1"
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 1
-          }
-        ]
-      }
-    },
-    {
-      "step": "delete with a stale active id",
-      "outcome": {
-        "error": {
-          "code": "BAD_REQUEST",
-          "message": "Cannot delete the active profile. Switch to a different profile first."
-        }
-      },
-      "rows": {
-        "retirementProfiles": "unchanged",
-        "retirementSettings": "unchanged",
-        "retirementProfilePeople": "unchanged",
-        "plans": "unchanged",
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 1
-          },
-          {
-            "id": 5,
-            "key": "active_retirement_profile_id",
-            "value": 9999
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 1
-          }
-        ]
-      }
-    },
-    {
-      "step": "delete the profile that was implicitly active",
+      "step": "delete the profile that was active",
       "outcome": {
         "result": {
           "ok": true
@@ -3251,7 +2630,6 @@
             "retirementBudgetColumn": null,
             "glidePath": "default",
             "returnSource": "history",
-            "growth": "table",
             "growthChoice": "default",
             "retirementBudgetAmount": null,
             "fiRate": "0.04",
@@ -3261,20 +2639,16 @@
         ],
         "retirementSettings": [
           {
-            "id": 3,
-            "personId": 1,
-            "returnAfterRetirement": "0.05",
+            "id": 2,
+            "personId": null,
             "annualInflation": "0.025",
             "spendingRaise": null,
             "salaryCap": null,
             "taxMultiplier": "1",
-            "grossUpForTaxes": true,
             "rothBracketTarget": "0.12",
-            "rothBracketOverlay": false,
             "enableRothConversions": false,
             "rothConversionTarget": null,
             "withdrawalStrategy": "fixed",
-            "discretionaryWithdrawalOrder": "roth_first",
             "withdrawalRoutingMode": "bracket_filling",
             "withdrawalOrder": null,
             "withdrawalSplits": null,
@@ -3295,6 +2669,7 @@
             "rmdMultiplier": "1",
             "vpwCap": null,
             "vpwEndAge": null,
+            "ssInAmount": null,
             "cpSsInAmount": null,
             "enSsInAmount": null,
             "vdSsInAmount": null,
@@ -3302,78 +2677,13 @@
             "vpwSsInAmount": null,
             "rmdExcessHandling": "reinvest",
             "rmdExcessTargetPerformanceAccountId": null,
-            "qcdMaximize": false,
-            "rmdSmoothingEnabled": false,
-            "rmdSmoothingMaxBracketTarget": null,
             "enableIrmaaAwareness": false,
             "gapYearStopSaving": false,
-            "gapYearDraws": true,
             "irmaaOnTopOfBudget": true,
-            "enableAcaAwareness": false,
-            "householdSize": 2,
             "filingStatus": null,
             "profileId": 2,
             "distributionTaxRateTraditional": null,
             "distributionTaxRateRoth": null,
-            "distributionTaxRateHsa": null,
-            "distributionTaxRateBrokerage": null
-          },
-          {
-            "id": 4,
-            "personId": 2,
-            "returnAfterRetirement": "0.05",
-            "annualInflation": "0.025",
-            "spendingRaise": null,
-            "salaryCap": null,
-            "taxMultiplier": "1",
-            "grossUpForTaxes": true,
-            "rothBracketTarget": "0.12",
-            "rothBracketOverlay": false,
-            "enableRothConversions": false,
-            "rothConversionTarget": null,
-            "withdrawalStrategy": "fixed",
-            "discretionaryWithdrawalOrder": "roth_first",
-            "withdrawalRoutingMode": "bracket_filling",
-            "withdrawalOrder": null,
-            "withdrawalSplits": null,
-            "gkUpperGuardrail": "0.8",
-            "gkLowerGuardrail": "1.2",
-            "gkIncreasePct": "0.1",
-            "gkDecreasePct": "0.1",
-            "gkSkipInflationAfterLoss": true,
-            "sdAnnualDeclineRate": "0.02",
-            "cpWithdrawalPercent": "0.05",
-            "cpFloorPercent": "0.9",
-            "enWithdrawalPercent": "0.05",
-            "enRollingYears": 10,
-            "enFloorPercent": "0.9",
-            "vdBasePercent": "0.05",
-            "vdCeilingPercent": "0.05",
-            "vdFloorPercent": "0.025",
-            "rmdMultiplier": "1",
-            "vpwCap": null,
-            "vpwEndAge": null,
-            "cpSsInAmount": null,
-            "enSsInAmount": null,
-            "vdSsInAmount": null,
-            "rmdSsInAmount": null,
-            "vpwSsInAmount": null,
-            "rmdExcessHandling": "reinvest",
-            "rmdExcessTargetPerformanceAccountId": null,
-            "qcdMaximize": false,
-            "rmdSmoothingEnabled": false,
-            "rmdSmoothingMaxBracketTarget": null,
-            "enableIrmaaAwareness": false,
-            "gapYearStopSaving": false,
-            "gapYearDraws": true,
-            "irmaaOnTopOfBudget": true,
-            "enableAcaAwareness": false,
-            "householdSize": 2,
-            "filingStatus": null,
-            "profileId": 2,
-            "distributionTaxRateTraditional": null,
-            "distributionTaxRateRoth": null,
-            "distributionTaxRateHsa": null,
             "distributionTaxRateBrokerage": null
           }
         ],
@@ -3401,24 +2711,8 @@
             "salaryAnnualIncrease": null
           }
         ],
-        "plans": "unchanged",
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 1
-          },
-          {
-            "id": 5,
-            "key": "active_retirement_profile_id",
-            "value": 2
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 1
-          }
-        ]
+        "plans": [],
+        "active": "unchanged"
       }
     },
     {
@@ -3434,7 +2728,7 @@
         "retirementSettings": "unchanged",
         "retirementProfilePeople": "unchanged",
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     }
   ]

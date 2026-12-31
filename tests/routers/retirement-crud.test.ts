@@ -23,6 +23,7 @@ import {
   viewerSession,
   adminSession,
 } from "./setup";
+import { activeProfileIdOf } from "../helpers/active-profile";
 import { budgetRouter } from "@/server/routers/budget";
 import { performanceRouter } from "@/server/routers/performance";
 import { retirementRouter } from "@/server/routers/retirement";
@@ -61,7 +62,6 @@ describe("retirement.retirementSettings", () => {
     personId: personId,
     retirementAge: 65,
     endAge: 95,
-    returnAfterRetirement: "0.04",
     annualInflation: "0.03",
   });
 
@@ -100,11 +100,10 @@ describe("retirement.retirementSettings", () => {
   });
 
   describe("upsert (insert)", () => {
-    it("inserts retirement settings for a person", async () => {
+    it("inserts the profile's settings, and the saver's own row", async () => {
       const result =
         await caller.retirement.retirementSettings.upsert(baseSettings());
-      expect(result).toBeDefined();
-      expect(result!.personId).toBe(personId);
+      expect(result!.annualInflation).toBe("0.03");
       // The first save makes the saver's per-person row from the sent ages;
       // Social Security starts "Not entered", never a made-up amount or claiming age.
       expect(ownAges()).toEqual([65, 95, null, null]);
@@ -112,8 +111,7 @@ describe("retirement.retirementSettings", () => {
 
     it("list returns the inserted settings", async () => {
       const rows = await caller.retirement.retirementSettings.list();
-      expect(rows).toHaveLength(1);
-      expect(rows[0]!.personId).toBe(personId);
+      expect(rows.map((r) => r.annualInflation)).toEqual(["0.03"]);
     });
   });
 
@@ -148,8 +146,7 @@ describe("retirement.retirementSettings", () => {
       // A row stored out of range (an older install) still takes other edits.
       await db
         .update(sqliteSchema.retirementSettings)
-        .set({ annualInflation: "0.3" })
-        .where(eq(sqliteSchema.retirementSettings.personId, personId));
+        .set({ annualInflation: "0.3" });
       const { annualInflation: _omitted, ...withoutRate } = baseSettings();
       const saved = await caller.retirement.retirementSettings.upsert({
         ...withoutRate,
@@ -161,18 +158,15 @@ describe("retirement.retirementSettings", () => {
     });
 
     it("refuses a new row with no rate", async () => {
-      const otherPersonId = await seedPerson(db, "Sam");
       const { annualInflation: _omitted, ...withoutRate } = baseSettings();
+      // The profile has its row, so a save outside every profile starts one.
       await expect(
         caller.retirement.retirementSettings.upsert({
           ...withoutRate,
-          personId: otherPersonId,
+          profileId: null,
         }),
       ).rejects.toThrow(/inflation rate/);
-      // Other tests count this person's rows: none was written.
-      await db
-        .delete(sqliteSchema.people)
-        .where(eq(sqliteSchema.people.id, otherPersonId));
+      expect(await caller.retirement.retirementSettings.list()).toHaveLength(1);
     });
   });
 
@@ -182,102 +176,37 @@ describe("retirement.retirementSettings", () => {
       // An older install's row, its inflation rate outside what a save takes now.
       await db
         .update(sqliteSchema.retirementSettings)
-        .set({ annualInflation: "0.5" })
-        .where(eq(sqliteSchema.retirementSettings.personId, personId));
+        .set({ annualInflation: "0.5" });
       const saved = await caller.retirement.retirementSettings.upsert({
         personId,
         taxMultiplier: "1.3",
       });
       expect(saved).toMatchObject({
-        returnAfterRetirement: "0.04",
         annualInflation: "0.5",
         taxMultiplier: "1.3",
       });
       await caller.retirement.retirementSettings.upsert(baseSettings());
     });
-
-    it("a new row names every field it needs and is refused without them", async () => {
-      const otherPersonId = await seedPerson(db, "Sam");
-      await expect(
-        caller.retirement.retirementSettings.upsert({
-          personId: otherPersonId,
-          annualInflation: "0.03",
-        }),
-      ).rejects.toThrow(/needs its return after retirement$/);
-      // Other tests count this person's rows: none was written.
-      await db
-        .delete(sqliteSchema.people)
-        .where(eq(sqliteSchema.people.id, otherPersonId));
-    });
   });
 
-  describe("Social Security comes out of this amount: one choice", () => {
+  it("Social Security comes out of this amount: the choice outlives a strategy that has none", async () => {
     const save = async (
       edit: Partial<
         Parameters<typeof caller.retirement.retirementSettings.upsert>[0]
       >,
-    ) => {
-      const row = await caller.retirement.retirementSettings.upsert({
+    ) =>
+      (await caller.retirement.retirementSettings.upsert({
         ...baseSettings(),
         ...edit,
-      });
-      return [
-        row!.cpSsInAmount,
-        row!.enSsInAmount,
-        row!.vdSsInAmount,
-        row!.rmdSsInAmount,
-        row!.vpwSsInAmount,
-      ];
-    };
-    const every = (value: boolean | null) => Array(5).fill(value);
-    /** A row from a version that kept a choice per strategy. */
-    const storeSeparate = (withdrawalStrategy: string) =>
-      db
-        .update(sqliteSchema.retirementSettings)
-        .set({
-          withdrawalStrategy,
-          cpSsInAmount: true,
-          enSsInAmount: false,
-          vdSsInAmount: null,
-          rmdSsInAmount: null,
-          vpwSsInAmount: null,
-        })
-        .where(eq(sqliteSchema.retirementSettings.personId, personId))
-        .run();
-
-    it("a choice sent for one strategy is every strategy's", async () => {
-      expect(await save({ vpwSsInAmount: true })).toEqual(every(true));
-      expect(await save({ cpSsInAmount: null })).toEqual(every(null));
-    });
-
-    it("a change of strategy takes the running strategy's choice along", async () => {
-      storeSeparate("constant_percentage");
-      expect(await save({ withdrawalStrategy: "endowment" })).toEqual(
-        every(true),
-      );
-      storeSeparate("vpw");
-      expect(await save({ withdrawalStrategy: "constant_percentage" })).toEqual(
-        every(null),
-      );
-    });
-
-    it("the choice outlives a strategy that has no switch", async () => {
-      await save({ withdrawalStrategy: "vpw", vpwSsInAmount: true });
-      await save({ withdrawalStrategy: "fixed" });
-      expect(await save({ withdrawalStrategy: "vanguard_dynamic" })).toEqual(
-        every(true),
-      );
-    });
-
-    it("any other save leaves separate stored choices as they are", async () => {
-      const separate = [true, false, null, null, null];
-      storeSeparate("constant_percentage");
-      expect(await save({ salaryCap: "150000" })).toEqual(separate);
-      expect(await save({ withdrawalStrategy: "constant_percentage" })).toEqual(
-        separate,
-      );
-      await save({ withdrawalStrategy: "fixed", cpSsInAmount: null });
-    });
+      }))!.ssInAmount;
+    expect(await save({ withdrawalStrategy: "vpw", ssInAmount: true })).toBe(
+      true,
+    );
+    expect(await save({ withdrawalStrategy: "fixed" })).toBe(true);
+    expect(await save({ withdrawalStrategy: "vanguard_dynamic" })).toBe(true);
+    expect(await save({ withdrawalStrategy: "fixed", ssInAmount: false })).toBe(
+      false,
+    );
   });
 
   describe("where unspent RMD money goes", () => {
@@ -427,7 +356,6 @@ describe("retirement.retirementSettings", () => {
           withdrawalOrder: ["solo401k", "401k", "ira", "brokerage", "hsa"],
           withdrawalSplits: { solo401k: 0.2, "401k": 0.8 },
         })
-        .where(eq(sqliteSchema.retirementSettings.personId, personId))
         .run();
       const saved = await caller.retirement.retirementSettings.upsert({
         ...baseSettings(),
@@ -562,6 +490,7 @@ describe("retirement.retirementSalaryOverrides", () => {
   let db: Awaited<ReturnType<typeof createTestCaller>>["db"];
   let cleanup: () => void;
   let personId: number;
+  let profileId: number;
 
   beforeAll(async () => {
     const ctx = await createTestCaller(adminSession);
@@ -569,6 +498,7 @@ describe("retirement.retirementSalaryOverrides", () => {
     db = ctx.db;
     cleanup = ctx.cleanup;
     personId = await seedPerson(db);
+    profileId = await seedRetirementProfile(db);
   });
 
   afterAll(() => cleanup());
@@ -583,6 +513,7 @@ describe("retirement.retirementSalaryOverrides", () => {
 
     it("creates a salary override", async () => {
       const created = await caller.retirement.retirementSalaryOverrides.create({
+        profileId,
         personId,
         projectionYear: 2030,
         overrideSalary: "150000",
@@ -597,6 +528,7 @@ describe("retirement.retirementSalaryOverrides", () => {
 
     it("creates a second override for a different year", async () => {
       await caller.retirement.retirementSalaryOverrides.create({
+        profileId,
         personId,
         projectionYear: 2035,
         overrideSalary: "180000",
@@ -730,14 +662,12 @@ describe("retirement.retirementProfiles", () => {
       personId: personA,
       retirementAge: 65,
       endAge: 95,
-      returnAfterRetirement: "0.06",
       annualInflation: "0.03",
     });
     await caller.retirement.retirementSettings.upsert({
       personId: personB,
       retirementAge: 62,
       endAge: 90,
-      returnAfterRetirement: "0.06",
       annualInflation: "0.03",
       taxMultiplier: "1.1",
     });
@@ -793,16 +723,13 @@ describe("retirement.retirementProfiles", () => {
     expect(rows).toHaveLength(2);
   });
 
-  it("duplicate clones EACH person's own retirement_settings row, not the primary's row fanned out to everyone", async () => {
-    // personA's row holds the default tax multiplier, personB's 1.1: each
-    // person's new row keeps their OWN values, never the primary's.
+  it("duplicate copies the source's one settings row", async () => {
+    // Whoever saves edits the profile's one row: personB's save set the 1.1.
     const settings = await caller.retirement.retirementSettings.list();
-    const newRows = settings.filter((s) => s.profileId === secondProfileId);
-    expect(newRows).toHaveLength(2);
-    const multiplierOf = (id: number) =>
-      newRows.find((r) => r.personId === id)!.taxMultiplier;
-    expect(multiplierOf(personB)).toBe("1.1");
-    expect(multiplierOf(personA)).not.toBe("1.1");
+    expect(settings.map((s) => [s.profileId, s.taxMultiplier])).toEqual([
+      [firstProfileId, "1.1"],
+      [secondProfileId, "1.1"],
+    ]);
   });
 
   it("duplicate creates a retirement_profile_people row for every person (completeness invariant), each sourced from their own source row", async () => {
@@ -823,38 +750,27 @@ describe("retirement.retirementProfiles", () => {
   });
 
   // Regression: retirementSettings.upsert / retirementProfilePeople.upsertPerson
-  // used to scope their writes by personId ALONE. Once a person can hold one
-  // row per profile (this describe block: personA/personB each have a row in
-  // BOTH firstProfileId and secondProfileId), an edit to one profile matched
-  // and silently overwrote every profile's row for that person (found
+  // used to scope their writes by personId ALONE, so an edit to one profile
+  // matched and silently overwrote every profile's row for that person (found
   // 2026-08-30, phase 4 of the Retirement Profiles migration).
   describe("profile-scoped writes", () => {
     it("retirementSettings.upsert only touches the targeted profile's row", async () => {
       const before = await caller.retirement.retirementSettings.list();
-      const firstRow = before.find(
-        (s) => s.personId === personA && s.profileId === firstProfileId,
-      )!;
-      const secondRow = before.find(
-        (s) => s.personId === personA && s.profileId === secondProfileId,
-      )!;
+      const firstRow = before.find((s) => s.profileId === firstProfileId)!;
+      const secondRow = before.find((s) => s.profileId === secondProfileId)!;
       expect(firstRow.annualInflation).toBe(secondRow.annualInflation);
 
       await caller.retirement.retirementSettings.upsert({
         personId: personA,
         profileId: firstProfileId,
-        returnAfterRetirement: firstRow.returnAfterRetirement,
         annualInflation: "0.05",
       });
 
       const after = await caller.retirement.retirementSettings.list();
-      const firstAfter = after.find(
-        (s) => s.personId === personA && s.profileId === firstProfileId,
-      )!;
-      const secondAfter = after.find(
-        (s) => s.personId === personA && s.profileId === secondProfileId,
-      )!;
+      const firstAfter = after.find((s) => s.profileId === firstProfileId)!;
+      const secondAfter = after.find((s) => s.profileId === secondProfileId)!;
       expect(firstAfter.annualInflation).toBe("0.05");
-      // The OTHER profile's row for the same person must be untouched.
+      // The OTHER profile's row must be untouched.
       expect(secondAfter.annualInflation).toBe(secondRow.annualInflation);
     });
 
@@ -1197,9 +1113,8 @@ describe("retirement.retirementProfiles", () => {
       sourceProfileId: firstProfileId,
       name: "Second profile again",
     });
-    await caller.settings.appSettings.upsert({
-      key: "active_retirement_profile_id",
-      value: firstProfileId,
+    await caller.retirement.retirementProfiles.setActive({
+      id: firstProfileId,
     });
     await expect(
       caller.retirement.retirementProfiles.delete({ id: firstProfileId }),
@@ -1208,34 +1123,17 @@ describe("retirement.retirementProfiles", () => {
     await caller.retirement.retirementProfiles.delete({ id: recreated!.id });
   });
 
-  it("delete refuses the implicitly active profile when the setting is unset or stale", async () => {
-    const other = await caller.retirement.retirementProfiles.duplicate({
-      sourceProfileId: firstProfileId,
-      name: "Higher id",
-    });
-    const lowestId = Math.min(firstProfileId, other!.id);
-    const highestId = Math.max(firstProfileId, other!.id);
-
-    // Unset: the lowest id is the active profile.
-    db.delete(sqliteSchema.appSettings)
-      .where(eq(sqliteSchema.appSettings.key, "active_retirement_profile_id"))
-      .run();
+  it("setActive refuses a profile that is gone, and the setting that named the active one can't be written", async () => {
     await expect(
-      caller.retirement.retirementProfiles.delete({ id: lowestId }),
-    ).rejects.toThrow(/active profile/);
-
-    // Stale (points at a profile that no longer exists): same fallback. A save of one is refused.
-    const stale = { key: "active_retirement_profile_id", value: 999999 };
-    await expect(
-      caller.settings.appSettings.upsert(stale),
+      caller.retirement.retirementProfiles.setActive({ id: 999999 }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
-    db.insert(sqliteSchema.appSettings).values(stale).run();
     await expect(
-      caller.retirement.retirementProfiles.delete({ id: lowestId }),
-    ).rejects.toThrow(/active profile/);
-
-    // The non-active one still deletes.
-    await caller.retirement.retirementProfiles.delete({ id: highestId });
+      caller.settings.appSettings.upsert({
+        key: "active_retirement_profile_id",
+        value: firstProfileId,
+      }),
+    ).rejects.toThrow();
+    expect(activeProfileIdOf(db, "retirement")).toBe(firstProfileId);
   });
 
   it("delete refuses to remove a profile a Plan is set to", async () => {

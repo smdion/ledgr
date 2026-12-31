@@ -114,30 +114,12 @@ describe("reads in saved order on either database", () => {
     );
   });
 
-  it("every Net Worth figure reads the same home when two loans are active", async () => {
-    const loans = ["400000", "900000"].map(
-      (propertyValuePurchase, index) =>
-        t.db
-          .insert(schema.mortgageLoans)
-          .values({
-            name: `Invented loan ${index}`,
-            isActive: true,
-            principalAndInterest: "1000",
-            interestRate: "0",
-            termYears: 30,
-            originalLoanAmount: "360000",
-            firstPaymentDate: "2024-01-01",
-            propertyValuePurchase,
-          })
-          .returning({ id: schema.mortgageLoans.id })
-          .get().id,
-    );
-    for (const isActive of [false, true])
-      t.db
-        .update(schema.mortgageLoans)
-        .set({ isActive })
-        .where(eq(schema.mortgageLoans.id, loans[0]!))
-        .run();
+  it("every Net Worth figure reads the same home", async () => {
+    // Two rows can't be saved, but a read must still agree on one.
+    t.db
+      .insert(schema.homes)
+      .values([{ purchasePrice: "400000" }, { purchasePrice: "900000" }])
+      .run();
     seedSnapshot(t.db);
     unorderedReadsReversed();
     const { netWorth, assets } = t.caller;
@@ -155,18 +137,8 @@ describe("reads in saved order on either database", () => {
 
   it("the comparison adds home improvements in saved order", async () => {
     t.db
-      .insert(schema.mortgageLoans)
-      .values({
-        name: "Invented loan",
-        isActive: true,
-        principalAndInterest: "1000",
-        interestRate: "0",
-        termYears: 30,
-        originalLoanAmount: "1000",
-        firstPaymentDate: "2024-01-01",
-        propertyValuePurchase: "0",
-        propertyValueEstimated: "1000",
-      })
+      .insert(schema.homes)
+      .values({ purchasePrice: "0", estimatedValue: "1000" })
       .run();
     const ids = ["0.1", "0.2", "0.3"].map(
       (cost) =>
@@ -242,6 +214,7 @@ async function seedPickLists() {
       name: "Invented",
       retirementBudgetProfileId: budgets[1]!,
       growthChoice: "default",
+      isActive: true,
     })
     .run();
   const salaryProfileId = seedSalaryProfile(t.db, { name: "Invented" });

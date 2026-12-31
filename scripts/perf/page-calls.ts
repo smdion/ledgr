@@ -148,38 +148,18 @@ function zeroCounts(): WorkCounts {
 
 /** The active profiles as the client resolves them, from the shell's results. */
 async function idsFrom(results: Map<string, unknown>): Promise<PageIds> {
-  const { storedRowId } = await import("@/lib/utils/stored-integer");
-  const keys = await import("@/lib/constants/settings-keys");
-  const settings = (results.get("settings.appSettings.list") ?? []) as {
-    key: string;
-    value: unknown;
-  }[];
-  const listed = (pathName: string) =>
-    (results.get(pathName) ?? []) as { id: number; isActive?: boolean }[];
-  const activeOf = (key: string, pathName: string) => {
-    const id = storedRowId(settings.find((s) => s.key === key)?.value, null);
-    return listed(pathName).some((p) => p.id === id) ? id : null;
-  };
-  // A saved retirement id that names no profile reads as the lowest-id one, as the client reads it.
-  const retirementPath = "retirement.retirementProfiles.list";
-  const retirementIds = listed(retirementPath).map((p) => p.id);
-  const lowestRetirementId =
-    retirementIds.length > 0 ? Math.min(...retirementIds) : null;
+  const { pickActiveProfile } =
+    await import("@/lib/pure/household/active-profile");
+  const activeOf = (pathName: string) =>
+    pickActiveProfile(
+      (results.get(pathName) ?? []) as { id: number; isActive: boolean }[],
+    )?.id ?? null;
   const now = new Date();
   return {
-    budgetProfile:
-      listed("budget.listProfileChoices").find((p) => p.isActive)?.id ?? null,
-    contributionProfile: activeOf(
-      keys.SK_ACTIVE_CONTRIB_PROFILE_ID,
-      "contributionProfile.list",
-    ),
-    salaryProfile: activeOf(
-      keys.SK_ACTIVE_SALARY_PROFILE_ID,
-      "salaryProfile.list",
-    ),
-    retirementProfile:
-      activeOf(keys.SK_ACTIVE_RETIREMENT_PROFILE_ID, retirementPath) ??
-      lowestRetirementId,
+    budgetProfile: activeOf("budget.listProfileChoices"),
+    contributionProfile: activeOf("contributionProfile.list"),
+    salaryProfile: activeOf("salaryProfile.list"),
+    retirementProfile: activeOf("retirement.retirementProfiles.list"),
     year: now.getFullYear(),
     today: now.toISOString().slice(0, 10),
   };

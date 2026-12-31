@@ -28,7 +28,6 @@ const loan = {
   termYears: 30,
   originalLoanAmount: "280000",
   firstPaymentDate: "2022-09-01",
-  propertyValuePurchase: "350000",
 };
 
 /** 2024 entered as $4,000 under a loan, then edited to $4,200 after its refinance. */

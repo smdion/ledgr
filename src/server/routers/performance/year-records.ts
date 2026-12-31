@@ -7,10 +7,11 @@ import * as schema from "@/lib/db/schema";
 import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import { toNumber } from "@/lib/utils/numbers";
 import {
-  captureYearRollups,
-  editAnnualRow,
-  syncYearRollups,
-} from "@/server/services/performance/performance-rollups";
+  editHistoryRow,
+  forgetRecordedReturns,
+  hasRecords,
+  movesMoney,
+} from "@/server/services/performance/history-edits";
 import { loadPerformanceChecks } from "@/server/services/performance/performance-checks";
 import {
   editAccountRow,
@@ -67,7 +68,6 @@ const accountUpdateInput = z.object({
   totalContributions: zDecimalOpt,
   yearlyGainLoss: zDecimalOpt,
   endingBalance: zDecimalOpt,
-  annualReturnPct: zDecimal.nullable().optional(),
   employerContributions: zDecimalOpt,
   fees: zDecimalOpt,
   distributions: zDecimalOpt,
@@ -76,12 +76,12 @@ const accountUpdateInput = z.object({
 
 export const yearRecordProcedures = {
   /**
-   * Edit a year's category totals row (no lifetime fields) via editAnnualRow;
-   * a finalized row carries to Portfolio and later lifetimes, as an account edit does. Stamps the performance date. Refuses a row that isn't stored and a rollup row.
+   * Edit a category's year that no account's record stands behind: its history row's figures (no lifetime
+   * fields). Portfolio and later lifetimes follow. Stamps the performance date. Refuses a rollup row, and a category an account has a record in that year.
    */
   updateAnnual: adminProcedure
     .input(
-      annualUpdateInput.superRefine(fitsColumnsOf(schema.annualPerformance)),
+      annualUpdateInput.superRefine(fitsColumnsOf(schema.performanceHistory)),
     )
     .mutation(async ({ ctx, input }) => {
       const { id, ...fields } = input;
@@ -91,19 +91,20 @@ export const yearRecordProcedures = {
       await ctx.db.transaction(async (tx) => {
         const [before] = await tx
           .select()
-          .from(schema.annualPerformance)
-          .where(eq(schema.annualPerformance.id, id));
+          .from(schema.performanceHistory)
+          .where(eq(schema.performanceHistory.id, id));
         if (!before) throw rowGone();
         if (isRollupCategory(before.category))
           throw new TRPCError({ code: "BAD_REQUEST", message: ROLLUP_SENT });
-        await editAnnualRow(tx, before, updates);
+        if (await hasRecords(tx, before)) throw rowGone();
+        await editHistoryRow(tx, before, updates);
         await stampPerformanceUpdated(tx);
       });
       return { ok: true };
     }),
 
   /**
-   * Edit one account row via editAccountRow (rows stay balanced, rollups follow).
+   * Edit one account row via editAccountRow (rows stay balanced).
    * `chainNextYear` moves next year's beginning; `dryRun` returns changes, writes nothing.
    */
   updateAccount: adminProcedure
@@ -116,26 +117,14 @@ export const yearRecordProcedures = {
         .superRefine(accountRowBounds),
     )
     .mutation(async ({ ctx, input }) => {
-      const { id, chainNextYear, dryRun, annualReturnPct, ...fields } = input;
+      const { id, chainNextYear, dryRun, ...fields } = input;
       const edit: AccountEdit = definedFields(fields);
-      if (Object.keys(edit).length === 0 && annualReturnPct === undefined)
-        return { ok: true, preview: null };
-      const run = async (tx: DbOrTx) => {
-        if (annualReturnPct !== undefined) {
-          const [set] = await tx
-            .update(schema.accountPerformance)
-            .set({ annualReturnPct })
-            .where(eq(schema.accountPerformance.id, id))
-            .returning({ id: schema.accountPerformance.id });
-          if (!set) throw rowGone();
-        }
-        return Object.keys(edit).length > 0
-          ? editAccountRow(tx, id, edit, {
-              chainNextYear,
-              today: ctx.scope.today,
-            })
-          : null;
-      };
+      if (Object.keys(edit).length === 0) return { ok: true, preview: null };
+      const run = (tx: DbOrTx) =>
+        editAccountRow(tx, id, edit, {
+          chainNextYear,
+          today: ctx.scope.today,
+        });
       if (dryRun) {
         let preview: EditPreview | null = null;
         try {
@@ -253,20 +242,6 @@ export const yearRecordProcedures = {
     .mutation(async ({ ctx, input }) => {
       if (input.accounts.length === 0) return { ok: true };
       await ctx.db.transaction(async (tx) => {
-        const years = await tx
-          .selectDistinct({ year: schema.accountPerformance.year })
-          .from(schema.accountPerformance)
-          .where(
-            inArray(
-              schema.accountPerformance.id,
-              input.accounts.map((a) => a.id),
-            ),
-          )
-          .orderBy(schema.accountPerformance.year);
-        const before = [];
-        // One at a time on the transaction's connection.
-        for (const { year } of years)
-          before.push(await captureYearRollups(tx, year));
         const stored = await tx
           .select()
           .from(schema.accountPerformance)
@@ -312,7 +287,12 @@ export const yearRecordProcedures = {
             .returning()
             .then(writtenRow("Performance row"));
         }
-        for (const b of before) await syncYearRollups(tx, b);
+        await forgetRecordedReturns(
+          tx,
+          stored.filter((row) =>
+            input.accounts.some((a) => a.id === row.id && movesMoney(row, a)),
+          ),
+        );
         await stampPerformanceUpdated(tx);
         if (input.simplefinFill)
           await recordFill(tx, "performance", input.simplefinFill);

@@ -1,17 +1,18 @@
-/** The pay a contribution row runs on: its per-check schedule, and the household's joint rows. */
+/** The pay a contribution row runs on: its per-check schedule, and the household's joint rows.
+ *  Imports by path: the migrator bundles this file (v0128-held-values.ts). */
 import type {
   AccountOwnership,
   ContributionMethod,
   EmployerMatchType,
-} from "@/lib/config/enum-values";
-import { getPeriodsPerYear } from "@/lib/config/pay-periods";
+} from "../../config/enum-values";
+import { getPeriodsPerYear } from "../../config/pay-periods";
 import {
   filterActiveJobs,
   findActiveJob,
   hasJobEnded,
   type JobLike,
   personJobIn,
-} from "@/lib/pure/household/profiles";
+} from "../household/profiles";
 
 /** A job as a contribution row's pay schedule reads it. */
 export type JobRef = {

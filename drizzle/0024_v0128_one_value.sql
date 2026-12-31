@@ -1,0 +1,1 @@
+ALTER TABLE "retirement_settings" ADD COLUMN "ss_in_amount" boolean;

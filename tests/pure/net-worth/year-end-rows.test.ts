@@ -1,10 +1,11 @@
 /**
  * The year-end history's stored-year stages (lib/pure/net-worth/
  * year-end-rows.ts), on an invented household: a 401k and a brokerage
- * account, 2024 finalized, 2025 still open. buildYearEndHistory's full rows
+ * account, 2024 closed, 2025 still open. buildYearEndHistory's full rows
  * stay pinned in tests/baseline (netWorth.*, historical.*, milestones.*).
  */
 import { describe, expect, it } from "vitest";
+import type { TotalsRow } from "@/lib/pure/investments/performance-totals";
 import {
   homeFiguresByYear,
   mortgageBalanceByYearFrom,
@@ -50,40 +51,42 @@ const accountPerfRows = [
   accountRow(3, 2025, 1, 1000, 100),
 ];
 
-const annualRow = (
+/** A closed year's Performance total. */
+const closedTotal = (
   year: number,
-  category: string,
-  endingBalance: string,
-  annualReturnPct: string | null,
-) => ({
+  category: TotalsRow["category"],
+  endingBalance: number,
+  annualReturnPct: number | null,
+): TotalsRow => ({
   year,
   category,
-  isFinalized: true,
-  beginningBalance: "0",
-  totalContributions: "0",
-  employerContributions: "0",
-  yearlyGainLoss: "0",
+  beginningBalance: 0,
+  totalContributions: 0,
+  employerContributions: 0,
+  yearlyGainLoss: 0,
   endingBalance,
-  distributions: "0",
-  fees: "0",
-  rollovers: "0",
+  distributions: 0,
+  fees: 0,
+  rollovers: 0,
   annualReturnPct,
+  lifetime: null,
 });
 
-const annualPerfRows = [
-  annualRow(2024, "401k/IRA", "999", null),
-  annualRow(2024, "Portfolio", "1500.5", "0.05"),
+const closedTotals = [
+  closedTotal(2024, "401k/IRA", 999, null),
+  closedTotal(2024, "Brokerage", 500, null),
+  closedTotal(2024, "Portfolio", 1500.5, 0.05),
 ];
 
 function performance() {
   const perf = yearEndPerformance(
     accountPerfRows,
-    annualPerfRows,
+    closedTotals,
     resolveHistoryMaster,
   );
   const summary = yearEndPerformanceSummary(
     accountPerfRows,
-    annualPerfRows,
+    closedTotals,
     perf.allPerfAccountYears,
     resolveHistoryMaster,
   );
@@ -129,20 +132,17 @@ describe("yearEndPerformance", () => {
     ]);
   });
 
-  it("takes each finalized category from its annual row, every other one from its accounts", () => {
+  it("takes a closed year's categories from its totals, an open year's from its accounts", () => {
     const { perfByCategoryByYear } = performance();
     expect(Object.keys(perfByCategoryByYear.get(2024)!)).toEqual([
       "401k/IRA",
       "Brokerage",
     ]);
-    expect(perfByCategoryByYear.get(2024)!["401k/IRA"]!.endingBalance).toBe(
-      999,
-    );
-    expect(perfByCategoryByYear.get(2024)!.Brokerage).toEqual({
-      endingBalance: 500,
+    expect(perfByCategoryByYear.get(2024)!["401k/IRA"]).toEqual({
+      endingBalance: 999,
       contributions: 0,
       employerMatch: 0,
-      gainLoss: 20,
+      gainLoss: 0,
       distributions: 0,
       employerMatchDiscount: 0,
     });
@@ -152,7 +152,7 @@ describe("yearEndPerformance", () => {
     });
   });
 
-  it("groups by parent category and prefers the finalized Portfolio summary", () => {
+  it("groups by parent category and takes a closed year's summary from its Portfolio total", () => {
     const { perfByParentCategoryByYear, perfSummaryByYear } = performance();
     expect(perfByParentCategoryByYear.get(2024)).toMatchObject({
       Retirement: { endingBalance: 1000, employerMatch: 10 },
@@ -166,22 +166,6 @@ describe("yearEndPerformance", () => {
       beginningBalance: 1000,
       endingBalance: 1100,
     });
-  });
-
-  // A return too large for its column is stored as null (annual-rollups pct).
-  it("computes a finalized Portfolio row's return from its flows when none is stored", () => {
-    const row = {
-      ...annualRow(2023, "Portfolio", "501", null),
-      beginningBalance: "1",
-      yearlyGainLoss: "500",
-    };
-    const { perfSummaryByYear } = yearEndPerformanceSummary(
-      [],
-      [row],
-      new Set(),
-      resolveHistoryMaster,
-    );
-    expect(perfSummaryByYear.get(2023)?.returnPct).toBe(500);
   });
 });
 
@@ -208,7 +192,27 @@ describe("storedYearEndRows", () => {
     portfolioByTaxLocation: null,
   });
 
-  it("builds a year's row from finalized performance first, the stored row otherwise", () => {
+  it("takes the tax split from the year's own last snapshot, else the one stored at its close", () => {
+    const atClose = { retirement: { pre_tax: 700 }, portfolio: {} };
+    const now = { retirement: { pre_tax: 650 }, portfolio: {} };
+    const { history } = storedYearEndRows({
+      ...performance(),
+      nwRows: ["2019-12-31", "2024-12-31"].map((day) => ({
+        ...nwRow(day),
+        portfolioByTaxLocation: atClose,
+      })),
+      mortgageBalanceByYear: new Map(),
+      homeImprovementsCumulativeByYear: new Map(),
+      propTaxByYear: new Map(),
+      taxSplitByYear: new Map([[2024, now]]),
+    });
+    expect(history.map((row) => row.portfolioByTaxLocation)).toEqual([
+      atClose,
+      now,
+    ]);
+  });
+
+  it("builds a year's row from its records first, the stored row otherwise", () => {
     const perf = performance();
     const { mortgageBalanceByYear } = mortgageBalanceByYearFrom(
       [],
@@ -223,8 +227,9 @@ describe("storedYearEndRows", () => {
       mortgageBalanceByYear,
       homeImprovementsCumulativeByYear: new Map([[2024, 4000]]),
       propTaxByYear: new Map([[2024, 150]]),
+      taxSplitByYear: new Map(),
     });
-    const [old, finalized] = history;
+    const [old, closed] = history;
     expect(old).toMatchObject({
       year: 2019,
       isCurrent: false,
@@ -235,7 +240,7 @@ describe("storedYearEndRows", () => {
       perfEndingBalance: null,
       homeImprovements: 0,
     });
-    expect(finalized).toMatchObject({
+    expect(closed).toMatchObject({
       year: 2024,
       portfolioTotal: 1500,
       netWorth: 1620,
@@ -247,6 +252,35 @@ describe("storedYearEndRows", () => {
       ytdRatio: 1,
     });
   });
+
+  it("a year end reads the loans from the year the first one is owed", () => {
+    const loan = {
+      id: 1,
+      name: "Home loan",
+      isActive: true,
+      refinancedFromId: null,
+      paidOffDate: null,
+      principalAndInterest: "1000",
+      interestRate: "0",
+      termYears: 30,
+      originalLoanAmount: "360000",
+      // Closed in December 2024.
+      firstPaymentDate: "2025-02-01",
+      apiBalance: null,
+      apiBalanceDate: null,
+    };
+    const { mortgageBalanceByYear } = mortgageBalanceByYearFrom(
+      [loan],
+      [2023, 2024, 2025].map((y) => ({ yearEndDate: `${y}-12-31` })),
+      [],
+      new Date(2026, 2, 7),
+    );
+    expect([...mortgageBalanceByYear]).toEqual([
+      [2024, 360_000],
+      [2025, 349_000],
+    ]);
+  });
+
   it("reads a stored AGI of 0 as none entered", () => {
     const { history } = storedYearEndRows({
       ...performance(),
@@ -257,6 +291,7 @@ describe("storedYearEndRows", () => {
       mortgageBalanceByYear: new Map(),
       homeImprovementsCumulativeByYear: new Map(),
       propTaxByYear: new Map(),
+      taxSplitByYear: new Map(),
     });
     expect(history.map((row) => row.combinedAgi)).toEqual([null, 80000]);
   });
@@ -268,6 +303,7 @@ describe("storedYearEndRows", () => {
       mortgageBalanceByYear: new Map([[2024, 300]]),
       homeImprovementsCumulativeByYear: new Map([[2024, 4000]]),
       propTaxByYear: new Map([[2024, 150]]),
+      taxSplitByYear: new Map(),
     });
     const [row] = history;
     // Each of the three same-typed maps lands in its own field only.

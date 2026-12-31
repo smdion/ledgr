@@ -20,7 +20,7 @@ export function useEffectiveProfileId(
     validIds: Set<number> | number[] | undefined;
     /** The page's own local selection tier, if any. */
     localSelection?: number | null;
-    /** The active profile id — budget's isActive row, or the active-profile setting. */
+    /** The active profile's id; null when none is active. */
     activeProfileId: number | null;
   },
 ): EffectiveProfileId {

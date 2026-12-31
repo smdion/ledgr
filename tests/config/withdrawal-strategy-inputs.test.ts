@@ -26,11 +26,7 @@ const HAND_WRITTEN = {
   rmdMultiplier: zDecimal.optional(),
   vpwCap: zDecimal.nullable().optional(),
   vpwEndAge: z.number().int().min(90).max(110).nullable().optional(),
-  cpSsInAmount: z.boolean().nullable().optional(),
-  enSsInAmount: z.boolean().nullable().optional(),
-  vdSsInAmount: z.boolean().nullable().optional(),
-  rmdSsInAmount: z.boolean().nullable().optional(),
-  vpwSsInAmount: z.boolean().nullable().optional(),
+  ssInAmount: z.boolean().optional(),
 };
 
 const SAMPLES: unknown[] = [

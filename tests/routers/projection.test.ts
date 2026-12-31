@@ -10,13 +10,14 @@ import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
 import { eq } from "drizzle-orm";
 import {
   createTestCallerFor,
+  firstRetirementProfileId,
   seedActiveContributions,
   seedContributionProfile,
   seedFirstProfileWithRaise,
   seedPerformanceAccount,
   seedStandardDataset,
 } from "./setup";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { activateProfile, activeProfileIdOf } from "../helpers/active-profile";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
@@ -191,17 +192,13 @@ describe("projection router — computeProjection", () => {
     db.insert(schema.retirementSettings)
       .values({
         personId,
-        returnAfterRetirement: "0.05",
         annualInflation: "0.03",
         spendingRaise: "0.025",
         taxMultiplier: "1.0",
-        grossUpForTaxes: true,
         withdrawalStrategy: "fixed",
         gkSkipInflationAfterLoss: true,
         enableRothConversions: false,
         enableIrmaaAwareness: false,
-        enableAcaAwareness: false,
-        householdSize: 2,
         filingStatus: "MFJ",
       })
       .run();
@@ -330,7 +327,15 @@ describe("projection router — computeProjection", () => {
     const lumpSum = (
       targetAccount: "ira" | "brokerage",
       targetParentCategory: "Retirement" | "Portfolio",
-    ) => ({ amount: 50_000, targetAccount, targetParentCategory });
+    ) => ({
+      // Whole, as a save stores it.
+      amount: 50_000,
+      targetAccount,
+      targetParentCategory,
+      taxType: "traditional" as const,
+      targetOwnerName: "",
+      targetPerformanceAccountId: null,
+    });
     const yearWith = async (sent: Record<string, unknown>) => {
       const { result } = await caller.projection.computeProjection(sent);
       const row = result!.projectionByYear.find((r) => r.year === year)!;
@@ -363,13 +368,16 @@ describe("projection router — computeProjection", () => {
     ).toEqual(asRetirement);
 
     const { projectionOverrides } = caller.retirement;
-    const overrideType = "decumulation";
+    const set = {
+      overrideType: "decumulation" as const,
+      profileId: firstRetirementProfileId(db),
+    };
     await projectionOverrides.save({
-      overrideType,
+      ...set,
       overrides: decumulationOverrides,
     });
     expect(await yearWith({})).toEqual(asRetirement);
-    await projectionOverrides.clear({ overrideType });
+    await projectionOverrides.clear(set);
   });
 
   it("a lump sum saved by name alone keeps its account when that account gets a label", async () => {
@@ -420,18 +428,17 @@ describe("projection router — computeProjection", () => {
         await caller.projection.computeProjection(input)
       ).result!.projectionByYear.at(-1)!.retirementBalance;
     // A 0% Changes by year row moves the result only when the 401k saves.
-    const activeKey = eq(schema.appSettings.key, SK_ACTIVE_CONTRIB_PROFILE_ID);
-    const priorActive = db
-      .select()
-      .from(schema.appSettings)
-      .where(activeKey)
-      .get();
+    const priorActive = activeProfileIdOf(db, "contribution");
     seedActiveContributions(db, "20");
     const before = await endOf({});
     const year = new Date().getFullYear() + 2;
     const saved = [{ year, contributionRate: 0 }];
+    const set = {
+      overrideType: "accumulation" as const,
+      profileId: firstRetirementProfileId(db),
+    };
     await caller.retirement.projectionOverrides.save({
-      overrideType: "accumulation",
+      ...set,
       overrides: saved,
     });
     try {
@@ -444,11 +451,10 @@ describe("projection router — computeProjection", () => {
       expect(await endOf({ accumulationOverrides: [] })).toBeCloseTo(before, 2);
     } finally {
       await caller.retirement.projectionOverrides.save({
-        overrideType: "accumulation",
+        ...set,
         overrides: [],
       });
-      db.delete(schema.appSettings).where(activeKey).run();
-      if (priorActive) db.insert(schema.appSettings).values(priorActive).run();
+      activateProfile(db, "contribution", priorActive);
     }
   });
 

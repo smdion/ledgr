@@ -69,23 +69,20 @@ export function withGainsBehind<
 >(
   page: {
     accountRows: readonly A[];
-    annualRows: readonly { year: number; isFinalized: boolean }[];
+    closedYears: ReadonlySet<number>;
     currentYear: number | null;
     performanceLastUpdated: string | null;
   },
   today: string,
 ) {
-  const { currentYear, performanceLastUpdated } = page;
+  const { closedYears, currentYear, performanceLastUpdated } = page;
   const updatedOn =
     performanceLastUpdated === null
       ? null
       : calendarDateOf(parseLocalDateOnly(performanceLastUpdated));
-  const closed = new Set(
-    page.annualRows.filter((r) => r.isFinalized).map((r) => r.year),
-  );
   return page.accountRows.map((r) => ({
     ...r,
-    gainsBehind: yearInProgress(r.year, closed, currentYear, today)
+    gainsBehind: yearInProgress(r.year, closedYears, currentYear, today)
       ? gainsBehind(r.checks, updatedOn)
       : null,
   }));

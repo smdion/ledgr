@@ -12,10 +12,8 @@ import {
   THIRD_ADULT_LEFT_OUT,
 } from "@/lib/config/plan-exclusions";
 import * as schema from "@/lib/db/schema-sqlite";
-import {
-  SK_ACTIVE_CONTRIB_PROFILE_ID,
-  SK_TAX_FILING_STATUS,
-} from "@/lib/constants/settings-keys";
+import { SK_TAX_FILING_STATUS } from "@/lib/constants/settings-keys";
+import { activateProfile } from "../helpers/active-profile";
 import { personSavedIn } from "@/lib/pure/contributions/contributions-reading";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import type { Envelope } from "@/server/readings/envelope";
@@ -105,12 +103,7 @@ async function household() {
       ),
     },
   });
-  const value = contributionProfileId;
-  t.db
-    .insert(schema.appSettings)
-    .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value })
-    .onConflictDoUpdate({ target: schema.appSettings.key, set: { value } })
-    .run();
+  activateProfile(t.db, "contribution", contributionProfileId);
   // The household's return status (a W-4 never stands in for it).
   t.db
     .insert(schema.appSettings)
@@ -246,7 +239,7 @@ describe("the paycheck reading equals the pages", () => {
       jobId: null,
       accountType: "ira",
     });
-    const value = seedContributionProfile(t.db, {
+    const profileId = seedContributionProfile(t.db, {
       contributionActiveFields: {
         contributionAccounts: {
           [String(ira)]: {
@@ -256,11 +249,7 @@ describe("the paycheck reading equals the pages", () => {
         },
       },
     });
-    t.db
-      .insert(schema.appSettings)
-      .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value })
-      .onConflictDoUpdate({ target: schema.appSettings.key, set: { value } })
-      .run();
+    activateProfile(t.db, "contribution", profileId);
     t.db
       .insert(schema.appSettings)
       .values({ key: SK_TAX_FILING_STATUS, value: "MFJ" })
@@ -354,7 +343,7 @@ async function cara(oldType: "401k" | "403b" = "401k") {
     jobId: null,
     accountType: "ira",
   });
-  const value = seedContributionProfile(t.db, {
+  const profileId = seedContributionProfile(t.db, {
     contributionActiveFields: {
       contributionAccounts: {
         [String(now)]: {
@@ -368,11 +357,7 @@ async function cara(oldType: "401k" | "403b" = "401k") {
       },
     },
   });
-  t.db
-    .insert(schema.appSettings)
-    .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value })
-    .onConflictDoUpdate({ target: schema.appSettings.key, set: { value } })
-    .run();
+  activateProfile(t.db, "contribution", profileId);
   return t;
 }
 

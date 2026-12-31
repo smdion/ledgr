@@ -32,7 +32,6 @@ const createTestCaller = createTestCallerFor({
 /** A married household with no raise rate stored. */
 const MARRIED_NO_RAISE_STORED: ProjectionHousehold = {
   filingStatus: "MFJ",
-  householdSize: 2,
   salaryAnnualIncrease: null,
 };
 

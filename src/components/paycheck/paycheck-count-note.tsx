@@ -68,12 +68,12 @@ function CountPicker({
       hint={
         january.year === year
           ? TEXT.pickThisYear(usual, year)
-          : TEXT.pickNextYear(usual + 1, year)
+          : TEXT.pickNextYear(usual, year)
       }
     >
       <SegmentedControl
         ariaLabel={TEXT.picker(year)}
-        value={count}
+        value={january.answered ? count : null}
         options={[usual, usual + 1].map((n) => ({
           value: n,
           label: String(n),

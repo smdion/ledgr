@@ -35,7 +35,6 @@ describe("computeProjection's plan year", () => {
       db.insert(schema.retirementSettings)
         .values({
           personId,
-          returnAfterRetirement: "0.05",
           annualInflation: "0.03",
           withdrawalStrategy: "fixed",
           filingStatus: "MFJ",

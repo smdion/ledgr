@@ -424,6 +424,16 @@
    }
   ]
  },
+ "homes": {
+  "replacedOrRemoved": 1,
+  "written": [
+   {
+    "estimatedValue": "685000",
+    "id": 1,
+    "purchasePrice": "600000"
+   }
+  ]
+ },
  "mortgage_loans": {
   "replacedOrRemoved": 1,
   "written": [
@@ -440,12 +450,9 @@
     "paidOffDate": null,
     "pmi": "0",
     "principalAndInterest": "2955.44",
-    "propertyValueEstimated": "685000",
-    "propertyValuePurchase": "600000",
     "refinancedFromId": null,
     "termYears": 30,
-    "totalEscrow": "0",
-    "usePurchaseOrEstimated": "estimated"
+    "totalEscrow": "0"
    }
   ]
  },

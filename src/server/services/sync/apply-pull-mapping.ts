@@ -11,14 +11,14 @@ import type { AccountMapping } from "@/lib/db/schema";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { log } from "@/lib/logger";
 import { loansFedBySimplefin } from "./loan-feed";
-import { isPullMapping } from "@/lib/pure/sync/account-mapping";
+import { HOME_LOCAL_ID, isPullMapping } from "@/lib/pure/sync/account-mapping";
 import { toDecimalColumn } from "@/lib/utils/math";
 import type { Db } from "@/lib/db";
 import { firstRow } from "@/lib/utils/first-row";
 
 type ApplyPullMappingResult =
   | { applied: false }
-  | { applied: true; kind: "mortgagePropertyValue" | "mortgageLoanBalance" }
+  | { applied: true; kind: "homeValue" | "mortgageLoanBalance" }
   | { applied: true; kind: "asset" }
   | { applied: true; kind: "debt" };
 
@@ -71,24 +71,25 @@ export async function applyPullMapping(
       : { applied: false };
   }
 
+  // The home's value; its purchase price stays as typed.
+  if (mapping.localId === HOME_LOCAL_ID) {
+    const updated = await db
+      .update(schema.homes)
+      .set({
+        estimatedValue: toDecimalColumn(
+          apiBalance,
+          "a home value from the budget app",
+        ),
+      })
+      .returning({ id: schema.homes.id });
+    return updated.length > 0
+      ? { applied: true, kind: "homeValue" }
+      : { applied: false };
+  }
+
   if (mapping.loanId != null) {
     const loanId = mapping.loanId;
-    const mapType = mapping.loanMapType;
-
-    if (mapType === "propertyValue") {
-      await db
-        .update(schema.mortgageLoans)
-        // The value only: purchase vs estimated is the household's choice.
-        .set({
-          propertyValueEstimated: toDecimalColumn(
-            apiBalance,
-            "a property value from the budget app",
-          ),
-        })
-        .where(eq(schema.mortgageLoans.id, loanId));
-      return { applied: true, kind: "mortgagePropertyValue" };
-    }
-    if (mapType === "loanBalance") {
+    if (mapping.loanMapType === "loanBalance") {
       // The servicer's own feed outranks a budget app's figure.
       if ((await loansFedBySimplefin(db)).has(loanId))
         return { applied: false };

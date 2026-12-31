@@ -1316,11 +1316,8 @@
     }
   },
   "src/components/retirement-projection/use-projection-form-state.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 4
-    },
     "ratchet/no-abbreviation": {
-      "count": 22
+      "count": 10
     }
   },
   "src/components/retirement-projection/use-projection-queries.ts": {
@@ -1333,7 +1330,7 @@
   },
   "src/components/retirement-projection/use-projection-state.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 4
+      "count": 2
     },
     "ratchet/no-abbreviation": {
       "count": 2
@@ -1808,7 +1805,7 @@
   },
   "src/lib/constants/settings-keys.ts": {
     "ratchet/no-abbreviation": {
-      "count": 2
+      "count": 1
     }
   },
   "src/lib/db/backup/backup-transforms.ts": {
@@ -1823,7 +1820,7 @@
   },
   "src/lib/db/backup/version-logic.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 3
+      "count": 2
     },
     "ratchet/no-unregistered-fallback": {
       "count": 1
@@ -1861,6 +1858,11 @@
     },
     "ratchet/no-unregistered-fallback": {
       "count": 1
+    }
+  },
+  "src/lib/db/migrate/v0128-page-rows.ts": {
+    "ratchet/no-abbreviation": {
+      "count": 7
     }
   },
   "src/lib/db/migrate/v0810-profile-sets.ts": {
@@ -1901,7 +1903,7 @@
   },
   "src/lib/demo/profiles/recently-retired.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 19
+      "count": 10
     },
     "ratchet/no-abbreviation": {
       "count": 4
@@ -2691,7 +2693,7 @@
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 5
+      "count": 3
     }
   },
   "src/lib/pure/investments/benchmark-yearly.ts": {
@@ -2746,11 +2748,6 @@
       "count": 5
     }
   },
-  "src/lib/pure/investments/performance-annual-rows.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 8
-    }
-  },
   "src/lib/pure/investments/performance-checks.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
@@ -2761,7 +2758,7 @@
   },
   "src/lib/pure/investments/returns.ts": {
     "ratchet/no-abbreviation": {
-      "count": 8
+      "count": 2
     }
   },
   "src/lib/pure/investments/sec-composition.ts": {
@@ -2793,7 +2790,7 @@
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 19
+      "count": 17
     },
     "ratchet/no-string-closed-set-field": {
       "count": 1
@@ -3076,7 +3073,7 @@
   },
   "src/server/data/retirement-settings.ts": {
     "ratchet/no-abbreviation": {
-      "count": 2
+      "count": 1
     }
   },
   "src/server/data/sub-accounts.ts": {
@@ -3425,7 +3422,7 @@
   },
   "src/server/services/net-worth/year-end-history.ts": {
     "ratchet/no-abbreviation": {
-      "count": 14
+      "count": 13
     }
   },
   "src/server/services/paycheck/job-net-pay.ts": {
@@ -3445,7 +3442,7 @@
   },
   "src/server/services/performance/finalize-year.ts": {
     "ratchet/no-abbreviation": {
-      "count": 4
+      "count": 1
     }
   },
   "src/server/services/performance/performance-checks.ts": {
@@ -3454,14 +3451,6 @@
     }
   },
   "src/server/services/performance/performance-edit.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 1
-    },
-    "ratchet/no-string-closed-set-field": {
-      "count": 1
-    }
-  },
-  "src/server/services/performance/performance-rollups.ts": {
     "ratchet/no-abbreviation": {
       "count": 1
     }
@@ -3473,7 +3462,7 @@
   },
   "src/server/services/profile-selection.ts": {
     "ratchet/no-abbreviation": {
-      "count": 3
+      "count": 2
     }
   },
   "src/server/services/profiles/first-retirement-profile.ts": {
@@ -3493,7 +3482,7 @@
   },
   "src/server/services/projection/engine-payload/accounts.ts": {
     "ratchet/no-abbreviation": {
-      "count": 2
+      "count": 1
     }
   },
   "src/server/services/projection/engine-payload/budget-expenses.ts": {

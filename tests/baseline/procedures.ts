@@ -207,13 +207,19 @@ export const PROCEDURES: BaselineProcedure[] = [
   { path: "retirement.retirementSettings.list" },
   { path: "retirement.retirementSalaryOverrides.list" },
   { path: "retirement.retirementBudgetChanges.list" },
-  ...(["accumulation", "decumulation", "brokerage"] as const).map(
-    (overrideType) => ({
-      path: "retirement.projectionOverrides.get",
-      variant: overrideType,
-      input: () => ({ overrideType }),
+  ...(["accumulation", "decumulation"] as const).map((overrideType) => ({
+    path: "retirement.projectionOverrides.get",
+    variant: overrideType,
+    input: ({ ids }: ProcedureContext) => ({
+      overrideType,
+      profileId: ids.retirementProfile,
     }),
-  ),
+  })),
+  {
+    path: "retirement.projectionOverrides.get",
+    variant: "brokerage",
+    input: () => ({ overrideType: "brokerage" }),
+  },
   { path: "retirement.retirementProfiles.list" },
   { path: "projection.computeProjection", input: activeSelection },
   { path: "projection.computeCoastFire", input: activeSelection },
@@ -406,6 +412,7 @@ export const PROCEDURES: BaselineProcedure[] = [
   { path: "performance.performanceAccounts.list" },
   { path: "historical.computeSummary", input: none },
   { path: "assets.computeSummary", input: none },
+  { path: "assets.getHome" },
   { path: "assets.listPropertyTaxes" },
   { path: "utilities.listServices" },
   { path: "utilities.computeSummary" },

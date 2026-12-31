@@ -5,7 +5,8 @@
  * Retirement Profiles step, backup-transforms.ts). Each person's
  * lowest-id settings row joins the profile, so a second one can't break
  * its unique key; a restore run again writes nothing more, and a backup
- * that has a profile restores as it is.
+ * that has a profile gets no other. Tag 0025_v0128 then keeps one settings
+ * row in the profile and one outside it.
  */
 import { describe, it, expect } from "vitest";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
@@ -48,18 +49,15 @@ const backup = (profile?: { id: number; name: string }): Tables => ({
   retirement_profile_people: [],
 });
 
-/** The profiles, the active setting, the settings rows' profile and the
+/** The profiles, whether the first is active, the settings rows' profile and the
  *  first profile's per-person rows, from a backup's rows. */
 function adoption(t: Record<string, unknown[]>): Adoption {
   const rows = (table: string) => (t[table] ?? []) as Record<string, unknown>[];
   const profiles = rows("retirement_profiles");
   const first = profiles[0]?.["id"];
-  const active = rows("app_settings").find(
-    (r) => r["key"] === "active_retirement_profile_id",
-  );
   return {
     profiles: profiles.map((p) => String(p["name"])),
-    activeIsFirst: active !== undefined && active["value"] === first,
+    activeIsFirst: profiles[0]?.["is_active"] === true,
     settings: rows("retirement_settings").map((s) => ({
       id: Number(s["id"]),
       inProfile: s["profile_id"] != null && s["profile_id"] === first,
@@ -104,11 +102,11 @@ describe("the first-retirement-profile tag", () => {
     );
   });
 
-  it("a backup that has a profile restores as it is", () => {
+  it("a backup that has a profile restores with that one alone, active", () => {
     expect(adoption(restored(backup(HELD_PROFILE)))).toEqual({
       profiles: [HELD_PROFILE.name],
-      activeIsFirst: false,
-      settings: SETTINGS.map((s) => ({ id: s.id, inProfile: false })),
+      activeIsFirst: true,
+      settings: [{ id: 901, inProfile: false }],
       personRows: [],
     });
   });

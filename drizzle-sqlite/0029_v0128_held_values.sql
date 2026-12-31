@@ -1,0 +1,3 @@
+-- v0.12.8: a stored value no save takes becomes the one the app already reads it as. No schema change:
+-- the entry keeps both journals in step. The converters in src/lib/db/migrate/v0128-held-values.ts run
+-- after this SQL and on restore of an older backup.

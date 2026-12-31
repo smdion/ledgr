@@ -6,13 +6,16 @@ import {
 } from "@/lib/pure/savings/savings-capacity";
 import { filterActiveJobs } from "@/lib/pure/household/profiles";
 import type { PayProfileSelection } from "@/lib/pure/household/profile-selection.schema";
-import { activeProfileIdFrom } from "@/server/data/active-profile";
 import { activeBudgetColumnFrom } from "@/server/data/column-settings";
 import { listJobs } from "@/server/data/people";
 import type { RequestScope } from "@/server/data/request-scope";
 import { listAppSettings } from "@/server/data/settings";
 import { computeBudgetActiveSummary } from "@/server/services/budget/active-summary";
 import { sharedPaycheckSummary } from "@/server/services/paycheck/shared-summary";
+import {
+  resolveProfileSelection,
+  summaryProfileIdsInput,
+} from "@/server/services/profile-selection";
 import { payCalendarDay } from "@/lib/utils/date";
 import type { Db } from "@/lib/db";
 
@@ -67,21 +70,17 @@ export async function computeLiveMaxMonthlyFunding(
 
 /** The pool's inputs on the active profiles, as the pages read them; null with no current job. */
 export async function activePoolInputs(ctx: { db: Db; scope: RequestScope }) {
-  const [settings, jobs] = await Promise.all([
-    ctx.scope.load(listAppSettings),
-    ctx.scope.load(listJobs),
-  ]);
+  const jobs = await ctx.scope.load(listJobs);
   // No current job, no paycheck: nothing more to read.
   if (filterActiveJobs(jobs, payCalendarDay(ctx.scope.asOf)).length === 0)
     return null;
-  const selection = {
-    contribution: activeProfileIdFrom(settings, "contribution"),
-    salary: activeProfileIdFrom(settings, "salary"),
-  };
+  const active = await resolveProfileSelection(ctx.scope);
   return loadPoolInputs(ctx, undefined, {
-    contributionProfileId: selection.contribution ?? undefined,
-    salaryProfileId: selection.salary ?? undefined,
-    selection,
+    ...summaryProfileIdsInput(active),
+    selection: {
+      contribution: active.contribProfileId,
+      salary: active.salaryProfileId,
+    },
   });
 }
 

@@ -47,7 +47,6 @@ function settingsRow(
 ): typeof schema.retirementSettings.$inferInsert {
   return {
     personId,
-    returnAfterRetirement: "0.05",
     annualInflation: "0.03",
     filingStatus: "Single",
   };
@@ -86,7 +85,6 @@ function seed(
       .values({ name: "Sam", dateOfBirth: "1991-06-15" })
       .returning({ id: schema.people.id })
       .get().id;
-    db.insert(schema.retirementSettings).values(settingsRow(partnerId)).run();
     values.set(partnerId, personValues(opts.partnerSsMonthly));
   }
   const retirementProfileId = seedFirstProfileWithRaise(db, "0.02", values);

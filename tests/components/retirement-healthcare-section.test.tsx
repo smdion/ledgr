@@ -44,8 +44,7 @@ describe("HealthcareSection — IRMAA surcharge", () => {
 
 describe("HealthcareSection — health insurance before 65", () => {
   it("has no marketplace check: the plan says it isn't priced", () => {
-    // A stored switch from an earlier version stays unread.
-    renderWith({ enableAcaAwareness: true, householdSize: 2 });
+    renderWith({});
     expect(screen.queryByText(/ACA|Household Size/)).toBeNull();
     expect(
       PLAN_EXCLUSIONS.filter((line) =>

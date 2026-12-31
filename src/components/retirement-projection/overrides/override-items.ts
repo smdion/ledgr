@@ -5,7 +5,8 @@ import type { ProjectionState } from "../projection-table-types";
 import { catDisplayLabel } from "../projection-display";
 import type { OverrideType } from "./override-options";
 
-export function pushAccumOverrideItems(
+/** Adds one phase's Changes by year to the panel's list. */
+type PushOverrideItems = (
   state: ProjectionState,
   items: {
     id: string;
@@ -14,7 +15,6 @@ export function pushAccumOverrideItems(
     type: string;
     summary: string;
     color: string;
-    doesNothing?: true;
     onDelete?: () => void;
     onEdit?: () => void;
   }[],
@@ -30,7 +30,17 @@ export function pushAccumOverrideItems(
   >,
   setWizardStep: Dispatch<SetStateAction<"type" | "year" | "fields">>,
   setShowWizard: Dispatch<SetStateAction<boolean>>,
-) {
+) => void;
+
+export const pushAccumOverrideItems: PushOverrideItems = (
+  state,
+  items,
+  setSelectedYear,
+  setSelectedType,
+  setEditingOverride,
+  setWizardStep,
+  setShowWizard,
+) => {
   for (let i = 0; i < state.accumOverrides.length; i++) {
     const o = state.accumOverrides[i]!;
     const parts: string[] = [];
@@ -42,15 +52,6 @@ export function pushAccumOverrideItems(
         : o.contributionRate != null
           ? "contribution_rate"
           : undefined;
-    // A saved working-year routing that nothing reads, until the bridge release drops it. The
-    // Roth shares some old rows also hold still count for this year's paycheck.
-    const doesNothing =
-      !editType &&
-      !o.taxSplits &&
-      Boolean(
-        o.routingMode ?? o.accountOrder ?? o.accountSplits ?? o.taxTypeCaps,
-      );
-    if (doesNothing) parts.push("No longer does anything. It can be deleted.");
     if (o.contributionRate != null)
       parts.push(`Contribution cap: ${formatPercent(o.contributionRate, 1)}`);
     if (o.lumpSums?.length)
@@ -75,12 +76,9 @@ export function pushAccumOverrideItems(
           ? "Lump Sum"
           : o.contributionRate != null
             ? "Contribution"
-            : doesNothing
-              ? "Account Routing"
-              : "Change",
+            : "Change",
       summary: parts.join(" · ") || "Change",
       color: "emerald",
-      ...(doesNothing ? { doesNothing } : {}),
       onDelete: () =>
         state.setAccumOverrides((prev) => prev.filter((_, j) => j !== index)),
       onEdit: editType
@@ -105,33 +103,17 @@ export function pushAccumOverrideItems(
         : undefined,
     });
   }
-}
+};
 
-export function pushDecumOverrideItems(
-  state: ProjectionState,
-  items: {
-    id: string;
-    year: number;
-    phase: "pre" | "post" | "life";
-    type: string;
-    summary: string;
-    color: string;
-    onDelete?: () => void;
-    onEdit?: () => void;
-  }[],
-  setSelectedYear: Dispatch<SetStateAction<string>>,
-  setSelectedType: Dispatch<SetStateAction<OverrideType | null>>,
-  setEditingOverride: Dispatch<
-    SetStateAction<{
-      phase: "pre" | "post" | "life";
-      index: number;
-      deleteFirst: () => void;
-      initialValue?: string;
-    } | null>
-  >,
-  setWizardStep: Dispatch<SetStateAction<"type" | "year" | "fields">>,
-  setShowWizard: Dispatch<SetStateAction<boolean>>,
-) {
+export const pushDecumOverrideItems: PushOverrideItems = (
+  state,
+  items,
+  setSelectedYear,
+  setSelectedType,
+  setEditingOverride,
+  setWizardStep,
+  setShowWizard,
+) => {
   for (let i = 0; i < state.decumOverrides.length; i++) {
     const o = state.decumOverrides[i]!;
     const parts: string[] = [];
@@ -188,4 +170,4 @@ export function pushDecumOverrideItems(
       },
     });
   }
-}
+};

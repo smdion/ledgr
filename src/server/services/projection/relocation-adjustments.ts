@@ -1,10 +1,8 @@
 /** The FI projection's relocation year adjustments, typed amounts and large purchases. */
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
-import {
-  readScenarioAmounts,
-  resolveYearAdjustments,
-} from "@/lib/pure/retirement/relocation-spending";
+import { readScenarioAmounts } from "@/lib/pure/retirement/relocation-amounts";
+import { resolveYearAdjustments } from "@/lib/pure/retirement/relocation-spending";
 import type { RelocationYearAdjustment } from "@/lib/pure/retirement/relocation.types";
 import { yearAdjustmentBudget } from "@/lib/pure/retirement/year-adjustment-budget";
 import { budgetSummaries } from "./engine-payload/display";

@@ -38,9 +38,6 @@ export const netWorthAnnual = sqliteTable("net_worth_annual", {
   // Liabilities
   mortgageBalance: decimalText("mortgage_balance").notNull().default("0"),
   otherLiabilities: decimalText("other_liabilities").notNull().default("0"),
-  // Breakdowns
-  taxFreeTotal: decimalText("tax_free_total").notNull().default("0"),
-  taxDeferredTotal: decimalText("tax_deferred_total").notNull().default("0"),
   portfolioTotal: decimalText("portfolio_total").notNull().default("0"),
   propertyTaxes: decimalText("property_taxes"),
   // The FI target recorded at finalize, and the FI target spending it covered.
@@ -57,14 +54,15 @@ export const netWorthAnnual = sqliteTable("net_worth_annual", {
     .notNull(),
 });
 
-// At most one row per closed year: what the close recorded because it can't be rebuilt later. No
-// foreign keys: it holds names, not ids.
+// One row per closed year, which is what makes it closed, with what the close recorded because it
+// can't be rebuilt later. No foreign keys: it holds names, not ids.
 export const yearCloseRecords = sqliteTable("year_close_records", {
   id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
   year: integer("year").notNull().unique(),
-  /** The household's day of the close. */
-  recordedOn: text("recorded_on").notNull(),
-  record: text("record", { mode: "json" }).$type<YearCloseRecord>().notNull(),
+  /** The household's day of the close that made `record`. */
+  recordedOn: text("recorded_on"),
+  /** Null when the close recorded nothing: by then the plan and pay said nothing about the year. */
+  record: text("record", { mode: "json" }).$type<YearCloseRecord>(),
 });
 
 // Home improvement individual items — cumulative sum per year

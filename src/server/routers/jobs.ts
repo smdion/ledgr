@@ -95,8 +95,8 @@ export const jobsProcedures = {
           .then(writtenRow("Job")),
       ),
     /**
-     * Save whether a job's January 1 check of `year` (this year or the next) was paid the December
-     * before; returns the job.
+     * Save whether a job's January 1 check of `year` (this year or the next) is paid the December
+     * before, or on its day; returns the job.
      */
     setFirstCheckEarly: adminProcedure
       .input(z.object({ id: zId, year: zYear, early: z.boolean() }))
@@ -109,7 +109,10 @@ export const jobsProcedures = {
           });
         return ctx.db
           .update(schema.jobs)
-          .set({ firstCheckEarlyYear: early ? year : null })
+          .set({
+            firstCheckEarlyYear: early ? year : null,
+            firstCheckOnTimeYear: early ? null : year,
+          })
           .where(eq(schema.jobs.id, id))
           .returning()
           .then(writtenRow("Job"));

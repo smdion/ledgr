@@ -77,7 +77,6 @@ export const firstHouseholdInput = z
         settings: retirementSettingsInput
           .pick({
             socialSecurityPia: true,
-            returnAfterRetirement: true,
             annualInflation: true,
           })
           .extend({ retirementAge: zRetirementAge, endAge: zPlanEndAge })

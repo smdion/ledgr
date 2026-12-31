@@ -21,10 +21,8 @@ import type * as Relocation from "@/lib/pure/retirement/relocation.types";
 import { earliestSafeMove } from "@/lib/pure/retirement/relocation-earliest-move";
 import { relocationMove } from "@/lib/pure/retirement/relocation-move";
 import { cachedEarliestMove } from "@/server/services/projection/earliest-move-cache";
-import {
-  relocationExpenseSchedule,
-  type TypedAmounts,
-} from "@/lib/pure/retirement/relocation-spending";
+import type { TypedAmounts } from "@/lib/pure/retirement/relocation-amounts";
+import { relocationExpenseSchedule } from "@/lib/pure/retirement/relocation-spending";
 import {
   purchaseCash,
   purchaseImpactByYear,
@@ -66,13 +64,6 @@ export async function computeRelocationFiProjection(
     fetchRetirementData(ctx.db, relocProfiles, ctx.scope),
   ]);
 
-  // The Retirement page's saved overrides, so the current scenario matches its projection.
-  const settingNotes: string[] = [];
-  const {
-    accumulationOverrides: dbAccumulationOverrides,
-    decumulationOverrides: dbDecumulationOverrides,
-  } = await resolveProjectionOverrides(ctx, {}, settingNotes);
-
   const currentProfile = currentData.allBudgetProfiles.find(
     (p) => p.id === input.currentProfileId,
   );
@@ -93,6 +84,19 @@ export async function computeRelocationFiProjection(
   // Not set up: a state the card words, not an engine throw.
   if (currentPayload.notConfigured)
     return { notConfigured: currentPayload.notConfigured };
+
+  // The Retirement page's saved overrides, so the current scenario matches its projection. Both
+  // scenarios run the one active Retirement Profile.
+  const settingNotes: string[] = [];
+  const {
+    accumulationOverrides: dbAccumulationOverrides,
+    decumulationOverrides: dbDecumulationOverrides,
+  } = await resolveProjectionOverrides(
+    ctx,
+    currentPayload.plan,
+    {},
+    settingNotes,
+  );
 
   const relocPayload = await buildEnginePayload(ctx.db, relocData, {
     asOf: ctx.scope.asOf,
@@ -203,8 +207,7 @@ export async function computeRelocationFiProjection(
   );
 
   // Both arms from one function and the current arm's payload, so the two targets compare like figures.
-  const { allAppSettings, retProfiles: profiles } = currentData;
-  const fiSpendingMode = activeFiSpendingMode(allAppSettings, profiles);
+  const fiSpendingMode = activeFiSpendingMode(currentData.retProfiles);
   const fiSpending = fiSpendingFromPayload(fiSpendingMode, currentPayload);
   const fiTargetsFor = (ongoingMonthly: number) => {
     const relocation = relocationAnnualExpenses + ongoingMonthly * 12;

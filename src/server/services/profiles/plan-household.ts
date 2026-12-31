@@ -10,7 +10,7 @@ import { getLatestSnapshotHead } from "@/server/data/snapshots";
 import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
 
 /** Who the active Retirement Profile's plan is for (`planPeople`, in the plan's first year), with
- *  this year's filing status and the plan's jobs, without building the plan. */
+ *  this year's filing status, the plan's jobs and the primary person, without building the plan. */
 export async function loadPlanHousehold(reads: Reads, asOf: Date) {
   const [everyone, allJobs, appSettings, snapshot] = await Promise.all([
     reads.load(getAllPeople),
@@ -18,11 +18,7 @@ export async function loadPlanHousehold(reads: Reads, asOf: Date) {
     reads.load(listAppSettings),
     reads.load(getLatestSnapshotHead),
   ]);
-  const settings = await loadActiveRetirementSettings(
-    reads,
-    appSettings,
-    getPrimaryPerson(everyone)?.id ?? null,
-  );
+  const settings = await loadActiveRetirementSettings(reads);
   const { status } = thisYearFilingStatus(appSettings, settings?.filingStatus);
   const jobs = plannedJobs(allJobs, asOf);
   const start = snapshot ? parseLocalDateOnly(snapshot.snapshotDate) : asOf;
@@ -31,5 +27,5 @@ export async function loadPlanHousehold(reads: Reads, asOf: Date) {
     jobs,
     year: start.getFullYear(),
   });
-  return { people, status, jobs, settings };
+  return { people, status, jobs, primary: getPrimaryPerson(everyone) };
 }

@@ -1,0 +1,1 @@
+ALTER TABLE `retirement_settings` ADD `ss_in_amount` integer;

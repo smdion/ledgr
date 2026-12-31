@@ -41,9 +41,10 @@ import { planStartOf } from "@/lib/pure/household/household-timeline";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
 import { debtBalance, isOpenDebt } from "@/lib/pure/debts/debt-balance";
+import { listClosedYears } from "@/server/data/performance-rows";
 import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liabilities";
 
-/** Each past year whose Performance rows are all finalized: the household's own
+/** Each past year that is closed: the household's own
  *  contributions (employer money out), recorded investment gain, and whether contributions
  *  are still estimated, for the 60/40 and Always Be Buying rules. */
 function finalizedYears(
@@ -52,23 +53,18 @@ function finalizedYears(
     totalContributions: string;
     employerContributions: string;
     yearlyGainLoss: string;
-    isFinalized: boolean;
     estimatedFields: unknown;
   }[],
+  closedYears: ReadonlySet<number>,
   asOfYear: number,
 ) {
   const years = new Map<
     number,
-    { employee: number; gain: number; estimated: boolean; finalized: boolean }
+    { employee: number; gain: number; estimated: boolean }
   >();
   for (const r of perfRows) {
-    if (r.year >= asOfYear) continue;
-    const y = years.get(r.year) ?? {
-      employee: 0,
-      gain: 0,
-      estimated: false,
-      finalized: true,
-    };
+    if (r.year >= asOfYear || !closedYears.has(r.year)) continue;
+    const y = years.get(r.year) ?? { employee: 0, gain: 0, estimated: false };
     const estimate = parseEstimatedFields(r.estimatedFields);
     years.set(r.year, {
       employee:
@@ -80,10 +76,8 @@ function finalizedYears(
         y.estimated ||
         estimate.includes("employeeContrib") ||
         estimate.includes("employerContributions"),
-      finalized: y.finalized && r.isFinalized,
     });
   }
-  for (const [year, y] of years) if (!y.finalized) years.delete(year);
   return years;
 }
 
@@ -176,6 +170,7 @@ export async function loadMilestoneInputs(
     otherDebt,
     salaryRows,
     perfRows,
+    closedYears,
     jobRows,
   ] = await Promise.all([
     buildYearEnd(db, asOfDate, {
@@ -203,10 +198,10 @@ export async function loadMilestoneInputs(
         totalContributions: schema.accountPerformance.totalContributions,
         employerContributions: schema.accountPerformance.employerContributions,
         yearlyGainLoss: schema.accountPerformance.yearlyGainLoss,
-        isFinalized: schema.accountPerformance.isFinalized,
         estimatedFields: schema.accountPerformance.estimatedFields,
       })
       .from(schema.accountPerformance),
+    listClosedYears(db),
     db
       .select({
         personId: schema.jobs.personId,
@@ -220,7 +215,7 @@ export async function loadMilestoneInputs(
   const setting = (key: string) =>
     settingRows.find((r) => r.key === key)?.value ?? null;
   const asOfYear = asOfDate.getFullYear();
-  const ownYears = finalizedYears(perfRows, asOfYear);
+  const ownYears = finalizedYears(perfRows, closedYears, asOfYear);
   // Each debt judged at its owner's age today, by birthday (a joint
   // debt: the household's average age, as every other milestone uses —
   // 0, the most lenient band, only when there are no people at all).

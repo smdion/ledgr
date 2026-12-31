@@ -4,6 +4,7 @@ import { formatCurrency } from "@/lib/utils/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
+  HOME_LOCAL_ID,
   isPushedMapping,
   linkDirection,
   mappingsWithTypedIds,
@@ -42,13 +43,24 @@ function localOptionGroups(
       })),
     },
     {
-      title: "Mortgage Properties",
-      accounts: portfolio.mortgageAccounts.map((m) => ({
-        label: m.label,
-        balance: m.value,
-        fedBySimplefin: m.fedBySimplefin,
-        localId: `mortgage:${m.id}:${m.type}`,
-      })),
+      title: "Home and Mortgages",
+      accounts: [
+        ...(portfolio.homeValue === null
+          ? []
+          : [
+              {
+                label: "Home Value",
+                balance: portfolio.homeValue,
+                localId: HOME_LOCAL_ID,
+              },
+            ]),
+        ...portfolio.mortgageAccounts.map((m) => ({
+          label: m.label,
+          balance: m.value,
+          fedBySimplefin: m.fedBySimplefin,
+          localId: `mortgage:${m.id}:loanBalance`,
+        })),
+      ],
     },
     {
       title: "Debts",

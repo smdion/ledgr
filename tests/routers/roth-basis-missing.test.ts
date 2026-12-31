@@ -78,8 +78,6 @@ describe("a Roth part with no basis entered", () => {
       >[1]["settings"];
       const notes = startingAccounts(data, {
         settings,
-        activeProfileId: null,
-        opts: {},
         perPersonSettings: [],
         asOfDate: new Date("2026-03-01T12:00:00"),
       }).inputWarnings;

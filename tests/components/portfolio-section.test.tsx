@@ -29,6 +29,7 @@ function makePortfolio(
 ): NonNullable<PreviewData["portfolio"]> {
   return {
     snapshotDate: "2026-06-01",
+    homeValue: null,
     allAccounts: [],
     debtAccounts: [],
     localAccounts: [
@@ -96,6 +97,43 @@ describe("PortfolioSection — shared performanceAccountId across owners", () =>
     const newMapping = call.mappings[call.mappings.length - 1]!;
     expect(newMapping.localName).toBe("Traditional IRA — Bob");
     expect(newMapping.ownerPersonId).toBe(2);
+  });
+
+  it("the home is offered once it is entered, and its link brings the balance in", () => {
+    const { rerender } = render(
+      <PortfolioSection service="actual" portfolio={makePortfolio()} />,
+    );
+    const homeOption = () =>
+      Array.from(
+        screen.getByLabelText<HTMLSelectElement>("Ledgr Account").options,
+      ).find((o) => o.textContent?.startsWith("Home Value"));
+    expect(homeOption()).toBeUndefined();
+    rerender(
+      <PortfolioSection
+        service="actual"
+        portfolio={makePortfolio({ homeValue: 400000 })}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Ledgr Account"), {
+      target: { value: homeOption()!.value },
+    });
+    fireEvent.change(screen.getByLabelText("Tracking Account"), {
+      target: { value: "remote-1" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add", hidden: true }));
+    expect(mutationCalls("sync.updateAccountMappings")).toEqual([
+      {
+        service: "actual",
+        mappings: [
+          {
+            localId: "home",
+            localName: "Home Value",
+            remoteAccountId: "remote-1",
+            syncDirection: "pull",
+          },
+        ],
+      },
+    ]);
   });
 
   it("a part whose name the other part shares is added with its own owner, and the other stays on offer", () => {

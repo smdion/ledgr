@@ -1,7 +1,7 @@
 /**
  * The tables a query reads that aren't one stored table: the budget app's transactions as the
- * Expenses page counts them, the budget a line and column at a time, and the plan a year at a
- * time, each from the calculation its page uses.
+ * Expenses page counts them, the budget a line and column at a time, the plan a year at a time and
+ * Performance's yearly totals, each from the calculation its page uses.
  */
 import { eq } from "drizzle-orm";
 import { getActiveBudgetApi } from "@/lib/budget-api";
@@ -21,6 +21,8 @@ import { roundToCents } from "@/lib/utils/math";
 import { activeProfileNames } from "@/server/data/active-profile-names";
 import { getActiveBudgetProfile } from "@/server/data/budget-profiles";
 import { getActiveBudgetColumn } from "@/server/data/column-settings";
+import { listClosedYears } from "@/server/data/performance-rows";
+import { loadPerformanceTotals } from "@/server/services/performance/totals";
 import { syncedHistory } from "@/server/services/budget/synced-history";
 import { planRuns } from "@/server/services/readings/plan-run";
 import type { OlderYears } from "./older-years";
@@ -242,10 +244,60 @@ const planYears = shaped({
   },
 });
 
+const annualPerformance = shaped({
+  name: "annual_performance",
+  columns: [
+    "year",
+    "category",
+    "beginning_balance",
+    "total_contributions",
+    "yearly_gain_loss",
+    "ending_balance",
+    "annual_return_pct",
+    "employer_contributions",
+    "distributions",
+    "fees",
+    "rollovers",
+    "lifetime_gains",
+    "lifetime_contributions",
+    "lifetime_match",
+    "is_finalized",
+  ],
+  missing: [
+    "annual_return_pct",
+    "lifetime_gains",
+    "lifetime_contributions",
+    "lifetime_match",
+  ],
+  note: "One row per year and category, some overlapping (one category can be the whole): never sum categories. total_contributions includes employer_contributions.",
+  rows: async ({ db }) => {
+    const { rows } = await loadPerformanceTotals(db);
+    const closedYears = await listClosedYears(db);
+    return rows.map((row) => ({
+      year: row.year,
+      category: row.category,
+      beginning_balance: row.beginningBalance,
+      total_contributions: row.totalContributions,
+      yearly_gain_loss: row.yearlyGainLoss,
+      ending_balance: row.endingBalance,
+      annual_return_pct: row.annualReturnPct,
+      employer_contributions: row.employerContributions,
+      distributions: row.distributions,
+      fees: row.fees,
+      rollovers: row.rollovers,
+      lifetime_gains: row.lifetime?.lifetimeGains,
+      lifetime_contributions: row.lifetime?.lifetimeContributions,
+      lifetime_match: row.lifetime?.lifetimeMatch,
+      is_finalized: closedYears.has(row.year),
+    }));
+  },
+});
+
 export const SHAPED_TABLES: readonly HouseholdTable[] = [
   transactions,
   budgetLines,
   planYears,
+  annualPerformance,
   people,
   activeProfiles,
 ];

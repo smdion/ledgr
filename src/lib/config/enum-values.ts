@@ -180,6 +180,11 @@ export const HSA_FAMILY_COVERAGE: HsaCoverageType = "family";
 export const ACCOUNT_OWNERSHIP_VALUES = ["individual", "joint"] as const;
 export type AccountOwnership = (typeof ACCOUNT_OWNERSHIP_VALUES)[number];
 
+// ── Emergency Fund ──
+
+/** Why a savings fund can't be the emergency fund. */
+export type EmergencyFundRefusal = "inactive" | "inside_fund" | "holds_goals";
+
 // ── Bonus Destination ──
 
 /** Where a job's bonus goes: into the budget, or extra spending outside it

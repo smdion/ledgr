@@ -1,7 +1,7 @@
 /**
  * One Performance account-row edit, inline or previewed (rolled back). A row that balanced stays
  * balanced (its gain follows); `chainNextYear` moves next year's beginning off the old ending.
- * Every affected year's rollups move through syncYearRollups, the edited year first.
+ * A preview lists the totals that move with it.
  */
 import { TRPCError } from "@trpc/server";
 import { and, eq, gte } from "drizzle-orm";
@@ -15,11 +15,13 @@ import {
   isTypedInto,
 } from "@/lib/pure/investments/year-records";
 import type { PerfCheck } from "@/lib/pure/investments/performance-checks";
-import { parseAcceptedChecks } from "@/lib/pure/investments/performance-annotations";
+import type { TotalsRow } from "@/lib/pure/investments/performance-totals";
 import {
-  captureYearRollups,
-  syncYearRollups,
-} from "@/server/services/performance/performance-rollups";
+  forgetRecordedReturns,
+  movesMoney,
+} from "@/server/services/performance/history-edits";
+import { loadPerformanceTotals } from "@/server/services/performance/totals";
+import { parseAcceptedChecks } from "@/lib/pure/investments/performance-annotations";
 import { loadPerformanceChecks } from "@/server/services/performance/performance-checks";
 import { toNumber } from "@/lib/utils/numbers";
 import type { DbOrTx } from "@/lib/db";
@@ -32,7 +34,6 @@ export const rowGone = () =>
   });
 
 type AccountPerfRow = typeof schema.accountPerformance.$inferSelect;
-type AnnualRow = typeof schema.annualPerformance.$inferSelect;
 
 const EDITABLE_ACCOUNT_FIELDS = [
   "beginningBalance",
@@ -47,7 +48,7 @@ const EDITABLE_ACCOUNT_FIELDS = [
 type EditableAccountField = (typeof EDITABLE_ACCOUNT_FIELDS)[number];
 export type AccountEdit = Partial<Record<EditableAccountField, string>>;
 
-const ANNUAL_FIELDS = [
+const TOTAL_FIELDS = [
   "beginningBalance",
   "totalContributions",
   "employerContributions",
@@ -70,8 +71,10 @@ type FieldChange = {
 export type EditPreview = {
   /** Account rows that changed (the edited one, and next year's if chained). */
   accounts: { id: number; year: number; changes: FieldChange[] }[];
-  /** annual_performance rows that changed, every affected year. */
-  rollups: { year: number; category: string; changes: FieldChange[] }[];
+  /** The totals that changed, every affected year. */
+  rollups: (Pick<TotalsRow, "year" | "category"> & {
+    changes: FieldChange[];
+  })[];
   /** Next year's row began at this row's old ending (so it can follow). */
   chainable: { nextYear: number; rowId: number } | null;
   /** Checks on the changed rows after the edit. */
@@ -99,6 +102,18 @@ function diff<T extends Record<string, unknown>>(
       ? []
       : [{ field, from, to }];
   });
+}
+
+/** Each category's and Portfolio's total by year. Retirement's is left out: it adds up the others. */
+async function categoryTotals(tx: DbOrTx) {
+  const { rows } = await loadPerformanceTotals(tx);
+  return new Map(
+    rows.flatMap(({ lifetime, ...row }) =>
+      lifetime === null
+        ? []
+        : [[`${row.year}|${row.category}`, { ...row, ...lifetime }] as const],
+    ),
+  );
 }
 
 export async function editAccountRow(
@@ -141,12 +156,7 @@ export async function editAccountRow(
       : null;
   const chain = !!(opts.chainNextYear && endingMoves && chainable && next);
 
-  const beforeN = await captureYearRollups(tx, row.year);
-  const beforeNext = chain ? await captureYearRollups(tx, row.year + 1) : null;
-  const annualBefore = await tx
-    .select()
-    .from(schema.annualPerformance)
-    .where(gte(schema.annualPerformance.year, row.year));
+  const totalsBefore = await categoryTotals(tx);
 
   // The edited row. The first figure typed into one starts its gain, too.
   const updates: Record<string, string> = { ...edit };
@@ -166,16 +176,17 @@ export async function editAccountRow(
     .where(eq(schema.accountPerformance.id, row.id));
 
   // Next year begins where this one now ends.
+  const moved = movesMoney(row, updates) ? [row] : [];
   if (chain) {
     const nextUpdates = beginningMovedTo(next, toNumber(edit.endingBalance));
     await tx
       .update(schema.accountPerformance)
       .set({ ...nextUpdates, ...endedAcceptance({ ...next, ...nextUpdates }) })
       .where(eq(schema.accountPerformance.id, next.id));
+    moved.push(next);
   }
 
-  await syncYearRollups(tx, beforeN);
-  if (beforeNext) await syncYearRollups(tx, beforeNext);
+  await forgetRecordedReturns(tx, moved);
 
   // What moved.
   const changedIds = chain ? [row.id, next.id] : [row.id];
@@ -186,23 +197,14 @@ export async function editAccountRow(
   const accountBefore = new Map(
     [row, ...(next ? [next] : [])].map((r) => [r.id, r]),
   );
-  const annualAfter = await tx
-    .select()
-    .from(schema.annualPerformance)
-    .where(gte(schema.annualPerformance.year, row.year));
-  const key = (r: AnnualRow) => `${r.year}|${r.category}`;
-  const beforeByKey = new Map(annualBefore.map((r) => [key(r), r]));
-  const afterByKey = new Map(annualAfter.map((r) => [key(r), r]));
-  const rollups = Array.from(
-    new Set([...beforeByKey.keys(), ...afterByKey.keys()]),
-  )
-    .map((k) => {
-      const [year, category] = [Number(k.split("|")[0]), k.split("|")[1]!];
-      return {
-        year,
-        category,
-        changes: diff(beforeByKey.get(k), afterByKey.get(k), ANNUAL_FIELDS),
-      };
+  const totalsAfter = await categoryTotals(tx);
+  const rollups = [...new Set([...totalsBefore.keys(), ...totalsAfter.keys()])]
+    .flatMap((key) => {
+      const [was, now] = [totalsBefore.get(key), totalsAfter.get(key)];
+      const either = now ?? was;
+      if (!either) return [];
+      const { year, category } = either;
+      return [{ year, category, changes: diff(was, now, TOTAL_FIELDS) }];
     })
     .filter((r) => r.changes.length > 0)
     .sort((a, b) => a.year - b.year || a.category.localeCompare(b.category));

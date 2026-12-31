@@ -8,6 +8,158 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 # v0.12
 
+## [0.12.8] - 2026-12-31
+
+v0.12.8 converts the data that older versions of Ledgr stored. **For most people no figure moves when they upgrade.** The exceptions are under "Changed figures". The most common one is a home bought or refinanced in the last few weeks. A home can now count in your net worth without a mortgage. It upgrades from v0.12.7, v0.12.6, v0.12.5, v0.12.4, v0.12.3, v0.12.2, v0.12.1, v0.12.0, v0.11.4 or v0.11.3.
+
+**Don't skip this version.** v0.13.0 will open only databases and backups that have been through v0.12.8 or a later v0.12.
+
+### Upgrading
+
+**Before you upgrade:**
+
+1. **Back up the database itself.** On PostgreSQL, make a `pg_dump -Fc` dump. On SQLite, stop Ledgr and copy the database file, with any `-wal` or `-shm` file beside it. This is your only way back.
+2. **If you have Roth accounts, look at Performance → Update Basis, or at Tax buckets & basis.** A note there may say that a saved figure is "below zero". If so, write down which account it is. The upgrade saves that figure as $0, and the note goes away.
+3. **Coming from an older version?** Read the Upgrading notes of each version in between too. If you run something older than v0.11.3, start v0.11.3 once first.
+
+**While it upgrades:**
+
+1. **Wait until the page opens.** Ledgr converts the database first, then the versions saved on the Versions page. It answers no page until both are done. For most people the saved versions take a few seconds. If you keep hundreds, or your server is slow, allow a minute or more. If the server stops halfway, start it again: it goes on where it stopped.
+2. **Don't start v0.13.0 before that,** when it comes out. Start v0.12.8, wait for the page, then upgrade again.
+
+**After you upgrade:**
+
+1. **Reload every open Ledgr tab.** A page left open from before can show errors until you do.
+2. **If you noted a Roth basis below zero, enter the real figure** on Performance → Update Basis. $0 is what Ledgr already counted, so no figure moves until you do. Nothing on the page will ask for it any more.
+3. **If you own a home without a mortgage, add it on the House page.** If you had listed it under Other Assets, delete it there. Otherwise it counts twice.
+4. **Look in the server's log for `saved_version_not_converted`.** Each such line names a saved version that Ledgr left as it was. v0.13.0 will refuse that one version. Everything else works.
+
+**What the database step does.** It converts everything in one step. If any part of it fails, nothing is changed, and the version you ran before still starts.
+
+**Where the originals go.** Before Ledgr converts a saved version, it writes the original to the backup folder, as a file whose name begins with `saved-version-`. The folder is the one you set in `LEDGR_BACKUP_DIR`, or `/app/data`. If neither can be written to, the files go to `/tmp`, and recreating the container loses them. Ledgr doesn't remove these files. They hold your data, like any backup.
+
+**To go back:** stop Ledgr, restore the dump or copy you made, then start your old version. On SQLite, first remove any `-wal` or `-shm` file the newer version left. The old version won't start on a database that v0.12.8 has opened.
+
+**What about old backup files?** v0.12.8 opens backups from v0.8.15 on. Older ones may open too, but they aren't tested. From v0.13.0 on, an older backup needs two steps: import it with v0.12.8 on an empty database, then upgrade that database. Keep v0.12.8 if you hold backups you may want to open later.
+
+### What can't be converted
+
+A few things were stored in a way nobody can work out now. Ledgr leaves them as they are.
+
+- **On Milestones, the year of "Investments save harder than you" can be too late.** Older versions counted your employer's money twice when they recorded it, and a recorded year never changes. There is nothing for you to do. Just don't rely on that year if an older version recorded it. Compare Years leaves it out.
+- **A lump sum saved to a Roth account before v0.11.1** can sit in the Traditional part. If one does, delete it in Changes by year and add it again.
+- **Roth conversions** are stored as one net total a year.
+- **A closed year with an income of $0** can mean "none" or "not entered". An admin can clear it on Historical.
+- **Bank transactions synced before v0.11.3** can be dated one day off.
+- **A yearly Performance total left behind when an account changed type before v0.11.1** looks the same as one you typed. If it holds money, it now has a History badge.
+
+### Changed figures
+
+In each entry the new figure is the right one. All the households are made up.
+
+**When you upgrade**
+
+- **A new mortgage counts from its closing.** Ledgr used to count it from a month before the first payment, so a home bought in December was all yours until January. It now counts from two months before the first payment, the longest gap a lender leaves.
+  - Take a household with $100,000 invested that bought a $400,000 home in December with a $200,000 loan, first paid on February 1. On December 31 their net worth read $500,000. It now reads $300,000.
+  - If they refinance into $210,000 instead and enter the day the old loan was paid off, neither loan counted for a few weeks. Their net worth read $500,000. It now reads $290,000.
+  - A year you already closed can move too, if a loan was first paid in the January or February after it.
+- **A refinanced loan stops counting when the new one takes over.** If you left the old loan ticked Active and entered no payoff day, both counted.
+  - Take the same home with a $250,000 loan refinanced into $210,000, first paid on December 1. Their net worth read $61,740.79. It now reads $290,225.00.
+  - House, the Dashboard, Milestones and the refinance calculator now show the new loan. Liabilities shows the old one as paid off.
+- **The Strategy Comparison runs every strategy with one Social Security choice.** This is the switch "Social Security comes out of this amount". It was stored once for each strategy, and the copies could differ. Your own plan keeps its choice and doesn't move.
+  - It moves only if your strategy doesn't have the switch, as Fixed doesn't, and you haven't changed it since v0.9.5.
+  - Take a person on Fixed who retires at 65 with $2,500 a month from Social Security at 67. For Required Withdrawal, the comparison showed $139,382 of average spending a year. It now shows $175,001.
+- **An old joint IRA, HSA or 401(k) contribution gets one owner.** By law these accounts have one. Ledgr picks the person whose job pays it, then the account's owner, then the primary person. The money now shows on that person's card and in their savings rate.
+  - One joint IRA or one family HSA counts the same as before.
+  - Take a couple with two joint IRAs of $7,500 each and no account linked. Both go to the primary person, who has one $7,500 limit. They counted $15,000 a year. They now count $7,500. To fix it, give one of them to the other person on Contributions.
+- **A closed year's tax split follows its own December 31 snapshot.** It used to show the split saved when you closed the year, even if you corrected the snapshot later.
+  - Take a 401(k) of $1,600 at the close, corrected to $1,550 afterwards. Historical showed $1,600 of Traditional money. It now shows $1,550.
+- **Historical shows the employer match typed for a whole category.** If a closed year's accounts held no match of their own, Historical showed $0. It now shows the same amount as Performance.
+- **A home nobody entered shows a dash, not $0.** At the upgrade you can see this only on Assets, if you recorded home improvements but no home. No total moves.
+
+**When you change something later**
+
+- **A home counts without a mortgage.** Its value used to live on the loan, so a home owned outright was missing.
+  - Take a household with $100,000 invested and a $400,000 home with no mortgage. Their net worth reads $100,000. Once they enter the home on House, it reads $500,000. The Wealth Score and the net worth milestones follow.
+  - The home's price is also added to the cost basis of closed years that have a home value.
+- **Deleting a mortgage no longer deletes the home.** Take the household above with $200,000 still owed. Their net worth is $300,000. Deleting the loan used to give $100,000. It now gives $500,000.
+- **A return you typed for a closed year goes back to the formula when you edit that year's money.** Take a brokerage with 30.00% typed, whose gain is then edited from $200 to $125. It read 18.75%. It now reads 19.23%.
+- **Making the other person primary keeps your Retirement settings.** They used to go back to the values from setup, with no message.
+  - Take a couple earning $120,000 and $60,000 who set inflation to 3.5%. After the switch, their balance at 92 went from $8,193,105 to $5,075,283. It now stays at $8,193,105.
+  - If you already made this switch, Ledgr keeps what your plan shows today. Check the Retirement settings once.
+
+### Added
+
+- **Your Home, a card on the House page.** It holds the purchase price and today's value. An admin can add, edit or remove the home.
+- **A History badge on Performance.** It marks a year that counts money recorded for a whole category, not for one account.
+
+### Changed
+
+- **Changes by year belong to one Retirement Profile.** A lump sum added in one Plan used to be in every Plan. Today's changes are copied to each of your profiles, so no plan moves. Duplicating a profile copies them too. The planned events on the Brokerage page still belong to the whole household.
+  - When a Contribution or Salary Profile can't be deleted, the message now names the Retirement Profile that uses it.
+- **A plan says when no Contribution or Salary Profile is active.** It then counts no contributions or no pay. Until now it said so only when the saved choice was broken.
+- **A mortgage no longer holds the home's price and value.** Your first mortgage asks for the home too, unless you have already entered it.
+- **Assets shows the home's value but doesn't edit it.** Edit it on House. The old edit saved a figure that no page read.
+- **In Settings → Integrations, "Mortgage Properties" is now "Home and Mortgages".** The home's value is there once. A budget app that fed it still does.
+- **Settings outside today's limits show the value Ledgr uses.** Older versions let you save 35% inflation, for example. Ledgr already used 20% and showed a note. Now 20% is what's saved, and the note is gone.
+- **Two refusals say plainly which Ledgr to start.** One is for a database last used by a version this Ledgr doesn't know. The other is for a backup from such a version. That one used to say only "An internal error occurred during import".
+- **Paycheck's note about a January 1 check goes away once you answer it.** Pick either number of paychecks. The usual number used to leave the note there for good. To change your answer, go to Profiles → Salary. Ledgr asks again when another payday falls on January 1.
+
+### Removed
+
+- **On Performance, you can't type over a category's total when accounts stand behind it.** Edit the account. A total you typed over before is kept.
+- **An old Account Routing for a working year is gone from Changes by year.** It did nothing. A note you typed on it stays.
+- **Yearly limits marked "Not used by Ledgr" are gone from Settings.** No figure read them. The database keeps a copy.
+
+### Fixed
+
+- **After you switch profiles, the Dashboard's "Saved so far this year" changes at once.** It could show the old profile's figure for up to five minutes. Take someone on $85,000 who goes from saving 12% to 6%. It read $12,750 where $7,650 was right.
+- **An old budget-app link no longer blocks changes to the others.** With two investment links that an old version had saved as "Pull" or "Both", Settings refused every change to your links.
+- **Assets and the Dashboard show no mortgage line when nothing is owed.** It read "−$0.00", in red.
+- **Historical no longer takes a property tax it won't show.** For a year entered on House, edit it there.
+- **`pnpm backup:export` stops when the database is on another version.** It used to write a backup with the wrong version on it. If you schedule your own backups with it, update that copy of Ledgr together with the app.
+- **Three packages are updated for security alerts.** They are used only to check and test Ledgr's code.
+
+### If you run your own scripts
+
+This is only for scripts that call Ledgr's API. `docs/API_ROUTERS.md` lists today's procedures.
+
+**The home and its loans**
+
+- `assets.getHome`, `assets.saveHome` and `assets.removeHome` are new. `assets.updateAsset` no longer takes `houseValue`.
+- `mortgage.mortgageLoans.create` takes `home`. Loans lose `propertyValuePurchase`, `propertyValueEstimated` and `usePurchaseOrEstimated`.
+- `mortgage.computeActiveSummary` no longer returns `owedFrom` on its loans.
+- `assets.computeSummary` gives `houseValue` and `houseEquity` as null when no home is entered. `netWorth.computeSummary` gains `homeEntered`.
+- `sync.getPreview` gains `portfolio.homeValue`. A link to the home's value has the `localId` `home`.
+
+**Performance and net worth**
+
+- `performance.updateAnnual` refuses a category that an account has a record in that year.
+- `performance.updateAccount` no longer takes `annualReturnPct`.
+- `netWorth.computeSummary` no longer returns `latestPerformanceYear`.
+
+**Profiles**
+
+- `retirement.retirementProfiles.setActive` is new, for admins.
+- `contributionProfile.list` and `salaryProfile.list` return `isActive` on each profile.
+- `settings.appSettings.upsert` refuses `active_retirement_profile_id`, `active_contrib_profile_id` and `active_salary_profile_id`. Use each kind's `setActive`.
+
+**Retirement**
+
+- `retirement.retirementSettings.upsert` and `list` lose eleven fields that nothing read. `docs/API_ROUTERS.md` has the procedures that are left.
+- `retirement.retirementSettings.upsert` takes `ssInAmount` in place of `cpSsInAmount`, `enSsInAmount`, `vdSsInAmount`, `rmdSsInAmount` and `vpwSsInAmount`. It refuses null. It also refuses a person who doesn't exist.
+- `retirement.retirementSettings.list` has one row for each profile. Its `personId` is null on new rows.
+- `retirement.projectionOverrides.get`, `save`, `clear` and `listUnknownTypeNotes` need `profileId` for `accumulation` and `decumulation`. So does `retirement.retirementSalaryOverrides.create`.
+- A saved change for a working year no longer takes `routingMode`, `accountOrder`, `accountSplits`, `accountCaps` or `taxTypeCaps`.
+
+**Paychecks and links**
+
+- `paycheck.computeSummary` contributions no longer return `allocationPriority`, and people no longer return `spousePersonId`.
+- `sync.updateAccountMappings` refuses `push` and `both` on an asset or a loan.
+- `jobs.setFirstCheckEarly` with `early: false` now saves that answer too. It, `jobs.list` and the job options of `salaryProfile.getById` return `firstCheckOnTimeYear`.
+
+---
+
 ## [0.12.7] - 2026-12-31
 
 v0.12.7 makes the view buttons (Projected, Year-end, YTD) mean the same thing on every page, and judges yearly goals on a full year's pay. It puts the answer first on the Retirement page. **If you had one job all year, no Retirement Contribution Cap, and pay that covers your spending, most of your figures don't move.** Access is simpler: an admin edits, and everyone else looks. It upgrades from v0.12.6, v0.12.5, v0.12.4, v0.12.3, v0.12.2, v0.12.1, v0.12.0, v0.11.4 or v0.11.3.

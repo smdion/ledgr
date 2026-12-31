@@ -75,7 +75,7 @@ The year's tax return is a second calculation on the same income. `computeAnnual
 
 Federal tax only: no state tax is in either figure. The child tax credit comes off the return once the children's birth years are typed on Taxes (`src/lib/pure/tax/child-tax-credit.ts`), and off each check when the job's W-4 claims it in Step 3. The Projection takes it off the tax on a working year's pay, for the children still under 17 in the year. Retired years count no credit. The return takes off a Traditional IRA contribution, less as income rises for someone who has a plan at work, or whose spouse has one (`src/lib/pure/tax/ira-deduction.ts`). Withholding never reads it.
 
-"A known payday" sets the days a job pays on (`pay-periods-in-year.ts`): the 15th and the last day when it is a month's last day. With none, weekly and biweekly pay counts from the start date, twice-a-month pay is on the 1st and the 15th, and monthly pay is on the 1st. An employer may pay a January 1 check the December before. The job stores the one year whose first check was paid early (`first_check_early_year`): that year has one check fewer and the year before one more. Everything that counts paydays reads it through `PayCalendar`. Nothing stored means the calendar.
+"A known payday" sets the days a job pays on (`pay-periods-in-year.ts`): the 15th and the last day when it is a month's last day. With none, weekly and biweekly pay counts from the start date, twice-a-month pay is on the 1st and the 15th, and monthly pay is on the 1st. An employer may pay a January 1 check the December before. The job stores the one year whose first check was paid early (`first_check_early_year`): that year has one check fewer and the year before one more. Everything that counts paydays reads it through `PayCalendar`. Nothing stored means the calendar. `first_check_on_time_year` is the other answer: that January 1 check is paid on its day. No figure reads it. It only stops Paycheck from asking again, and saving one answer clears the other.
 
 ### 3. How a job and its contributions become the Projection's input
 
@@ -267,11 +267,16 @@ The room under a yearly limit counts the money in, in every view (`limitMoney`).
 - **Balances.** A snapshot (`portfolio_snapshots` with its `portfolio_accounts` rows) is what each part held on a day. It is typed, or filled from a bank feed the user accepts. An account linked to pull from the budget app takes that app's balance when the snapshot is saved.
 - **Flows.** `account_performance` holds one row per account and year: beginning, contributions, employer money, withdrawals, rollovers, fees, gain and ending.
 
-Around them sit stored totals. `annual_performance` holds a row per category and year, and a Portfolio row, each with lifetime totals. `net_worth_annual` holds one row per closed year. `year_close_records` holds what the plan and pay said on the day of the close. `account_basis` holds Roth basis by account, person and year.
+Four tables sit around them:
 
-**The one calculation.** The return is `computeReturn` (`src/lib/pure/investments/returns.ts`): gain over the year's starting balance plus half its net flows. Everything else is sums.
+- `performance_history` holds the money and returns no account's record has, as amounts to add: years typed as a category's total, and lifetime money from before the first record. An upgrade fills it.
+- `net_worth_annual` holds one row per closed year.
+- `year_close_records` holds one row per closed year: what the plan and pay said on the day of the close. A year is closed when it has one. A year closed in an earlier version has one with nothing recorded.
+- `account_basis` holds Roth basis by account, person and year.
 
-**Code.** Saving a snapshot is `createPortfolioSnapshot` (`src/server/services/net-worth/snapshot-write.ts`). It also makes the missing year records, copies each account's total to its record and rebuilds the category rows (`performance-rollups.ts`). Typing flows is in `src/server/routers/performance/year-records.ts`. Closing a year is `finalizePerformanceYear` (`src/server/services/performance/finalize-year.ts`). One close makes the year's missing records, marks its rows, starts next year's, writes the `net_worth_annual` row and writes the close record. The page's rows are built in `src/lib/pure/investments/performance-annual-rows.ts`.
+**The one calculation.** `performanceTotals` (`src/lib/pure/investments/performance-totals.ts`) adds up the accounts' records and the history rows into each year's category, Portfolio and Retirement totals, with their lifetimes. Every reader uses it. The return is `computeReturn` (`src/lib/pure/investments/returns.ts`): gain over the year's starting balance plus half its net flows. A return typed on a history row is shown instead, until that year's money is edited.
+
+**Code.** Saving a snapshot is `createPortfolioSnapshot` (`src/server/services/net-worth/snapshot-write.ts`). It also makes the missing year records and copies each account's total to its record. Typing flows is in `src/server/routers/performance/year-records.ts`. Editing a history row is `editHistoryRow` (`src/server/services/performance/history-edits.ts`): a category with accounts is edited on its accounts. Closing a year is `finalizePerformanceYear` (`src/server/services/performance/finalize-year.ts`). One close makes the year's missing records, starts next year's, writes the `net_worth_annual` row and writes the close record.
 
 **Year records.** An account has a record in every open year whose last snapshot lists it (`src/server/services/performance/year-records.ts`, rules in `src/lib/pure/investments/year-records.ts`).
 
@@ -279,16 +284,14 @@ Around them sit stored totals. `annual_performance` holds a row per category and
 - A new record begins at the account's ending in the year before. Without one, it begins at the last snapshot before the year; an account that snapshot doesn't list begins at $0. With no snapshot before the year, it begins at the account's own first balance in it. Until someone types into the record, that beginning follows the snapshots as they are corrected or added. Money in, withdrawals, fees and gain start at $0.
 - "+ Add account" on New Snapshot asks whether the household had the account before the snapshot's year or opened it in that year, where the answer matters (`yearStartQuestion`). Had it before: the year begins at the account's first balance, so adding it is no gain. Opened that year: it begins at $0. The beginning itself is the answer: for an account added during the year, a $0 beginning stays $0 and any other follows its first balance. Update Performance offers the other start in one click.
 - While a year is open, and when it closes, the next year's records begin at its endings. A typed record that balanced stays balanced.
-- The year Performance is on is the first open year with a record. It is worked out on each read. The stored `is_current_year` mark is no longer read.
+- The year Performance is on is the first open year with a record. It is worked out on each read.
 - Until someone types into one of a year's records, that year has balances alone (`untypedYears`). Performance shows its money in and out, fees, gain and return as "—", and the lifetime totals too while no year has any. Net Worth, Compare Years and Benchmarks leave them out as missing. Once one figure in the year is typed, the rest of its $0s are real.
 - An account marked closed gets no new record. A closed year, and any year before one, never gains a record: an account left out of it stays out.
 - Before any year is closed, a year whose last snapshot is deleted loses its records, unless someone typed into one. An account can be deleted while its records are open and nobody typed into them.
 
 **Odd today.**
 
-- One typed ending balance is stored in many places, and "is this year closed" in several. An edit to a closed year is carried into every later year's lifetime totals in the same transaction.
-- The Performance page already rebuilds an open year's category rows from the account rows on every read. A closed year's category row is trusted as stored and can differ from its accounts.
-- A closed year keeps the split by tax type that was recorded at its close.
+- A closed year's split by tax type is read from its own last snapshot. A year with no snapshot keeps the split stored at its close.
 
 ## Net Worth and the home
 
@@ -296,7 +299,7 @@ Around them sit stored totals. `annual_performance` holds a row per category and
 
 - Investments are the latest snapshot's total.
 - Cash comes from the linked budget app's accounts, or is typed (`getEffectiveCash`, `src/server/services/budget/account-balances.ts`).
-- The home's value is stored on its loan, in `mortgage_loans`. `home_improvement_items` and `property_taxes` hold the home's yearly facts.
+- The home is one row of `homes`: its purchase price, and its value today when one is typed or synced. It counts with or without a mortgage, and a loan holds no value. `home_improvement_items` and `property_taxes` hold the home's yearly facts.
 - `other_asset_items` and `debts` hold the rest.
 
 **The one calculation.** `calculateNetWorth` (`src/lib/pure/net-worth/net-worth.ts`) adds the parts, at the home's market value and at its cost. The mortgage's schedule, payoff date and refinance comparison are `calculateMortgage` (`src/lib/pure/debts/mortgage.ts`).
@@ -305,7 +308,6 @@ The history is one reader, `buildYearEndHistory` (`src/server/services/net-worth
 
 **Odd today.**
 
-- **A home with no mortgage counts as $0**, because the value has no place to live without a loan row.
 - `net_worth_annual` is not the single source for a closed year. The reader prefers the account rows for the investment total, the loan's schedule for the mortgage, and the property-tax table for that figure. Some of its columns have no reader.
 
 ## The budget and the two budget apps
@@ -333,7 +335,7 @@ SimpleFIN, the bank feed, is separate (`src/server/services/sync/simplefin/`). I
 **Odd today.**
 
 - Columns and the synced profile are stored as positions and loose ids.
-- A link saved by an older version can hold another direction: "push" on an asset or a home, which never sent anything, or "both". It stays until the bridge release or a click in Settings.
+- An investment account's link saved by an older version can read the budget app's balance ("pull" or "both"). It keeps doing so until a click on it in Settings.
 
 ## Profiles and Plans
 
@@ -343,7 +345,7 @@ SimpleFIN, the bank feed, is separate (`src/server/services/sync/simplefin/`). I
 - **Budget** profiles: above.
 - **Retirement** profiles: `retirement_profiles`, with `retirement_settings`, each person's rows and the glide path. They hold ages, the spending strategy, the Retirement budget pick, the tax year and the withdrawal settings.
 
-The active Salary, Contribution and Retirement profile ids are app settings (`src/server/data/active-profile.ts`). A **Plan** is a row of `scenarios`: a name and four profile ids. Applying a Plan makes its profiles the active ones (`applyPlan`, `src/server/services/profiles/plans.ts`).
+Each kind's active profile is the row marked `is_active`, and the database refuses a second one (`src/server/data/active-profile.ts`). A **Plan** is a row of `scenarios`: a name and four profile ids. Applying a Plan makes its profiles the active ones (`applyPlan`, `src/server/services/profiles/plans.ts`).
 
 **Changes by year** are settings that change from a year onward and stay until the next change. A lump sum is the exception: it happens once, in its year. The panel (`src/components/retirement-projection/overrides/`) offers six, and a seventh choice, "Back to profile settings", that ends them:
 
@@ -354,7 +356,7 @@ The active Salary, Contribution and Retirement profile ids are app settings (`sr
 - the Roth conversion bracket;
 - account routing, for withdrawals.
 
-They are stored in three tables: `projection_overrides`, `retirement_salary_overrides` and `retirement_budget_changes`. In the engine, `override-resolution.ts` turns contribution and withdrawal changes into a year's settings. Salary, Contribution Profile and Retirement budget changes are read in `projection-year-handlers/context.ts`, and lump sums in `lump-sum-targets.ts`.
+They belong to a Retirement Profile, and are copied with it. They are stored in three tables: `projection_overrides`, `retirement_salary_overrides` and `retirement_budget_changes`. The first also holds the household's one `brokerage` row: the Brokerage page's planned events, which the Retirement page's plan doesn't read. In the engine, `override-resolution.ts` turns contribution and withdrawal changes into a year's settings. Salary, Contribution Profile and Retirement budget changes are read in `projection-year-handlers/context.ts`, and lump sums in `lump-sum-targets.ts`.
 
 **What-If** is the Profiles page's sandbox. Its edits live in the browser only and are sent with each query. `applyActiveSalary` and `applyContribActiveFields` lay them over the active profiles.
 
@@ -362,10 +364,8 @@ They are stored in three tables: `projection_overrides`, `retirement_salary_over
 
 **Odd today.**
 
-- `retirement_settings` has one row per person per profile, but most of its columns are household-wide. The copies can disagree, so the code picks the primary person's row.
-- Two of the three Changes by year tables are household-wide. A lump sum added while looking at one Plan is in every Plan. A Retirement budget change is not.
 - The engine's resolver accepts more by-year fields than any screen can set.
-- The active profile ids and the JSON maps have no foreign keys. Deletes clean them up in code.
+- The JSON maps have no foreign keys. Deletes clean them up in code.
 - With no Retirement budget chosen, the plan uses the active Budget profile. If there is none, or it adds up to $0, there is no Projection and no verdict: the page asks for a Retirement budget. The amount can be typed with no Budget profile. A typed $0 counts as an answer.
 
 ## The readings layer
@@ -442,11 +442,11 @@ Only an admin exports, imports or restores a backup, and none of them changes wh
 
 A migration that rewrites data runs a **converter**: a function in `src/lib/db/migrate/`, registered by migration tag in `MIGRATION_CONVERTERS`. The one exception is a change that must happen once, because the same value chosen later is meant: it is the tag's SQL, plus a restore step for backups from before the tag. There are two: `clearZeroSocialSecurity` in `backup-transforms.ts`, for tag 0013's stored $0 of Social Security, and `fillCountsAs` in `restore-counts-as.ts`, for tag 0019's "Counts as" on each budget line.
 
-**Backups.** An export is one JSON file: a schema version (the newest migration tag), the source database kind, and most tables (`exportBackup`, `src/lib/db/backup/version-logic.ts`). Caches, the change log, saved versions, the request log and fetched tax-data files are left out (`EXCLUDED_TABLES`). An import runs `transformBackupToCurrentSchema` (`backup-transforms.ts`), which walks an older backup up through every converter. A saved version inside the database (`state_versions`) is restored through the same walk.
+**Backups.** An export is one JSON file: a schema version (the newest migration tag), the source database kind, and most tables (`exportBackup`, `src/lib/db/backup/version-logic.ts`). Caches, the change log, saved versions, the request log and fetched tax-data files are left out (`EXCLUDED_TABLES`). An import runs `transformBackupToCurrentSchema` (`backup-transforms.ts`), which walks an older backup up through every converter. A saved version inside the database (`state_versions`) is restored through the same walk. The server's start also converts each older one in place, through that walk (`saved-version-conversion.ts`).
 
 **Two rules that guard stored data, until the stop at v0.13.0.**
 
-- **What a converter can decide by.** A converter runs again on every restore, so it must write nothing when run on its own output (`tests/db/converter-replay.ts`). It decides by structure, such as a missing column, key or row, or by a value from a fixed list. It never infers a unit, or "already converted", from the size of a number. It reads only its own tables and its own constants (Social Security's shares by claiming age are law, so the v0.12.2 converter reads the engine's in `lib/config/social-security.ts`), and deletes by an explicit list. Rows it cannot convert make it refuse (`converter-refusal.ts`): the upgrade changes nothing and names the rows.
+- **What a converter can decide by.** A converter runs again on every restore, so it must write nothing when run on its own output (`tests/db/converter-replay.ts`). It decides by structure, such as a missing column, key or row, or by a value from a fixed list. It never infers a unit, or "already converted", from the size of a number. It reads only its own tables and its own constants (Social Security's shares by claiming age are law, so the v0.12.2 converter reads the engine's in `lib/config/social-security.ts`; the v0.12.8 one for Performance runs the live `performanceTotals`, to refuse unless it gives the totals Performance shows), and deletes by an explicit list. The v0.12.8 one for yearly limits lists the ones Ledgr uses instead, and copies each other one to a setting before it goes. The v0.12.8 ones for values no save takes (`v0128-held-values.ts`) are the other exception: each calls the app's own reader of the value, limits included, and stores what it returns. Rows it cannot convert make it refuse (`converter-refusal.ts`): the upgrade changes nothing and names the rows.
 - **A backup's closed-set values.** A restore or import checks every text column that holds a value from a fixed set, before it writes anything (`src/lib/db/backup/closed-set-columns.ts`). A value outside its set takes the column's default where one is named, with a note. In any other column it refuses the whole restore, and today's data stays. A link whose parent row the backup lacks is cleared where a delete would have cleared it (`restore-dangling-links.ts`).
 
 **Locks.** Write transactions run one at a time, on both databases. On PostgreSQL each takes the household's one lock as its first statement (`src/lib/db/household-lock.ts`); SQLite queues them (`sqlite-transactions.ts`). So two people saving at the same moment wait for each other for a few milliseconds, and for the length of a restore or an import, which first waits for a running backup to end. A page view never waits for the lock. A backup or a saved version reads one snapshot and doesn't take it. A read-merge-write of stored JSON happens in one transaction and reads its row under the row's own lock (`src/server/data/lock-row.ts`), so a single-statement save of that row waits too. Nothing fetches inside a transaction.
@@ -458,9 +458,9 @@ A migration that rewrites data runs a **converter**: a function in `src/lib/db/m
 
 ## Tax data by year
 
-**Data.** `tax-data/us-federal/<year>.json` holds one year's figures: contribution limits, the income tax rate table, capital gains brackets, Medicare surcharge tiers and the poverty line. Each figure names its source. `tax-data/us-federal/index.json` holds a data version. [`tax-data/README.md`](../tax-data/README.md) says how to add a year.
+**Data.** `tax-data/us-federal/<year>.json` holds one year's figures: contribution limits, the income tax rate table, capital gains brackets, Medicare surcharge tiers and the poverty line, which nothing reads. Each figure names its source. `tax-data/us-federal/index.json` holds a data version. [`tax-data/README.md`](../tax-data/README.md) says how to add a year.
 
-At every start, `reconcileSteps` (`src/lib/db/migrate/reference-reconcile-core.ts`) loads the files into the database: `contribution_limits`, `tax_brackets`, `ltcg_brackets`, `irmaa_brackets`, `fpl_by_household` and `tax_params`. A shipped row older than the files' data version is updated. A row an admin edited is marked as the user's and is skipped. A stored year the files don't have gets each limit it lacks from the nearest shipped year, marked as carried forward.
+At every start, `reconcileSteps` (`src/lib/db/migrate/reference-reconcile-core.ts`) loads the files into the database: `contribution_limits`, `tax_brackets`, `ltcg_brackets`, `irmaa_brackets` and `tax_params`. A shipped row older than the files' data version is updated. A row an admin edited is marked as the user's and is skipped. A stored year the files don't have gets each limit it lacks from the nearest shipped year, marked as carried forward.
 
 **A year is whole.** `missingFigures` (`src/lib/pure/tax/whole-tax-year.ts`) names the figures a year lacks: every limit Ledgr knows, and each filing status's withholding, capital gains and Medicare surcharge tables. In Settings, "+ Year" copies every figure, a figure is edited in place, and a year is deleted whole. A save that would leave a year without a figure is refused and names it. So calculations don't handle a missing limit.
 
@@ -540,9 +540,9 @@ Some rules come from no law. Ledgr chose them. This part states each one as the 
 - Every year-level figure reads `buildYearEndHistory`. A closed year comes from its stored row, and the current year is built live. **Changes.**
 - Three readers are exceptions. The Net Worth comparison reads the snapshot nearest each date. Performance edits the tables the history reads. Historical and Compare Years add the year just ended before it is closed (`withYearJustEnded`).
 - A year's return divides the gain by the starting balance plus half the net flows. Total contributions already include employer money.
-- An account's return is always computed. A closed category row shows its stored return, and a blank one is computed (`storedOrComputedReturn`). **Changes.**
+- An account's return is always computed. A category's is too, unless one was typed for a closed year.
 - A year whose capital is zero or less shows its return with a note, or a dash. Linked returns leave such years out (`linkableReturn`).
-- An edit to a closed year keeps the stored return's basis (`rebaseLockedReturn`). **Changes.**
+- An edit to a closed year's money clears the return typed for it, and Portfolio's, so both go back to the formula (`forgetRecordedReturns`). An account that changes category clears both categories' returns and leaves Portfolio's.
 - A close stops only when the year is already closed, has no account data, or a figure isn't a number. A category total is the sum of its accounts, and an unknown income is stored as blank.
 
 ### What is stored though it could be computed
@@ -552,8 +552,9 @@ Figures are worked out when read, with these exceptions:
 - **`projection_cache`.** A cache of Projection, Simulation and Coast FIRE results. Its key holds every input, and it expires.
 - **`net_worth_annual`.** A closed year's facts that cannot be rebuilt: cash, the home's value, other assets and debts, income, taxes and the FI target. It also holds copies of totals. **Changes.**
 - **`year_close_records`.** What the plan and pay said on the day of a close. It is never rebuilt.
-- **Returns and lifetime totals on `annual_performance`.** Stored at a close and carried forward. **Changes.**
-- **An earlier version's extra-paycheck take-home.** Nothing reads it: a Salary Profile entry's saved net pay and schedule, `budget_income_adjustments`, and the unsettled `rule` rows of `savings_planned_transactions`. The bridge release drops it. **Changes.**
+- **`performance_history`.** Money and returns no account's record holds. Nothing else can give them back.
+- **`annual_performance_before_bridge`.** The yearly totals older versions stored, as the upgrade read them, kept to repair a fault in the conversion. Only the converter reads it, to see that it has run. **Changes.**
+- **`loan_home_values_before_bridge`.** The home values older versions stored on each loan, as the upgrade read them, kept to repair a fault in the conversion. Only the converter reads it, to see that it has run. **Changes.**
 - **A utility's monthly cost filled from the budget app** (`utility_reading`). The budget app's transactions do not reach back far enough to rebuild it.
 - **An account's label.** The server builds it from the owner, type and institution, and stores it.
 
@@ -590,12 +591,12 @@ Each of these settles one figure that could reasonably have gone another way.
 - Only an admin applies a Plan.
 - A profile that a Plan uses cannot be deleted (`assertNoPlanUses`). Nor can one that a Changes by year row switches to (`assertNoYearUses`).
 - A page shows its own selection, else the active profile (`useEffectiveProfileId`, and `resolveProfileSelection` on the server). Budget columns have no profiles of their own.
-- A stored active Salary or Contribution id that names no row reads as "none chosen", with a note. A stored Retirement id that names no row falls back to the oldest Retirement profile. Reading rewrites nothing. **Changes.**
+- With no Salary or Contribution Profile active, none is used, and a plan run says so in a note. Once a household has a Retirement profile, one is always active: the first one made is, and the active one can't be deleted.
 - A Salary Profile entry has every field or does not exist; the schema is strict. Pay and the W-4 choices are one fact.
 - A Contribution Profile never changes a job. Whether a contribution is also taken from bonus checks is set per account (`takesFromBonusCheck`).
 - A match is figured on base salary. The bonus counts only when that account's match group is taken from bonus checks.
 - The levers depend on each other one way: Contributions, then Budget, then Savings. An earlier one changes the later ones' numbers, never the reverse.
-- Changes by year stay in force until the next change, except a lump sum, which happens once. Two of their three tables are household-wide. **Changes.**
+- Changes by year stay in force until the next change, except a lump sum, which happens once. They belong to a Retirement Profile.
 
 ### Where a setting lives and how pages link
 
@@ -676,7 +677,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 **What Ledgr covers**
 
-- A home gets its own record, so a home with no mortgage counts.
 - Ledgr says where it stops, on the page where the number is. That covers state income tax, the Roth-only catch-up for high earners, and the total limit on an after-tax 401(k).
 - Paycheck and Contributions say, beside the match, that contributions are spread over the year and a true-up is not checked.
 - Later, and small: a partner's death, as one switch. The survivor files single, keeps the larger benefit, and spends a percentage of the budget or a Budget profile.
@@ -693,7 +693,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 **Levers**
 
 - The Simulation's headline and the strategy comparison share one run.
-- Changes by year belong to the profile.
 - A Milestones card shows Money Guy's five levels of wealth. The tests Money Guy does not publish are named on the card as Ledgr's own.
 - The Projection's notes say what the plan did. Notes about unreadable stored values go at the stop.
 
@@ -703,16 +702,9 @@ These changes are decided and not built. Until each lands, the sections above ar
 - One path for a year's contributions.
 - Whole years with one part year, counted in months.
 
-**Performance totals are worked out, not stored**
-
-- One function gives category, Portfolio, Retirement and lifetime totals, and their returns, for open and closed years. Snapshots, each account's year figures and the close facts stay stored.
-- One flag says a year is closed. An edit to a closed year changes one fact.
-- Where a stored total differs from its accounts today, the bridge keeps the difference as a history row. No recorded figure moves.
-- A closed year's split by tax type is read from that year's snapshot.
-
 **Outside the calculations**
 
-- Budget columns and the active profile get real ids. Budget-app links that never sent anything are removed. The bridge asks once about investment links that pull.
+- A budget column stays known by its position, which means the same spending level in every Budget profile. Budget-app links that never sent anything are removed.
 - A pull gives each owner's part of an account its own linked balance.
 - Turning a budget item into a savings goal keeps its amount: each Budget profile's goal gets that profile's own amount.
 - A bank account that returns to the feed is never paired without asking.

@@ -20,15 +20,19 @@ export type YearPaycheckCount = {
   lastPayday: string;
   /** The known payday the calendar is counted from; null: it is counted from the start date. */
   knownPayday: string | null;
-  /** The January 1 check to ask about, this year's or the next one's, and whether it is marked as
-   *  paid the December before. Null: no payday falls on January 1. */
-  january: { year: number; early: boolean } | null;
+  /** The January 1 check to ask about, this year's or the next one's, and whether the person has
+   *  said when it is paid. Null: no payday falls on January 1. */
+  january: { year: number; answered: boolean } | null;
 };
 
 /** What to say of `year`'s checks for a job paid by the week that is held from before the year to its
  *  end. Null when there is nothing to say: the usual count, with no January 1 check at either end. */
 export function yearPaycheckCount(
-  job: JobSchedule & { payPeriod: JobForPaycheckInput["payPeriod"] | null },
+  job: JobSchedule & {
+    payPeriod: JobForPaycheckInput["payPeriod"] | null;
+    /** jobs.firstCheckOnTimeYear */
+    firstCheckOnTimeYear: number | null;
+  },
   year: number,
 ): YearPaycheckCount | null {
   const { payPeriod } = job;
@@ -57,9 +61,20 @@ export function yearPaycheckCount(
     january:
       asked === undefined
         ? null
-        : { year: asked, early: calendar.firstCheckEarlyYear === asked },
+        : {
+            year: asked,
+            answered: [
+              job.firstCheckEarlyYear,
+              job.firstCheckOnTimeYear,
+            ].includes(asked),
+          },
   };
 }
+
+/** Whether the person has said when the January 1 check is paid, so nothing is left to ask. A year
+ *  with no January 1 check has nothing to answer. */
+export const isAnswered = ({ january }: Pick<YearPaycheckCount, "january">) =>
+  january !== null && january.answered;
 
 /** Whether picking `count` checks for the year says its January 1 check was paid early: one fewer
  *  that year, or one more the year before. */

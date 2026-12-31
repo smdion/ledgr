@@ -107,23 +107,6 @@ export const irmaaBrackets = sqliteTable(
   ],
 );
 
-// ── ACA Federal Poverty Level ──────────────────────────────────
-// One row per ACA coverage year (HHS publishes a year earlier; 26 CFR §1.36B-1(h)).
-// `amounts` maps household size "1".."8" to the annual FPL dollar figure.
-
-export const fplByHousehold = sqliteTable(
-  "fpl_by_household",
-  {
-    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
-    taxYear: integer("tax_year").notNull(),
-    amounts: text("amounts", { mode: "json" })
-      .$type<Record<string, number>>()
-      .notNull(),
-    ...referenceOriginColumns,
-  },
-  (table) => [uniqueIndex("fpl_by_household_year_idx").on(table.taxYear)],
-);
-
 // ── Tax-parameter vintage rows ─────────────────────────────────
 // Per-year vintage markers, no figures: `resolveTaxParams` maps a year to a resolved year
 // here, then reads the value tables. With no rows it uses their MAX(tax_year).
@@ -150,9 +133,9 @@ export const taxParams = sqliteTable(
 export type ApiConfig = Record<string, string | undefined>;
 
 export type AccountMapping = {
-  // "performance:{id}" | "asset:{id}" | "debt:{id}" | "mortgage:{loanId}:{type}", or the
-  // pseudo-accounts "cash" | "creditCard" that many mappings share (summed by getEffectiveCash /
-  // getEffectiveCreditCardDebt; applyPullMapping skips them).
+  // "performance:{id}" | "asset:{id}" | "debt:{id}" | "mortgage:{loanId}:loanBalance" | "home"
+  // (the home's estimated value), or the pseudo-accounts "cash" | "creditCard" that many mappings
+  // share (summed by getEffectiveCash / getEffectiveCreditCardDebt; applyPullMapping skips them).
   localId?: string;
   localName: string; // Cached display name (UI only, not for resolution)
   remoteAccountId: string;
@@ -160,7 +143,7 @@ export type AccountMapping = {
   // Typed ids: what a mapping resolves by (the credentials migration filled them from localId)
   assetId?: number; // Direct reference to otherAssetItems.id
   loanId?: number; // Direct reference to mortgageLoans.id
-  loanMapType?: "propertyValue" | "loanBalance"; // What the mortgage mapping controls
+  loanMapType?: "loanBalance"; // What the mortgage mapping controls
   debtId?: number; // Direct reference to debts.id (its pulled balance)
   performanceAccountId?: number; // Direct reference to performanceAccounts.id
   // Whose part of the performance account it links (null: the part with no owner).

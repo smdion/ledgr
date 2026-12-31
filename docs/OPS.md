@@ -26,7 +26,8 @@ A version is deployed before it is released, so a deploy problem is fixed on the
 ## Backups
 
 - **On startup** the migrator writes a JSON backup before applying any migration, in the data volume (`/app/data`, or `LEDGR_BACKUP_DIR`).
-- **On demand:** the Versions page exports and imports backups; `pnpm backup:export` / `pnpm backup:import` do the same headless (`--dry-run` to check an import first). They and `pnpm db:migrate` read `.env` from the working directory (a variable already set wins). An export fails, naming the table, when a table can't be read; backup files are written owner-only (`0600`).
+- **After an upgrade** the server converts each saved version an older release wrote before it takes a request, and first writes the original to the same folder (`saved-version-<id>-<when it was saved>-<its schema version>.json`, which the Versions page can import). One it can't convert stays as it was, with a `saved_version_not_converted` line in the log.
+- **On demand:** the Versions page exports and imports backups; `pnpm backup:export` / `pnpm backup:import` do the same headless (`--dry-run` to check an import first). They and `pnpm db:migrate` read `.env` from the working directory (a variable already set wins). An export stops, writing nothing, when the database isn't on the checkout's version: the file would be labelled with the wrong one. It fails, naming the table, when a table can't be read; backup files are written owner-only (`0600`).
 - **In a container:** the image has no `pnpm` or scripts, so export from the Versions page (or run `pnpm backup:export` from a checkout pointed at the same database).
 - **Keep `ENCRYPTION_KEY` with the backups.** A backup holds the integration credentials encrypted under the key in use when it was made; restored under another key, they don't decrypt and each integration must be set up again.
 - **Onto a new server:** a backup brings no sign-ins. Without Authentik, create the first admin with the setup code (README), then import. With Authentik, whoever is in the Admin group (`ledgr-admin` until a setting names another) is an admin. If your group has another name and nobody is, unset `AUTH_AUTHENTIK_ISSUER`, restart, create a local admin with the setup code, put the issuer back, and name your group in Settings → Access Control.
@@ -116,6 +117,10 @@ new release's own migrations stay incremental after the baseline. Rules:
   changed, the old record included.
 - Until v0.13.0, keep the old tags, hashes and converters: the bridge and its
   restores run them. v0.13.0 deletes them.
+- v0.13.0 asks for exactly v0.12.8's migrations, the last one `0033_v0128_bridge`.
+  So v0.12.8's migration files never change, and once v0.13.0 is released no v0.12
+  release adds one: a wrong conversion is repaired in v0.13.x. Keep v0.12.8's image
+  and release for good, because old backups need them.
 - The release that squashes the line also drops a table or column of its own
   baseline (`v0114-drops.test.ts` checks it). The line's last release then
   refuses the upgraded database instead of replaying its old line on it.

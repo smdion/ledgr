@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useId, useState } from "react";
+import Link from "next/link";
 import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
@@ -10,6 +11,11 @@ import { CARD_TITLE } from "@/components/ui/card-title";
 import { TextAction } from "@/components/ui/text-action";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormInput, FormSelect } from "@/components/forms";
+import {
+  HomeFields,
+  homeForm,
+  homeOf,
+} from "@/components/net-worth/home-fields";
 import { emptyLoan, LoanFormFields, type LoanForm } from "./loan-form-fields";
 
 /** An empty extra-payment form for one loan. */
@@ -34,6 +40,7 @@ export function MortgageSettings() {
     for (const r of [mortgage, netWorth, historical, assets]) r.invalidate();
   };
   const { data, isLoading } = trpc.mortgage.mortgageLoans.list.useQuery();
+  const { data: home, isLoading: homeLoading } = trpc.assets.getHome.useQuery();
   const { data: extraPayments } =
     trpc.mortgage.mortgageExtraPayments.list.useQuery();
   const createLoan = trpc.mortgage.mortgageLoans.create.useMutation({
@@ -64,11 +71,15 @@ export function MortgageSettings() {
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState<LoanForm>(emptyLoan);
+  const [newHome, setNewHome] = useState(homeForm(null));
   const [addingExtra, setAddingExtra] = useState(false);
   const [extraForm, setExtraForm] = useState(() => blankExtra(0));
 
-  if (isLoading)
+  if (isLoading || homeLoading)
     return <div className="text-muted">Loading mortgage loans...</div>;
+
+  // A first loan brings its home: without one, net worth would count the debt alone.
+  const asksForHome = home === null && editingId === null;
 
   const loans = data ?? [];
   const allLoansRef = loans.map((l) => ({ id: l.id, name: l.name }));
@@ -87,9 +98,6 @@ export function MortgageSettings() {
       termYears: String(loan.termYears),
       originalLoanAmount: loan.originalLoanAmount,
       firstPaymentDate: loan.firstPaymentDate,
-      propertyValuePurchase: loan.propertyValuePurchase,
-      propertyValueEstimated: loan.propertyValueEstimated ?? "",
-      usePurchaseOrEstimated: loan.usePurchaseOrEstimated,
       paidOffDate: loan.paidOffDate ?? "",
     });
   };
@@ -107,15 +115,14 @@ export function MortgageSettings() {
       termYears: parseInt(form.termYears),
       originalLoanAmount: form.originalLoanAmount,
       firstPaymentDate: form.firstPaymentDate,
-      propertyValuePurchase: form.propertyValuePurchase,
-      propertyValueEstimated: form.propertyValueEstimated || null,
-      usePurchaseOrEstimated: form.usePurchaseOrEstimated,
       paidOffDate: form.paidOffDate || null,
     };
     if (editingId) {
       updateLoan.mutate({ id: editingId, ...payload });
     } else {
-      createLoan.mutate(payload);
+      createLoan.mutate(
+        asksForHome ? { ...payload, home: homeOf(newHome) } : payload,
+      );
     }
   };
 
@@ -151,6 +158,7 @@ export function MortgageSettings() {
               setAdding(true);
               setEditingId(null);
               setForm(emptyLoan);
+              setNewHome(homeForm(null));
             }}
           >
             + Add Loan
@@ -202,12 +210,37 @@ export function MortgageSettings() {
             allLoans={allLoansRef}
             editId={editingId ?? undefined}
           />
+          {asksForHome ? (
+            <>
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <HomeFields form={newHome} setForm={setNewHome} />
+              </div>
+              <p className="text-muted mt-3 text-xs">
+                If you listed your home under Other Assets on the{" "}
+                <Link href="/assets" className="text-blue-600 hover:underline">
+                  Assets
+                </Link>{" "}
+                page, delete it there so it doesn&apos;t count twice.
+              </p>
+            </>
+          ) : (
+            <p className="text-muted mt-3 text-xs">
+              Your home&apos;s price and value are on the{" "}
+              <Link href="/house" className="text-blue-600 hover:underline">
+                House
+              </Link>{" "}
+              page.
+            </p>
+          )}
           <div className="mt-3 flex gap-2">
             <Button
               size="sm"
               onClick={handleSave}
               disabled={
-                createLoan.isPending || updateLoan.isPending || !form.name
+                createLoan.isPending ||
+                updateLoan.isPending ||
+                !form.name ||
+                (asksForHome && !newHome.purchasePrice)
               }
             >
               {editingId ? "Save" : "Create"}
@@ -287,16 +320,6 @@ export function MortgageSettings() {
                   <dd>{formatCurrency(Number(loan.originalLoanAmount))}</dd>
                   <dt className="text-muted">First Payment</dt>
                   <dd>{loan.firstPaymentDate}</dd>
-                  <dt className="text-muted">Purchase Value</dt>
-                  <dd>{formatCurrency(Number(loan.propertyValuePurchase))}</dd>
-                  {loan.propertyValueEstimated && (
-                    <>
-                      <dt className="text-muted">Estimated Value</dt>
-                      <dd>
-                        {formatCurrency(Number(loan.propertyValueEstimated))}
-                      </dd>
-                    </>
-                  )}
                 </dl>
               </div>
             );

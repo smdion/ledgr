@@ -107,7 +107,7 @@ export const STORED_TABLES: readonly HouseholdTable[] = [
   stored(
     schema.jobs,
     "jobs",
-    "Pay isn't here: it's in the paycheck page. is_speculative = 1 is a what-if job, not a real one. first_check_early_year is a year the person picked because its January 1 paycheck was paid the December before: that year counts one check fewer (26, not 27) and the year before one more. Empty means none was picked.",
+    "Pay isn't here: it's in the paycheck page. is_speculative = 1 is a what-if job, not a real one. first_check_early_year is a year the person picked because its January 1 paycheck was paid the December before: that year counts one check fewer (26, not 27) and the year before one more. first_check_on_time_year is a year whose January 1 paycheck the person said is paid on its day, which changes no count. Empty means none was picked.",
   ),
   stored(
     schema.historicalSalaries,
@@ -169,7 +169,12 @@ export const STORED_TABLES: readonly HouseholdTable[] = [
   stored(
     schema.mortgageExtraPayments,
     "mortgage_extra_payments",
-    "is_actual = 1 was paid; 0 is planned.",
+    "Extra payments, once or monthly over a range of dates.",
+  ),
+  stored(
+    schema.homes,
+    "homes",
+    "The household's home, with or without a mortgage; no row is no home entered. Its value today is coalesce(estimated_value, purchase_price).",
   ),
   stored(schema.propertyTaxes, "property_taxes", "One row a year."),
   stored(schema.utilityService, "utility_service", "Each metered utility."),
@@ -203,11 +208,6 @@ export const STORED_TABLES: readonly HouseholdTable[] = [
     schema.accountPerformance,
     "account_performance",
     "One row per account and year. total_contributions is all the money paid in, employer_contributions the employer's part of it: the household's own is the first less the second. figures_through matters in the present year's row only: the day it is recorded through. Later money isn't in the row, and NULL there means nothing is recorded yet, not $0. So never answer how much has gone in this year from these rows: the paycheck page has it.",
-  ),
-  stored(
-    schema.annualPerformance,
-    "annual_performance",
-    "One row per year and category, some overlapping (one category can be the whole): never sum categories. total_contributions includes employer_contributions. Rows with is_finalized = 0 can be out of date: use the investment_performance page.",
   ),
   stored(
     schema.accountBasis,

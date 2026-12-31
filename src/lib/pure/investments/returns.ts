@@ -1,8 +1,7 @@
-/** Investment returns, linked returns and the performance rollups. Pure. */
-import { toNumber } from "@/lib/utils/numbers";
-import { safeDivide } from "@/lib/utils/math";
-import { HALF_CENT } from "@/lib/constants";
-import { returnCapital, rollupFlows } from "./return-capital";
+/** Investment returns, linked returns and account rows added up. Pure. */
+import { toNumber } from "../../utils/numbers";
+import { safeDivide } from "../../utils/math";
+import { returnCapital } from "./return-capital";
 
 /** Simple Dietz return: gain ÷ returnCapital; null when that capital is zero. */
 export function computeReturn(
@@ -66,8 +65,10 @@ export type AccountLike = {
   rollovers: string | null;
 };
 
-/** Sum a set of account rows into a rollup. */
-export function sumAccounts(accounts: AccountLike[]) {
+/** Sum a set of rows, as stored or already read, into a rollup. */
+export function sumAccounts(
+  accounts: readonly Record<keyof AccountLike, string | number | null>[],
+) {
   let beginBal = 0,
     contribs = 0,
     gainLoss = 0,
@@ -141,61 +142,6 @@ export function aggregateAccountsByYear(
   });
 }
 
-export type AnnualRowLike = {
-  beginningBalance: number;
-  totalContributions: number;
-  yearlyGainLoss: number;
-  endingBalance: number;
-  employerContributions: number;
-  distributions: number;
-  fees: number;
-  rollovers: number;
-  lifetimeGains: number;
-  lifetimeContributions: number;
-  lifetimeMatch: number;
-};
-
-/** Sum a set of annual rows (numeric) into a Portfolio rollup. */
-export function sumAnnualRows(rows: AnnualRowLike[]) {
-  let beginBal = 0,
-    contribs = 0,
-    gainLoss = 0,
-    endBal = 0,
-    employer = 0,
-    distributions = 0,
-    fees = 0,
-    rollovers = 0,
-    lifetimeGains = 0,
-    lifetimeContributions = 0,
-    lifetimeMatch = 0;
-  for (const r of rows) {
-    beginBal += r.beginningBalance;
-    contribs += r.totalContributions;
-    gainLoss += r.yearlyGainLoss;
-    endBal += r.endingBalance;
-    employer += r.employerContributions;
-    distributions += r.distributions;
-    fees += r.fees;
-    rollovers += r.rollovers;
-    lifetimeGains += r.lifetimeGains;
-    lifetimeContributions += r.lifetimeContributions;
-    lifetimeMatch += r.lifetimeMatch;
-  }
-  return {
-    beginBal,
-    contribs,
-    gainLoss,
-    endBal,
-    employer,
-    distributions,
-    fees,
-    rollovers,
-    lifetimeGains,
-    lifetimeContributions,
-    lifetimeMatch,
-  };
-}
-
 /**
  * gainLoss = ending − beginning − contributions + distributions − rollovers + fees.
  * Rollovers are principal, subtracted on both sides (the sign gives direction); a
@@ -218,100 +164,4 @@ export function computeGainLoss(input: {
     input.rollovers +
     input.fees
   );
-}
-
-/** A year's money figures for one category: what `sumAccounts` returns. */
-export type Rollup = ReturnType<typeof sumAccounts>;
-
-const ROLLUP_FIELDS = [
-  "beginBal",
-  "contribs",
-  "gainLoss",
-  "endBal",
-  "employer",
-  "distributions",
-  "fees",
-  "rollovers",
-] as const satisfies readonly (keyof Rollup)[];
-
-/** Sum a year's account rows per category (`categoryOf` names each row's). */
-export function rollupByCategory<T extends AccountLike>(
-  rows: T[],
-  categoryOf: (row: T) => string,
-): Map<string, Rollup> {
-  const byCategory = new Map<string, T[]>();
-  for (const r of rows) {
-    const cat = categoryOf(r);
-    byCategory.set(cat, [...(byCategory.get(cat) ?? []), r]);
-  }
-  return new Map(
-    Array.from(byCategory, ([cat, catRows]) => [cat, sumAccounts(catRows)]),
-  );
-}
-
-/** a + b, field by field. */
-export function addRollups(a: Rollup, b: Rollup): Rollup {
-  const out = { ...a };
-  for (const f of ROLLUP_FIELDS) out[f] = a[f] + b[f];
-  return out;
-}
-
-/**
- * What an edit moved, per category: after − before. A category whose every
- * figure moved by under half a cent is left out, so an edit that changes
- * nothing (or only a label) changes no rollup.
- */
-export function rollupDeltas(
-  before: Map<string, Rollup>,
-  after: Map<string, Rollup>,
-): Map<string, Rollup> {
-  const zero = sumAccounts([]);
-  const deltas = new Map<string, Rollup>();
-  for (const cat of new Set([...before.keys(), ...after.keys()])) {
-    const b = before.get(cat) ?? zero;
-    const a = after.get(cat) ?? zero;
-    const d = { ...zero };
-    for (const f of ROLLUP_FIELDS) d[f] = a[f] - b[f];
-    if (ROLLUP_FIELDS.some((f) => Math.abs(d[f]) >= HALF_CENT))
-      deltas.set(cat, d);
-  }
-  return deltas;
-}
-
-/**
- * A finalized year's return after its figures move by `delta`. The stored return
- * may not be reproducible, so its capital (gain ÷ return) moves only by the edit's
- * capital, weighted like `computeReturn`. No or zero stored return ⇒ recomputed.
- */
-export function rebaseLockedReturn(
-  prev: {
-    beginningBalance: number;
-    totalContributions: number;
-    yearlyGainLoss: number;
-    distributions: number;
-    fees: number;
-    rollovers: number;
-    annualReturnPct: number | null;
-  },
-  delta: Rollup,
-): number | null {
-  const gain = prev.yearlyGainLoss + delta.gainLoss;
-  if (
-    prev.annualReturnPct == null ||
-    prev.annualReturnPct === 0 ||
-    prev.yearlyGainLoss === 0
-  ) {
-    return computeReturn(
-      prev.beginningBalance + delta.beginBal,
-      prev.totalContributions + delta.contribs,
-      gain,
-      prev.distributions + delta.distributions,
-      prev.fees + delta.fees,
-      prev.rollovers + delta.rollovers,
-    );
-  }
-  const capital =
-    prev.yearlyGainLoss / prev.annualReturnPct +
-    returnCapital(rollupFlows(delta));
-  return safeDivide(gain, capital, null);
 }

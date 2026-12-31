@@ -1,7 +1,7 @@
-// Copies a Retirement Profile's per-person rows: one person's into a profile
-// (addPersonToRetirementProfile), or every person's, its budget changes and its
-// Custom glide path into a new profile (duplicateProfile's retirement kind).
-import { asc, eq } from "drizzle-orm";
+// Copies a Retirement Profile's rows: one person's into a profile
+// (addPersonToRetirementProfile), or its settings, every person's row, its budget
+// changes and its Custom glide path into a new profile (duplicateProfile's retirement kind).
+import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
 import type { Db, DbOrTx } from "@/lib/db";
@@ -12,9 +12,9 @@ import { loadProfilePeople } from "@/server/data/retirement-settings";
 export type RetirementProfile = typeof schema.retirementProfiles.$inferSelect;
 export type DuplicateInput = { sourceProfileId: number; name: string };
 
-/** Completeness invariant: give a person with no rows in `profileId` a row in each table, copied
- *  from `sourceProfileId`'s: their own, else the primary person's (else the lowest id's) with the
- *  raise rate and Social Security unset. Skips a table the source has no row in. */
+/** Completeness invariant: give a person with no row in `profileId` one copied from
+ *  `sourceProfileId`'s: their own, else the primary person's (else the lowest id's) with the raise
+ *  rate and Social Security unset. A source with no rows gives none. */
 export async function addPersonToRetirementProfile(
   tx: DbOrTx,
   target: { profileId: number; sourceProfileId: number },
@@ -22,31 +22,11 @@ export async function addPersonToRetirementProfile(
   primaryPersonId: number | undefined,
 ): Promise<void> {
   const { profileId, sourceProfileId } = target;
-  const pick = <Row extends { personId: number }>(rows: Row[]) =>
+  const rows = await loadProfilePeople(tx, { profileId: sourceProfileId });
+  const sourcePersonRow =
     rows.find((r) => r.personId === personId) ??
     rows.find((r) => r.personId === primaryPersonId) ??
     rows[0];
-  const settingsRows = await tx
-    .select()
-    .from(schema.retirementSettings)
-    .where(eq(schema.retirementSettings.profileId, sourceProfileId))
-    .orderBy(asc(schema.retirementSettings.personId));
-  const sourceSettings = pick(settingsRows);
-  if (sourceSettings) {
-    const {
-      id: _hhId,
-      personId: _hhPersonId,
-      profileId: _hhProfileId,
-      ...householdFields
-    } = sourceSettings;
-    await tx
-      .insert(schema.retirementSettings)
-      .values({ ...householdFields, personId, profileId });
-  }
-
-  const sourcePersonRow = pick(
-    await loadProfilePeople(tx, { profileId: sourceProfileId }),
-  );
   if (sourcePersonRow) {
     const {
       id: _ppId,
@@ -89,12 +69,11 @@ export function duplicateRetirementProfile(
         message: "No people exist to seed the new profile with.",
       });
     }
-    const [anySourceSettings] = await tx
-      .select({ id: schema.retirementSettings.id })
+    const [sourceSettings] = await tx
+      .select()
       .from(schema.retirementSettings)
-      .where(eq(schema.retirementSettings.profileId, input.sourceProfileId))
-      .limit(1);
-    if (!anySourceSettings) {
+      .where(eq(schema.retirementSettings.profileId, input.sourceProfileId));
+    if (!sourceSettings) {
       throw new TRPCError({
         code: "BAD_REQUEST",
         message: "Source profile has no settings to duplicate.",
@@ -112,12 +91,17 @@ export function duplicateRetirementProfile(
       .insert(schema.retirementProfiles)
       .values({
         ...copied,
+        isActive: false,
         name: input.name,
         description: input.description ?? source.description,
       })
       .returning();
     if (!newProfile) throw new Error("Failed to create profile.");
 
+    const { id: _rowId, personId: _unread, ...settings } = sourceSettings;
+    await tx
+      .insert(schema.retirementSettings)
+      .values({ ...settings, profileId: newProfile.id });
     const target = {
       profileId: newProfile.id,
       sourceProfileId: input.sourceProfileId,
@@ -125,28 +109,32 @@ export function duplicateRetirementProfile(
     const primaryPersonId = getPrimaryPerson(people)?.id;
     for (const p of people)
       await addPersonToRetirementProfile(tx, target, p.id, primaryPersonId);
-    const changes = await tx
-      .select()
-      .from(schema.retirementBudgetChanges)
-      .where(eq(schema.retirementBudgetChanges.profileId, source.id));
-    if (changes.length > 0)
-      await tx.insert(schema.retirementBudgetChanges).values(
-        changes.map(({ id: _, ...c }) => ({
-          ...c,
-          profileId: newProfile.id,
-        })),
-      );
+    /** The source's rows of a table, as the copy's own. */
+    const asCopy = <R extends { id: number }>(rows: readonly R[]) =>
+      rows.map(({ id: _, ...row }) => ({ ...row, profileId: newProfile.id }));
+    // Its changes by year.
+    const b = schema.retirementBudgetChanges;
+    const budgets = asCopy(
+      await tx.select().from(b).where(eq(b.profileId, source.id)),
+    );
+    if (budgets.length > 0) await tx.insert(b).values(budgets);
+    const s = schema.retirementSalaryOverrides;
+    const salaries = asCopy(
+      await tx.select().from(s).where(eq(s.profileId, source.id)),
+    );
+    if (salaries.length > 0) await tx.insert(s).values(salaries);
+    const o = schema.projectionOverrides;
+    const sets = asCopy(
+      await tx.select().from(o).where(eq(o.profileId, source.id)),
+    );
+    if (sets.length > 0) await tx.insert(o).values(sets);
     // The copy keeps the source's growth choice, or its open question (the column), and its own
     // copy of the Custom rows.
     const g = schema.retirementProfileGlidePaths;
-    const custom = await tx.select().from(g).where(eq(g.profileId, source.id));
-    if (custom.length > 0)
-      await tx.insert(g).values(
-        custom.map(({ id: _, ...row }) => ({
-          ...row,
-          profileId: newProfile.id,
-        })),
-      );
+    const custom = asCopy(
+      await tx.select().from(g).where(eq(g.profileId, source.id)),
+    );
+    if (custom.length > 0) await tx.insert(g).values(custom);
     return newProfile;
   });
 }

@@ -4,10 +4,15 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { firstRunState, loadHouseholdTimeZone, log } = vi.hoisted(() => ({
-  firstRunState: vi.fn<(db: unknown) => Promise<void>>(),
-  loadHouseholdTimeZone: vi.fn<(db: unknown) => Promise<void>>(),
-  log: vi.fn(),
+const { convertSavedVersions, firstRunState, loadHouseholdTimeZone, log } =
+  vi.hoisted(() => ({
+    convertSavedVersions: vi.fn<(db: unknown) => Promise<void>>(),
+    firstRunState: vi.fn<(db: unknown) => Promise<void>>(),
+    loadHouseholdTimeZone: vi.fn<(db: unknown) => Promise<void>>(),
+    log: vi.fn(),
+  }));
+vi.mock("@/lib/db/backup/saved-version-conversion", () => ({
+  convertSavedVersions,
 }));
 vi.mock("@/lib/db", () => ({ db: {} }));
 vi.mock("@/lib/logger", () => ({ log }));
@@ -52,6 +57,23 @@ describe("server start and the household's time zone", () => {
     expect(log).toHaveBeenCalledWith("warn", "setup_code_check_failed", {
       error: "Error: no database",
     });
+  });
+
+  it("waits for the older saved versions' conversion, and starts when it fails, and logs it", async () => {
+    let converted = false;
+    convertSavedVersions.mockReset().mockImplementationOnce(async () => {
+      for (let i = 0; i < 20; i++) await Promise.resolve();
+      converted = true;
+    });
+    await registerNodeHandlers();
+    expect(converted).toBe(true);
+    convertSavedVersions.mockRejectedValueOnce(new Error("no journal"));
+    await expect(registerNodeHandlers()).resolves.toBeUndefined();
+    expect(log).toHaveBeenCalledWith(
+      "warn",
+      "saved_version_conversion_failed",
+      { error: "Error: no journal" },
+    );
   });
 
   it("still starts when the zone can't be loaded, and logs it", async () => {

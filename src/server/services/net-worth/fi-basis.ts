@@ -13,16 +13,15 @@ import {
 import { fiSpendingOf } from "./fi-spending";
 
 /** The active Retirement Profile's FI rate and FI target spending, from one read
- *  of the profiles. `settings` is the caller's own read of app_settings. */
+ *  of the profiles. */
 export async function loadFiChoice(
   db: Db,
   asOfDate: Date,
-  settings: Parameters<typeof activeFiRate>[0],
 ): Promise<Omit<FiBasis, "annualExpenses">> {
   const retirementProfiles = await listRetirementProfiles(db);
-  const mode = activeFiSpendingMode(settings, retirementProfiles);
+  const mode = activeFiSpendingMode(retirementProfiles);
   return {
-    ...activeFiRate(settings, retirementProfiles),
+    ...activeFiRate(retirementProfiles),
     spending: await fiSpendingOf(db, asOfDate, mode),
   };
 }
@@ -31,11 +30,10 @@ export async function loadFiChoice(
 export async function loadFiBasis(
   db: Db,
   asOfDate: Date,
-  settings: Parameters<typeof activeFiRate>[0],
   targeting?: BudgetTargeting,
 ): Promise<FiBasis> {
   const [choice, annualExpenses] = await Promise.all([
-    loadFiChoice(db, asOfDate, settings),
+    loadFiChoice(db, asOfDate),
     getAnnualExpensesFromBudget(db, asOfDate, targeting),
   ]);
   return { annualExpenses, ...choice };

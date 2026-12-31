@@ -1,21 +1,36 @@
-/** The stored "Changes by year" and Brokerage sets: one row per kind, read
- *  as stored and written with the entries this version doesn't know kept. */
-import { eq } from "drizzle-orm";
+/** The stored "Changes by year" sets, one row per kind and Retirement Profile, and the household's
+ *  Brokerage set: read as stored, and written with the entries this version doesn't know kept. */
+import { and, eq, isNull } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { firstRow } from "@/lib/utils/first-row";
 import type { Db, DbOrTx } from "@/lib/db";
+import { missingKeys } from "@/lib/db/migrate/v0128-lump-sum-shape";
 import { personForSave } from "@/server/services/household/person-for-save";
 import { performanceAccountForSave } from "@/server/services/household/performance-account-for-save";
 import { storedRows, withStoredUnknownTypes } from "./saved-override-rows";
 
-export type SavedSetKind = "accumulation" | "decumulation" | "brokerage";
+/** Which saved set: a Retirement Profile's changes of one kind, or the household's planned
+ *  Brokerage events. */
+type SavedSet =
+  | { overrideType: "accumulation" | "decumulation"; profileId: number }
+  | { overrideType: "brokerage" };
+type SavedSetKind = SavedSet["overrideType"];
 
-/** One kind's saved set as stored; [] when none. */
-export function storedSet(db: DbOrTx, kind: SavedSetKind) {
+const SETS = schema.projectionOverrides;
+const isHouseholds = isNull(SETS.profileId);
+
+const isSet = (set: SavedSet) =>
+  and(
+    eq(SETS.overrideType, set.overrideType),
+    "profileId" in set ? eq(SETS.profileId, set.profileId) : isHouseholds,
+  );
+
+/** One saved set as stored; [] when none. */
+export function storedSet(db: DbOrTx, set: SavedSet) {
   return db
-    .select({ overrides: schema.projectionOverrides.overrides })
-    .from(schema.projectionOverrides)
-    .where(eq(schema.projectionOverrides.overrideType, kind))
+    .select({ overrides: SETS.overrides })
+    .from(SETS)
+    .where(isSet(set))
     .then((r) => r[0]?.overrides ?? []);
 }
 
@@ -72,35 +87,59 @@ async function refuseUnknownTargets(
   }
 }
 
+/** A lump sum or Brokerage event with the owner, account and tax side its
+ *  sender may leave out (an event always sends its side). */
+const wholeTarget = (entry: Record<string, unknown>) => ({
+  ...entry,
+  ...missingKeys(entry, "traditional"),
+});
+
+const withWholeLumpSums = (row: Record<string, unknown>) =>
+  row.lumpSums === undefined
+    ? row
+    : { ...row, lumpSums: storedRows(row.lumpSums).map(wholeTarget) };
+
+/** Each kind's entry with its targets whole. */
+const WHOLE_ENTRY: Record<
+  SavedSetKind,
+  (entry: Record<string, unknown>) => Record<string, unknown>
+> = {
+  accumulation: withWholeLumpSums,
+  decumulation: withWholeLumpSums,
+  brokerage: wholeTarget,
+};
+
 /** Stores an editor's set as `user`, with the stored entries for account types
  *  this version doesn't know merged back (`withStoredUnknownTypes`), in one
  *  transaction: the stored row (none when a clear leaves nothing) and the notes. */
 export function storeSet(
   db: Db,
   user: string,
-  kind: SavedSetKind,
+  set: SavedSet,
   saved: Record<string, unknown>[],
   clearing = false,
 ) {
+  const kind = set.overrideType;
   return db.transaction(async (tx) => {
-    const stored = await storedSet(tx, kind);
+    const stored = await storedSet(tx, set);
     await refuseUnknownTargets(tx, kind, saved, stored);
     const { rows, unknownTypeNotes } = withStoredUnknownTypes(
       kind,
-      saved,
+      saved.map(WHOLE_ENTRY[kind]),
       stored,
     );
     if (clearing && rows.length === 0) {
-      await tx
-        .delete(schema.projectionOverrides)
-        .where(eq(schema.projectionOverrides.overrideType, kind));
+      await tx.delete(SETS).where(isSet(set));
       return { row: undefined, unknownTypeNotes };
     }
     const row = await tx
-      .insert(schema.projectionOverrides)
-      .values({ overrideType: kind, overrides: rows, createdBy: user })
+      .insert(SETS)
+      .values({ ...set, overrides: rows, createdBy: user })
       .onConflictDoUpdate({
-        target: schema.projectionOverrides.overrideType,
+        // The unique index that holds this set to one row.
+        ...("profileId" in set
+          ? { target: [SETS.profileId, SETS.overrideType] }
+          : { target: SETS.overrideType, targetWhere: isHouseholds }),
         set: { overrides: rows, updatedBy: user },
       })
       .returning()

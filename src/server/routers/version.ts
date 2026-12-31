@@ -4,6 +4,7 @@ import { zId, zInt4 } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
 import { and, eq, sql, desc, inArray } from "drizzle-orm";
 import { DATA_SETTING_KEYS } from "@/lib/constants/settings-keys";
+import { RETIRED_ACTIVE_PROFILE_KEYS } from "@/lib/db/migrate/v0128-active-profiles";
 import {
   createTRPCRouter,
   adminProcedure,
@@ -16,7 +17,6 @@ import { createVersion, restoreVersion } from "@/lib/db/backup/version-logic";
 import { versionRetention } from "@/lib/db/backup/version-retention";
 import {
   AUTO_VERSION_SCHEDULES,
-  cronLineInput,
   readAutoVersionSchedule,
 } from "@/lib/db/backup/auto-version-schedule";
 import { getValidCronSecret } from "@/lib/auth/cron";
@@ -27,6 +27,16 @@ import {
   VERSION_TABLE_NAMES,
 } from "@/lib/db/backup/version-tables";
 import { listAppSettings, upsertSetting } from "@/server/data/settings";
+import { parseCronLine } from "@/lib/utils/cron";
+
+/** A cron line as a save takes it: one `parseCronLine` reads. */
+const cronLineInput = z
+  .string()
+  .max(100)
+  .refine((line) => parseCronLine(line) !== null, {
+    message:
+      "Not a cron line Ledgr reads: five fields (minute hour day month weekday) of numbers, *, ranges, steps or lists.",
+  });
 
 export const versionRouter = createTRPCRouter({
   /** List all versions (metadata only, no JSONB data). */
@@ -261,13 +271,18 @@ export const versionRouter = createTRPCRouter({
         .filter((t) => !preserve.has(t));
 
       // One transaction: a failure part-way must not leave half the
-      // tables wiped. The settings that point at the wiped rows (active
-      // profile ids, milestone history, sync state) go with them.
+      // tables wiped. The settings that point at the wiped rows
+      // (milestone history, sync state) go with them.
       await ctx.db.transaction(async (tx) => {
         if (toTruncate.length > 0) await truncateTables(tx, toTruncate);
         await tx
           .delete(schema.appSettings)
-          .where(inArray(schema.appSettings.key, [...DATA_SETTING_KEYS]));
+          .where(
+            inArray(schema.appSettings.key, [
+              ...DATA_SETTING_KEYS,
+              ...RETIRED_ACTIVE_PROFILE_KEYS,
+            ]),
+          );
       });
       // Reference data (tax tables, limits) isn't user data: put it back
       // rather than leave it empty until the next start.

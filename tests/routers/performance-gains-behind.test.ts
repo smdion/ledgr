@@ -12,6 +12,7 @@ import {
   seedPerformanceAccount,
   seedSnapshot,
 } from "./setup";
+import { seedClosedYears } from "../helpers/history-seed";
 import { performanceRouter } from "@/server/routers/performance";
 
 const createTestCaller = createTestCallerFor({
@@ -97,21 +98,6 @@ describe("performance.computeSummary's gains behind their balances", () => {
 
   it("with last year still open, last year's row reads its own snapshot, not this year's", async () => {
     const id = unbalanced(2025);
-    t.db
-      .insert(schema.annualPerformance)
-      .values({
-        year: 2025,
-        category: "Brokerage",
-        beginningBalance: "1000",
-        totalContributions: "0",
-        yearlyGainLoss: "200",
-        endingBalance: "1250",
-        lifetimeGains: "200",
-        lifetimeContributions: "0",
-        lifetimeMatch: "0",
-        isCurrentYear: true,
-      })
-      .run();
     stamp("2025-12-20T18:00:00.000Z");
     snapshot("2026-01-10", id);
     expect(await behindOf(id)).toBeNull();
@@ -121,10 +107,7 @@ describe("performance.computeSummary's gains behind their balances", () => {
       balancesOn: "2025-12-31",
     });
     // Closed, its account keeps its own note.
-    t.db
-      .update(schema.annualPerformance)
-      .set({ isFinalized: true, isCurrentYear: false })
-      .run();
+    seedClosedYears(t.db, 2025);
     expect(await behindOf(id)).toBeNull();
   });
 

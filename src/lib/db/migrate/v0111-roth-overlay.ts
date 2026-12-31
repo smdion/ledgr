@@ -23,12 +23,15 @@ export const ROTH_OVERLAY_CONVERTER = {
     for (const row of (tables["retirement_settings"] ?? []).filter(isRow)) {
       if (!isEmpty(row["roth_bracket_overlay"])) continue;
       const emptyTarget = isEmpty(row["roth_bracket_target"]);
+      // A backup's row may hold no switch: from before the tag, or since the bridge dropped it.
+      const hasSwitch = "roth_bracket_overlay" in row;
+      if (!hasSwitch && !emptyTarget) continue;
       if (emptyTarget) filled++;
       updates.push({
         table: "retirement_settings",
         id: Number(row["id"]),
         set: {
-          roth_bracket_overlay: true,
+          ...(hasSwitch ? { roth_bracket_overlay: true } : {}),
           ...(emptyTarget ? { roth_bracket_target: PRE_TAG_TARGET } : {}),
         },
       });

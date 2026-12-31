@@ -1,7 +1,7 @@
-import { eq, desc, and } from "drizzle-orm";
 import { protectedProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { listPerformanceAccounts } from "@/server/data/account-names";
+import { getHome } from "@/server/data/homes";
 import { getExtraPayments, getMortgageLoans } from "@/server/data/mortgages";
 import { listAppSettings } from "@/server/data/settings";
 import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
@@ -26,6 +26,7 @@ export const summaryProcedures = {
     .query(async ({ ctx, input }) => {
       const [
         people,
+        home,
         mortgageLoans,
         extraPayments,
         settings,
@@ -33,6 +34,7 @@ export const summaryProcedures = {
         apiConnections,
       ] = await Promise.all([
         getAllPeople(ctx.db),
+        getHome(ctx.db),
         getMortgageLoans(ctx.db),
         getExtraPayments(ctx.db),
         listAppSettings(ctx.db),
@@ -130,7 +132,7 @@ export const summaryProcedures = {
       const otherLiabilities = otherLiabilitiesParts.total;
 
       const asOfDate = ctx.scope.asOf;
-      const homeValueEstimated = homeMarketValue(mortgageLoans);
+      const homeValueEstimated = homeMarketValue(home);
       const mortgageBalance = computeMortgageBalance(
         mortgageLoans,
         extraPayments,
@@ -161,36 +163,27 @@ export const summaryProcedures = {
 
       const performanceLastUpdated = currentRow?.perfLastUpdated ?? null;
 
-      const latestAnnualRow = await ctx.db
-        .select({ year: schema.annualPerformance.year })
-        .from(schema.annualPerformance)
-        .orderBy(desc(schema.annualPerformance.year))
-        .limit(1);
-      const latestPerformanceYear = latestAnnualRow[0]?.year ?? null;
-
-      // The last finalized year's total: the plan's fixed starting point.
-      const a = schema.annualPerformance;
-      const [finalized] = await ctx.db
-        .select({ year: a.year, balance: a.endingBalance })
-        .from(a)
-        .where(and(eq(a.category, PERF_CATEGORY_ALL), eq(a.isFinalized, true)))
-        .orderBy(desc(a.year))
-        .limit(1);
+      // The last closed year's total: the plan's fixed starting point.
+      const { totals, closedYears } = yearEnd.inputs;
+      const closed = totals.findLast(
+        (r) => r.category === PERF_CATEGORY_ALL && closedYears.has(r.year),
+      );
       return {
         result,
-        lastFinalized: finalized
-          ? { year: finalized.year, balance: Number(finalized.balance) }
+        lastFinalized: closed
+          ? { year: closed.year, balance: closed.endingBalance }
           : null,
         snapshotDate: snapshotData?.snapshot.snapshotDate ?? null,
         asOf: planStartOf(asOfDate), // whose dollars fiTarget is in
         performanceLastUpdated,
-        latestPerformanceYear,
         portfolioTotal,
         portfolioByTaxLocation: currentRow?.portfolioByTaxLocation ?? null,
         portfolioAccounts: portfolioAccountDetails,
         people: people.map((p) => ({ id: p.id, name: p.name })),
-        hasHouse: mortgageLoans.length > 0,
+        hasHouse: home !== null || mortgageLoans.length > 0,
         homeValueEstimated,
+        /** False: its line is a dash, and the totals count it as $0. */
+        homeEntered: home !== null,
         mortgageBalance,
         cash,
         cashEntered,

@@ -5,7 +5,7 @@ import {
   SK_BUDGET_ACTIVE_COLUMN,
   SK_EFUND_BUDGET_COLUMN,
 } from "@/lib/constants/settings-keys";
-import { pickActiveBudgetProfile } from "@/lib/pure/budget/active-profile";
+import { pickActiveProfile } from "@/lib/pure/household/active-profile";
 import { resolveRetirementBudget } from "@/lib/pure/budget/retirement-budget";
 import {
   relocationParamsAfterColumnRemoval,
@@ -71,7 +71,7 @@ export async function shiftStoredColumnSettings(
       );
   }
 
-  if (pickActiveBudgetProfile(profiles)?.id === profileId) {
+  if (pickActiveProfile(profiles)?.id === profileId) {
     await shiftSetting(SK_BUDGET_ACTIVE_COLUMN);
     await shiftSetting(SK_EFUND_BUDGET_COLUMN);
   }

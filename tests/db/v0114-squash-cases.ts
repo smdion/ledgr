@@ -4,11 +4,15 @@
  * refuses, untouched. A v0.11.3 install is the baseline's schema with the 49
  * frozen hashes recorded; the household rows are invented.
  */
-import { createHash } from "node:crypto";
+import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { snapshotColumns, UpgradePathError } from "../../db-migrate";
+import {
+  schemaLabel,
+  snapshotColumns,
+  UpgradePathError,
+} from "../../db-migrate";
 import type { SquashedLine } from "@/lib/db/migrate/squashed-lines";
 import { sampleJournalPoints } from "../helpers/journal-sample";
 import { CASES, CLASSES, reading } from "./correlation-source-cases";
@@ -49,7 +53,55 @@ import {
   TAG as PORTFOLIO_TAG,
   TWO_MATCHES,
 } from "./portfolio-brokerage-only-cases";
+import {
+  AFTER as HISTORY_AFTER,
+  BEFORE as HISTORY_BEFORE,
+  historyShown,
+  NOT_A_NUMBER,
+  REFUSED,
+  TAG as HISTORY_TAG,
+  totalsShown,
+} from "./performance-history-cases";
+import {
+  AFTER as UNREAD_AFTER,
+  asText as unreadAsText,
+  shown as unreadShown,
+} from "./unread-values-cases";
+import {
+  AFTER_IN_ORDER as CHANGES_AFTER,
+  BEFORE as CHANGES_BEFORE,
+  shown as changesShown,
+  TAG as CHANGES_TAG,
+} from "./changes-by-profile-cases";
+import {
+  AFTER as HOME_AFTER,
+  BEFORE as HOME_BEFORE,
+  shown as homeShown,
+  TAG as HOME_TAG,
+} from "./home-cases";
+import {
+  AFTER as OLD_SHAPES_AFTER,
+  BASIS,
+  BASIS_ROWS,
+  basisShown,
+  BEFORE as OLD_SHAPES_BEFORE,
+  shown as oldShapesShown,
+  SPLIT_ROWS,
+  SPLITS,
+  splitsShown,
+  TAG as OLD_SHAPES_TAG,
+} from "./old-shapes-cases";
+import {
+  AFTER as HELD_VALUES_AFTER,
+  BEFORE as HELD_VALUES_BEFORE,
+  shown as heldValuesShown,
+  TAG as HELD_VALUES_TAG,
+} from "./held-values-cases";
 import { COUNTS_AS_TAG } from "@/lib/db/backup/restore-counts-as";
+import { DROP_UNREAD_TAG } from "@/lib/db/migrate/v0128-drops";
+import { ONE_SETTINGS_ROW_TAG } from "@/lib/db/migrate/v0128-one-settings-row";
+import { ONE_VALUE_TAG } from "@/lib/db/migrate/v0128-social-security-in-amount";
+import { ACTIVE_PROFILES_TAG } from "@/lib/db/migrate/v0128-active-profiles";
 
 type Row = Record<string, unknown>;
 type Entry = { idx: number; tag: string; when: number };
@@ -76,7 +128,19 @@ const MIGRATIONS = "__drizzle_migrations";
 
 const GROWTH_TAG = "0018_v0125_growth_choice";
 
-const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+/** Profiles beside the ones a new database starts with. */
+const ACTIVE_BEFORE: Record<string, Row[]> = {
+  contribution_profiles: [851, 852].map((id) => ({
+    id,
+    name: `Example ${id}`,
+    contribution_active_fields: "{}",
+  })),
+  salary_profiles: [{ id: 861, name: "Example 861", salaries: "{}" }],
+  retirement_profiles: [872, 871].map((id) => ({ id, name: `Example ${id}` })),
+};
+
+const sha = (text: string) =>
+  crypto.createHash("sha256").update(text).digest("hex");
 
 const HOUSEHOLD = [
   `INSERT INTO "people" ("id", "name", "date_of_birth") VALUES (1, 'Alex', '1980-06-15')`,
@@ -187,12 +251,9 @@ export function squashCases(db: SquashDatabase): void {
       expect(await recorded()).toEqual(hashes());
       expect(
         await db.rows(
-          `SELECT key FROM "app_settings" WHERE key LIKE 'active_%' ORDER BY key`,
+          `SELECT "id" FROM "contribution_profiles" WHERE "is_active" UNION ALL SELECT "id" FROM "salary_profiles" WHERE "is_active"`,
         ),
-      ).toEqual([
-        { key: "active_contrib_profile_id" },
-        { key: "active_salary_profile_id" },
-      ]);
+      ).toEqual([{ id: 1 }, { id: 1 }]);
       expect(db.backups()).toEqual([]);
     });
 
@@ -439,10 +500,65 @@ export function squashCases(db: SquashDatabase): void {
             `INSERT INTO "${table}" (${Object.keys(row)
               .map((c) => `"${c}"`)
               .join(", ")}) VALUES (${Object.values(row)
-              .map((v) => (typeof v === "string" ? `'${v}'` : String(v)))
+              .map((v) =>
+                typeof v === "string"
+                  ? `'${v}'`
+                  : typeof v === "object" && v !== null
+                    ? `'${JSON.stringify(v)}'`
+                    : String(v),
+              )
               .join(", ")})`,
           );
     }
+
+    /** `tables`' settings rows with the columns this install has: a v0.11.3 one needs
+     *  withdrawal_rate, and later tags drop it and return_after_retirement. */
+    async function settingsRows(tables: Record<string, Row[]>) {
+      const columns = (await db.columns()).get("retirement_settings")!;
+      return tables["retirement_settings"]!.map((row) =>
+        Object.fromEntries(
+          Object.entries({ ...row, withdrawal_rate: "0.040000" }).filter(
+            ([column]) => columns.includes(column),
+          ),
+        ),
+      );
+    }
+
+    it.each(startsBefore(OLD_SHAPES_TAG))(
+      "%s: each shape an older version saved becomes today's, what can't be read stays, and a second start changes none",
+      async (_from, start) => {
+        await start();
+        await addRows({
+          ...SPLIT_ROWS,
+          retirement_settings: await settingsRows(SPLIT_ROWS),
+          ...BASIS_ROWS,
+          ...OLD_SHAPES_BEFORE,
+        });
+        await db.migrate();
+        const after = await dump();
+        expect(oldShapesShown(after.tables)).toEqual(OLD_SHAPES_AFTER);
+        expect(splitsShown(after.tables)).toEqual(SPLITS.map(([, , a]) => a));
+        expect(basisShown(after.tables)).toEqual(BASIS.map(([, , a]) => a));
+        await db.migrate();
+        expect(await dump()).toEqual(after);
+      },
+    );
+
+    it.each(startsBefore(HELD_VALUES_TAG))(
+      "%s: each value no save takes becomes the one it is read as, and a second start changes none",
+      async (_from, start) => {
+        await start();
+        await addRows({
+          ...HELD_VALUES_BEFORE,
+          retirement_settings: await settingsRows(HELD_VALUES_BEFORE),
+        });
+        await db.migrate();
+        const after = await dump();
+        expect(heldValuesShown(after.tables)).toEqual(HELD_VALUES_AFTER);
+        await db.migrate();
+        expect(await dump()).toEqual(after);
+      },
+    );
 
     it.each(startsBefore(PORTFOLIO_TAG))(
       "%s: a retirement account marked Portfolio becomes Retirement money, and a second start changes none",
@@ -470,6 +586,188 @@ export function squashCases(db: SquashDatabase): void {
       expect(after.tables[db.migrationsTable]).toEqual(
         before.tables[db.migrationsTable],
       );
+    });
+
+    it.each(startsBefore(HISTORY_TAG))(
+      "%s: what only the Performance totals held becomes history rows, and a second start changes none",
+      async (_from, start) => {
+        await start();
+        // The v0.11.3 household's own total would add a history row to the list.
+        await db.exec(`DELETE FROM "annual_performance"`);
+        await addRows(HISTORY_BEFORE);
+        await db.migrate();
+        const after = await dump();
+        expect(historyShown(after.tables)).toEqual(HISTORY_AFTER);
+        expect(
+          totalsShown(after.tables["annual_performance_before_bridge"]),
+        ).toEqual(totalsShown(HISTORY_BEFORE["annual_performance"]));
+        expect(after.tables).not.toHaveProperty("annual_performance");
+        await db.migrate();
+        expect(await dump()).toEqual(after);
+      },
+    );
+
+    it.each(startsBefore(CHANGES_TAG))(
+      "%s: each household-wide change by year becomes every Retirement Profile's own, and a second start changes none",
+      async (_from, start) => {
+        await start();
+        await addRows(CHANGES_BEFORE);
+        await db.migrate();
+        const after = await dump();
+        expect(changesShown(after.tables)).toEqual(CHANGES_AFTER);
+        await db.migrate();
+        expect(await dump()).toEqual(after);
+      },
+    );
+
+    it.each(startsBefore(HOME_TAG))(
+      "%s: the home's values move off its loan, and a second start changes none",
+      async (_from, start) => {
+        await start();
+        await addRows(HOME_BEFORE);
+        await db.migrate();
+        const after = await dump();
+        expect(homeShown(after.tables)).toEqual(HOME_AFTER);
+        const loanColumns = (await db.columns()).get("mortgage_loans");
+        expect(loanColumns).not.toContain("property_value_purchase");
+        await db.migrate();
+        expect(await dump()).toEqual(after);
+      },
+    );
+
+    it.each(startsBefore(ACTIVE_PROFILES_TAG))(
+      "%s: the profiles the settings named become active on their own rows, and a second start changes none",
+      async (_from, start) => {
+        await start();
+        await addRows(ACTIVE_BEFORE);
+        for (const [key, id] of [
+          ["active_contrib_profile_id", 852],
+          ["active_salary_profile_id", 9999],
+        ] as const)
+          await db.exec(
+            `UPDATE "app_settings" SET "value" = '${id}' WHERE "key" = '${key}'`,
+          );
+        await db.migrate();
+        const active = async (table: string) =>
+          (await db.rows(`SELECT "id" FROM "${table}" WHERE "is_active"`)).map(
+            (r) => r["id"],
+          );
+        expect(await active("contribution_profiles")).toEqual([852]);
+        // Its setting named no profile, so none was active before either.
+        expect(await active("salary_profiles")).toEqual([]);
+        // No setting: the plan ran on the first one.
+        expect(await active("retirement_profiles")).toEqual([871]);
+        for (const [table, other] of [
+          ["contribution_profiles", 851],
+          ["retirement_profiles", 872],
+        ] as const)
+          await expect(
+            db.exec(
+              `UPDATE "${table}" SET "is_active" = true WHERE "id" = ${other}`,
+            ),
+          ).rejects.toThrow(/unique/i);
+        const after = await dump();
+        await db.migrate();
+        expect(await dump()).toEqual(after);
+      },
+    );
+
+    it("a Performance total that can't be worked out again stops the upgrade, and nothing changes", async () => {
+      await installThrough(placeOf(HISTORY_TAG));
+      await addRows(NOT_A_NUMBER);
+      const before = await dump();
+      await expect(db.migrate()).rejects.toThrow(REFUSED);
+      expect(await dump()).toEqual(before);
+    });
+
+    it("what nothing reads goes from stored rows, and a second start changes none", async () => {
+      await installThrough(placeOf(DROP_UNREAD_TAG));
+      await addRows(unreadAsText());
+      await db.migrate();
+      const after = await dump();
+      expect(unreadShown(after.tables)).toEqual(UNREAD_AFTER);
+      await db.migrate();
+      expect(await dump()).toEqual(after);
+    });
+
+    it("each household keeps the running strategy's Social Security choice, and a second start changes none", async () => {
+      await installThrough(placeOf(ONE_VALUE_TAG));
+      const settings = (id: number, strategy: string) => ({
+        id,
+        person_id: 1,
+        profile_id: id,
+        annual_inflation: "0.03",
+        withdrawal_strategy: strategy,
+        cp_ss_in_amount: true,
+        vpw_ss_in_amount: false,
+      });
+      await addRows({
+        people: [
+          {
+            id: 1,
+            name: "Example",
+            date_of_birth: "1980-01-01",
+            is_primary_user: true,
+          },
+        ],
+        retirement_profiles: [
+          { id: 901, name: "One" },
+          { id: 902, name: "Two" },
+          { id: 903, name: "Three" },
+        ],
+        retirement_settings: [
+          settings(901, "constant_percentage"),
+          settings(902, "vpw"),
+          settings(903, "fixed"),
+        ],
+      });
+      const choices = async () =>
+        (
+          await db.rows(
+            `SELECT "ss_in_amount" FROM "retirement_settings" WHERE "id" > 900 ORDER BY "id"`,
+          )
+        ).map((r) => Boolean(r["ss_in_amount"]));
+      await db.migrate();
+      expect(await choices()).toEqual([true, false, false]);
+      await db.exec(
+        `UPDATE "retirement_settings" SET "ss_in_amount" = false WHERE "id" = 901`,
+      );
+      await db.migrate();
+      expect(await choices()).toEqual([false, false, false]);
+    });
+
+    it("a couple's profile keeps the settings its plan reads, and a second start changes none", async () => {
+      await installThrough(placeOf(ONE_SETTINGS_ROW_TAG));
+      const person = (id: number, primary: boolean) => ({
+        id,
+        name: `Example ${id}`,
+        date_of_birth: "1980-01-01",
+        is_primary_user: primary,
+      });
+      const settings = (id: number, personId: number, inflation: string) => ({
+        id,
+        person_id: personId,
+        profile_id: 901,
+        annual_inflation: inflation,
+      });
+      await addRows({
+        people: [person(901, false), person(902, true)],
+        retirement_profiles: [{ id: 901, name: "One" }],
+        retirement_settings: [
+          settings(901, 901, "0.02"),
+          settings(902, 902, "0.04"),
+        ],
+      });
+      await db.migrate();
+      const after = await dump();
+      expect(
+        (after.tables["retirement_settings"] ?? []).map((r) => [
+          r["id"],
+          Number(r["annual_inflation"]),
+        ]),
+      ).toEqual([[902, 0.04]]);
+      await db.migrate();
+      expect(await dump()).toEqual(after);
     });
 
     /** One budget line per category, and Settings' stored mapping. */
@@ -523,7 +821,50 @@ export function squashCases(db: SquashDatabase): void {
       expect(await recorded()).toEqual(hashes());
       const after = await dump();
       const { [MIGRATIONS]: _record, ...household } = after.tables;
-      expect(household).toEqual(asJournalLeaves(before.tables));
+      // Its one Performance total is closed with no account behind it: a history row, a close record
+      // and a kept copy.
+      const {
+        performance_history: history,
+        annual_performance_before_bridge: kept,
+        year_close_records: closes,
+        ...rest
+      } = household;
+      const {
+        performance_history: _history,
+        year_close_records: _closes,
+        annual_performance_before_bridge: _kept,
+        app_settings,
+        contribution_profiles,
+        salary_profiles,
+        ...left
+      } = asJournalLeaves(before.tables);
+      // The active-profile tag marks the profiles its settings named, and renames those settings.
+      // A boolean as this database returns one.
+      const [as] = await db.rows(`SELECT true AS "yes", false AS "no"`);
+      const marked = (rows: Row[]) =>
+        rows.map((r) => ({
+          ...r,
+          is_active: r["id"] === 1 ? as!["yes"] : as!["no"],
+        }));
+      expect(rest).toEqual({
+        ...left,
+        app_settings: app_settings!.map((r) =>
+          String(r["key"]).startsWith("active_")
+            ? { ...r, key: `converted_${String(r["key"])}` }
+            : r,
+        ),
+        contribution_profiles: marked(contribution_profiles!),
+        salary_profiles: marked(salary_profiles!),
+      });
+      expect(historyShown({ performance_history: history! })).toEqual([
+        ["2024 HSA", [100, 20, 5, 125, 0], null, [0, 0, 0]],
+      ]);
+      expect(closes).toEqual([
+        expect.objectContaining({ year: 2024, record: null }),
+      ]);
+      expect(totalsShown(kept)).toEqual(
+        totalsShown(before.tables["annual_performance"]),
+      );
       expect(db.backups()).toHaveLength(1);
       await db.migrate();
       expect(await dump()).toEqual(after);
@@ -547,15 +888,12 @@ export function squashCases(db: SquashDatabase): void {
             await db.exec(
               `INSERT INTO "app_settings" ("key", "value") VALUES ('${key}', '${value}')`,
             );
-        const before = await dump();
         await db.migrate();
-        const after = await dump();
-        for (const table of [
-          "app_settings",
-          "salary_profiles",
-          "contribution_profiles",
-        ])
-          expect(after.tables[table]).toEqual(before.tables[table]);
+        expect(
+          await db.rows(
+            `SELECT "id" FROM "contribution_profiles" WHERE "is_active" UNION ALL SELECT "id" FROM "salary_profiles" WHERE "is_active"`,
+          ),
+        ).toEqual([]);
       },
     );
 
@@ -589,6 +927,23 @@ export function squashCases(db: SquashDatabase): void {
       delete after.tables[MIGRATIONS];
       expect(after).toEqual(before);
       expect(db.backups()).toHaveLength(1);
+    });
+
+    it("a cleared record is labelled by its columns, never by a later tag that only converts data", async () => {
+      const dropTag = addTag(DROP_PART_D, dropsPartD);
+      await db.migrate();
+      addInventedTag(db.folder, "-- Data only.", undefined, "9999_data_only");
+      const columns = new Map(
+        [...(await db.columns())].map(([table, c]) => [table, new Set(c)]),
+      );
+      const label = schemaLabel(
+        { entries: entries() },
+        db.folder,
+        new Set(),
+        columns,
+        crypto,
+      );
+      expect(label).toBe(dropTag);
     });
 
     it("an install on this journal whose baseline hash differs recovers", async () => {
@@ -714,7 +1069,7 @@ export function squashCases(db: SquashDatabase): void {
     it("a record with an edited migration", async () => {
       await install([...lineHashes.slice(0, -1), "an-edited-migration"]);
       await expectRefused(
-        /records 1 migration\(s\) this release doesn't know\. If a newer Ledgr last used it, run that version\. Otherwise, start Ledgr v0\.11\.3 once/,
+        /doesn't know the version that last used this database\. If it was a newer Ledgr, start that version again\..*Only if the database is from before v0\.11\.3: start Ledgr v0\.11\.3 once/,
       );
     });
 

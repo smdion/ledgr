@@ -4,7 +4,10 @@ import { currencyOrDash } from "@/lib/utils/format";
 import { ExtraPaycheckDestinationToggle } from "@/components/savings/extra-paycheck-rules-editor";
 import { PaycheckCountNote } from "@/components/paycheck/paycheck-count-note";
 import { PayScheduleSection } from "@/components/paycheck/pay-schedule-section";
-import { yearPaycheckCount } from "@/lib/pure/paycheck/year-paycheck-count";
+import {
+  isAnswered,
+  yearPaycheckCount,
+} from "@/lib/pure/paycheck/year-paycheck-count";
 import { useToday } from "@/lib/hooks/use-today";
 import { TaxWithholdingSection } from "@/components/paycheck/tax-withholding-section";
 import {
@@ -197,6 +200,7 @@ export function EntrySections({
   const job = sd.jobOptions.find((jo) => jo.id === sd.jobId);
   const yearChecks =
     job && job.hasEntry && yearPaycheckCount(job, today.getFullYear());
+  const canPick = editable && admin;
   return (
     <div className="sticky left-4 grid w-[calc(100cqw-2rem)] max-w-full gap-4 @2xl:grid-cols-2">
       <div className="space-y-4">
@@ -205,11 +209,12 @@ export function EntrySections({
           onUpdateJob={onUpdate}
           readOnly={!editable}
         >
-          {job && yearChecks && (
+          {/* An answered note stays for whoever can change the answer. */}
+          {job && yearChecks && (canPick || !isAnswered(yearChecks)) && (
             <PaycheckCountNote
               jobId={job.id}
               checks={yearChecks}
-              canPick={editable && admin}
+              canPick={canPick}
             />
           )}
         </PayScheduleSection>

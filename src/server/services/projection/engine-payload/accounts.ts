@@ -1,7 +1,5 @@
 /** The engine payload's starting accounts. */
 import type * as schema from "@/lib/db/schema";
-import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
-import { retirementProfileIsFallback } from "@/lib/pure/household/retirement-profile";
 import { readProfileFilingStatus } from "@/lib/pure/tax/filing-status";
 import { readTaxMultiplier } from "@/lib/pure/tax/tax-multiplier";
 import { resolveRmdExcessTarget } from "@/lib/pure/retirement/rmd-excess-target";
@@ -67,9 +65,6 @@ function namedAsLumpSumsSave(
   return { accounts };
 }
 
-/** The retirement profile a run names; omitted, the active one. */
-type RunProfileIds = { retirementProfileId?: number };
-
 /**
  * The starting portfolio: balances by tax bucket and by account, where
  * reinvested RMD money goes, the input warnings, and each account the
@@ -79,8 +74,6 @@ export function startingAccounts(
   data: RetirementData,
   profile: {
     settings: typeof schema.retirementSettings.$inferSelect;
-    activeProfileId: number | null;
-    opts: RunProfileIds;
     perPersonSettings: readonly (ReturnType<
       typeof perPersonSettingsFor
     >["perPersonSettings"][number] & { stopsWorkingYear: number })[];
@@ -91,14 +84,11 @@ export function startingAccounts(
     snapshotData,
     people,
     perfAccounts,
-    allAppSettings,
-    retProfiles,
     allJobs,
     jobLinkRows,
     accountBasisRows,
   } = data;
-  const { settings, activeProfileId, opts, perPersonSettings, asOfDate } =
-    profile;
+  const { settings, perPersonSettings, asOfDate } = profile;
   // Portfolio by tax bucket + per-account balances (combined for engine).
   // Shared with the Tax Buckets analysis tool — see src/lib/pure/accounts/tax-buckets/tax-buckets.ts.
   const taxBucketBreakdown = computeTaxBucketBreakdown(
@@ -126,17 +116,9 @@ export function startingAccounts(
     perfAccounts,
   });
   const basisWarnings = missingBasisWarnings(accountBreakdownByCategory);
-  const viewingFallbackProfile =
-    activeProfileId !== opts.retirementProfileId &&
-    retirementProfileIsFallback(allAppSettings, retProfiles);
   const inputWarnings = [
     ...readProfileFilingStatus(settings.filingStatus).notes,
     ...readTaxMultiplier(settings.taxMultiplier).notes,
-    ...(viewingFallbackProfile
-      ? [
-          `No active retirement profile is set, so this uses ${retProfiles.find((p) => p.id === activeProfileId)?.name}. An admin can choose one on ${RETIREMENT_PROFILE_PLACE}.`,
-        ]
-      : []),
     ...(rmdTarget.warning ? [rmdTarget.warning] : []),
     ...basisWarnings,
   ];

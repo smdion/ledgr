@@ -67,7 +67,6 @@ export const contributionAccounts = sqliteTable(
       { onDelete: "set null" },
     ),
     targetAnnual: decimalText("target_annual"),
-    allocationPriority: integer("allocation_priority").notNull().default(0),
     notes: text("notes"),
     isPayrollDeducted: integer("is_payroll_deducted", { mode: "boolean" }),
     priorYearContribAmount: decimalText("prior_year_contrib_amount")

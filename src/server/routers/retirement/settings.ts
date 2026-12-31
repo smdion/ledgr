@@ -20,16 +20,14 @@ const settingsBounds = fitsColumnsOf(schema.retirementSettings);
 
 export const settingsProcedures = {
   retirementSettings: createTRPCRouter({
-    /**
-     * Every retirement settings row (one per profile and person), by person.
-     */
+    /** Every Retirement profile's settings row, by profile. */
     list: protectedProcedure.query(({ ctx }) =>
       ctx.db
         .select()
         .from(schema.retirementSettings)
-        .orderBy(asc(schema.retirementSettings.personId)),
+        .orderBy(asc(schema.retirementSettings.profileId)),
     ),
-    // Every read and write is scoped by profile (one row per profile and person).
+    // Every read and write is scoped by profile (one row per profile).
     // `profileId` omitted resolves to the globally-active profile; `null` scopes to the
     // null-profile rows via `isNull`. Never collapse the two with `??`.
     upsert: adminProcedure

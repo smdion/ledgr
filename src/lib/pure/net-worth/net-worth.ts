@@ -89,7 +89,7 @@ export function calculateNetWorth(input: NetWorthInput): NetWorthResult {
   ) {
     warnings.push(
       `Mortgage balance of $${mortgageBalance.toLocaleString()} exists but home value is $0. ` +
-        `Net worth may appear artificially negative. Set a home value in mortgage settings.`,
+        `Net worth may appear artificially negative. Enter your home on the House page.`,
     );
   }
 

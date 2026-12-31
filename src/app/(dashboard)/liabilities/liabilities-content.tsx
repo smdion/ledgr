@@ -192,7 +192,9 @@ export function LiabilitiesContent() {
           ))}
 
           {/* Refinance Calculator */}
-          {result.loans.length > 0 && <RefinanceCard loan={result.loans[0]!} />}
+          {data.activeLoanResult && (
+            <RefinanceCard loan={data.activeLoanResult} />
+          )}
 
           {/* Loan refinance chain */}
           {result.loanHistory.length > 1 && (

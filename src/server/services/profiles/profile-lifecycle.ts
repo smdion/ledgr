@@ -16,17 +16,12 @@ import {
   canDeleteSalaryProfile,
 } from "@/lib/pure/household/profiles";
 import type { SalaryEntryMap } from "@/lib/pure/household/compensation";
-import { resolveRetirementProfileIdFrom } from "@/lib/pure/household/retirement-profile";
+import { assertNoPlanUses } from "@/server/services/profiles/plans";
+import { assertNoYearUses } from "@/server/services/profiles/salary-changes";
 import {
   PROFILE_TABLE,
-  assertNoPlanUses,
-} from "@/server/services/profiles/plans";
-import { assertNoYearUses } from "@/server/services/profiles/salary-changes";
-import { upsertSetting } from "@/server/data/settings";
-import { lockPickedProfile } from "@/server/data/lock-row";
-import {
-  ACTIVE_SETTING_KEY,
-  activeProfileIdFrom,
+  activeProfileId,
+  makeActive,
 } from "@/server/data/active-profile";
 import { refuseEntriesWithoutJobs } from "@/server/services/profiles/salary-entry-writes";
 import { firstRow } from "@/lib/utils/first-row";
@@ -48,20 +43,6 @@ const CAN_DELETE = {
   salary: canDeleteSalaryProfile,
   retirement: canDeleteRetirementProfile,
 } as const;
-
-type ActiveSettingRow = typeof schema.appSettings.$inferSelect;
-
-/** The active profile a delete must refuse. */
-const ACTIVE_FOR_DELETE: Record<
-  LifecycleKind,
-  (settingRows: ActiveSettingRow[], profiles: { id: number }[]) => number | null
-> = {
-  contribution: (rows) => activeProfileIdFrom(rows, "contribution"),
-  salary: (rows) => activeProfileIdFrom(rows, "salary"),
-  // Resolved: unset or stale means the lowest id, the one the engine reads.
-  retirement: (rows, profiles) =>
-    resolveRetirementProfileIdFrom(rows, profiles),
-};
 
 /** Remove a profile's rows, once every guard has passed. */
 const DELETE_ROWS: Record<
@@ -90,6 +71,12 @@ const DELETE_ROWS: Record<
     await tx
       .delete(schema.retirementBudgetChanges)
       .where(eq(schema.retirementBudgetChanges.profileId, id));
+    await tx
+      .delete(schema.retirementSalaryOverrides)
+      .where(eq(schema.retirementSalaryOverrides.profileId, id));
+    await tx
+      .delete(schema.projectionOverrides)
+      .where(eq(schema.projectionOverrides.profileId, id));
     await tx
       .delete(schema.retirementProfileGlidePaths)
       .where(eq(schema.retirementProfileGlidePaths.profileId, id));
@@ -261,14 +248,9 @@ export function deleteProfile(
   id: number,
 ): Promise<Ack> {
   return db.transaction(async (tx) => {
-    const activeSettingRows = await tx
-      .select()
-      .from(schema.appSettings)
-      .where(eq(schema.appSettings.key, ACTIVE_SETTING_KEY[kind]));
-
     const table = PROFILE_TABLE[kind];
     const allProfiles = await tx.select({ id: table.id }).from(table);
-    const activeId = ACTIVE_FOR_DELETE[kind](activeSettingRows, allProfiles);
+    const activeId = await activeProfileId(tx, kind);
 
     const deleteCheck = CAN_DELETE[kind](activeId, id, allProfiles.length);
     if (!deleteCheck.allowed)
@@ -290,22 +272,14 @@ export function deleteProfile(
 
 // ── make active ──
 
-/** Make a profile the active one; `null` deletes the setting's row (its
- *  value is NOT NULL), leaving no active profile. */
+/** Make a profile its kind's only active one; `null` leaves no Contribution or Salary Profile
+ *  active. A Budget or Retirement Profile is only ever replaced: the pages need one. */
 export async function setActiveProfile(
   db: Db,
-  kind: "contribution" | "salary",
-  id: number | null,
+  ...[kind, id]:
+    | [kind: "contribution" | "salary", id: number | null]
+    | [kind: "budget" | "retirement", id: number]
 ): Promise<Ack> {
-  const key = ACTIVE_SETTING_KEY[kind];
-  if (id === null) {
-    await db.delete(schema.appSettings).where(eq(schema.appSettings.key, key));
-    return { ok: true };
-  }
-
-  await db.transaction(async (tx) => {
-    await lockPickedProfile(tx, PROFILE_TABLE[kind], id);
-    await upsertSetting(tx, key, id);
-  });
+  await db.transaction((tx) => makeActive(tx, kind, id));
   return { ok: true };
 }

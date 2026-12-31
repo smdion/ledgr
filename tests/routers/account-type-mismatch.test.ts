@@ -67,8 +67,6 @@ async function mismatchNotes(
     >[1]["settings"];
     const start = startingAccounts(await fetchRetirementData(rawDb), {
       settings,
-      activeProfileId: null,
-      opts: {},
       perPersonSettings: [],
       asOfDate: AS_OF,
     });

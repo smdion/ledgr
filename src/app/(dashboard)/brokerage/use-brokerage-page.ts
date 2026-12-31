@@ -1,6 +1,8 @@
 import type { DollarBasis } from "@/lib/config/enum-values";
 import React, { useState } from "react";
+import { skipToken } from "@tanstack/react-query";
 import { trpc } from "@/lib/trpc";
+import { useActiveRetirementProfile } from "@/lib/hooks/use-active-retirement-profile";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
 import type { AccumOverride } from "@/components/retirement-projection/types";
@@ -41,9 +43,13 @@ export function useBrokeragePage() {
 
   // Sending only the lump sums would replace the saved Changes by year, so
   // merge by year: the saved row keeps its fields, lump sums come from both.
-  const savedAccumQuery = trpc.retirement.projectionOverrides.get.useQuery({
-    overrideType: "accumulation",
-  });
+  // The active Retirement Profile's, which this page's projection runs on.
+  const [retirementProfileId] = useActiveRetirementProfile();
+  const savedAccumQuery = trpc.retirement.projectionOverrides.get.useQuery(
+    retirementProfileId === null
+      ? skipToken
+      : { overrideType: "accumulation", profileId: retirementProfileId },
+  );
   const mergedAccumOverrides: AccumOverride[] | null = React.useMemo(() => {
     if (accumOverridesFromLumpSums.length === 0) return null;
     const byYear = new Map<number, AccumOverride>();

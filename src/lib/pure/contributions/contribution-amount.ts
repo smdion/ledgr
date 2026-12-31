@@ -1,11 +1,14 @@
 /** A contribution row's yearly dollars and its employer match terms. A
- *  stored whole percent (6 means 6%) becomes a Fraction once, here. */
+ *  stored whole percent (6 means 6%) becomes a Fraction once, here.
+ *  Imports by path: the migrator bundles this file (v0128-held-match.ts). */
 import type {
   ContributionMethod,
   EmployerMatchType,
-} from "@/lib/config/enum-values";
-import { assertNever } from "@/lib/utils/assert-never";
-import { storedCeiling, type Ceiling } from "@/lib/utils/ceiling";
+} from "../../config/enum-values";
+import { assertNever } from "../../utils/assert-never";
+import { storedCeiling, type Ceiling } from "../../utils/ceiling";
+import { percentFromRate } from "../../utils/match-rate";
+import { toNumber } from "../../utils/numbers";
 
 /** A share as a fraction: 0.06 means 6%. */
 export type Fraction = number & { readonly __unit: "fraction" };
@@ -14,6 +17,32 @@ export type Fraction = number & { readonly __unit: "fraction" };
 export function fractionFromPercent(percent: number): Fraction {
   // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the one conversion from a stored whole percent
   return (percent / 100) as Fraction;
+}
+
+/** A stored rate as a Fraction; null where none is stored. Read as its
+ *  whole percent over 100, the double the value read gave before the rate
+ *  (66.67 / 100, not 0.6667), so no figure moves by a cent. */
+export function storedMatchRate(stored: unknown): Fraction | null {
+  if (stored == null || stored === "") return null;
+  const percent = percentFromRate(stored);
+  return percent === null ? null : fractionFromPercent(parseFloat(percent));
+}
+
+/** The rate a row carries once a profile entry merges onto it: the entry's
+ *  own; none when the entry has a value of its own but no rate (that value
+ *  is read); else the row's. */
+export function mergedMatchRate(
+  row: object,
+  entry: Readonly<Record<string, unknown>>,
+): string | number | null {
+  const rate = Object.hasOwn(entry, "employerMatchRate")
+    ? entry["employerMatchRate"]
+    : Object.hasOwn(entry, "employerMatchValue")
+      ? null
+      : "employerMatchRate" in row
+        ? row.employerMatchRate
+        : null;
+  return typeof rate === "string" || typeof rate === "number" ? rate : null;
 }
 
 /** A row's yearly dollars. */
@@ -74,4 +103,30 @@ export function parseEmployerMatch(
     default:
       return assertNever(type);
   }
+}
+
+/** A contribution row's match terms as stored. */
+export type StoredMatch = {
+  employerMatchType: EmployerMatchType | null;
+  employerMatchValue: string | number | null;
+  employerMatchRate?: string | number | null;
+  employerMaxMatchPct: string | number | null;
+};
+
+/** A row's match terms, read from its stored columns. */
+export function readStoredMatch(row: StoredMatch): EmployerMatch {
+  return parseEmployerMatch(
+    row.employerMatchType,
+    toNumber(row.employerMatchValue),
+    toNumber(row.employerMaxMatchPct),
+    storedMatchRate(row.employerMatchRate),
+  );
+}
+
+/** Whether a row's match is set but read as none: saved below 0. */
+export function hasNegativeMatch(row: StoredMatch): boolean {
+  return (
+    (row.employerMatchType ?? "none") !== "none" &&
+    readStoredMatch(row).kind === "none"
+  );
 }

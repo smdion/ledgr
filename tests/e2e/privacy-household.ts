@@ -102,13 +102,11 @@ function seed(db: Db): void {
     .get();
 
   // Pay terms live in the active Salary Profile (the install makes one).
-  const salaryProfileId = Number(setting(db, "active_salary_profile_id"));
-  const salaryProfile =
-    db
-      .select()
-      .from(schema.salaryProfiles)
-      .where(eq(schema.salaryProfiles.id, salaryProfileId))
-      .get() ?? db.select().from(schema.salaryProfiles).get();
+  const salaryProfile = db
+    .select()
+    .from(schema.salaryProfiles)
+    .where(eq(schema.salaryProfiles.isActive, true))
+    .get();
   if (salaryProfile == null) throw new Error("seed: no salary profile");
   db.update(schema.salaryProfiles)
     .set({
@@ -159,7 +157,11 @@ function seed(db: Db): void {
 
   const profile = db
     .insert(schema.retirementProfiles)
-    .values({ name: "Current Retirement", growthChoice: "default" })
+    .values({
+      name: "Current Retirement",
+      growthChoice: "default",
+      isActive: true,
+    })
     .returning()
     .get();
   db.insert(schema.retirementProfilePeople)
@@ -176,7 +178,6 @@ function seed(db: Db): void {
     .values({
       personId: person.id,
       profileId: profile.id,
-      returnAfterRetirement: "0.05",
       annualInflation: "0.03",
       filingStatus: "Single",
     })
@@ -231,5 +232,4 @@ function seed(db: Db): void {
     .run();
 
   upsertSetting(db, "current_cash", 12000);
-  upsertSetting(db, "active_retirement_profile_id", profile.id);
 }

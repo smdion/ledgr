@@ -3,7 +3,7 @@
  */
 import { daysInMonth } from "../../utils/date";
 import { calculateMortgage } from "@/lib/pure/debts/mortgage";
-import { endReached, leftOutLoanNotes } from "@/lib/pure/debts/loan-dates";
+import { isLoanOwedOn, leftOutLoanNotes } from "@/lib/pure/debts/loan-dates";
 import type {
   MortgageLoanInput,
   MortgageLoanResult,
@@ -41,13 +41,20 @@ type MortgageExtraPaymentRow = {
 
 /**
  * The active mortgage loan — the only place that should resolve `isActive`
- * from an already-loaded loans array. Falls back to the first loan (by id)
- * if none is marked active. Returns undefined only when no loans exist.
+ * from an already-loaded loans array. One that another loan refinances gives way
+ * to it, though it may still be ticked Active. Falls back to the first loan (by
+ * id) if none is marked active. Returns undefined only when no loans exist.
  */
-export function getActiveMortgageLoan<T extends { isActive: boolean }>(
-  mortgageLoans: T[],
-): T | undefined {
-  return mortgageLoans.find((l) => l.isActive) ?? mortgageLoans[0];
+export function getActiveMortgageLoan<
+  T extends { id: number; isActive: boolean; refinancedFromId: number | null },
+>(mortgageLoans: T[]): T | undefined {
+  const isRefinanced = (loan: T) =>
+    mortgageLoans.some((l) => l.refinancedFromId === loan.id);
+  return (
+    mortgageLoans.find((l) => l.isActive && !isRefinanced(l)) ??
+    mortgageLoans.find((l) => l.isActive) ??
+    mortgageLoans[0]
+  );
 }
 
 /** `start` plus `months` calendar months (UTC, matching how the ISO date
@@ -148,17 +155,16 @@ export function computeMortgageBalance(
 }
 
 /** The balance owed at `asOfDate` from the mortgage result of `loans`: every loan owed then,
- *  from `owedFrom` until its end (`endReached`). An inactive loan with neither end is
- *  left out, and `leftOutMortgageNotes` names it. */
+ *  from its start until its end (`isLoanOwedOn`). An inactive loan with neither
+ *  end is left out, and `leftOutMortgageNotes` names it. */
 export function owedMortgageBalance(
   result: MortgageResult,
   loans: readonly MortgageLoanInput[],
   asOfDate: Date,
 ): number {
   const owed = (l: MortgageLoanResult) =>
-    l.owedFrom <= asOfDate &&
     loans.some(
-      (loan) => loan.id === l.loanId && !endReached(loan, loans, asOfDate),
+      (loan) => loan.id === l.loanId && isLoanOwedOn(loan, loans, asOfDate),
     );
   return (
     sumBy(result.loans.filter(owed), (l) => l.currentBalance) +

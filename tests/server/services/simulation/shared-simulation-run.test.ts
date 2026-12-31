@@ -27,7 +27,6 @@ const pool = vi.hoisted(() => ({
     db: Db;
     inputHash: string;
     result: unknown;
-    seed: number | null;
   }[],
 }));
 
@@ -60,17 +59,10 @@ vi.mock("@/server/services/projection/projection-cache", () => ({
     const row = pool.cached.find(
       (r) => r.db === db && r.inputHash === inputHash,
     );
-    return row
-      ? { result: row.result, seed: row.seed, computedAt: new Date(0) }
-      : null;
+    return row ? { result: row.result, computedAt: new Date(0) } : null;
   },
-  writeProjectionCache: async (
-    db: Db,
-    inputHash: string,
-    result: unknown,
-    seed: number | null,
-  ) => {
-    pool.cached.push({ db, inputHash, result, seed });
+  writeProjectionCache: async (db: Db, inputHash: string, result: unknown) => {
+    pool.cached.push({ db, inputHash, result });
   },
 }));
 
@@ -99,7 +91,6 @@ describe("sharedSimulation", () => {
     expect(a).toMatchObject({ result });
     expect(pool.cached[0]!.db).toBe(db);
     expect(pool.cached[1]!.db).toBe(otherDb);
-    expect(pool.cached.map(({ seed }) => seed)).toEqual([42, 42]);
     expect(pool.cached[0]!.inputHash).toBe(pool.cached[1]!.inputHash);
   });
 

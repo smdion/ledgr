@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { Db, DbOrTx } from "@/lib/db";
-import { pickActiveBudgetProfile } from "@/lib/pure/budget/active-profile";
+import { pickActiveProfile } from "@/lib/pure/household/active-profile";
 
 /**
  * The active budget profile; the only place that should query
@@ -14,7 +14,7 @@ export async function getActiveBudgetProfile(
     .select()
     .from(schema.budgetProfiles)
     .where(eq(schema.budgetProfiles.isActive, true));
-  return pickActiveBudgetProfile(rows);
+  return pickActiveProfile(rows);
 }
 
 /**

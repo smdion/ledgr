@@ -212,7 +212,6 @@ describe("first-run setup", () => {
           settings: {
             retirementAge: 65,
             endAge: 93,
-            returnAfterRetirement: "0.07",
             annualInflation: "0.03",
           },
           retirementBudgetAmount: 60000,

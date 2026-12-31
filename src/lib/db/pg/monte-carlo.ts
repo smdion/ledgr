@@ -6,7 +6,6 @@ import {
   text,
   integer,
   boolean,
-  timestamp,
   uniqueIndex,
   index,
 } from "drizzle-orm/pg-core";
@@ -81,22 +80,6 @@ export const assetClassCorrelations = pgTable(
   ],
 );
 
-export const glidePathAllocations = pgTable(
-  "glide_path_allocations",
-  {
-    id: serial("id").primaryKey(),
-    age: integer("age").notNull(),
-    assetClassId: integer("asset_class_id")
-      .notNull()
-      .references(() => assetClassParams.id, { onDelete: "cascade" }),
-    allocation: decimal("allocation", { precision: 12, scale: 6 }).notNull(),
-  },
-  (table) => [
-    uniqueIndex("glide_path_age_class_idx").on(table.age, table.assetClassId),
-    index("glide_path_asset_class_idx").on(table.assetClassId),
-  ],
-);
-
 /**
  * A Retirement Profile's own Custom glide path (`retirement_profiles.growth_choice = 'custom'`).
  * The rows are the mix by age; deleting the profile or an asset class deletes them.
@@ -162,32 +145,3 @@ export const simulationPresetGlidePaths = pgTable(
     index("mc_preset_gp_asset_class_idx").on(table.assetClassId),
   ],
 );
-
-// --- Monte Carlo: User-created simulation presets ---
-
-export const simulationUserPresets = pgTable("mc_user_presets", {
-  id: serial("id").primaryKey(),
-  name: text("name").notNull(),
-  simulations: integer("simulations").notNull().default(1000),
-  returnMean: decimal("return_mean", { precision: 12, scale: 6 }).notNull(),
-  returnStdDev: decimal("return_std_dev", {
-    precision: 12,
-    scale: 6,
-  }).notNull(),
-  inflationMean: decimal("inflation_mean", {
-    precision: 12,
-    scale: 6,
-  }).notNull(),
-  inflationStdDev: decimal("inflation_std_dev", {
-    precision: 12,
-    scale: 6,
-  }).notNull(),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
-
-// --- Contribution profiles (what-if contribution overrides) ---

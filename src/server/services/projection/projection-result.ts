@@ -29,7 +29,7 @@ export async function projectionResultFor(
       : await readProjectionCache<ProjectionResult>(db, inputHash);
     if (cached) return cached.result;
     const result = wordedRun(calculateProjection(engineInput));
-    await writeProjectionCache(db, inputHash, result, null);
+    await writeProjectionCache(db, inputHash, result);
     return result;
   };
   if (forceRefresh || db !== scope.db) return run();

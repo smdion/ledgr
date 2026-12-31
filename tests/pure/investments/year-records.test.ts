@@ -15,9 +15,6 @@ import {
   yearRecordLabel,
 } from "@/lib/pure/investments/year-records";
 
-const closed = (year: number) => ({ year, isFinalized: true });
-const open = (year: number) => ({ year, isFinalized: false });
-
 describe("a year's first balance", () => {
   const record = { performanceAccountId: 7, year: 2026 };
   const starts = new Map([
@@ -57,18 +54,16 @@ describe("a year's first balance", () => {
 
 describe("the open years", () => {
   it("start after the last closed year, else at last year", () => {
-    expect(firstOpenYear([closed(2023), closed(2024), open(2025)], 2027)).toBe(
-      2025,
-    );
-    expect(firstOpenYear([open(2022)], 2026)).toBe(2025);
+    expect(firstOpenYear(new Set([2023, 2024]), 2027)).toBe(2025);
+    expect(firstOpenYear(new Set(), 2026)).toBe(2025);
   });
 
   it("put Performance on the first one with a record", () => {
     const records = [2023, 2024, 2025, 2026].map((year) => ({ year }));
-    expect(currentRecordYear([closed(2024)], records, 2026)).toBe(2025);
-    expect(currentRecordYear([], [{ year: 2026 }], 2026)).toBe(2026);
-    expect(currentRecordYear([], [{ year: 2023 }], 2026)).toBeNull();
-    expect(currentRecordYear([], [], 2026)).toBeNull();
+    expect(currentRecordYear(new Set([2024]), records, 2026)).toBe(2025);
+    expect(currentRecordYear(new Set(), [{ year: 2026 }], 2026)).toBe(2026);
+    expect(currentRecordYear(new Set(), [{ year: 2023 }], 2026)).toBeNull();
+    expect(currentRecordYear(new Set(), [], 2026)).toBeNull();
   });
 });
 

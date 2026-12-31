@@ -5,13 +5,11 @@
 
 import type { EmployerMatchType } from "@/lib/config/enum-values";
 import {
+  mergedMatchRate,
   parseEmployerMatch,
+  storedMatchRate,
   type EmployerMatch,
 } from "@/lib/pure/contributions/contribution-amount";
-import {
-  mergedMatchRate,
-  storedMatchRate,
-} from "@/lib/pure/contributions/employer-match";
 import { takesFromBonusCheck } from "@/lib/pure/paycheck/bonus";
 import { formatUsd } from "@/lib/utils/currency";
 import { toNumber } from "@/lib/utils/numbers";

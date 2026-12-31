@@ -88,25 +88,36 @@ function savedSetShape(kind: "accumulation" | "decumulation" | "brokerage") {
     .superRefine((events, check) => refuseUnkeyedNames(events, [], check));
 }
 
-const savedSetKindInput = z.object({
-  overrideType: z.enum(["accumulation", "decumulation", "brokerage"]),
-});
+/** Which saved set: a Retirement Profile's changes of one kind, or the household's planned
+ *  Brokerage events. */
+const savedSetInput = z.discriminatedUnion("overrideType", [
+  z.object({
+    overrideType: z.enum(["accumulation", "decumulation"]),
+    profileId: zId,
+  }),
+  z.object({ overrideType: z.literal("brokerage") }),
+]);
 
 export const overrideProcedures = {
   retirementSalaryOverrides: createTRPCRouter({
     /**
-     * Every salary change by year (a person's salary for a projection year), by year.
+     * Every Retirement Profile's salary changes by year (a person's salary for a projection
+     * year), by profile, then year.
      */
     list: protectedProcedure.query(({ ctx }) =>
       ctx.db
         .select()
         .from(schema.retirementSalaryOverrides)
-        .orderBy(asc(schema.retirementSalaryOverrides.projectionYear)),
+        .orderBy(
+          asc(schema.retirementSalaryOverrides.profileId),
+          asc(schema.retirementSalaryOverrides.projectionYear),
+        ),
     ),
     create: adminProcedure
       .input(
         z
           .object({
+            profileId: zId,
             personId: zId,
             projectionYear: zYear,
             overrideSalary: zDecimal,
@@ -212,43 +223,41 @@ export const overrideProcedures = {
 
   projectionOverrides: createTRPCRouter({
     /**
-     * One kind's saved changes by year (accumulation, decumulation or brokerage); [] when none.
-     * An account type this version doesn't know is left out (`editableSavedSet`).
+     * A Retirement Profile's saved changes by year of one kind (accumulation or decumulation),
+     * or the household's planned Brokerage events; [] when none. An account type this version
+     * doesn't know is left out (`editableSavedSet`).
      */
     get: protectedProcedure
-      .input(savedSetKindInput)
+      .input(savedSetInput)
       .query(
         async ({ ctx, input }) =>
-          editableSavedSet(
-            input.overrideType,
-            await storedSet(ctx.db, input.overrideType),
-          ).rows,
+          editableSavedSet(input.overrideType, await storedSet(ctx.db, input))
+            .rows,
       ),
     /**
-     * What `get` leaves out of one kind's saved set: a note per account type this version
-     * doesn't know (with each lump sum's or planned event's amount).
+     * What `get` leaves out of a saved set: a note per account type this version doesn't know
+     * (with each lump sum's or planned event's amount).
      */
     listUnknownTypeNotes: protectedProcedure
-      .input(savedSetKindInput)
+      .input(savedSetInput)
       .query(
         async ({ ctx, input }) =>
-          editableSavedSet(
-            input.overrideType,
-            await storedSet(ctx.db, input.overrideType),
-          ).unknownTypeNotes,
+          editableSavedSet(input.overrideType, await storedSet(ctx.db, input))
+            .unknownTypeNotes,
       ),
     /**
-     * Replace one kind's saved changes by year; a set its kind's shape refuses is refused.
+     * Replace one saved set (`get`); a set its kind's shape refuses is refused.
      * Stored entries for unknown account types are kept (`storeSet`); the notes name any a
      * deleted row took.
      */
     save: adminProcedure
       .input(
-        z
-          .object({
-            overrideType: z.enum(["accumulation", "decumulation", "brokerage"]),
-            overrides: z.array(z.record(z.string(), z.unknown())),
-          })
+        savedSetInput
+          .and(
+            z.object({
+              overrides: z.array(z.record(z.string(), z.unknown())),
+            }),
+          )
           .superRefine(({ overrideType, overrides }, check) => {
             const refused = savedSetShape(overrideType).safeParse(overrides);
             for (const issue of refused.error?.issues ?? [])
@@ -259,30 +268,26 @@ export const overrideProcedures = {
               });
           }),
       )
-      .mutation(async ({ ctx, input }) => {
+      .mutation(async ({ ctx, input: { overrides, ...set } }) => {
         const { row, unknownTypeNotes } = await storeSet(
           ctx.db,
           getSessionUserLabel(ctx.session),
-          input.overrideType,
-          input.overrides,
+          set,
+          overrides,
         );
         return { ...row, unknownTypeNotes };
       }),
     /**
-     * Delete one kind's saved changes by year; the Brokerage page's events to an account type
-     * this version doesn't know stay (`storeSet`).
+     * Delete one saved set (`get`); the Brokerage page's events to an account type this version
+     * doesn't know stay (`storeSet`).
      */
     clear: adminProcedure
-      .input(
-        z.object({
-          overrideType: z.enum(["accumulation", "decumulation", "brokerage"]),
-        }),
-      )
+      .input(savedSetInput)
       .mutation(async ({ ctx, input }) => {
         const { unknownTypeNotes } = await storeSet(
           ctx.db,
           getSessionUserLabel(ctx.session),
-          input.overrideType,
+          input,
           [],
           true,
         );

@@ -53,7 +53,6 @@ const EDITS: Calls = {
       termYears: 30,
       originalLoanAmount: "280000",
       firstPaymentDate: "2022-09-01",
-      propertyValuePurchase: "350000",
     }),
   "a mortgage what-if": (c) =>
     c.mortgage.mortgageWhatIfScenarios.update({

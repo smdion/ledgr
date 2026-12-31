@@ -48,8 +48,6 @@ export type OverrideListProps = {
     type: string;
     summary: string;
     color: string;
-    /** A row an older version saved that no figure reads: listed, not counted as active. */
-    doesNothing?: true;
     /** Absent where this viewer can't delete it. */
     onDelete?: () => void;
     onEdit?: () => void;

@@ -17,11 +17,6 @@ import {
   sortedRows,
 } from "./same-version-restore-cases";
 
-/** Backed-up tables nothing writes: the growth-model tag empties
- *  `glide_path_allocations` on every restore (each profile's glide path
- *  lives in `retirement_profile_glide_paths`). */
-const RETIRED_TABLES: readonly string[] = ["glide_path_allocations"];
-
 /** A closed year's record with a recorded part, a missing one, a null and fractions. */
 const YEAR_CLOSE_RECORD = {
   year: 2025,
@@ -128,20 +123,39 @@ async function seedFullHousehold(db: FenceDb["db"]) {
     salaryProfileId,
     retirementProfileId,
   });
-  const [brokerageGoal] = await db
+  await db
     .insert(s.brokerageGoals)
-    .values({ name: "Invented car", targetAmount: "30000", targetYear: 2030 })
-    .returning();
-  await db.insert(s.brokeragePlannedTransactions).values({
-    goalId: brokerageGoal!.id,
-    transactionDate: "2029-06-01",
-    amount: "5000",
-    description: "Invented deposit",
-  });
+    .values({ name: "Invented car", targetAmount: "30000", targetYear: 2030 });
   await db
     .insert(s.historicalNotes)
     .values({ year: 2025, field: "grossIncome", note: "Invented note" });
   await db.insert(s.yearCloseRecords).values(YEAR_CLOSE_RECORD);
+  // As the bridge leaves them: a year's money no account holds, and the total it came from.
+  const oldTotal = {
+    year: 2019,
+    category: "Brokerage",
+    beginningBalance: "100",
+    totalContributions: "20",
+    yearlyGainLoss: "5",
+    endingBalance: "125",
+    employerContributions: "0",
+    distributions: "0",
+    fees: "0",
+    rollovers: "0",
+    lifetimeGains: "5",
+    lifetimeContributions: "20",
+    lifetimeMatch: "0",
+  };
+  await db.insert(s.performanceHistory).values(oldTotal);
+  await db
+    .insert(s.annualPerformanceBeforeBridge)
+    .values({ ...oldTotal, isCurrentYear: false, isFinalized: true });
+  await db.insert(s.loanHomeValuesBeforeBridge).values({
+    loanId,
+    propertyValuePurchase: "300000",
+    propertyValueEstimated: "310000",
+    usePurchaseOrEstimated: "purchase",
+  });
   await db.insert(s.relocationScenarios).values({
     name: "Invented move",
     params: {
@@ -157,13 +171,6 @@ async function seedFullHousehold(db: FenceDb["db"]) {
       relocationContributionProfileId: null,
       moveYear: 2030,
     },
-  });
-  await db.insert(s.simulationUserPresets).values({
-    name: "Invented preset",
-    returnMean: "0.06",
-    returnStdDev: "0.12",
-    inflationMean: "0.03",
-    inflationStdDev: "0.01",
   });
   const [service] = await db
     .insert(s.utilityService)
@@ -217,6 +224,7 @@ async function seedFullHousehold(db: FenceDb["db"]) {
     .insert(s.mortgageExtraPayments)
     .values({ loanId, amount: "1000", paymentDate: "2025-11-01" });
   await db.insert(s.retirementSalaryOverrides).values({
+    profileId: retirementProfileId,
     personId,
     projectionYear: 2030,
     overrideSalary: "90000",
@@ -227,6 +235,7 @@ async function seedFullHousehold(db: FenceDb["db"]) {
     overrideMonthlyBudget: "4000",
   });
   await db.insert(s.projectionOverrides).values({
+    profileId: retirementProfileId,
     overrideType: "accumulation",
     overrides: [{ year: 2030, contributionRate: 0.1 }],
   });
@@ -247,9 +256,6 @@ async function seedFullHousehold(db: FenceDb["db"]) {
   await db
     .insert(s.paycheckEarnings)
     .values({ jobId, earningName: "Invented stipend" });
-  await db
-    .insert(s.budgetIncomeAdjustments)
-    .values({ jobId, monthDate: "2026-02-01", amount: "150" });
   await db
     .insert(s.accountBasis)
     .values({ performanceAccountId, ownerPersonId: personId, year: 2025 });
@@ -321,7 +327,7 @@ export function fullHouseholdRestoreCases(fresh: () => Promise<FenceDb>) {
     const empty = VERSION_TABLE_NAMES.filter(
       (t) => (backup.tables[t] ?? []).length === 0,
     );
-    expect(empty).toEqual(RETIRED_TABLES);
+    expect(empty).toEqual([]);
 
     const second = await fresh();
     try {
@@ -335,7 +341,7 @@ export function fullHouseholdRestoreCases(fresh: () => Promise<FenceDb>) {
     }
   }, 60_000);
 
-  it("a backup from before closed years were recorded restores, and leaves no record of a year it doesn't have", async () => {
+  it("a backup from before closed years were recorded restores: its closed year has a close record with nothing recorded", async () => {
     const { db, done } = await fresh();
     try {
       const { importBackup, schema } = await app();
@@ -343,6 +349,10 @@ export function fullHouseholdRestoreCases(fresh: () => Promise<FenceDb>) {
       const backup = structuredClone(await exported(db));
       backup.schemaVersion = "0009_v012_intl_history";
       delete backup.tables.year_close_records;
+      delete backup.tables.performance_history;
+      // It stored Performance's totals.
+      const totals = backup.tables.annual_performance_before_bridge!;
+      delete backup.tables.annual_performance_before_bridge;
       // Nor does a backup that old hold what a budget line counts as: the restore fills it.
       const withoutCountsAs = (tables: typeof backup.tables) => ({
         ...tables,
@@ -351,13 +361,81 @@ export function fullHouseholdRestoreCases(fresh: () => Promise<FenceDb>) {
         ),
       });
       backup.tables = withoutCountsAs(backup.tables);
-      await importBackup(db, structuredClone(backup), admin);
-      expect(await db.select().from(schema.yearCloseRecords)).toEqual([]);
-      const { year_close_records: _none, ...rest } = (await exported(db))
-        .tables;
+      const old = structuredClone(backup);
+      old.tables.annual_performance = structuredClone(totals);
+      await importBackup(db, old, admin);
+      expect(await db.select().from(schema.yearCloseRecords)).toEqual([
+        expect.objectContaining({ year: 2019, recordedOn: null, record: null }),
+      ]);
+      const {
+        year_close_records: _none,
+        performance_history: history,
+        annual_performance_before_bridge: kept,
+        ...rest
+      } = (await exported(db)).tables;
+      // The restore converts a backup that old, its Performance totals with it.
+      expect(history).toEqual([
+        expect.objectContaining({ year: 2019, category: "Brokerage" }),
+      ]);
+      expect(kept).toHaveLength(totals.length);
       expect(sortedRows(withoutCountsAs(rest))).toEqual(
         sortedRows(backup.tables),
       );
+    } finally {
+      await done();
+    }
+  }, 60_000);
+
+  it("a backup from before the active profile was marked on its row restores with the one each setting named, and the others kept", async () => {
+    const { db, done } = await fresh();
+    try {
+      const { importBackup, schema: s } = await app();
+      await seedFullHousehold(db);
+      const kinds = [
+        ["contribution_profiles", "active_contrib_profile_id"],
+        ["salary_profiles", "active_salary_profile_id"],
+        ["retirement_profiles", "active_retirement_profile_id"],
+      ] as const;
+      const tables = [
+        s.contributionProfiles,
+        s.salaryProfiles,
+        s.retirementProfiles,
+      ];
+      const second: number[] = [];
+      for (const table of tables) {
+        const [made] = await db
+          .insert(table)
+          .values({ name: "Invented second" })
+          .returning({ id: table.id });
+        second.push(made!.id);
+      }
+      const backup = structuredClone(await exported(db));
+      backup.schemaVersion = "0020_v0126_portfolio_brokerage_only";
+      const settings = (
+        backup.tables.app_settings as Record<string, unknown>[]
+      ).filter((r) => !String(r["key"]).includes("active_"));
+      const lastId = Math.max(0, ...settings.map((r) => Number(r["id"])));
+      kinds.forEach(([table, key], i) => {
+        for (const row of backup.tables[table] as Record<string, unknown>[])
+          delete row["is_active"];
+        const id = second[i]!;
+        settings.push({
+          id: lastId + 1 + i,
+          key,
+          value: backup.sourceDialect === "sqlite" ? String(id) : id,
+        });
+      });
+      backup.tables.app_settings = settings;
+      await importBackup(db, backup, admin);
+      for (const [i, table] of tables.entries()) {
+        const rows = await db
+          .select({ id: table.id, isActive: table.isActive })
+          .from(table);
+        expect(rows.length).toBeGreaterThan(1);
+        expect(rows.filter((r) => r.isActive).map((r) => r.id)).toEqual([
+          second[i],
+        ]);
+      }
     } finally {
       await done();
     }
@@ -414,11 +492,64 @@ export function fullHouseholdRestoreCases(fresh: () => Promise<FenceDb>) {
       const backup = structuredClone(await exported(db));
       backup.schemaVersion = "0016_v0124_limited_account_scaling";
       const jobRows = backup.tables.jobs as Record<string, unknown>[];
-      for (const job of jobRows) delete job.first_check_early_year;
+      for (const job of jobRows) {
+        delete job.first_check_early_year;
+        delete job.first_check_on_time_year;
+      }
       await importBackup(db, backup, admin);
       const jobs = await db.select().from(schema.jobs);
       expect(jobs.length).toBeGreaterThan(0);
-      for (const job of jobs) expect(job.firstCheckEarlyYear).toBeNull();
+      for (const job of jobs)
+        expect(job).toMatchObject({
+          firstCheckEarlyYear: null,
+          firstCheckOnTimeYear: null,
+        });
+    } finally {
+      await done();
+    }
+  }, 60_000);
+
+  it("a v0.12.7 backup restores with no January 1 check answered as paid on its day, its early one kept", async () => {
+    const { db, done } = await fresh();
+    try {
+      const { importBackup, schema } = await app();
+      await seedFullHousehold(db);
+      const backup = structuredClone(await exported(db));
+      backup.schemaVersion = "0020_v0126_portfolio_brokerage_only";
+      const jobRows = backup.tables.jobs as Record<string, unknown>[];
+      for (const job of jobRows) delete job.first_check_on_time_year;
+      await importBackup(db, backup, admin);
+      const jobs = await db.select().from(schema.jobs);
+      expect(jobs.map((job) => job.firstCheckEarlyYear)).toContain(2026);
+      for (const job of jobs) expect(job.firstCheckOnTimeYear).toBeNull();
+    } finally {
+      await done();
+    }
+  }, 60_000);
+
+  it("a January 1 check answered as paid on its day comes back from a backup", async () => {
+    const { db, done } = await fresh();
+    try {
+      const { importBackup, schema } = await app();
+      await seedFullHousehold(db);
+      const jobId = await firstId(db, schema.jobs);
+      const answer = (firstCheckOnTimeYear: number | null) =>
+        db
+          .update(schema.jobs)
+          .set({ firstCheckEarlyYear: null, firstCheckOnTimeYear })
+          .where(eq(schema.jobs.id, jobId));
+      await answer(2027);
+      const backup = structuredClone(await exported(db));
+      await answer(null);
+      await importBackup(db, backup, admin);
+      const [job] = await db
+        .select()
+        .from(schema.jobs)
+        .where(eq(schema.jobs.id, jobId));
+      expect(job).toMatchObject({
+        firstCheckEarlyYear: null,
+        firstCheckOnTimeYear: 2027,
+      });
     } finally {
       await done();
     }

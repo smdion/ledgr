@@ -114,47 +114,29 @@ describe("retirement profile-switch salary injection", () => {
     // One profile; each person's raise rate lives on their own row in it.
     const { id: profileId } = db
       .insert(schema.retirementProfiles)
-      .values({ name: "Current Plan", growthChoice: "default" })
+      .values({ name: "Current Plan", growthChoice: "default", isActive: true })
       .returning({ id: schema.retirementProfiles.id })
       .get();
-    const retSettings = (personId: number, raise: string | null) => {
-      db.insert(schema.retirementProfilePeople)
-        .values({
-          profileId,
-          personId,
-          retirementAge: 65,
-          endAge: 95,
-          salaryAnnualIncrease: raise,
-        })
-        .run();
-      return {
+    db.insert(schema.retirementProfilePeople)
+      .values(
+        [
+          { personId: alexId, salaryAnnualIncrease: String(ALEX_RAISE) },
+          { personId: blakeId, salaryAnnualIncrease: String(BLAKE_RAISE) },
+          { personId: caseyId, salaryAnnualIncrease: String(ALEX_RAISE) },
+          { personId: drewId, salaryAnnualIncrease: null },
+        ].map((own) => ({ ...own, profileId, retirementAge: 65, endAge: 95 })),
+      )
+      .run();
+    db.insert(schema.retirementSettings)
+      .values({
         profileId,
-        personId,
-        retirementAge: 65,
-        endAge: 95,
-        returnAfterRetirement: "0.06",
         annualInflation: String(PLAN_INFLATION),
         taxMultiplier: "1.0",
-        grossUpForTaxes: true,
-        socialSecurityPia: "2500",
-        ssStartAge: 67,
         enableRothConversions: false,
-        withdrawalStrategy: "fixed" as const,
+        withdrawalStrategy: "fixed",
         gkSkipInflationAfterLoss: true,
-        filingStatus: "MFJ" as const,
-      };
-    };
-    db.insert(schema.retirementSettings)
-      .values(retSettings(alexId, String(ALEX_RAISE)))
-      .run();
-    db.insert(schema.retirementSettings)
-      .values(retSettings(blakeId, String(BLAKE_RAISE)))
-      .run();
-    db.insert(schema.retirementSettings)
-      .values(retSettings(caseyId, String(ALEX_RAISE)))
-      .run();
-    db.insert(schema.retirementSettings)
-      .values(retSettings(drewId, null))
+        filingStatus: "MFJ",
+      })
       .run();
 
     // One Salary Profile holding everyone: Alex, Blake and Drew pinned at
@@ -179,6 +161,7 @@ describe("retirement profile-switch salary injection", () => {
     for (const personId of [alexId, blakeId, caseyId, drewId]) {
       db.insert(schema.retirementSalaryOverrides)
         .values({
+          profileId,
           personId,
           projectionYear: SWITCH_YEAR,
           overrideSalary: "0",

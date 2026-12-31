@@ -36,7 +36,6 @@ import { calculateProjection } from "@/lib/pure/engine";
 import type { AccumulationOverride } from "@/lib/pure/engine/types";
 import { buildDecumulationDefaults } from "@/server/services/projection/projection-run";
 import { contributionRouter } from "@/server/routers/contribution";
-import { SK_ACTIVE_RETIREMENT_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { cents } from "../../../../fixtures/answer-key";
 import { seedGrowthRates } from "../../../../helpers/growth-seed";
 import {
@@ -112,12 +111,9 @@ async function household({
   cleanups.push(cleanup);
   const profileId = db
     .insert(sqliteSchema.retirementProfiles)
-    .values({ name: "Invented Plan" })
+    .values({ name: "Invented Plan", isActive: true })
     .returning({ id: sqliteSchema.retirementProfiles.id })
     .get().id;
-  db.insert(sqliteSchema.appSettings)
-    .values({ key: SK_ACTIVE_RETIREMENT_PROFILE_ID, value: profileId })
-    .run();
   const ann = await worker(
     db,
     "Ann",
@@ -195,16 +191,14 @@ async function household({
         salaryAnnualIncrease: "0.03",
       })
       .run();
-    db.insert(sqliteSchema.retirementSettings)
-      .values({
-        profileId,
-        personId: p.personId,
-        returnAfterRetirement: "0.04",
-        annualInflation: "0.03",
-        filingStatus: bo ? "MFJ" : "Single",
-      })
-      .run();
   }
+  db.insert(sqliteSchema.retirementSettings)
+    .values({
+      profileId,
+      annualInflation: "0.03",
+      filingStatus: bo ? "MFJ" : "Single",
+    })
+    .run();
   seedGrowthRates(db, [{ age: 0, rate: 0.05 }]);
   const contributionProfileId = seedContributionProfile(db, {
     contributionActiveFields: { contributionAccounts: entries, deductions: {} },

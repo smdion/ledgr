@@ -16,24 +16,19 @@ import {
   MIN_POST_RETIREMENT_RAISE,
 } from "@/lib/constants";
 
-/** Columns the upsert doesn't take: the row id, the distribution tax
- *  rates, which only a copied or restored row carries, and the removed
- *  settings, which nothing reads (the columns stay until the bridge release). */
+/** Columns the upsert doesn't take: the row id, and what only a copied or
+ *  restored row carries (the distribution tax rates, and the Social Security
+ *  choice per strategy that `ssInAmount` replaced). */
 const NOT_UPSERTED = [
   "id",
-  "rothBracketOverlay",
-  "grossUpForTaxes",
-  "discretionaryWithdrawalOrder",
-  "rmdSmoothingEnabled",
-  "rmdSmoothingMaxBracketTarget",
-  "gapYearDraws",
-  "enableAcaAwareness",
-  "householdSize",
-  "qcdMaximize",
   "distributionTaxRateTraditional",
   "distributionTaxRateRoth",
-  "distributionTaxRateHsa",
   "distributionTaxRateBrokerage",
+  "cpSsInAmount",
+  "enSsInAmount",
+  "vdSsInAmount",
+  "rmdSsInAmount",
+  "vpwSsInAmount",
 ];
 
 /** Keys the upsert takes and writes to the person's per-person row (the ages

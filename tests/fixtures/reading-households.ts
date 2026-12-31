@@ -3,8 +3,8 @@
 import { eq } from "drizzle-orm";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import * as schema from "@/lib/db/schema-sqlite";
+import { activateProfile } from "../helpers/active-profile";
 import {
-  SK_ACTIVE_CONTRIB_PROFILE_ID,
   SK_BUDGET_ACTIVE_COLUMN,
   SK_TAX_FILING_STATUS,
 } from "@/lib/constants/settings-keys";
@@ -130,14 +130,7 @@ function saving(
       deductions: {},
     },
   });
-  // A new database already names an active profile.
-  db.insert(schema.appSettings)
-    .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value: profileId })
-    .onConflictDoUpdate({
-      target: schema.appSettings.key,
-      set: { value: profileId },
-    })
-    .run();
+  activateProfile(db, "contribution", profileId);
 }
 
 /** The Retirement settings row, first Retirement profile and the rates it grows at, the person's
@@ -153,7 +146,6 @@ function plan(
   db.insert(schema.retirementSettings)
     .values({
       personId,
-      returnAfterRetirement: String(RETURN_LATER),
       annualInflation: String(INFLATION),
       spendingRaise: String(SPENDING_RAISE),
       ...settings,
@@ -188,8 +180,6 @@ function yearEnd(db: Db, year: number, taxesPaid?: number) {
       otherAssets: "0",
       mortgageBalance: "0",
       otherLiabilities: "0",
-      taxFreeTotal: "0",
-      taxDeferredTotal: "260000",
       portfolioTotal: "300000",
       portfolioByTaxLocation: { retirement: {}, portfolio: {} },
       ...(taxesPaid === undefined ? {} : { taxesPaid: String(taxesPaid) }),
@@ -206,13 +196,14 @@ export async function couple(
 ) {
   const alex = person(db, ALEX, true);
   const job = seedJob(db, alex, { annualSalary: "120000" });
+  // Before Sam is added: the plan gives everyone in the household Alex's values.
+  const profile = plan(db, alex, settings);
   const sam = person(db, SAM, false);
   seedJob(db, sam, { annualSalary: "80000", employerName: "OtherCo" });
   filesJointly(db);
   budget(db);
   const account = accounts(db, retirementMoney, PORTFOLIO_MONEY);
   saving(db, alex, job, account);
-  const profile = plan(db, alex, settings);
   await seedRetirementProfilePerson(db, profile, sam, {
     retirementAge: SAM.retiresAt,
     endAge: 92,
@@ -234,9 +225,9 @@ export async function coupleWithRecords(db: Db) {
       termYears: 30,
       originalLoanAmount: "300000",
       firstPaymentDate: "2022-01-01",
-      propertyValuePurchase: "400000",
     })
     .run();
+  db.insert(schema.homes).values({ purchasePrice: "400000" }).run();
 }
 
 /** The investor's two funds, each all one category, in the 401(k). */

@@ -33,7 +33,6 @@ import type { Db } from "@/lib/db";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
-import { SK_ACTIVE_RETIREMENT_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { cents } from "../../../../fixtures/answer-key";
 import { seedGrowthRates } from "../../../../helpers/growth-seed";
 import {
@@ -74,15 +73,6 @@ function addPerson(
       ssStartAge: 67,
     })
     .run();
-  db.insert(sqliteSchema.retirementSettings)
-    .values({
-      profileId,
-      personId: id,
-      returnAfterRetirement: "0.04",
-      annualInflation: "0.03",
-      filingStatus: "MFJ",
-    })
-    .run();
   return id;
 }
 
@@ -110,11 +100,11 @@ beforeAll(async () => {
   cleanup = ctx.cleanup;
   const profileId = db
     .insert(sqliteSchema.retirementProfiles)
-    .values({ name: "Invented Plan" })
+    .values({ name: "Invented Plan", isActive: true })
     .returning({ id: sqliteSchema.retirementProfiles.id })
     .get().id;
-  db.insert(sqliteSchema.appSettings)
-    .values({ key: SK_ACTIVE_RETIREMENT_PROFILE_ID, value: profileId })
+  db.insert(sqliteSchema.retirementSettings)
+    .values({ profileId, annualInflation: "0.03", filingStatus: "MFJ" })
     .run();
   alex = addPerson(db, profileId, "Alex", "1980-05-01", true);
   sam = addPerson(db, profileId, "Sam", "1982-09-01", false);

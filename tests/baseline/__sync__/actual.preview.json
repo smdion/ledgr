@@ -640,10 +640,8 @@
     "syncDirection": "pull"
    },
    {
-    "loanId": 1,
-    "loanMapType": "propertyValue",
-    "localId": "mortgage:1:propertyValue",
-    "localName": "Home value",
+    "localId": "home",
+    "localName": "Home Value",
     "remoteAccountId": "acct-home",
     "syncDirection": "pull"
    },
@@ -669,6 +667,7 @@
     "syncDirection": "pull"
    }
   ],
+  "homeValue": 685000,
   "localAccounts": [
    {
     "balance": 310000,
@@ -703,19 +702,12 @@
   ],
   "mortgageAccounts": [
    {
-    "id": 1,
-    "label": "Home loan — Property Value",
-    "type": "propertyValue",
-    "value": 685000
-   },
-   {
     "apiBalance": 451683.88,
     "apiBalanceDate": "2026-03-07",
     "calculatedBalance": 456396.14,
     "fedBySimplefin": false,
     "id": 1,
     "label": "Home loan — Loan Balance",
-    "type": "loanBalance",
     "value": -451683.88
    }
   ],

@@ -28,8 +28,8 @@ const note = {
 };
 const NOTE_LINE =
   'retirement settings, withdrawal strategy: "retired_strategy" became fixed (1 row)';
-const linkNote = { table: "people", column: "spouse_person_id", rows: 2 };
-const LINK_LINE = "people, spouse person id (2 rows)";
+const linkNote = { table: "savings_goals", column: "parent_goal_id", rows: 2 };
+const LINK_LINE = "savings goals, parent goal id (2 rows)";
 
 async function renderPage() {
   const { VersionsContent } =
@@ -100,10 +100,10 @@ describe("Versions page: values a restore or import set to their default", () =>
     await renderPage();
     await restore();
     expect(await screen.findByText(/links were cleared/)).toBeTruthy();
-    expect(screen.getByText(/spouse person id/).textContent).toBe(LINK_LINE);
+    expect(screen.getByText(/parent goal id/).textContent).toBe(LINK_LINE);
     expect(screen.queryByText(/set to their defaults/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
-    expect(screen.queryByText(/spouse person id/)).toBeNull();
+    expect(screen.queryByText(/parent goal id/)).toBeNull();
   });
 
   it("redraws the layout after a restore, so the pages take its time zone", async () => {
@@ -164,7 +164,7 @@ describe("Versions page: values a restore or import set to their default", () =>
         NOTE_LINE,
       ),
     );
-    expect(screen.getByText(/spouse person id/).textContent).toBe(LINK_LINE);
+    expect(screen.getByText(/parent goal id/).textContent).toBe(LINK_LINE);
     expect(refresh).toHaveBeenCalledTimes(1);
   });
 });

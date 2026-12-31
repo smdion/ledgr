@@ -38,7 +38,7 @@ const accounts = (over: Partial<LinkedAccounts> = {}): LinkedAccounts => ({
   creditCards: [],
   debts: new Map(),
   loans: new Map(),
-  homes: new Map(),
+  home: null,
   assets: new Map(),
   debtRows: [],
   typedLiabilities: 0,
@@ -49,6 +49,7 @@ const accounts = (over: Partial<LinkedAccounts> = {}): LinkedAccounts => ({
 });
 
 const inputs = (over: Partial<Inputs> = {}): Inputs => ({
+  home: null,
   mortgageLoans: [],
   extraPayments: [],
   todayOtherAssets: 0,
@@ -81,9 +82,8 @@ const loan: Loan = {
   firstPaymentDate: "2020-01-01",
   apiBalance: null,
   apiBalanceDate: null,
-  propertyValuePurchase: "400000",
-  propertyValueEstimated: "500000",
 };
+const home = { purchasePrice: "400000", estimatedValue: "500000" };
 const homeRow = row({ houseValue: "450000", mortgageBalance: "300000" });
 
 describe("balanceOnDay", () => {
@@ -236,7 +236,7 @@ describe("linkedBalancesOn", () => {
     ) =>
       linkedBalancesOn(
         accounts(over),
-        inputs({ mortgageLoans: loans, extraPayments }),
+        inputs({ home, mortgageLoans: loans, extraPayments }),
         homeRow,
         day,
       );
@@ -304,19 +304,44 @@ describe("linkedBalancesOn", () => {
   describe("the home", () => {
     it("an unlinked home bought since the year-end leaves every balance there", () => {
       const bought = inputs({
+        home,
         mortgageLoans: [{ ...loan, firstPaymentDate: "2025-04-01" }],
       });
       expect(linkedBalancesOn(accounts(), bought, row(), DAY)).toBeNull();
     });
 
+    it("one bought in December, its first payment in February, was already there", () => {
+      const bought = inputs({
+        home,
+        mortgageLoans: [{ ...loan, firstPaymentDate: "2025-02-01" }],
+      });
+      const atYearEnd = row({
+        houseValue: "450000",
+        mortgageBalance: "360000",
+      });
+      // Five payments of 1,000 by June 30.
+      expect(
+        linkedBalancesOn(accounts(), bought, atYearEnd, DAY),
+      ).toMatchObject({ mortgageBalance: 355_000, home: { value: 450_000 } });
+    });
+
+    it("so does one bought, or sold, without a mortgage", () => {
+      const held = row({ houseValue: "450000" });
+      const on = (now: typeof home | null, before: Row) =>
+        linkedBalancesOn(accounts(), inputs({ home: now }), before, DAY);
+      expect(on(home, row())).toBeNull();
+      expect(on(null, held)).toBeNull();
+      expect(on(home, held)?.home.value).toBe(450_000);
+    });
+
     it("keeps the year-end's value unlinked, and names it; linked, reads that day's", () => {
-      const loans = inputs({ mortgageLoans: [loan] });
+      const loans = inputs({ home, mortgageLoans: [loan] });
       expect(linkedBalancesOn(accounts(), loans, homeRow, DAY)).toMatchObject({
         home: { value: 450_000, isLinked: false },
         yearEndParts: ["homeValue"],
       });
       const linked = accounts({
-        homes: new Map([[1, "house"]]),
+        home: "house",
         history: history({ checking: 30_000, house: 500_000 }, [
           entry("house", "2025-12-01", 20_000),
         ]),

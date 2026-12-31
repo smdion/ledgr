@@ -1,14 +1,15 @@
 /**
  * The plan's inflation rate and Spending raise as the engine runs
  * them. The engine, its inflation path and every view that compounds the
- * plan's flat rate read them here.
+ * plan's flat rate read them here. Imports by path: the migrator bundles this
+ * file (v0128-held-rates.ts).
  */
 import {
   MAX_INFLATION_RATE,
   MAX_POST_RETIREMENT_RAISE,
   MIN_INFLATION_RATE,
   MIN_POST_RETIREMENT_RAISE,
-} from "@/lib/constants";
+} from "../../constants";
 
 /** A stored rate held to MIN_INFLATION_RATE..MAX_INFLATION_RATE, both
  *  included. A rate that isn't a number passes through. */
@@ -30,6 +31,9 @@ export function clampPostRetirementRaise(
   if (raise > MAX_POST_RETIREMENT_RAISE) return MAX_POST_RETIREMENT_RAISE;
   return raise < MIN_POST_RETIREMENT_RAISE ? MIN_POST_RETIREMENT_RAISE : raise;
 }
+
+/** A stored pay raise held to -100% or more: pay never falls below $0 (year-salary.ts). */
+export const clampSalaryRaise = (raise: number) => (raise < -1 ? -1 : raise);
 
 /** A return above inflation combined with a year's inflation: the return including it. */
 export function withInflation(aboveInflation: number, inflation: number) {

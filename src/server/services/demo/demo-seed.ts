@@ -7,10 +7,6 @@ import { toNumber } from "@/lib/utils/numbers";
 import { contributionScalingFor } from "@/lib/config/contribution-scaling";
 import { accountMatchColumns } from "@/lib/pure/contributions/match-writes";
 import type { AccountCategory } from "@/lib/config/account-types";
-import {
-  SK_ACTIVE_CONTRIB_PROFILE_ID,
-  SK_ACTIVE_SALARY_PROFILE_ID,
-} from "@/lib/constants/settings-keys";
 import { speculativeJobValues } from "@/server/data/jobs";
 import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
 import { SETTLED_MARKER } from "@/lib/db/migrate/v0113-filing-status";
@@ -77,19 +73,11 @@ export async function seedProfile(
     };
   }
   if (Object.keys(salaryPinsByJobId).length > 0) {
-    const [demoSalaryProfile] = await db
-      .insert(schema.salaryProfiles)
-      .values({
-        name: "Demo Salary",
-        salaries: salaryPinsByJobId,
-      })
-      .returning({ id: schema.salaryProfiles.id });
-    if (demoSalaryProfile) {
-      await db.insert(schema.appSettings).values({
-        key: SK_ACTIVE_SALARY_PROFILE_ID,
-        value: demoSalaryProfile.id,
-      });
-    }
+    await db.insert(schema.salaryProfiles).values({
+      name: "Demo Salary",
+      salaries: salaryPinsByJobId,
+      isActive: true,
+    });
   }
 
   // 3. Budget profiles
@@ -219,21 +207,13 @@ export async function seedProfile(
     }
   }
   if (Object.keys(contributionActiveFieldsByAccountId).length > 0) {
-    const [demoContributionProfile] = await db
-      .insert(schema.contributionProfiles)
-      .values({
-        name: "Demo Contribution",
-        contributionActiveFields: {
-          contributionAccounts: contributionActiveFieldsByAccountId,
-        },
-      })
-      .returning({ id: schema.contributionProfiles.id });
-    if (demoContributionProfile) {
-      await db.insert(schema.appSettings).values({
-        key: SK_ACTIVE_CONTRIB_PROFILE_ID,
-        value: demoContributionProfile.id,
-      });
-    }
+    await db.insert(schema.contributionProfiles).values({
+      name: "Demo Contribution",
+      contributionActiveFields: {
+        contributionAccounts: contributionActiveFieldsByAccountId,
+      },
+      isActive: true,
+    });
   }
 
   // 9. Portfolio snapshots
@@ -272,23 +252,14 @@ export async function seedProfile(
     }
   }
 
-  // 11. Annual performance
-  for (const ap of profile.annualPerformance) {
-    await db.insert(schema.annualPerformance).values({
-      year: ap.year,
-      category: ap.category,
-      beginningBalance: ap.beginningBalance,
-      totalContributions: ap.totalContributions,
-      yearlyGainLoss: ap.yearlyGainLoss,
-      endingBalance: ap.endingBalance,
-      annualReturnPct: ap.annualReturnPct,
-      employerContributions: ap.employerContributions,
-      fees: ap.fees,
-      lifetimeGains: ap.lifetimeGains,
-      lifetimeContributions: ap.lifetimeContributions,
-      lifetimeMatch: ap.lifetimeMatch,
-    });
-  }
+  // 11. Performance history
+  await db.insert(schema.performanceHistory).values(
+    profile.performanceHistory.map((h) => ({
+      ...h,
+      distributions: "0",
+      rollovers: "0",
+    })),
+  );
 
   // 12. Retirement settings, a new household's (NEW_HOUSEHOLD_ROW), and the
   // first Retirement profile, as a real install gets it.
@@ -310,7 +281,7 @@ export async function seedProfile(
     });
   }
 
-  // 14. Mortgage loans
+  // 14. Mortgage loans and the home
   for (const ml of profile.mortgageLoans) {
     await db.insert(schema.mortgageLoans).values({
       name: ml.name,
@@ -320,10 +291,9 @@ export async function seedProfile(
       termYears: ml.termYears,
       originalLoanAmount: ml.originalLoanAmount,
       firstPaymentDate: ml.firstPaymentDate,
-      propertyValuePurchase: ml.propertyValuePurchase,
-      propertyValueEstimated: ml.propertyValueEstimated,
     });
   }
+  if (profile.home) await db.insert(schema.homes).values(profile.home);
 
   // 15. Account performance (per-account yearly breakdown)
   // Its three throws guard the fixture constant: a dev bug, so a plain Error.
@@ -364,7 +334,6 @@ export async function seedProfile(
       totalContributions: ap.totalContributions,
       yearlyGainLoss: ap.yearlyGainLoss,
       endingBalance: ap.endingBalance,
-      annualReturnPct: ap.annualReturnPct,
       employerContributions: ap.employerContributions,
       fees: ap.fees,
       figuresThrough: recordsMoney ? figuresThrough : null,

@@ -10,17 +10,10 @@ export function isAdmin(user: { role: Role }): boolean {
 }
 
 export const RBAC_ADMIN_GROUP_KEY = "rbac_admin_group";
-/** Older versions' group for each permission. Nothing reads them; delete them with the bridge. */
-const OLD_PERMISSION_GROUP_PREFIX = "rbac_group_";
 
-/** An app_settings key that says, or once said, which Authentik group grants access. */
-export function isAccessSettingKey(key: unknown): boolean {
-  return (
-    typeof key === "string" &&
-    (key === RBAC_ADMIN_GROUP_KEY ||
-      key.startsWith(OLD_PERMISSION_GROUP_PREFIX))
-  );
-}
+/** The app_settings key that says which Authentik group grants access. */
+export const isAccessSettingKey = (key: unknown): boolean =>
+  key === RBAC_ADMIN_GROUP_KEY;
 
 /** The Authentik group whose members are admins, until a setting names another. */
 export const DEFAULT_ADMIN_GROUP = "ledgr-admin";

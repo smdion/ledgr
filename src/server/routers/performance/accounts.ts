@@ -17,10 +17,11 @@ import {
   tracksCostBasis,
 } from "@/lib/config/account-types";
 import { contributionScalingFor } from "@/lib/config/contribution-scaling";
+import { accountTypeToPerformanceCategory } from "@/lib/config/display-labels";
 import {
-  captureYearRollups,
-  syncYearRollups,
-} from "@/server/services/performance/performance-rollups";
+  forgetCategoryReturns,
+  recordsReplaceHistory,
+} from "@/server/services/performance/history-edits";
 import {
   accountBounds,
   createPerformanceAccount,
@@ -103,17 +104,19 @@ export const accountProcedures = {
         });
         // Wrap entire cascade in a transaction for atomicity
         return await ctx.db.transaction(async (tx) => {
-          // Each year this account has rows in, as it stands before the
-          // change (its type decides which rollup category it counts in).
-          const affectedYears = await tx
-            .selectDistinct({ year: schema.accountPerformance.year })
+          // A new type moves the account's money to another category, in every
+          // year it has a record.
+          const records = await tx
+            .select()
             .from(schema.accountPerformance)
-            .where(eq(schema.accountPerformance.performanceAccountId, id))
-            .orderBy(schema.accountPerformance.year);
-          const before = [];
-          // One at a time on the transaction's connection.
-          for (const { year } of affectedYears)
-            before.push(await captureYearRollups(tx, year));
+            .where(eq(schema.accountPerformance.performanceAccountId, id));
+          const typeBefore = (await listPerformanceAccounts(tx)).find(
+            (a) => a.id === id,
+          )?.accountType;
+          const movesCategory =
+            accountTypeToPerformanceCategory(typeBefore ?? null) !==
+            accountTypeToPerformanceCategory(data.accountType);
+          if (movesCategory) await forgetCategoryReturns(tx, records);
 
           // 1. Update the master record
           const updated = await tx
@@ -211,9 +214,14 @@ export const accountProcedures = {
                 ),
               );
 
-          // 6. Keep every affected year's rollups in step (a type change
-          // moves the account's figures between categories)
-          for (const b of before) await syncYearRollups(tx, b);
+          // 6. The category it joined, in each of its years
+          if (movesCategory) {
+            await forgetCategoryReturns(tx, records);
+            await recordsReplaceHistory(
+              tx,
+              records.map((r) => r.year),
+            );
+          }
 
           // 7. Stamp performance_last_updated for cache invalidation
           await stampPerformanceUpdated(tx);

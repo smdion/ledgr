@@ -12,10 +12,8 @@ import {
 } from "@/lib/pure/tax/filing-status";
 import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
-import {
-  resolveRetirementProfileIdFrom,
-  pickProfileSettingsRow,
-} from "@/lib/pure/household/retirement-profile";
+import { pickActiveProfile } from "@/lib/pure/household/active-profile";
+import { pickProfileSettingsRow } from "@/lib/pure/household/retirement-profile";
 import {
   resolveTaxYear,
   workingYearReturnOf,
@@ -53,17 +51,15 @@ export function planProfileOf(
     opts.retirementProfileId != null &&
     profiles.some((profile) => profile.id === opts.retirementProfileId)
       ? opts.retirementProfileId
-      : resolveRetirementProfileIdFrom(allAppSettings, profiles);
-  // The primary person's row in the profile: each person's row has its own copy of the
-  // household columns, and the copies can disagree.
+      : (pickActiveProfile(profiles)?.id ?? null);
   const settings = readStoredInflation(
-    pickProfileSettingsRow(data.retSettings, activeProfileId, primaryPerson.id),
+    pickProfileSettingsRow(data.retSettings, activeProfileId),
   );
   if (!settings) return null;
   // The household person's per-person row: the ages a person with none reads.
   const profileRows = activeProfileRows(
     data.retProfilePeople.filter((row) => row.profileId === activeProfileId),
-    settings.personId,
+    primaryPerson.id,
   );
   if (!profileRows) return null;
 
@@ -107,6 +103,10 @@ export function planProfileOf(
       (profile) => profile.id === settings.profileId,
     ),
     settings,
+    /** The profile's salary changes by year. */
+    salaryOverrideRows: data.salaryOverrideRows.filter(
+      (row) => row.profileId === activeProfileId,
+    ),
     profileRows,
     profileStatus,
     thisYearFiling,

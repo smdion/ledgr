@@ -1,13 +1,10 @@
 /**
- * Every edit to a year's account rows keeps annual_performance in step —
- * through one path (syncYearRollups):
- *  - a finalized year takes only the edit's change: its category and
- *    Portfolio rows (whatever they held, overrides included) and every later
- *    lifetime total move by exactly what moved, nothing is recomputed;
- *  - an open year is rebuilt from its account rows by account type,
- *    rollovers included, and never stores a Retirement row;
- *  - a snapshot only sets ending balances when it's its year's latest and
- *    the year isn't finalized.
+ * Performance's totals after an edit to a year's money:
+ *  - an open year and a closed one are both added up from the accounts' records, with the recorded
+ *    history (money no account's record holds) beside them;
+ *  - a return typed over the formula goes back to it once that year's money is edited;
+ *  - money typed for a category's year gives way to an account that joins it while the year is open;
+ *  - a snapshot only sets ending balances when it's its year's latest and the year isn't closed.
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
@@ -18,6 +15,7 @@ import {
   seedPerformanceAccount,
   seedSnapshot,
 } from "./setup";
+import { seedClosedYears, seedHistory } from "../helpers/history-seed";
 import { refreshSnapshotYearDerivatives } from "@/server/services/net-worth/snapshot-derivatives";
 import { performanceRouter } from "@/server/routers/performance";
 
@@ -63,36 +61,20 @@ function acctRow(
     .get().id;
 }
 
-function annual(
-  year: number,
-  category: string,
-  v: Partial<typeof schema.annualPerformance.$inferInsert>,
-) {
-  t.db
-    .insert(schema.annualPerformance)
-    .values({
-      year,
-      category,
-      beginningBalance: "0",
-      totalContributions: "0",
-      yearlyGainLoss: "0",
-      endingBalance: "0",
-      lifetimeGains: "0",
-      lifetimeContributions: "0",
-      lifetimeMatch: "0",
-      ...v,
-    })
-    .run();
-}
+/** A total as the Performance page shows it now. */
+const row = async (year: number, category: string) =>
+  (await t.caller.performance.computeSummary()).annualRows.find(
+    (r) => r.year === year && r.category === category,
+  );
 
-const row = (year: number, category: string) =>
+const history = (year: number, category: string) =>
   t.db
     .select()
-    .from(schema.annualPerformance)
+    .from(schema.performanceHistory)
     .where(
       and(
-        eq(schema.annualPerformance.year, year),
-        eq(schema.annualPerformance.category, category),
+        eq(schema.performanceHistory.year, year),
+        eq(schema.performanceHistory.category, category),
       ),
     )
     .get();
@@ -111,11 +93,11 @@ beforeEach(async () => {
 });
 afterEach(() => t.cleanup());
 
-describe("a finalized year takes only the edit's change", () => {
+describe("a closed year follows its accounts", () => {
   let brokerageRow: number;
-  const locked = { isFinalized: true };
 
   beforeEach(() => {
+    seedClosedYears(t.db, 2030);
     acctRow(2030, k401, {
       beginningBalance: "1000",
       yearlyGainLoss: "100",
@@ -127,155 +109,149 @@ describe("a finalized year takes only the edit's change", () => {
       yearlyGainLoss: "200",
       endingBalance: "1000",
     });
-    // Category rows match their accounts; Portfolio carries an override
-    // (+50 gain) and lifetime baselines from before tracking began.
-    annual(2030, "401k/IRA", {
-      ...locked,
+    acctRow(2031, brokerage, {
       beginningBalance: "1000",
-      yearlyGainLoss: "100",
-      endingBalance: "1100",
-      lifetimeGains: "5100",
+      yearlyGainLoss: "60",
+      endingBalance: "1060",
     });
-    annual(2030, "Brokerage", {
-      ...locked,
-      beginningBalance: "500",
-      totalContributions: "300",
-      yearlyGainLoss: "200",
-      endingBalance: "1000",
+    // The 401(k)'s earlier gains; a typed Brokerage return; and a $50 gain only Portfolio's own
+    // total held, with its earlier money and a typed return.
+    seedHistory(t.db, {
+      year: 2030,
+      category: "401k/IRA",
+      lifetimeGains: "5000",
+    });
+    seedHistory(t.db, {
+      year: 2030,
+      category: "Brokerage",
       annualReturnPct: "0.3",
-      lifetimeGains: "200",
-      lifetimeContributions: "300",
     });
-    annual(2030, "Portfolio", {
-      ...locked,
-      beginningBalance: "1500",
-      totalContributions: "300",
-      yearlyGainLoss: "350",
-      endingBalance: "2100",
+    seedHistory(t.db, {
+      year: 2030,
+      category: "Portfolio",
+      yearlyGainLoss: "50",
       annualReturnPct: "0.2",
-      lifetimeGains: "9350",
-      lifetimeContributions: "40300",
-    });
-    annual(2031, "Brokerage", {
-      lifetimeGains: "260",
-      lifetimeContributions: "300",
-      isCurrentYear: true,
-    });
-    annual(2031, "Portfolio", {
-      lifetimeGains: "9500",
-      lifetimeContributions: "40300",
-      isCurrentYear: true,
+      lifetimeGains: "4000",
+      lifetimeContributions: "40000",
     });
   });
 
-  it("an account edit moves its category, Portfolio and later lifetime totals by the change", async () => {
+  it("shows the accounts, the history beside them and the typed returns", async () => {
+    expect(await row(2030, "401k/IRA")).toMatchObject({ lifetimeGains: 5100 });
+    expect(await row(2030, "Brokerage")).toMatchObject({
+      endingBalance: 1000,
+      annualReturnPct: 0.3,
+      lifetimeGains: 200,
+    });
+    expect(await row(2030, "Portfolio")).toMatchObject({
+      yearlyGainLoss: 350,
+      endingBalance: 2100,
+      annualReturnPct: 0.2,
+      lifetimeGains: 9350,
+      lifetimeContributions: 40300,
+    });
+  });
+
+  it("an account edit moves its category, Portfolio and later lifetimes, and clears their typed returns", async () => {
     await t.caller.performance.updateAccount({
       id: brokerageRow,
       endingBalance: "925",
       yearlyGainLoss: "125",
     });
 
-    const b = row(2030, "Brokerage")!;
-    expect(b.endingBalance).toBe("925");
-    expect(b.yearlyGainLoss).toBe("125");
-    expect(b.lifetimeGains).toBe("125");
-    // Stored 30% on a 200 gain = 666.67 of capital; a gain-only edit keeps it.
-    expect(Number(b.annualReturnPct)).toBeCloseTo(125 / (200 / 0.3), 6);
-
-    const p = row(2030, "Portfolio")!;
-    expect(p.yearlyGainLoss).toBe("275"); // the +50 override survives
-    expect(p.endingBalance).toBe("2025");
-    expect(p.lifetimeGains).toBe("9275"); // baseline kept, not re-summed
-    expect(p.lifetimeContributions).toBe("40300");
-    expect(Number(p.annualReturnPct)).toBeCloseTo(275 / (350 / 0.2), 6);
-
-    expect(row(2031, "Brokerage")!.lifetimeGains).toBe("185");
-    expect(row(2031, "Portfolio")!.lifetimeGains).toBe("9425");
-    expect(row(2030, "401k/IRA")!.lifetimeGains).toBe("5100");
-    expect(row(2030, "Retirement")).toBeUndefined();
-  });
-
-  it("an edit to a category row with account rows takes the account edit's path", async () => {
-    await t.caller.performance.updateAnnual({
-      id: row(2030, "Brokerage")!.id,
-      totalContributions: "350",
-      yearlyGainLoss: "125",
-      endingBalance: "975",
+    const b = await row(2030, "Brokerage");
+    expect(b).toMatchObject({
+      endingBalance: 925,
+      yearlyGainLoss: 125,
+      lifetimeGains: 125,
     });
+    // $500, and half the $300 put in.
+    expect(b!.annualReturnPct).toBeCloseTo(125 / 650, 10);
+    // It held nothing else.
+    expect(history(2030, "Brokerage")).toBeUndefined();
 
-    const b = row(2030, "Brokerage")!;
-    expect(b.endingBalance).toBe("975");
-    expect(b.lifetimeGains).toBe("125");
-    expect(b.lifetimeContributions).toBe("350");
-    // 666.67 of capital + half the added 50.
-    expect(Number(b.annualReturnPct)).toBeCloseTo(125 / (200 / 0.3 + 25), 6);
+    const p = await row(2030, "Portfolio");
+    expect(p).toMatchObject({
+      yearlyGainLoss: 275,
+      endingBalance: 2025,
+      lifetimeGains: 9275,
+      lifetimeContributions: 40300,
+    });
+    expect(p!.annualReturnPct).toBeCloseTo(275 / 1650, 10);
 
-    const p = row(2030, "Portfolio")!;
-    expect(p.totalContributions).toBe("350");
-    expect(p.yearlyGainLoss).toBe("275"); // the +50 override survives
-    expect(p.endingBalance).toBe("2075");
-    expect(p.lifetimeGains).toBe("9275");
-    expect(p.lifetimeContributions).toBe("40350");
-    expect(Number(p.annualReturnPct)).toBeCloseTo(275 / (350 / 0.2 + 25), 6);
-
-    expect(row(2031, "Brokerage")!.lifetimeGains).toBe("185");
-    expect(row(2031, "Brokerage")!.lifetimeContributions).toBe("350");
-    expect(row(2031, "Portfolio")!.lifetimeGains).toBe("9425");
-    expect(row(2031, "Portfolio")!.lifetimeContributions).toBe("40350");
-    expect(row(2030, "401k/IRA")!.lifetimeGains).toBe("5100");
+    expect(await row(2031, "Brokerage")).toMatchObject({ lifetimeGains: 185 });
+    expect(await row(2031, "Portfolio")).toMatchObject({ lifetimeGains: 9335 });
+    expect(await row(2030, "401k/IRA")).toMatchObject({ lifetimeGains: 5100 });
   });
 
-  it("an edit to a category row no account row counts takes the same path", async () => {
-    annual(2030, "HSA", {
-      ...locked,
+  it("refuses to type over a category that has accounts", async () => {
+    await expect(
+      t.caller.performance.updateAnnual({
+        id: history(2030, "Brokerage")!.id,
+        yearlyGainLoss: "125",
+      }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    expect((await row(2030, "Brokerage"))!.id).toBe(-1);
+  });
+
+  it("an edit to a category no account stands behind moves it, Portfolio and later lifetimes", async () => {
+    seedHistory(t.db, {
+      year: 2030,
+      category: "HSA",
       beginningBalance: "400",
       totalContributions: "100",
       yearlyGainLoss: "50",
       endingBalance: "550",
       annualReturnPct: "0.1",
-      lifetimeGains: "300",
-      lifetimeContributions: "900",
+      lifetimeGains: "250",
+      lifetimeContributions: "800",
     });
-    annual(2031, "HSA", {
-      lifetimeGains: "380",
-      lifetimeContributions: "900",
-      isCurrentYear: true,
-    });
+    const { id } = (await row(2030, "HSA"))!;
     await t.caller.performance.updateAnnual({
-      id: row(2030, "HSA")!.id,
+      id,
       totalContributions: "150",
       yearlyGainLoss: "70",
       endingBalance: "620",
     });
 
-    const h = row(2030, "HSA")!;
-    expect(h.endingBalance).toBe("620");
-    expect(h.lifetimeGains).toBe("320");
-    expect(h.lifetimeContributions).toBe("950");
-    // 500 of capital + half the added 50.
-    expect(Number(h.annualReturnPct)).toBeCloseTo(70 / (50 / 0.1 + 25), 6);
-
-    const p = row(2030, "Portfolio")!;
-    expect(p.totalContributions).toBe("350");
-    expect(p.yearlyGainLoss).toBe("370");
-    expect(p.endingBalance).toBe("2170");
-    expect(p.lifetimeGains).toBe("9370");
-    expect(p.lifetimeContributions).toBe("40350");
-
-    expect(row(2031, "HSA")!.lifetimeGains).toBe("400");
-    expect(row(2031, "HSA")!.lifetimeContributions).toBe("950");
-    expect(row(2031, "Portfolio")!.lifetimeGains).toBe("9520");
-    expect(row(2031, "Portfolio")!.lifetimeContributions).toBe("40350");
-    expect(row(2030, "Brokerage")!.lifetimeGains).toBe("200");
+    const h = await row(2030, "HSA");
+    expect(h).toMatchObject({
+      endingBalance: 620,
+      lifetimeGains: 320,
+      lifetimeContributions: 950,
+    });
+    expect(h!.annualReturnPct).toBeCloseTo(70 / 475, 10);
+    const p = await row(2030, "Portfolio");
+    expect(p).toMatchObject({
+      totalContributions: 450,
+      yearlyGainLoss: 420,
+      endingBalance: 2720,
+      lifetimeGains: 9670,
+      lifetimeContributions: 41250,
+    });
+    // $1,900, and half the $450 put in.
+    expect(p!.annualReturnPct).toBeCloseTo(420 / 2125, 10);
+    expect(await row(2031, "Portfolio")).toMatchObject({
+      lifetimeGains: 9730,
+      lifetimeContributions: 41250,
+    });
+    expect(await row(2030, "Brokerage")).toMatchObject({
+      annualReturnPct: 0.3,
+    });
   });
 
-  it("an edit that changes nothing changes no rollup", async () => {
+  it("an edit that changes nothing keeps the typed returns", async () => {
     await t.caller.performance.updateAccount({
       id: brokerageRow,
       endingBalance: "1000",
     });
-    expect(row(2030, "Portfolio")!.yearlyGainLoss).toBe("350");
-    expect(row(2031, "Portfolio")!.lifetimeGains).toBe("9500");
+    expect(await row(2030, "Portfolio")).toMatchObject({
+      yearlyGainLoss: 350,
+      annualReturnPct: 0.2,
+    });
+    expect(await row(2030, "Brokerage")).toMatchObject({
+      annualReturnPct: 0.3,
+    });
   });
 
   it("an account changing type moves its figures between categories; Portfolio holds", async () => {
@@ -286,27 +262,30 @@ describe("a finalized year takes only the edit's change", () => {
       ownershipType: "individual",
       parentCategory: "Retirement",
     });
-    expect(row(2030, "Brokerage")!.endingBalance).toBe("0");
-    expect(row(2030, "401k/IRA")!.endingBalance).toBe("2100");
-    expect(row(2030, "Portfolio")!.endingBalance).toBe("2100");
-    expect(row(2030, "Retirement")).toBeUndefined();
+    expect(await row(2030, "Brokerage")).toBeUndefined();
+    expect(await row(2030, "401k/IRA")).toMatchObject({ endingBalance: 2100 });
+    // Its typed return too: none of its money moved.
+    expect(await row(2030, "Portfolio")).toMatchObject({
+      endingBalance: 2100,
+      annualReturnPct: 0.2,
+    });
   });
 });
 
-describe("an open year is rebuilt from its account rows", () => {
-  it("by account type, rollovers included; a stored Retirement row goes", async () => {
+describe("an open year follows its accounts", () => {
+  it("by account type, rollovers included", async () => {
     const id = acctRow(2032, brokerage, {
       beginningBalance: "100",
       endingBalance: "100",
+      parentCategory: "Portfolio",
     });
     acctRow(2032, k401, { beginningBalance: "1000", endingBalance: "1000" });
-    annual(2031, "Brokerage", {
-      isFinalized: true,
+    seedHistory(t.db, {
+      year: 2031,
+      category: "Brokerage",
       lifetimeGains: "10",
       lifetimeContributions: "5",
     });
-    annual(2032, "Retirement", { isCurrentYear: true, endingBalance: "999" });
-    annual(2032, "Portfolio", { isCurrentYear: true });
 
     await t.caller.performance.batchUpdateAccounts({
       accounts: [
@@ -323,16 +302,46 @@ describe("an open year is rebuilt from its account rows", () => {
       ],
     });
 
-    const b = row(2032, "Brokerage")!;
-    expect(b).toMatchObject({
-      rollovers: "400",
-      endingBalance: "600",
-      lifetimeGains: "60",
-      lifetimeContributions: "55",
+    expect(await row(2032, "Brokerage")).toMatchObject({
+      rollovers: 400,
+      endingBalance: 600,
+      lifetimeGains: 60,
+      lifetimeContributions: 55,
     });
-    expect(row(2032, "401k/IRA")!.endingBalance).toBe("1000");
-    expect(row(2032, "Portfolio")!.endingBalance).toBe("1600");
-    expect(row(2032, "Retirement")).toBeUndefined();
+    expect(await row(2032, "401k/IRA")).toMatchObject({ endingBalance: 1000 });
+    expect(await row(2032, "Portfolio")).toMatchObject({ endingBalance: 1600 });
+    expect(await row(2032, "Retirement")).toMatchObject({
+      endingBalance: 1000,
+    });
+  });
+
+  it("typed money gives way to an account that joins its category, and earlier money stays", async () => {
+    seedHistory(t.db, {
+      year: 2032,
+      category: "401k/IRA",
+      endingBalance: "7000",
+      yearlyGainLoss: "70",
+      lifetimeGains: "900",
+    });
+    acctRow(2032, brokerage, {
+      beginningBalance: "100",
+      yearlyGainLoss: "5",
+      endingBalance: "105",
+      parentCategory: "Portfolio",
+    });
+    expect(await row(2032, "Portfolio")).toMatchObject({ endingBalance: 7105 });
+    await t.caller.performance.performanceAccounts.update({
+      id: brokerage,
+      institution: "Inst",
+      accountType: "ira",
+      ownershipType: "individual",
+      parentCategory: "Retirement",
+    });
+    expect(await row(2032, "401k/IRA")).toMatchObject({
+      endingBalance: 105,
+      lifetimeGains: 905,
+    });
+    expect(await row(2032, "Portfolio")).toMatchObject({ endingBalance: 105 });
   });
 });
 
@@ -344,8 +353,10 @@ describe("an account changing type in an open year leaves its old category", () 
       accountType: "hsa",
       accountLabel: "H",
     });
-    annual(2031, "HSA", {
-      isFinalized: true,
+    seedClosedYears(t.db, 2031);
+    seedHistory(t.db, {
+      year: 2031,
+      category: "HSA",
       endingBalance: "15000",
       lifetimeGains: "500",
       lifetimeContributions: "4000",
@@ -370,7 +381,7 @@ describe("an account changing type in an open year leaves its old category", () 
         },
       ],
     });
-    expect(row(2032, "HSA")!.endingBalance).toBe("20000");
+    expect(await row(2032, "HSA")).toMatchObject({ endingBalance: 20000 });
     await t.caller.performance.performanceAccounts.update({
       id: hsa,
       institution: "Inst",
@@ -380,24 +391,25 @@ describe("an account changing type in an open year leaves its old category", () 
     });
   });
 
-  it("its old category's row keeps its lifetime and has no flows; Portfolio counts the money once", () => {
-    expect(row(2032, "HSA")).toMatchObject({
-      beginningBalance: "0",
-      totalContributions: "0",
-      yearlyGainLoss: "0",
-      endingBalance: "0",
-      lifetimeGains: "500",
-      lifetimeContributions: "4000",
+  it("its old category has no row that year; Portfolio counts the money once and keeps the earlier lifetime", async () => {
+    expect(await row(2032, "HSA")).toBeUndefined();
+    expect(await row(2032, "Brokerage")).toMatchObject({
+      endingBalance: 21000,
     });
-    expect(row(2032, "Brokerage")!.endingBalance).toBe("21000");
-    expect(row(2032, "Portfolio")).toMatchObject({
-      endingBalance: "21000",
-      totalContributions: "3000",
+    expect(await row(2032, "Portfolio")).toMatchObject({
+      endingBalance: 21000,
+      totalContributions: 3000,
+      lifetimeGains: 2500,
+      lifetimeContributions: 7000,
     });
   });
 
-  it("the summary flags a stored row no account counts, and not the emptied one", async () => {
-    annual(2032, "401k/IRA", { endingBalance: "7000" });
+  it("the summary flags money typed into a category no account counts", async () => {
+    seedHistory(t.db, {
+      year: 2032,
+      category: "401k/IRA",
+      endingBalance: "7000",
+    });
     const { annualRows } = await t.caller.performance.computeSummary();
     const flagged = annualRows
       .filter((r) => r.uncountedByAccounts)
@@ -405,15 +417,12 @@ describe("an account changing type in an open year leaves its old category", () 
     expect(flagged).toEqual(["2032 401k/IRA"]);
   });
 
-  it("finalizing then stores the money once", async () => {
+  it("finalizing keeps the money counted once", async () => {
     await t.caller.performance.finalizeYear({ year: 2032 });
-    expect(row(2032, "HSA")).toMatchObject({
-      endingBalance: "0",
-      isFinalized: true,
-    });
-    expect(row(2032, "Portfolio")).toMatchObject({
-      endingBalance: "21000",
-      totalContributions: "3000",
+    expect(await row(2032, "HSA")).toBeUndefined();
+    expect(await row(2032, "Portfolio")).toMatchObject({
+      endingBalance: 21000,
+      totalContributions: 3000,
       isFinalized: true,
     });
   });
@@ -459,14 +468,14 @@ describe("snapshots set ending balances only when they're the year's latest", ()
     expect(await sync("2032-12-31", "800")).toBe("synced");
   });
 
-  it("a finalized year is left alone", async () => {
+  it("a closed year is left alone", async () => {
     acctRow(2030, brokerage, { endingBalance: "700" });
-    annual(2030, "Portfolio", { isFinalized: true, endingBalance: "700" });
+    seedClosedYears(t.db, 2030);
     seedSnapshot(t.db, "2030-12-31", [
       { performanceAccountId: brokerage, amount: "800" },
     ]);
     expect(await sync("2030-12-31", "800")).toBe("year-finalized");
-    expect(row(2030, "Portfolio")!.endingBalance).toBe("700");
+    expect(await row(2030, "Portfolio")).toMatchObject({ endingBalance: 700 });
   });
 });
 
@@ -481,8 +490,8 @@ describe("computeSummary carries each row's checks", () => {
       { performanceAccountId: brokerage, amount: "180" },
     ]);
     const res = await t.caller.performance.computeSummary();
-    const row = res.accountRows.find((r) => r.id === id)!;
-    expect(row.checks.map((c) => [c.kind, c.amount])).toEqual([
+    const checked = res.accountRows.find((r) => r.id === id)!;
+    expect(checked.checks.map((c) => [c.kind, c.amount])).toEqual([
       ["chain", 75],
       ["snapshot", -5],
     ]);
@@ -490,12 +499,12 @@ describe("computeSummary carries each row's checks", () => {
 });
 
 describe("editing a row: balance, next year, preview", () => {
-  const lockedYear = { isFinalized: true };
   let n: number;
   let next: number;
 
   beforeEach(() => {
-    // 2030 finalized; 2031 open and began where 2030 ended.
+    // 2030 closed; 2031 open and began where 2030 ended.
+    seedClosedYears(t.db, 2030);
     n = acctRow(2030, brokerage, {
       beginningBalance: "500",
       totalContributions: "300",
@@ -507,24 +516,11 @@ describe("editing a row: balance, next year, preview", () => {
       yearlyGainLoss: "100",
       endingBalance: "1100",
     });
-    annual(2030, "Brokerage", {
-      ...lockedYear,
-      beginningBalance: "500",
-      totalContributions: "300",
-      yearlyGainLoss: "200",
-      endingBalance: "1000",
-      lifetimeGains: "700",
+    seedHistory(t.db, {
+      year: 2030,
+      category: "Brokerage",
+      lifetimeGains: "500",
     });
-    annual(2030, "Portfolio", {
-      ...lockedYear,
-      beginningBalance: "500",
-      totalContributions: "300",
-      yearlyGainLoss: "200",
-      endingBalance: "1000",
-      lifetimeGains: "700",
-    });
-    annual(2031, "Brokerage", { isCurrentYear: true, lifetimeGains: "800" });
-    annual(2031, "Portfolio", { isCurrentYear: true, lifetimeGains: "800" });
   });
 
   const acct = (id: number) =>
@@ -547,7 +543,8 @@ describe("editing a row: balance, next year, preview", () => {
     expect(acct(gap).yearlyGainLoss).toBe("60");
   });
 
-  it("chained across a finalized year: next year begins at the new ending and every later lifetime total ends where it started", async () => {
+  it("chained across a closed year: next year begins at the new ending and every later lifetime total ends where it started", async () => {
+    expect(await row(2031, "Portfolio")).toMatchObject({ lifetimeGains: 800 });
     const res = await t.caller.performance.updateAccount({
       id: n,
       endingBalance: "925",
@@ -558,9 +555,9 @@ describe("editing a row: balance, next year, preview", () => {
       beginningBalance: "925",
       yearlyGainLoss: "175",
     });
-    expect(row(2030, "Brokerage")!.lifetimeGains).toBe("625");
-    expect(row(2031, "Brokerage")!.lifetimeGains).toBe("800");
-    expect(row(2031, "Portfolio")!.lifetimeGains).toBe("800");
+    expect(await row(2030, "Brokerage")).toMatchObject({ lifetimeGains: 625 });
+    expect(await row(2031, "Brokerage")).toMatchObject({ lifetimeGains: 800 });
+    expect(await row(2031, "Portfolio")).toMatchObject({ lifetimeGains: 800 });
   });
 
   it("next year with a deliberate gap: only its beginning moves", async () => {
@@ -599,7 +596,7 @@ describe("editing a row: balance, next year, preview", () => {
     });
   });
 
-  it("a preview reports every change — the row, next year, rollups, checks — and writes nothing", async () => {
+  it("a preview reports every change — the row, next year, totals, checks — and writes nothing", async () => {
     const res = await t.caller.performance.updateAccount({
       id: n,
       endingBalance: "925",
@@ -623,7 +620,7 @@ describe("editing a row: balance, next year, preview", () => {
 
     expect(acct(n).endingBalance).toBe("1000");
     expect(acct(next).beginningBalance).toBe("1000");
-    expect(row(2030, "Portfolio")!.lifetimeGains).toBe("700");
+    expect(await row(2030, "Portfolio")).toMatchObject({ lifetimeGains: 700 });
     const stamp = t.db
       .select()
       .from(schema.appSettings)
@@ -633,42 +630,9 @@ describe("editing a row: balance, next year, preview", () => {
   });
 });
 
-describe("a finalized year with no stored Portfolio row", () => {
-  it("later years' Portfolio lifetime totals still carry the change", async () => {
-    const id = acctRow(2030, k401, {
-      beginningBalance: "1000",
-      totalContributions: "-500",
-      endingBalance: "500",
-    });
-    annual(2030, "401k/IRA", {
-      isFinalized: true,
-      beginningBalance: "1000",
-      totalContributions: "-500",
-      endingBalance: "500",
-      lifetimeContributions: "9500",
-    });
-    annual(2031, "401k/IRA", {
-      isFinalized: true,
-      lifetimeContributions: "9500",
-    });
-    annual(2031, "Portfolio", {
-      isFinalized: true,
-      lifetimeContributions: "12000",
-    });
-    await t.caller.performance.updateAccount({
-      id,
-      totalContributions: "0",
-      rollovers: "-500",
-    });
-    expect(row(2030, "Portfolio")).toBeUndefined();
-    expect(row(2031, "401k/IRA")!.lifetimeContributions).toBe("10000");
-    expect(row(2031, "Portfolio")!.lifetimeContributions).toBe("12500");
-  });
-});
-
-describe("an open category's first row keeps what it carried in", () => {
-  const gains = (category: string) =>
-    Number(row(2024, category)!.lifetimeGains);
+describe("what a category's first year carried in stays", () => {
+  const gains = async (category: string) =>
+    (await row(2024, category))!.lifetimeGains;
   const open2024 = {
     beginningBalance: "1000",
     yearlyGainLoss: "100",
@@ -677,130 +641,76 @@ describe("an open category's first row keeps what it carried in", () => {
 
   it("through an account edit, then a finalize with no reviewed figures", async () => {
     const id = acctRow(2024, k401, open2024);
-    annual(2024, "401k/IRA", { ...open2024, lifetimeGains: "900" });
+    seedHistory(t.db, {
+      year: 2024,
+      category: "401k/IRA",
+      lifetimeGains: "800",
+    });
     await t.caller.performance.updateAccount({
       id,
       yearlyGainLoss: "150",
       endingBalance: "1150",
     });
     // 800 carried in + 150.
-    expect(gains("401k/IRA")).toBe(950);
+    expect(await gains("401k/IRA")).toBe(950);
     await t.caller.performance.finalizeYear({ year: 2024 });
-    expect(gains("401k/IRA")).toBe(950);
+    expect(await gains("401k/IRA")).toBe(950);
   });
 
-  it("through an edit to its flows, with account rows or as a category-only row", async () => {
-    acctRow(2024, k401, open2024);
-    annual(2024, "401k/IRA", { ...open2024, lifetimeGains: "900" });
-    annual(2024, "HSA", {
+  it("through an edit to a year only history holds", async () => {
+    seedHistory(t.db, {
       ...open2024,
-      yearlyGainLoss: "50",
-      lifetimeGains: "250",
+      year: 2024,
+      category: "HSA",
+      lifetimeGains: "150",
     });
-    for (const [category, gain, lifetime] of [
-      ["401k/IRA", "130", 930],
-      ["HSA", "70", 270],
-    ] as const) {
-      await t.caller.performance.updateAnnual({
-        id: row(2024, category)!.id,
-        yearlyGainLoss: gain,
-      });
-      expect(gains(category)).toBe(lifetime);
-    }
-  });
-
-  it("an edit to its flows moves the lifetime by the edit's change", async () => {
-    annual(2024, "HSA", { ...open2024, lifetimeGains: "250" });
     await t.caller.performance.updateAnnual({
-      id: row(2024, "HSA")!.id,
+      id: (await row(2024, "HSA"))!.id,
       yearlyGainLoss: "70",
     });
-    // 250 + (70 − 100).
-    expect(gains("HSA")).toBe(220);
+    expect(await gains("HSA")).toBe(220);
   });
 });
 
-describe("an edit to a category row's own flows keeps its return true to them", () => {
-  const locked = { isFinalized: true };
-  const stored = (year: number, category: string) =>
-    row(year, category)!.annualReturnPct;
-  const shown = async (year: number, category: string) =>
-    (await t.caller.performance.computeSummary()).annualRows.find(
-      (r) => r.year === year && r.category === category,
-    )!.annualReturnPct;
+describe("a return typed for a year only history holds", () => {
+  const typed = {
+    year: 2022,
+    category: "HSA",
+    beginningBalance: "1000",
+    yearlyGainLoss: "100",
+    endingBalance: "1100",
+    annualReturnPct: "0.3",
+  };
+  const shown = async () => (await row(2022, "HSA"))!.annualReturnPct;
+  const edit = async (v: {
+    yearlyGainLoss?: string;
+    annualReturnPct?: string | null;
+  }) =>
+    t.caller.performance.updateAnnual({ id: history(2022, "HSA")!.id, ...v });
 
-  it("a finalized row's return keeps its basis, as an account edit's does", async () => {
-    // A seeded 30% on a 200 gain: capital 666.67 (its flows give 650).
-    annual(2022, "HSA", {
-      ...locked,
-      beginningBalance: "500",
-      totalContributions: "300",
-      yearlyGainLoss: "200",
-      endingBalance: "1000",
-      annualReturnPct: "0.3",
-    });
-    await t.caller.performance.updateAnnual({
-      id: row(2022, "HSA")!.id,
-      yearlyGainLoss: "260",
-      endingBalance: "1060",
-    });
-    // 260 ÷ (200 ÷ 0.3).
-    expect(Number(stored(2022, "HSA"))).toBeCloseTo(0.39, 6);
-    expect(await shown(2022, "HSA")).toBeCloseTo(0.39, 6);
+  beforeEach(() => {
+    seedClosedYears(t.db, 2022);
+    seedHistory(t.db, typed);
   });
 
-  it("an edit that moves no flow the return reads leaves it", async () => {
-    annual(2022, "HSA", {
-      ...locked,
-      beginningBalance: "500",
-      yearlyGainLoss: "200",
-      endingBalance: "700",
-      annualReturnPct: "0.3",
-    });
-    await t.caller.performance.updateAnnual({
-      id: row(2022, "HSA")!.id,
-      endingBalance: "710",
-    });
-    expect(Number(stored(2022, "HSA"))).toBe(0.3);
+  it("goes back to the formula when the year's money is edited", async () => {
+    expect(await shown()).toBe(0.3);
+    await edit({ yearlyGainLoss: "150" });
+    expect(await shown()).toBeCloseTo(0.15, 10);
   });
 
-  it("a return sent with the edit is the one stored", async () => {
-    annual(2022, "HSA", {
-      ...locked,
-      beginningBalance: "1000",
-      yearlyGainLoss: "100",
-      endingBalance: "1100",
-      annualReturnPct: "0.1",
-    });
-    await t.caller.performance.updateAnnual({
-      id: row(2022, "HSA")!.id,
-      yearlyGainLoss: "150",
-      annualReturnPct: "0.2",
-    });
-    expect(Number(stored(2022, "HSA"))).toBe(0.2);
+  it("stays when the edit sends the same figures", async () => {
+    await edit({ yearlyGainLoss: "100" });
+    expect(await shown()).toBe(0.3);
   });
 
-  it("an open row's return is read from its new flows, and finalizing locks that one", async () => {
-    // A 401(k) account row lets the year finalize; HSA is a category-only row.
-    acctRow(2024, k401, {
-      beginningBalance: "1000",
-      yearlyGainLoss: "100",
-      endingBalance: "1100",
-    });
-    annual(2024, "HSA", {
-      beginningBalance: "1000",
-      yearlyGainLoss: "100",
-      endingBalance: "1100",
-      annualReturnPct: "0.1",
-    });
-    await t.caller.performance.updateAnnual({
-      id: row(2024, "HSA")!.id,
-      yearlyGainLoss: "150",
-      endingBalance: "1150",
-    });
-    expect(stored(2024, "HSA")).toBeNull();
-    expect(await shown(2024, "HSA")).toBeCloseTo(0.15, 6);
-    await t.caller.performance.finalizeYear({ year: 2024 });
-    expect(await shown(2024, "HSA")).toBeCloseTo(0.15, 6);
+  it("sent with the edit, is the one kept", async () => {
+    await edit({ yearlyGainLoss: "150", annualReturnPct: "0.2" });
+    expect(await shown()).toBe(0.2);
+  });
+
+  it("typed away, goes back to the formula", async () => {
+    await edit({ annualReturnPct: null });
+    expect(await shown()).toBeCloseTo(0.1, 10);
   });
 });

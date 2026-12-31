@@ -43,6 +43,8 @@ export type CategoryAnnualRow = {
   isFinalized: boolean;
   /** Holds money that no account row of its year counts (flagUncountedRows). */
   uncountedByAccounts: boolean;
+  /** Counts money that only the recorded history holds (performancePageRows). */
+  holdsHistory: boolean;
   /** Nobody typed into its year (untypedYears): its money in and out, fees and gain are missing. */
   nothingTyped: boolean;
 };

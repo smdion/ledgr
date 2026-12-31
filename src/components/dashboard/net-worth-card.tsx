@@ -105,7 +105,9 @@ function NetWorthCardImpl() {
             <span className="text-muted">
               Home ({useMarket ? "est." : "cost"})
             </span>
-            <span className="text-primary">{formatCurrency(homeValue)}</span>
+            <span className="text-primary">
+              {currencyOrDash(data.homeEntered ? homeValue : null)}
+            </span>
           </div>
         )}
         <div className="flex justify-between">
@@ -121,7 +123,7 @@ function NetWorthCardImpl() {
               <span className="text-primary">{formatCurrency(item.value)}</span>
             </div>
           ))}
-        {data.hasHouse && (
+        {data.mortgageBalance > 0 && (
           <div>
             <div className="flex justify-between">
               <FocusLink

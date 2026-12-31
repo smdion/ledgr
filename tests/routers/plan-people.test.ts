@@ -62,7 +62,6 @@ describe("who the plan is for", () => {
       personId: ids[0]!,
       retirementAge: 65,
       endAge: 95,
-      returnAfterRetirement: "0.05",
       annualInflation: "0.03",
     });
     for (const i of working)

@@ -36,15 +36,11 @@ import { buildEnginePayload } from "@/server/services/projection/engine-payload/
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { calculateProjection } from "@/lib/pure/engine";
 import { buildDecumulationDefaults } from "@/server/services/projection/projection-run";
-import {
-  SK_ACTIVE_RETIREMENT_PROFILE_ID,
-  SK_ACTIVE_SALARY_PROFILE_ID,
-} from "@/lib/constants/settings-keys";
+import { activateProfile } from "../../../../helpers/active-profile";
 import { cents } from "../../../../fixtures/answer-key";
 import { putIn } from "../../../../pure/engine/answer-key-behaviors-helpers";
 import {
   createTestCallerFor,
-  seedAppSetting,
   seedBudgetItem,
   seedBudgetProfile,
   seedContributionAccount,
@@ -103,17 +99,17 @@ function firstProfile(db: SqliteDb): number {
   if (held) return held.id;
   const { id } = db
     .insert(sqliteSchema.retirementProfiles)
-    .values({ name: "Invented Plan" })
+    .values({ name: "Invented Plan", isActive: true })
     .returning({ id: sqliteSchema.retirementProfiles.id })
     .get();
-  db.insert(sqliteSchema.appSettings)
-    .values({ key: SK_ACTIVE_RETIREMENT_PROFILE_ID, value: id })
+  db.insert(sqliteSchema.retirementSettings)
+    .values({ profileId: id, annualInflation: "0.03", filingStatus: "Single" })
     .run();
   return id;
 }
 
-/** A person with a Retirement settings row and their own row (a 3% raise)
- *  in the profile, which grows 5% a year at every age; the first is primary. */
+/** A person with their own row (a 3% raise) in the profile, which grows 5%
+ *  a year at every age; the first is primary. */
 function person(
   db: SqliteDb,
   name: string,
@@ -135,15 +131,6 @@ function person(
       socialSecurityPia: "0",
       ssStartAge: 67,
       salaryAnnualIncrease: "0.03",
-    })
-    .run();
-  db.insert(sqliteSchema.retirementSettings)
-    .values({
-      profileId,
-      personId: id,
-      returnAfterRetirement: "0.04",
-      annualInflation: "0.03",
-      filingStatus: "Single",
     })
     .run();
   seedGrowthRates(db, [{ age: 0, rate: 0.05 }]);
@@ -549,7 +536,6 @@ async function midYearRetirementPay(
   const id = person(db, "Alex", "1962-08-15", true);
   db.update(sqliteSchema.retirementSettings)
     .set({ annualInflation: "0" })
-    .where(eq(sqliteSchema.retirementSettings.personId, id))
     .run();
   seedGrowthRates(db, [{ age: 0, rate: 0.05 }]);
   db.update(sqliteSchema.retirementProfilePeople)
@@ -720,12 +706,7 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
             // eslint-disable-next-line no-restricted-syntax -- a stored entry of another shape, as the column can hold it
             salaries: { [String(job.id)]: 7 as unknown as SalaryEntry },
           });
-          db.delete(sqliteSchema.appSettings)
-            .where(
-              eq(sqliteSchema.appSettings.key, SK_ACTIVE_SALARY_PROFILE_ID),
-            )
-            .run();
-          seedAppSetting(db, SK_ACTIVE_SALARY_PROFILE_ID, profileId);
+          activateProfile(db, "salary", profileId);
         }
       }
       if (nextJob)
