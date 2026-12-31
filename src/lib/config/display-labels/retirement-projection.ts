@@ -152,6 +152,15 @@ export function socialSecurityMark(
   return `Social Security not entered${whose}, so the plan counts no benefit ${alone ? "at all" : "of their own"}. An admin can enter the amount, or 0 for none, on the Retirement page.`;
 }
 
+/** A run's notes where that mark already shows once, on the headline cards or the report's cover. */
+export function notesBesideMark(
+  notes: readonly string[],
+  people: Parameters<typeof socialSecurityMark>[0] = [],
+): string[] {
+  const mark = socialSecurityMark(people);
+  return notes.filter((note) => note !== mark);
+}
+
 /** The one Social Security amount a person types, wherever it is typed or printed. */
 export const SOCIAL_SECURITY_AMOUNT_LABEL =
   "Monthly benefit at full retirement age";

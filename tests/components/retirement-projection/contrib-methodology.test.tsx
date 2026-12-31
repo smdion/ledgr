@@ -1,10 +1,11 @@
 /* eslint-disable no-restricted-syntax -- as unknown as builds the page state from only what the specs table reads */
 /** The contribution specs table's Scaling column says how the engine grows
- *  each row: the spec's `growth`, not the account type alone. */
+ *  each row: the spec's `growth`, not the account type alone. And the run's notes below it. */
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ContributionMethodologySection } from "@/components/retirement-projection/table/projection-table-contrib-methodology";
+import { socialSecurityMark } from "@/lib/config/display-labels/retirement-projection";
 import type { ProjectionState } from "@/components/retirement-projection/projection-table-types";
 
 type Spec = NonNullable<ProjectionState["contribSpecs"]>[number];
@@ -25,7 +26,7 @@ const spec = (
   taxTypeText: category === "brokerage" ? "After-Tax" : "Traditional",
 });
 
-function cellsOf(row: Spec) {
+function renderSection(row: Spec, more: object = {}) {
   const state = {
     showModels: true,
     setShowModels: () => {},
@@ -40,12 +41,17 @@ function cellsOf(row: Spec) {
     contribSpecs: [row],
     result: { projectionByYear: [], warnings: [] },
     deflate: (amount: number) => amount,
+    ...more,
   } as unknown as ProjectionState;
   render(
     <TooltipProvider>
       <ContributionMethodologySection state={state} />
     </TooltipProvider>,
   );
+}
+
+function cellsOf(row: Spec) {
+  renderSection(row);
   return [
     ...screen.getByText(row.name).closest("tr")!.querySelectorAll("td"),
   ].map((cell) => cell.textContent ?? "");
@@ -59,6 +65,19 @@ it("the Tax Type column shows the spec's tax type text, an HSA's coverage includ
     taxTypeText: "HSA · Family",
   };
   expect(cellsOf({ ...hsa, taxTreatment: "hsa" })[1]).toBe("HSA · Family");
+});
+
+it("shows the run's notes, the Social Security mark left to the headline cards", () => {
+  const people = [{ name: "Alex", socialSecurityPia: null }];
+  renderSection(spec("401k", "fixed_monthly", "none"), {
+    enginePerPersonSettings: people,
+    result: {
+      projectionByYear: [],
+      warnings: [socialSecurityMark(people), "Another note"],
+    },
+  });
+  expect(screen.getByText("Another note")).toBeInTheDocument();
+  expect(screen.queryByText(/Social Security not entered/)).toBeNull();
 });
 
 describe("the specs table's Scaling column", () => {

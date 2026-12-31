@@ -1,6 +1,9 @@
 /** The one mark for a Social Security amount nobody entered: whose, and never for a typed $0. */
 import { describe, it, expect } from "vitest";
-import { socialSecurityMark } from "@/lib/config/display-labels/retirement-projection";
+import {
+  notesBesideMark,
+  socialSecurityMark,
+} from "@/lib/config/display-labels/retirement-projection";
 
 const person = (name: string, socialSecurityPia: string | null) => ({
   name,
@@ -31,5 +34,12 @@ describe("socialSecurityMark", () => {
     expect(mark(null, null)).toMatch(
       /^Social Security not entered for Alex and Sam, so/,
     );
+  });
+
+  it("is left out of the notes beside it, which stay in order", () => {
+    const people = [person("Alex", "2000"), person("Sam", null)];
+    const notes = ["First", socialSecurityMark(people)!, "Last"];
+    expect(notesBesideMark(notes, people)).toEqual(["First", "Last"]);
+    expect(notesBesideMark(["First"], undefined)).toEqual(["First"]);
   });
 });
