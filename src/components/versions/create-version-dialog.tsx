@@ -83,18 +83,14 @@ export function CreateVersionDialog({
       </div>
       <div className="border-subtle mt-4 flex gap-2 border-t pt-3">
         <Button
-          size="xs"
           onClick={handleCreate}
           disabled={!createName.trim() || createMutation.isPending}
         >
           {createMutation.isPending ? "Creating..." : "Create"}
         </Button>
-        <button
-          onClick={cancelCreate}
-          className="text-muted bg-surface-elevated hover:bg-surface-strong rounded px-3 py-1.5 text-xs font-medium"
-        >
+        <Button variant="secondary" onClick={cancelCreate}>
           Cancel
-        </button>
+        </Button>
       </div>
       {createMutation.isError && (
         <p className="mt-2 text-xs text-red-600">

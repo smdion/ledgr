@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { renderWithApp } from "../helpers/render-with-app";
 import { resetTrpcMock, setMutationResult, setQuery } from "./trpc-mock";
 
@@ -62,9 +68,9 @@ describe("Versions page: values a restore or import set to their default", () =>
     fireEvent.change(screen.getByPlaceholderText("Spring"), {
       target: { value: "Spring" },
     });
-    const confirm = screen
-      .getAllByRole("button", { name: "Restore" })
-      .find((b) => b.className.includes("bg-amber-600"))!;
+    const confirm = within(screen.getByRole("dialog")).getByRole("button", {
+      name: "Restore",
+    });
     await act(async () => fireEvent.click(confirm));
   }
 
@@ -149,9 +155,9 @@ describe("Versions page: values a restore or import set to their default", () =>
     fireEvent.change(screen.getByPlaceholderText("IMPORT"), {
       target: { value: "IMPORT" },
     });
-    const confirm = screen
-      .getAllByRole("button", { name: "Import" })
-      .find((b) => b.className.includes("bg-amber-600"))!;
+    const confirm = within(screen.getByRole("dialog")).getByRole("button", {
+      name: "Import",
+    });
     await act(async () => fireEvent.click(confirm));
     await waitFor(() =>
       expect(screen.getByText(/withdrawal strategy/).textContent).toBe(

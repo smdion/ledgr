@@ -9,6 +9,7 @@ import { trpc } from "@/lib/trpc";
 import { isAdmin, useUser } from "@/lib/context/user-context";
 import { WarningBox } from "@/components/ui/warning-lines";
 import { formatDate } from "@/lib/utils/format";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import dynamic from "next/dynamic";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -156,11 +157,12 @@ export function NetWorthContent() {
                 <p>Performance updated: {formatDate(performanceLastUpdated)}</p>
               )}
             </div>
-            <button
+            <Button
+              variant="secondary"
               onClick={() =>
                 setViewMode(viewMode === "cards" ? "spreadsheet" : "cards")
               }
-              className="bg-surface-elevated hover:bg-surface-strong text-muted ml-auto rounded-full border px-3 py-1 text-xs transition-colors"
+              className="ml-auto"
               title={
                 viewMode === "cards"
                   ? "Switch to spreadsheet view"
@@ -168,7 +170,7 @@ export function NetWorthContent() {
               }
             >
               {viewMode === "cards" ? "Spreadsheet View" : "Card View"}
-            </button>
+            </Button>
           </div>
         }
       />

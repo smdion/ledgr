@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { trpc } from "@/lib/trpc";
+import { Button } from "@/components/ui/button";
 
 export default function DemoPage() {
   const router = useRouter();
@@ -53,18 +54,18 @@ export default function DemoPage() {
                   <span className="text-faint">{p.keyStats.savingsRate}</span>
                 </span>
               </div>
-              <button
+              <Button
                 onClick={() => {
                   setActivating(p.slug);
                   activateMut.mutate({ slug: p.slug });
                 }}
                 disabled={activateMut.isPending}
-                className="w-full rounded bg-blue-600 px-3 py-2 text-sm text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
+                className="w-full"
               >
                 {activating === p.slug && activateMut.isPending
                   ? "Setting up..."
                   : "Launch"}
-              </button>
+              </Button>
             </div>
           ))}
         </div>

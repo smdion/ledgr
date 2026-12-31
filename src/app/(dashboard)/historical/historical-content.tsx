@@ -9,6 +9,7 @@ import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { YearBadge } from "@/components/historical/year-badge";
 import { trpc } from "@/lib/trpc";
 import { isAdmin, useUser } from "@/lib/context/user-context";
+import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Card, Metric } from "@/components/ui/card";
 import {
@@ -140,16 +141,12 @@ export function HistoricalContent() {
   };
   // Jobs are added here, so both reach them with no history yet.
   const jobHistoryButton = (
-    <button
+    <Button
+      variant="secondary"
       onClick={() => setShowJobHistory(!showJobHistory)}
-      className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-        showJobHistory
-          ? "border border-blue-300 bg-blue-100 text-blue-800"
-          : "bg-surface-elevated text-muted hover:bg-surface-strong border"
-      }`}
     >
       {showJobHistory ? "Hide" : "Show"} Job History
-    </button>
+    </Button>
   );
   const jobHistory = showJobHistory && (
     <div className="mb-6">

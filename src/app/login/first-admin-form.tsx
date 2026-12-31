@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { trpc } from "@/lib/trpc";
+import { Button } from "@/components/ui/button";
 import { SetupCodeHelp } from "@/components/onboarding/setup-code-help";
 import { friendlyMutationError } from "@/lib/utils/mutation-error";
 
@@ -138,13 +139,9 @@ export function FirstAdminForm({
       <p className="text-muted text-xs">
         At least 12 characters, with an uppercase letter and a digit.
       </p>
-      <button
-        type="submit"
-        disabled={isLoading}
-        className="w-full rounded-lg bg-blue-600 px-4 py-2.5 font-medium text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
-      >
+      <Button type="submit" disabled={isLoading} className="w-full">
         {isLoading ? "Creating..." : "Create admin and sign in"}
-      </button>
+      </Button>
     </form>
   );
 }

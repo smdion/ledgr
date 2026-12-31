@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { FormError } from "@/components/ui/form-error";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import type { PersonDraft } from "./wizard-state";
 import { FilingStatusQuestion } from "./filing-status-question";
@@ -89,12 +90,13 @@ export function PeopleStep({
                   </Badge>
                 )}
               </div>
-              <button
+              <Button
+                variant="danger-ghost"
+                size="sm"
                 onClick={() => removePerson(i)}
-                className="text-sm text-red-500 hover:text-red-700"
               >
                 Remove
-              </button>
+              </Button>
             </div>
           ))}
         </div>
@@ -131,12 +133,9 @@ export function PeopleStep({
           />
           <FormError message={birthYearError} />
         </div>
-        <button
-          onClick={addPerson}
-          className="self-start rounded-lg bg-blue-600 px-4 py-2 font-medium text-white transition-colors hover:bg-blue-700"
-        >
+        <Button onClick={addPerson} className="self-start">
           Add Person
-        </button>
+        </Button>
       </div>
       <FilingStatusQuestion status={filingStatus} setStatus={setFilingStatus} />
     </div>

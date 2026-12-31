@@ -104,20 +104,22 @@ export function RelocationScenariosControls({
             </Button>
             {selectedScenarioId && (
               <>
-                <button
-                  className="bg-surface-strong text-secondary hover:bg-surface-strong rounded px-3 py-1 text-sm disabled:opacity-50"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   disabled={!canSave}
                   onClick={onSaveAsClick}
                 >
                   Save As
-                </button>
-                <button
-                  className="rounded bg-red-100 px-3 py-1 text-sm text-red-700 hover:bg-red-200 disabled:opacity-50"
+                </Button>
+                <Button
+                  variant="danger-ghost"
+                  size="sm"
                   disabled={deleteIsPending}
                   onClick={onDeleteClick}
                 >
                   Delete
-                </button>
+                </Button>
               </>
             )}
           </>
@@ -165,12 +167,13 @@ export function RelocationScenariosControls({
           >
             {saveIsPending ? "Saving..." : "Save"}
           </Button>
-          <button
-            className="text-muted hover:text-secondary px-2 py-1 text-sm"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => setShowSaveDialog(false)}
           >
             Cancel
-          </button>
+          </Button>
         </div>
       )}
     </>

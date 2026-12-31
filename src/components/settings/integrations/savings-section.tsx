@@ -14,6 +14,8 @@ import {
   type Service,
 } from "../integrations-types";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { TextAction } from "@/components/ui/text-action";
 import { StatusBadge, StoredLinkNote } from "../integrations-status-badge";
 import { ApiCategorySelect } from "../integrations-api-category-select";
 import type { IntegrationSavingsMutations } from "./use-integration-savings-mutations";
@@ -129,15 +131,16 @@ export function SavingsSection({
       <div className="space-y-2 px-3 pb-3">
         {(savings.summary.suggested > 0 ||
           Object.values(savingsOverrides).some(Boolean)) && (
-          <button
+          <Button
+            size="sm"
             onClick={applyAllSavingsMatches}
             disabled={linkSavingsMut.isPending}
-            className="w-full rounded bg-blue-600 px-2 py-1.5 text-xs text-white hover:bg-blue-700 disabled:opacity-50"
+            className="w-full"
           >
             {linkSavingsMut.isPending
               ? "Linking..."
               : "Apply all suggested matches"}
-          </button>
+          </Button>
         )}
 
         <div className="space-y-0.5">
@@ -164,7 +167,9 @@ export function SavingsSection({
                     </Badge>
                     {m.nameDrifted && (
                       <>
-                        <button
+                        <Button
+                          variant="secondary"
+                          size="xs"
                           onClick={() =>
                             renameSavingsToApiMut.mutate({
                               goalId: m.goalId,
@@ -172,12 +177,14 @@ export function SavingsSection({
                             })
                           }
                           disabled={renameSavingsToApiMut.isPending}
-                          className="text-caption rounded bg-amber-50 px-1 py-0.5 whitespace-nowrap text-amber-600 hover:bg-amber-100 disabled:opacity-50"
+                          className="whitespace-nowrap"
                           title={`Rename Ledgr "${m.goalName}" to "${m.apiCategoryName}"`}
                         >
                           Use API
-                        </button>
-                        <button
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="xs"
                           onClick={() =>
                             renameSavingsApiNameMut.mutate({
                               goalId: m.goalId,
@@ -185,23 +192,23 @@ export function SavingsSection({
                             })
                           }
                           disabled={renameSavingsApiNameMut.isPending}
-                          className="text-caption rounded bg-blue-50 px-1 py-0.5 whitespace-nowrap text-blue-600 hover:bg-blue-100 disabled:opacity-50"
+                          className="whitespace-nowrap"
                           title={`Keep Ledgr name "${m.goalName}"`}
                         >
                           Keep
-                        </button>
+                        </Button>
                       </>
                     )}
-                    <button
+                    <TextAction
+                      tone="danger"
                       onClick={() =>
                         unlinkSavingsMut.mutate({ goalId: m.goalId, service })
                       }
                       disabled={unlinkSavingsMut.isPending}
-                      className="text-caption whitespace-nowrap text-red-400 hover:text-red-600"
                       title="Unlink"
                     >
                       &times;
-                    </button>
+                    </TextAction>
                   </>
                 )}
 
@@ -210,15 +217,15 @@ export function SavingsSection({
                     <span className="flex-1 truncate text-yellow-700">
                       {m.apiCategoryName}
                     </span>
-                    <button
+                    <TextAction
+                      tone="link"
                       onClick={() =>
                         applySavingsLink(m.goalId, m.apiCategoryId!)
                       }
                       disabled={linkSavingsMut.isPending}
-                      className="text-caption whitespace-nowrap text-blue-500 hover:text-blue-700"
                     >
                       Link
-                    </button>
+                    </TextAction>
                   </>
                 )}
 
@@ -268,7 +275,8 @@ export function SavingsSection({
                     />
                   </div>
                   {m.reimbursementApiCategoryId && (
-                    <button
+                    <TextAction
+                      tone="danger"
                       onClick={() =>
                         linkReimbursementMut.mutate({
                           goalId: m.goalId,
@@ -277,11 +285,10 @@ export function SavingsSection({
                         })
                       }
                       disabled={linkReimbursementMut.isPending}
-                      className="text-caption text-red-400 hover:text-red-600"
                       title="Unlink reimbursement category"
                     >
                       &times;
-                    </button>
+                    </TextAction>
                   )}
                 </div>
               )}

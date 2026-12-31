@@ -7,6 +7,7 @@ import type { trpc } from "@/lib/trpc";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { ReplacesNote } from "@/components/versions/replaces-note";
 import { DataLossWarning } from "@/components/versions/restore-notices";
+import { Button } from "@/components/ui/button";
 import { Modal, ModalCancel } from "@/components/ui/modal";
 import { Checkbox } from "@/components/ui/checkbox";
 
@@ -124,17 +125,15 @@ export function RestoreDialog({
       </div>
 
       <div className="border-subtle flex gap-2 border-t pt-3">
-        <button
+        <Button
+          variant="danger"
           onClick={handleRestore}
           disabled={restoreConfirmText !== restoreTarget.name || restoring}
-          className="rounded bg-amber-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-700 disabled:opacity-50"
         >
           {restoring ? "Restoring..." : "Restore"}
-        </button>
+        </Button>
         <ModalCancel>
-          <button className="text-muted bg-surface-elevated hover:bg-surface-strong rounded px-3 py-1.5 text-xs font-medium">
-            Cancel
-          </button>
+          <Button variant="secondary">Cancel</Button>
         </ModalCancel>
       </div>
       {backupError && (

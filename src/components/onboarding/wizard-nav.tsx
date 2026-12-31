@@ -1,4 +1,5 @@
 /** The first-run wizard's Back, skip and Next buttons. */
+import { Button } from "@/components/ui/button";
 import type { Step } from "./wizard-state";
 
 export type WizardNavProps = {
@@ -52,33 +53,21 @@ export function WizardNav({
       {currentStep !== "Welcome" && (
         <div className="border-default mt-8 flex items-center justify-between border-t pt-4">
           {currentStep !== "Answer" && (
-            <button
-              onClick={goBack}
-              disabled={isSaving}
-              className="text-muted hover:text-primary hover:bg-surface-elevated rounded-lg px-4 py-2 transition-colors disabled:cursor-not-allowed disabled:opacity-30"
-            >
+            <Button variant="secondary" onClick={goBack} disabled={isSaving}>
               Back
-            </button>
+            </Button>
           )}
           <div className="ml-auto flex gap-3">
             {skip && (
-              <button
-                onClick={skip}
-                disabled={isSaving}
-                className="text-muted hover:text-primary hover:bg-surface-elevated rounded-lg px-4 py-2 transition-colors disabled:cursor-not-allowed disabled:opacity-30"
-              >
+              <Button variant="ghost" onClick={skip} disabled={isSaving}>
                 Skip
-              </button>
+              </Button>
             )}
-            <button
-              onClick={goNext}
-              disabled={isSaving}
-              className="rounded-lg bg-blue-600 px-6 py-2 font-medium text-white transition-colors hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-            >
+            <Button onClick={goNext} disabled={isSaving}>
               {isSaving
                 ? "Saving..."
                 : nextLabel({ currentStep, steps, retirementSkipped })}
-            </button>
+            </Button>
           </div>
         </div>
       )}

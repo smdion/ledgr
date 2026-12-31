@@ -36,18 +36,14 @@ export function DeleteVersionDialog({
       <div className="flex gap-2">
         <Button
           variant="danger"
-          size="xs"
           onClick={() => handleDelete(deleteTarget)}
           disabled={deleteMutation.isPending}
         >
           {deleteMutation.isPending ? "Deleting..." : "Delete"}
         </Button>
-        <button
-          onClick={() => setDeleteTarget(null)}
-          className="text-muted bg-surface-elevated hover:bg-surface-strong rounded px-3 py-1.5 text-xs font-medium"
-        >
+        <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
           Cancel
-        </button>
+        </Button>
       </div>
     </Modal>
   );

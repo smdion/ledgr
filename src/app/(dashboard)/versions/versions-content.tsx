@@ -176,7 +176,7 @@ export function VersionsContent() {
         subtitle="Full-database versioning with automatic and manual save points"
       >
         {canManage && (
-          <Button size="xs" onClick={() => setShowCreateForm(true)}>
+          <Button onClick={() => setShowCreateForm(true)}>
             Create Version
           </Button>
         )}
@@ -204,18 +204,22 @@ export function VersionsContent() {
         {canManage && (
           <Card title="Backup / Restore">
             <div className="flex flex-col gap-2">
-              <button
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={handleExport}
-                className="w-full rounded bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
+                className="w-full"
               >
                 Download Backup
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => fileInputRef.current?.click()}
-                className="text-secondary bg-surface-elevated hover:bg-surface-strong w-full rounded px-3 py-1.5 text-xs font-medium"
+                className="w-full"
               >
                 Import Backup
-              </button>
+              </Button>
               <input
                 ref={fileInputRef}
                 type="file"

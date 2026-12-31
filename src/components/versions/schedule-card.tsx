@@ -4,6 +4,7 @@
 
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DEFAULT_AUTO_VERSION_SCHEDULE } from "@/lib/config/app-setting-defaults";
 
@@ -62,7 +63,8 @@ export function ScheduleCard({ canEdit }: { canEdit: boolean }) {
             className="border-strong bg-surface-primary text-primary flex-1 rounded border px-2 py-1 font-mono text-sm"
           />
           {canEdit && (
-            <button
+            <Button
+              size="sm"
               onClick={() => {
                 const expr = cronExpression || "0 2 * * *";
                 setScheduleMutation.mutate({
@@ -70,10 +72,9 @@ export function ScheduleCard({ canEdit }: { canEdit: boolean }) {
                   cronExpression: expr,
                 });
               }}
-              className="px-2 py-1 text-xs text-blue-600 hover:text-blue-700"
             >
               Save
-            </button>
+            </Button>
           )}
         </div>
       )}

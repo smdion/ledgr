@@ -1,5 +1,6 @@
 /** The first-run wizard's Income step. */
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
 import { PayPeriodOptions } from "@/components/paycheck/pay-period-options";
 import type { PersonDraft, JobDraft } from "./wizard-state";
@@ -129,12 +130,9 @@ export function IncomeStep({
             <PayPeriodOptions />
           </select>
         </div>
-        <button
-          onClick={addJob}
-          className="self-start rounded-lg bg-blue-600 px-4 py-2 font-medium text-white transition-colors hover:bg-blue-700"
-        >
+        <Button onClick={addJob} className="self-start">
           Add Job
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -14,6 +14,7 @@ import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { HelpTip } from "@/components/ui/help-tip";
+import { TextAction } from "@/components/ui/text-action";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import type { RelocationScenarioParams } from "@/lib/db/schema";
 
@@ -418,15 +419,15 @@ export function ToolsContent() {
                 }}
               />
               {relocMoveYear !== null && (
-                <button
-                  className="text-muted hover:text-secondary text-xs"
+                <TextAction
+                  tone="muted"
                   onClick={() => {
                     setRelocMoveYear(null);
                     setRelocMoveYearInput("");
                   }}
                 >
                   Clear
-                </button>
+                </TextAction>
               )}
               {relocFi?.earliestRelocateYear != null &&
                 relocMoveYear === null && (

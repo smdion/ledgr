@@ -2,6 +2,7 @@
  *  unmapped tracking accounts and the new mapping's options. */
 import { formatCurrency } from "@/lib/utils/format";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   isPushedMapping,
   linkDirection,
@@ -171,7 +172,9 @@ export function renderUnmappedTracking(
               <span className="text-faint text-caption whitespace-nowrap tabular-nums">
                 {formatCurrency(t.balance)}
               </span>
-              <button
+              <Button
+                variant="secondary"
+                size="xs"
                 onClick={() =>
                   createAssetAndMapMut.mutate({
                     service,
@@ -181,10 +184,10 @@ export function renderUnmappedTracking(
                   })
                 }
                 disabled={createAssetAndMapMut.isPending}
-                className="text-caption rounded bg-blue-50 px-1.5 py-0.5 whitespace-nowrap text-blue-600 hover:bg-blue-100 disabled:opacity-50"
+                className="whitespace-nowrap"
               >
                 + Create Asset
-              </button>
+              </Button>
             </div>
             {availableLocal.length > 0 && (
               <div className="flex items-center gap-1 pl-14">

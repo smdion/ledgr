@@ -5,7 +5,13 @@
  * changes; `pick` does the same.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { resetTrpcMock, setQuery } from "./trpc-mock";
 import { renderWithApp } from "../helpers/render-with-app";
 
@@ -62,9 +68,9 @@ describe("picking the same backup file again", () => {
       fireEvent.change(screen.getByPlaceholderText("IMPORT"), {
         target: { value: "IMPORT" },
       });
-      const confirm = screen
-        .getAllByRole("button", { name: "Import" })
-        .find((b) => b.className.includes("bg-amber-600"))!;
+      const confirm = within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Import",
+      });
       await act(async () => fireEvent.click(confirm));
       await screen.findByText("correct the backup");
     };

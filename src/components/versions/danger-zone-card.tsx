@@ -38,7 +38,7 @@ export function DangerZoneCard() {
           <div className="flex gap-2">
             <Button
               variant="danger"
-              size="xs"
+              size="sm"
               className="flex-1"
               onClick={() => resetMutation.mutate({ confirmation: "delete" })}
               disabled={
@@ -47,15 +47,16 @@ export function DangerZoneCard() {
             >
               {resetMutation.isPending ? "Clearing..." : "Clear All Data"}
             </Button>
-            <button
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => {
                 setShowResetConfirm(false);
                 setResetConfirmText("");
               }}
-              className="text-secondary bg-surface-elevated hover:bg-surface-strong rounded px-3 py-1.5 text-xs font-medium transition-colors"
             >
               Cancel
-            </button>
+            </Button>
           </div>
           {resetMutation.error && (
             <p className="text-xs text-red-600">
@@ -65,12 +66,14 @@ export function DangerZoneCard() {
         </div>
       ) : (
         <div>
-          <button
+          <Button
+            variant="danger-ghost"
+            size="sm"
             onClick={() => setShowResetConfirm(true)}
-            className="w-full rounded border border-red-300 px-3 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-50"
+            className="w-full border border-red-300"
           >
             Reset App — Clear All Data
-          </button>
+          </Button>
           <p className="text-faint mt-2 text-xs">
             Removes all household data. Download a backup first.
           </p>

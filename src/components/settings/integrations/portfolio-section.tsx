@@ -17,6 +17,8 @@ import type { PreviewData, Service } from "../integrations-types";
 import { useIntegrationPortfolioMutations } from "./use-integration-portfolio-mutations";
 import { SyncDirectionChip } from "./sync-direction-chip";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { TextAction } from "@/components/ui/text-action";
 import {
   SectionSummaryBadge,
   SectionSummaryRow,
@@ -144,7 +146,8 @@ export function PortfolioSection({ service, portfolio }: Props) {
                       {formatCurrency(tracking.balance)}
                     </span>
                   )}
-                  <button
+                  <TextAction
+                    tone="danger"
                     onClick={() => {
                       const updated = portfolio.existingMappings.filter(
                         (_, j) => j !== i,
@@ -154,10 +157,9 @@ export function PortfolioSection({ service, portfolio }: Props) {
                         mappings: mappingsWithTypedIds(updated),
                       });
                     }}
-                    className="text-xs text-red-400 hover:text-red-600"
                   >
                     &times;
-                  </button>
+                  </TextAction>
                 </div>
               );
             })}
@@ -223,7 +225,8 @@ export function PortfolioSection({ service, portfolio }: Props) {
                   : "Pull"}
             </div>
           </div>
-          <button
+          <Button
+            size="sm"
             onClick={() => {
               if (!newPortfolioLocal || !newPortfolioRemote) return;
               const updated = [
@@ -246,10 +249,9 @@ export function PortfolioSection({ service, portfolio }: Props) {
               !newPortfolioRemote ||
               updateMappingsMut.isPending
             }
-            className="text-label rounded bg-blue-600 px-2 py-1 text-white hover:bg-blue-700 disabled:opacity-50"
           >
             Add
-          </button>
+          </Button>
         </div>
       </div>
     </details>

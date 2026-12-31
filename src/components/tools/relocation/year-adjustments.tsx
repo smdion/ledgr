@@ -7,6 +7,7 @@
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { TextAction } from "@/components/ui/text-action";
 import { formatCurrency } from "@/lib/utils/format";
 import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import { yearAdjustmentGap } from "@/lib/pure/retirement/year-adjustment-gap";
@@ -52,12 +53,12 @@ export function RelocationYearAdjustments({
         <h4 className="text-secondary text-sm font-medium">
           Year-by-Year Expense Adjustments
         </h4>
-        <button
-          className="text-xs text-blue-600 hover:underline"
+        <TextAction
+          tone="link"
           onClick={() => setShowRelocAdjForm(!showRelocAdjForm)}
         >
           {showRelocAdjForm ? "Cancel" : "+ Add Adjustment"}
-        </button>
+        </TextAction>
       </div>
 
       {relocYearAdjustments.length > 0 && (
@@ -75,8 +76,8 @@ export function RelocationYearAdjustments({
                 {adj.notes && (
                   <span className="text-blue-400">({adj.notes})</span>
                 )}
-                <button
-                  className="ml-1 text-blue-400 hover:text-red-600"
+                <TextAction
+                  tone="danger"
                   onClick={() =>
                     setRelocYearAdjustments((prev) =>
                       prev.filter((a) => a.id !== adj.id),
@@ -84,7 +85,7 @@ export function RelocationYearAdjustments({
                   }
                 >
                   ×
-                </button>
+                </TextAction>
               </div>
             );
           })}

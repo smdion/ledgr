@@ -3,6 +3,7 @@
 /** After an upgrade: where the backup taken before it was saved, until dismissed. */
 
 import { trpc } from "@/lib/trpc";
+import { Button } from "@/components/ui/button";
 import { isAdmin, useUser } from "@/lib/context/user-context";
 
 export function UpgradeBanner() {
@@ -44,13 +45,15 @@ export function UpgradeBanner() {
           )}
         </div>
         {canDismiss && (
-          <button
+          <Button
+            variant="secondary"
+            size="xs"
             onClick={() => dismissBannerMutation.mutate()}
             disabled={dismissBannerMutation.isPending}
-            className="shrink-0 rounded px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100"
+            className="shrink-0"
           >
             Dismiss
-          </button>
+          </Button>
         )}
       </div>
     </div>

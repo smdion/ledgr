@@ -133,24 +133,26 @@ export function VersionList({
                   {canManage && (
                     <td className="px-3 py-2 text-right">
                       <div className="flex items-center justify-end gap-1">
-                        <button
+                        <Button
+                          variant="ghost"
+                          size="xs"
                           onClick={() =>
                             setPreviewVersionId(
                               previewVersionId === v.id ? null : v.id,
                             )
                           }
-                          className="rounded px-1.5 py-0.5 text-xs text-blue-600 hover:bg-blue-50 hover:text-blue-700"
                         >
                           {previewVersionId === v.id ? "Close" : "Preview"}
-                        </button>
-                        <button
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="xs"
                           onClick={() =>
                             setRestoreTarget({ id: v.id, name: v.name })
                           }
-                          className="rounded px-1.5 py-0.5 text-xs text-amber-600 hover:bg-amber-50 hover:text-amber-700"
                         >
                           Restore
-                        </button>
+                        </Button>
                         <Button
                           variant="danger-ghost"
                           size="xs"

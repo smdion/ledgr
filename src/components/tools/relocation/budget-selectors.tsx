@@ -8,6 +8,7 @@ import { useId, type ChangeEvent } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
+import { TextAction } from "@/components/ui/text-action";
 import { formatCurrency, currencyOrDash } from "@/lib/utils/format";
 import {
   INCOMPLETE_CONTRIBUTIONS_TIP,
@@ -158,12 +159,12 @@ export function RelocationBudgetSelectors({
                 onChange={customAmountChange(setRelocCurrentOverride)}
               />
               {relocCurrentOverride && (
-                <button
-                  className="text-caption text-red-400 hover:text-red-600"
+                <TextAction
+                  tone="danger"
                   onClick={() => setRelocCurrentOverride("")}
                 >
                   clear
-                </button>
+                </TextAction>
               )}
             </div>
           </div>
@@ -235,12 +236,12 @@ export function RelocationBudgetSelectors({
                 onChange={customAmountChange(setRelocTargetOverride)}
               />
               {relocTargetOverride && (
-                <button
-                  className="text-caption text-red-400 hover:text-red-600"
+                <TextAction
+                  tone="danger"
                   onClick={() => setRelocTargetOverride("")}
                 >
                   clear
-                </button>
+                </TextAction>
               )}
             </div>
           </div>
