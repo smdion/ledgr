@@ -373,7 +373,7 @@ function HistoricalTable({
     : null;
 
   return (
-    <ScrollEdges fadeBelowLg>
+    <ScrollEdges fadeBelow="lg">
       <table className="w-full border-collapse text-xs whitespace-nowrap">
         <thead>
           {/* Group headers — sticky Year, then scrollable groups */}

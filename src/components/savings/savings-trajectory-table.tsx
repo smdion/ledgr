@@ -3,10 +3,7 @@
 import React, { useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import { ScrollEdges } from "@/components/ui/scroll-edges";
-import {
-  TABLE_FIXED_CARD,
-  TABLE_FIXED_CELL,
-} from "@/components/ui/table-frame";
+import { TABLE_FIXED_CELL } from "@/components/ui/table-frame";
 import { formatCurrency, MONTH_NAMES_SHORT } from "@/lib/utils/format";
 import { FUND_COLORS } from "@/lib/utils/colors";
 import type { GoalProjection } from "./types";
@@ -206,14 +203,16 @@ export function SavingsTrajectoryTable({
         </div>
       </div>
       <ScrollEdges
-        fadeBelowLg
+        fadeBelow="xl"
         className="max-h-[480px] overflow-y-auto rounded-lg border"
       >
-        <table className="w-full table-fixed border-separate border-spacing-0 text-sm max-md:w-max max-md:min-w-full max-md:table-auto">
+        {/* Below xl each column is as wide as its balances and the table scrolls. Paper can't
+            scroll, so a printout keeps the equal columns. */}
+        <table className="w-full table-fixed border-separate border-spacing-0 text-sm max-xl:w-max max-xl:min-w-full max-xl:table-auto print:w-full print:table-fixed">
           <thead>
             <tr className="bg-surface-sunken border-b">
               <th
-                className={`bg-surface-sunken text-muted sticky top-0 left-0 z-20 border-r px-3 py-2 text-left text-xs font-medium whitespace-nowrap md:w-48 ${TABLE_FIXED_CELL}`}
+                className={`bg-surface-sunken text-muted sticky top-0 left-0 z-20 border-r px-3 py-2 text-left text-xs font-medium whitespace-nowrap xl:w-48 print:w-48 ${TABLE_FIXED_CELL}`}
               >
                 Month
               </th>
@@ -273,7 +272,7 @@ export function SavingsTrajectoryTable({
                   className="bg-surface-elevated/20 border-b"
                 >
                   <td
-                    className={`bg-surface-elevated/20 text-faint sticky left-0 z-10 border-r px-3 py-1.5 text-xs whitespace-nowrap ${TABLE_FIXED_CARD}`}
+                    className={`bg-surface-elevated/20 text-faint max-xl:bg-surface-primary sticky left-0 z-10 border-r px-3 py-1.5 text-xs whitespace-nowrap ${TABLE_FIXED_CELL}`}
                   >
                     {monthLabel(displayDate)}
                     <span className="text-micro text-faint/60 ml-1.5 tracking-wide uppercase">
@@ -476,7 +475,7 @@ export function SavingsTrajectoryTable({
                   {showAllocations && rowEvents.length > 0 && (
                     <tr className="bg-surface-elevated/20 border-b">
                       <td
-                        className={`bg-surface-elevated/20 sticky left-0 z-10 border-r py-1 ${TABLE_FIXED_CARD}`}
+                        className={`bg-surface-elevated/20 max-xl:bg-surface-primary sticky left-0 z-10 border-r py-1 ${TABLE_FIXED_CELL}`}
                         style={{ borderLeft: "3px solid #22c55e66" }}
                       >
                         <span className="text-micro text-faint/50 pl-3">└</span>
@@ -511,7 +510,7 @@ export function SavingsTrajectoryTable({
                           className="bg-surface-elevated/20 border-b last:border-0"
                         >
                           <td
-                            className={`bg-surface-elevated/20 sticky left-0 z-10 overflow-hidden border-r py-1 max-md:pl-6 max-md:-indent-6 ${TABLE_FIXED_CARD}`}
+                            className={`bg-surface-elevated/20 max-xl:bg-surface-primary sticky left-0 z-10 overflow-hidden border-r py-1 max-xl:pl-6 max-xl:-indent-6 md:max-xl:max-w-48 md:max-xl:pr-3 ${TABLE_FIXED_CELL}`}
                             style={{
                               borderLeft: "3px solid rgba(120,120,120,0.35)",
                             }}
@@ -520,7 +519,7 @@ export function SavingsTrajectoryTable({
                               └
                             </span>
                             <span
-                              className="text-micro text-faint/70 truncate pl-1 max-md:break-words max-md:whitespace-normal"
+                              className="text-micro text-faint/70 truncate pl-1 max-xl:break-words max-xl:whitespace-normal"
                               title={ev.description}
                             >
                               {ev.description}
