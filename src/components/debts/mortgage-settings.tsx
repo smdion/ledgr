@@ -211,9 +211,18 @@ export function MortgageSettings() {
             editId={editingId ?? undefined}
           />
           {asksForHome ? (
-            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              <HomeFields form={newHome} setForm={setNewHome} />
-            </div>
+            <>
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <HomeFields form={newHome} setForm={setNewHome} />
+              </div>
+              <p className="text-muted mt-3 text-xs">
+                If you listed your home under Other Assets on the{" "}
+                <Link href="/assets" className="text-blue-600 hover:underline">
+                  Assets
+                </Link>{" "}
+                page, delete it there so it doesn&apos;t count twice.
+              </p>
+            </>
           ) : (
             <p className="text-muted mt-3 text-xs">
               Your home&apos;s price and value are on the{" "}

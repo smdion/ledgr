@@ -2,7 +2,6 @@ House
 Home value, mortgage summary, property taxes, and improvements
 Home Value
 $680,000.00
-Purchase: $600,000.00
 Mortgage Balance
 $456,396.14
 Equity

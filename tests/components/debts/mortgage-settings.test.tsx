@@ -92,6 +92,11 @@ describe("MortgageSettings smoke", () => {
       target: { value: "First Loan" },
     });
     expect(screen.getByRole("button", { name: "Create" })).toBeDisabled();
+    // A home under Other Assets would count twice: said where the home is typed.
+    expect(screen.getByRole("link", { name: "Assets" })).toHaveAttribute(
+      "href",
+      "/assets",
+    );
     fireEvent.change(screen.getByLabelText("Home Purchase Price"), {
       target: { value: "300000" },
     });

@@ -92,11 +92,7 @@ export function HouseContent() {
           >
             <Metric
               value={currencyOrDash(current.houseValue)}
-              label={
-                home
-                  ? `Purchase: ${formatCurrency(Number(home.purchasePrice))}`
-                  : "Not entered"
-              }
+              label={home ? undefined : "Not entered"}
             />
           </Card>
 

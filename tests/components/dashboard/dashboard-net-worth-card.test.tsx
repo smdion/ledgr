@@ -149,11 +149,23 @@ describe("NetWorthCard smoke", () => {
 
   it("hides house-related rows when hasHouse is false", () => {
     networth({
-      data: { ...mockData, hasHouse: false },
+      data: { ...mockData, hasHouse: false, mortgageBalance: 0 },
       isLoading: false,
       error: null,
     });
     renderCard();
+    expect(screen.queryByText("Home (est.)")).toBeNull();
+    expect(screen.queryByText("Mortgage")).toBeNull();
+  });
+
+  it("has no Mortgage row for a home with nothing owed on it", () => {
+    networth({
+      data: { ...mockData, mortgageBalance: 0 },
+      isLoading: false,
+      error: null,
+    });
+    renderCard();
+    expect(screen.getByText("Home (est.)")).toBeInTheDocument();
     expect(screen.queryByText("Mortgage")).toBeNull();
   });
 

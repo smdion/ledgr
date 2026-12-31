@@ -164,7 +164,11 @@ export function AssetsContent() {
           >
             <Metric
               value={currencyOrDash(current.houseEquity)}
-              label={`${currencyOrDash(current.houseValue)} value − ${formatCurrency(current.mortgageBalance)} mortgage`}
+              label={
+                current.houseValue === null
+                  ? "Home not entered"
+                  : `${formatCurrency(current.houseValue)} value − ${formatCurrency(current.mortgageBalance)} mortgage`
+              }
             />
           </Card>
         ) : (
@@ -240,23 +244,27 @@ export function AssetsContent() {
                   {currencyOrDash(current.houseValue)}
                 </span>
               </div>
-              <div className="border-subtle flex items-center justify-between border-b py-1.5">
-                <span className="text-muted">
-                  Mortgage Balance
-                  {current.mortgageSynced && (
-                    <SyncBadge
-                      source={current.mortgageFromFeed ? "simplefin" : apiLabel}
+              {current.mortgageBalance > 0 && (
+                <div className="border-subtle flex items-center justify-between border-b py-1.5">
+                  <span className="text-muted">
+                    Mortgage Balance
+                    {current.mortgageSynced && (
+                      <SyncBadge
+                        source={
+                          current.mortgageFromFeed ? "simplefin" : apiLabel
+                        }
+                      />
+                    )}
+                    <ExternalLink
+                      href="/liabilities"
+                      label="Manage on Liabilities page"
                     />
-                  )}
-                  <ExternalLink
-                    href="/liabilities"
-                    label="Manage on Liabilities page"
-                  />
-                </span>
-                <span className="font-medium text-red-600">
-                  −{formatCurrency(current.mortgageBalance)}
-                </span>
-              </div>
+                  </span>
+                  <span className="font-medium text-red-600">
+                    −{formatCurrency(current.mortgageBalance)}
+                  </span>
+                </div>
+              )}
               <div className="text-faint flex items-center justify-between py-1 text-xs">
                 <span>Equity</span>
                 <span className="text-secondary font-medium">

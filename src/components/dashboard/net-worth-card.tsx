@@ -123,7 +123,7 @@ function NetWorthCardImpl() {
               <span className="text-primary">{formatCurrency(item.value)}</span>
             </div>
           ))}
-        {data.hasHouse && (
+        {data.mortgageBalance > 0 && (
           <div>
             <div className="flex justify-between">
               <FocusLink
