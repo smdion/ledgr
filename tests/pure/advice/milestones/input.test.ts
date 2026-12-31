@@ -8,6 +8,7 @@ import {
   type MilestoneLimit,
 } from "@/lib/pure/advice/milestones/milestones";
 import {
+  atFullYearPay,
   buildMilestoneInput,
   householdLimits,
   limitRoomLeft,
@@ -549,6 +550,7 @@ describe("input builders", () => {
             person: { id: 1, name: "Pat" },
             result: {},
             totalCompensation: 100_000,
+            currentJobsPay: 100_000,
             salary: 100_000,
             accountTypes: [account],
             totals: {
@@ -580,10 +582,31 @@ describe("input builders", () => {
       holdings: null,
     };
     // Nothing changed this year, so the full year is this year's summary.
-    const saving = (
-      contributions: Parameters<typeof buildMilestoneInput>[0]["contributions"],
-    ) => ({ contributions, fullYear: contributions });
+    type Raw = Parameters<typeof buildMilestoneInput>[0];
+    const saving = (summary: Raw["contributions"] & Raw["fullYear"]) => ({
+      contributions: summary,
+      fullYear: summary,
+    });
     const base = { ...given, ...saving(given.contributions) };
+    // This year's pay is the full year's $100,000, also once the year is closed early.
+    const recorded = { grossIncome: 40_000, isCurrent: false };
+    const asOf = PRICES.planStart;
+    const paid = (contributions: typeof base.fullYear) =>
+      atFullYearPay(
+        {
+          asOf,
+          years: [
+            makeYear({ ...recorded, year: asOf.year - 1 }),
+            makeYear({ ...recorded, year: asOf.year }),
+          ],
+        },
+        contributions,
+      ).map((y) => y.grossIncome);
+    expect(paid(base.fullYear)).toEqual([40_000, 100_000]);
+    expect(paid({ ...given.contributions, people: [] })).toEqual([
+      40_000,
+      null,
+    ]);
     // A date-only payoff string keeps its year in every time zone.
     expect(
       buildMilestoneInput({
@@ -699,6 +722,7 @@ describe("input builders", () => {
       person: { id: name === "Sam" ? 1 : 2, name },
       result,
       totalCompensation: result ? 100_000 : 0,
+      currentJobsPay: result ? 100_000 : 0,
       salary: result ? 100_000 : 0,
       accountTypes: [],
       totals: { views: { projected: none, blended: none, ytd: none } },

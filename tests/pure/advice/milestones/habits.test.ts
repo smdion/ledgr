@@ -4,7 +4,7 @@ import {
   type MilestoneInput,
 } from "@/lib/pure/advice/milestones/milestones";
 import { owesMortgage } from "@/lib/pure/advice/milestones/housing";
-import { makeInput, makeSavings, makeYear } from "../../../fixtures/milestones";
+import { makeInput, makeYear } from "../../../fixtures/milestones";
 import { byId, run } from "./milestones-helpers";
 
 describe("saving, safety and home", () => {
@@ -319,7 +319,7 @@ describe("borrowing: 20/3/8 and student loans", () => {
     const r = byId(
       run({
         borrowing: borrowing({ carLoans: [car] }),
-        savings: makeSavings({ compensation: 120_000 }),
+        years: [makeYear({ grossIncome: 120_000 })],
       }),
       "carRule",
     );
@@ -350,7 +350,7 @@ describe("borrowing: 20/3/8 and student loans", () => {
         borrowing: borrowing({
           carLoans: [{ ...car, termMonths: 72, monthlyPayment: 1_200 }],
         }),
-        savings: makeSavings({ compensation: 120_000 }),
+        years: [makeYear({ grossIncome: 120_000 })],
       }),
       "carRule",
     );
@@ -359,22 +359,27 @@ describe("borrowing: 20/3/8 and student loans", () => {
     expect(r.note).toBe("Car payments are 12.0% of gross pay (8% or less)");
   });
 
-  it("savers with no pay are judged on the year's recorded income, as with no savings", () => {
-    const judged = (savings: MilestoneInput["savings"]) =>
+  it("with no pay today the payment isn't judged, and a long term still is", () => {
+    const judged = (termMonths: number) =>
       byId(
-        run({ borrowing: borrowing({ carLoans: [car] }), savings }),
+        run({
+          borrowing: borrowing({ carLoans: [{ ...car, termMonths }] }),
+          years: [makeYear({ grossIncome: null })],
+        }),
         "carRule",
       );
-    const none = judged(null);
-    expect(none.status).not.toBe("unknown");
-    expect(judged(makeSavings({ compensation: 0 }))).toEqual(none);
+    expect(judged(36)).toMatchObject({
+      status: "unknown",
+      headline: "Needs income",
+    });
+    expect(judged(72).status).toBe("behind");
   });
 
   it("missing details aren't judged", () => {
     const r = byId(
       run({
         borrowing: borrowing({ carLoans: [{ ...car, purchasePrice: null }] }),
-        savings: makeSavings({ compensation: 120_000 }),
+        years: [makeYear({ grossIncome: 120_000 })],
       }),
       "carRule",
     );

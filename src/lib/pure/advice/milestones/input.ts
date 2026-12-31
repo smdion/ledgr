@@ -444,6 +444,25 @@ export function matchShortfalls(
   );
 }
 
+/** The contribution summary on a full year at today's rate (`isFullYear`). */
+type FullYearSummary = {
+  people: (SavingsRatePerson & { currentJobsPay: number; result: unknown })[];
+  jointAccountTypes: SavingsRatePerson["accountTypes"];
+};
+
+/** The years as every rule on pay judges them: this year's pay is every job held today as if held
+ *  all year, also once the year is closed early; a past year keeps what it paid. Null with no job
+ *  today: what an ended job paid isn't a year's pay, and $0 would read as a known income. */
+export function atFullYearPay(
+  { years, asOf }: { years: readonly MilestoneYear[]; asOf: PlanStart },
+  summary: { people: readonly { currentJobsPay: number }[] } | null,
+): MilestoneYear[] {
+  const pay = sumBy(summary?.people ?? [], (p) => p.currentJobsPay);
+  return years.map((y) =>
+    y.year === asOf.year ? { ...y, grossIncome: pay || null } : y,
+  );
+}
+
 /** The one place the app's figures become a MilestoneInput: the page and the dashboard read it. */
 export function buildMilestoneInput(raw: {
   inputs: {
@@ -474,12 +493,9 @@ export function buildMilestoneInput(raw: {
     filingStatus?: string; // with the return's `spouses`: whether an HSA limit is shared
     spouses: readonly number[];
   } | null;
-  /** The same summary on a full year at today's rate (`isFullYear`): the savings rate's, judged
-   *  against a yearly goal. The limits and the match stay on `contributions`, this year's. */
-  fullYear: {
-    people: (SavingsRatePerson & { result: unknown })[];
-    jointAccountTypes: SavingsRatePerson["accountTypes"];
-  } | null;
+  /** The same summary on a full year at today's rate (`isFullYear`): the savings rate's, and this
+   *  year's pay in every rule. The limits and the match stay on `contributions`, this year's. */
+  fullYear: FullYearSummary | null;
   highIncomeThreshold: number;
   budgetLeft?: number | null; // savings.computeMonthlyLeft
   buyingMonths?: BuyingMonth[] | null; // investments.computeBuyingMonths
@@ -591,7 +607,7 @@ export function buildMilestoneInput(raw: {
   }
 
   // Years before the records start (all zeros) say nothing: "net worth ≥ $0" would read as reached.
-  const years = inputs.years.filter(
+  const years = atFullYearPay(inputs, yearly).filter(
     (y) => y.isCurrent || y.netWorth !== 0 || y.liquid !== 0 || !!y.grossIncome,
   );
   return {

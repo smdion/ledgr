@@ -11,7 +11,7 @@ import {
   type MilestoneResult,
 } from "@/lib/pure/advice/milestones/milestones";
 import { owedHomeResult } from "@/lib/pure/advice/milestones/paid-off-home";
-import { makeInput, makeSavings, makeYear } from "../../../fixtures/milestones";
+import { makeInput, makeYear } from "../../../fixtures/milestones";
 
 const unknown = { grossIncome: null, wealthScore: null };
 const now = makeYear(unknown);
@@ -44,7 +44,7 @@ describe("this year's income isn't known", () => {
     });
   });
 
-  it("the car rule's payment share isn't judged, unless a paycheck gives the pay", () => {
+  it("the car rule's payment share needs income", () => {
     const car = {
       name: "Car",
       purchasePrice: 30_000,
@@ -57,11 +57,17 @@ describe("this year's income isn't known", () => {
       studentLoans: [],
       jointStudentLoans: 0,
     };
-    expect(judge({ borrowing, savings: null })("carRule").status).toBe(
-      "unknown",
-    );
-    const savings = makeSavings({ compensation: 120_000 });
-    expect(judge({ borrowing, savings })("carRule").status).toBe("reached");
+    expect(judge({ borrowing })("carRule")).toMatchObject({
+      status: "unknown",
+      headline: "Needs income",
+    });
+  });
+
+  it("the wealth score keeps its own average of the pay on record, with no job today", () => {
+    const betweenJobs = makeYear({ grossIncome: null, wealthScore: 1.2 });
+    expect(
+      judge({ years: [...before, betweenJobs] })("wealthFormula").value,
+    ).toEqual({ kind: "multiple", amount: 1.2 });
   });
 
   it("extra principal is neither asked for nor called too much", () => {

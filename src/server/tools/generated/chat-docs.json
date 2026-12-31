@@ -2386,7 +2386,7 @@
       {
         "id": "HH-42",
         "section": "Household math",
-        "computes": "Inputs every milestone reads, with the room left under each yearly limit (the Dashboard's Retirement card shows its sum)",
+        "computes": "Inputs every milestone reads, with a full year's pay at today's rate, a second job's too (the Dashboard's Readiness reads it too) and the room left under each yearly limit (the Dashboard's Retirement card shows its sum)",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "A test compares it with an expected value worked out apart from Ledgr.",

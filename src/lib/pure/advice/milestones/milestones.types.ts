@@ -49,7 +49,8 @@ export type MilestoneYear = {
   /** Investments by parent; both null when the year has no account breakdown (unsplitYearsNote). */
   retirement: number | null;
   brokerage: number | null;
-  /** Gross pretax income — see wealthFormulaIncome; null: not known. */
+  /** Gross pretax income — see wealthFormulaIncome; null: not known. In a MilestoneInput
+   *  this year's is a full year at today's rate (atFullYearPay). */
   grossIncome: number | null;
   /** A finalized year's contributions incl. employer money; null while accruing or when unknown. */
   contributions: number | null;

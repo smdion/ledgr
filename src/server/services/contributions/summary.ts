@@ -26,7 +26,7 @@ import { toNumber } from "@/lib/utils/numbers";
 import { getPeriodsPerYear } from "@/lib/config/pay-periods";
 import { getAllPeople, listJobs } from "@/server/data/people";
 import { listTrackedAccounts } from "@/server/data/account-names";
-import { roundToCents } from "@/lib/utils/math";
+import { roundToCents, sumBy } from "@/lib/utils/math";
 import type {
   AccountTypeSnapshot,
   PersonSnapshot,
@@ -280,6 +280,12 @@ export async function computeContributionSummary(
           : { paid: 0, total: 0 };
       const yearPay = jobPay.find((js) => js.job.id === activeJob?.id);
       const yearCompensation = roundToCents(yearPay ? yearPay.totalComp : 0);
+      const heldToday = new Set(
+        activeJobs.filter((j) => j.personId === person.id).map((j) => j.id),
+      );
+      const currentJobsPay = roundToCents(
+        sumBy(jobPay, (js) => (heldToday.has(js.job.id) ? js.totalComp : 0)),
+      );
       const age = ageInYearOf(person.dateOfBirth, pricedYear);
 
       const {
@@ -490,6 +496,7 @@ export async function computeContributionSummary(
         person,
         salary: payMissing ? null : salary,
         totalCompensation: payMissing ? null : yearCompensation,
+        currentJobsPay,
         bonusGross: roundToCents(pay.bonusGross),
         periodsPerYear,
         checksThisYear: checks.total,

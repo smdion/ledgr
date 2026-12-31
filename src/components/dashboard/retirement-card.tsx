@@ -7,6 +7,8 @@ import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
 import { trpc } from "@/lib/trpc";
 import { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
 import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
+import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summary-input";
+import { atFullYearPay } from "@/lib/pure/advice/milestones/input";
 import { Card } from "@/components/ui/card";
 import { CardQueryBoundary, queryPending } from "./utils";
 import { RetirementBenchmarks } from "./retirement-benchmarks";
@@ -34,11 +36,16 @@ function RetirementCardImpl() {
   const projection = useDashboardProjection();
   const { engineInput, ready, data, gate } = projection;
   // The household's checkpoint table and today's figures for Readiness —
-  // the same query (and input) the Milestones engine reads.
+  // the same queries (and inputs) the Milestones engine reads.
   const { data: milestones } = trpc.milestones.computeInputs.useQuery(
     useYearEndTargetingInput(),
   );
-  const thisYear = milestones?.years.at(-1);
+  const { data: fullYear } = trpc.contribution.computeSummary.useQuery({
+    ...useContributionSummaryInput(),
+    isFullYear: true,
+  });
+  const thisYear =
+    milestones && fullYear && atFullYearPay(milestones, fullYear).at(-1);
   // The match switch shared with every savings rate and contribution total.
   const household = useHighIncomeHousehold();
   const { excludeMatch } = useSavingsRateOptions(household.highIncome === true);

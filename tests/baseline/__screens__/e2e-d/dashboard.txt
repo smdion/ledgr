@@ -63,9 +63,7 @@ Sam IRA (Schwab) has no Roth basis entered, so its basis counts as $0 and early 
 Alex IRA (Schwab) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.
 Readiness?
 [Now — 2026]
-0.0xof $0.00 pay · Money Guy
-Target 6.2x at average age 49 · ahead by $2,440,000.00
-30: 1x40: 3x50: 6.5x60: 13.7x65: 20x
+Needs income
 Early-retirement bridge?
 Covered2026–2037 · while some retirement money is locked
 Tightest: 2035, $411k to spare

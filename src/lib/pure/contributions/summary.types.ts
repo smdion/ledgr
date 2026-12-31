@@ -83,6 +83,8 @@ export type PersonSnapshot = {
   salary: number | null; // null, as totalCompensation: the person's job has no pay recorded
   /** This tax year's pay: the job's salary, bonus and cash other pay on its checks this year (the cap pass's `totalComp`). */
   totalCompensation: number | null;
+  /** This tax year's pay from every job held today: `totalCompensation`, and a second job's. */
+  currentJobsPay: number;
   bonusGross: number;
   periodsPerYear: number;
   checksThisYear: number; // the job's checks this tax year: the per-paycheck divisor

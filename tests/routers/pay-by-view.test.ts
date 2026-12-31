@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as s from "@/lib/db/schema-sqlite";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import {
+  atFullYearPay,
   buildMilestoneInput,
   householdLimits,
   limitRoomLeft,
@@ -23,6 +24,7 @@ import {
   seedJob,
   seedPerformanceAccount,
   seedPerson,
+  seedSnapshot,
 } from "./setup";
 
 const createTestCaller = createTestCallerFor({
@@ -440,6 +442,7 @@ it("Milestones judge a job started July 1, and $7,000 a year into an IRA, on a f
     startDate: "2026-07-01",
   });
   const ira = seedContributionAccount(t.db, { personId, accountType: "ira" });
+  seedSnapshot(t.db, "2026-10-31");
   setting(
     t,
     SK_ACTIVE_CONTRIB_PROFILE_ID,
@@ -459,7 +462,7 @@ it("Milestones judge a job started July 1, and $7,000 a year into an IRA, on a f
     t.caller.contribution.computeSummary(),
     t.caller.contribution.computeSummary({ isFullYear: true }),
   ]);
-  const { savings } = buildMilestoneInput({
+  const { savings, years } = buildMilestoneInput({
     inputs,
     contributions,
     fullYear,
@@ -472,6 +475,31 @@ it("Milestones judge a job started July 1, and $7,000 a year into an IRA, on a f
   // $7,000 of $72,000, not of the $36,000 the job pays this year.
   expect(savings).toMatchObject({ compensation: 72_000, saved: 7_000 });
   expect(savings!.rate).toBeCloseTo(0.0972, 4);
+  // The year on record pays half of it; the rules on pay read the full year.
+  expect(inputs.years.at(-1)!.grossIncome).toBe(36_000);
+  expect(years.at(-1)!.grossIncome).toBe(72_000);
+});
+
+it("Milestones judge two jobs held today on both, not on the first one alone", async () => {
+  const t = await openSingle();
+  const personId = await seedPerson(t.db, "Mia", "1989-05-05");
+  const semimonthly = {
+    payPeriod: "semimonthly",
+    w4FilingStatus: "Single",
+  } as const;
+  seedJob(t.db, personId, { annualSalary: "60000", ...semimonthly });
+  seedJob(t.db, personId, {
+    annualSalary: "20000",
+    startDate: "2025-01-01",
+    ...semimonthly,
+  });
+  seedSnapshot(t.db, "2026-10-31");
+  const [inputs, fullYear] = await Promise.all([
+    t.caller.milestones.computeInputs({}),
+    t.caller.contribution.computeSummary({ isFullYear: true }),
+  ]);
+  expect(inputs.years.at(-1)!.grossIncome).toBe(80_000);
+  expect(atFullYearPay(inputs, fullYear).at(-1)!.grossIncome).toBe(80_000);
 });
 
 it("someone between jobs has no Projected tax, and the real year's stays", async () => {
