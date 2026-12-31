@@ -85,6 +85,7 @@ async function seedHousehold(db: TestCtx["db"]) {
       name: "Fixture Retirement",
       fiRate: "0.04",
       growthChoice: "default",
+      isActive: true,
     })
     .returning()
     .get().id;

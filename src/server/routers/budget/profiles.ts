@@ -11,6 +11,7 @@ import { columnLabelsSchema } from "@/lib/db/shapes/json-schemas";
 import { firstRow } from "@/lib/utils/first-row";
 import { listActiveFundIds } from "@/server/data/savings-funds";
 import { writtenRow } from "@/server/data/written-row";
+import { setActiveProfile } from "@/server/services/profiles/profile-lifecycle";
 
 export const profileProcedures = {
   /** Create a new budget profile, pre-populated with standard template
@@ -195,21 +196,5 @@ export const profileProcedures = {
    *  would read as "no profile" to every getActiveBudgetProfile caller. */
   setActiveProfile: adminProcedure
     .input(z.object({ id: zId }))
-    .mutation(async ({ ctx, input }) => {
-      await ctx.db.transaction(async (tx) => {
-        await tx.update(schema.budgetProfiles).set({ isActive: false });
-        const activated = await tx
-          .update(schema.budgetProfiles)
-          .set({ isActive: true })
-          .where(eq(schema.budgetProfiles.id, input.id))
-          .returning({ id: schema.budgetProfiles.id });
-        // A stale or wrong id would otherwise commit zero active profiles.
-        if (activated.length === 0)
-          throw new TRPCError({
-            code: "NOT_FOUND",
-            message: "That budget profile no longer exists",
-          });
-      });
-      return { ok: true };
-    }),
+    .mutation(({ ctx, input }) => setActiveProfile(ctx.db, "budget", input.id)),
 };

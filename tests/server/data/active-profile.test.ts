@@ -1,72 +1,77 @@
-/** The stored active-profile id reads as none chosen when it isn't a whole
- *  id, never refused; the value stays as stored. */
-import "../../helpers/setup-mocks";
-import { afterEach, describe, expect, it, vi } from "vitest";
+/** One active profile per kind: makeActive moves the mark, and the database refuses a second. */
+import "../../routers/setup-mocks";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
+import * as schema from "@/lib/db/schema-sqlite";
+import type { PlanProfileKind } from "@/lib/config/plans";
+import { activeProfileId, makeActive } from "@/server/data/active-profile";
 import {
-  activeProfileIdFrom,
-  activeProfileNotes,
-} from "@/server/data/active-profile";
-import {
-  SK_ACTIVE_CONTRIB_PROFILE_ID,
-  SK_ACTIVE_SALARY_PROFILE_ID,
-} from "@/lib/constants/settings-keys";
-import { logWarnOnce } from "@/lib/logger";
+  createTestCallerFor,
+  seedBudgetProfile,
+  seedContributionProfile,
+  seedRetirementProfile,
+  seedSalaryProfile,
+} from "../../routers/setup";
 
-afterEach(() => vi.restoreAllMocks());
+const createTestCaller = createTestCallerFor({});
+type Harness = Awaited<ReturnType<typeof createTestCaller>>;
+type TestDb = Harness["db"];
 
-const rows = (value: unknown) => [{ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value }];
+const SEED: Record<
+  PlanProfileKind,
+  (db: TestDb, name: string) => number | Promise<number>
+> = {
+  budget: (db, name) => seedBudgetProfile(db, name),
+  contribution: (db, name) => seedContributionProfile(db, { name }),
+  salary: (db, name) => seedSalaryProfile(db, { name }),
+  retirement: (db, name) => seedRetirementProfile(db, name),
+};
+const TABLE = {
+  budget: schema.budgetProfiles,
+  contribution: schema.contributionProfiles,
+  salary: schema.salaryProfiles,
+  retirement: schema.retirementProfiles,
+} as const;
 
-describe("activeProfileIdFrom", () => {
-  it("reads a whole id, stored as a number or as text", () => {
-    expect(activeProfileIdFrom(rows(4), "contribution")).toBe(4);
-    expect(activeProfileIdFrom(rows("4"), "contribution")).toBe(4);
-  });
+describe.each(["budget", "contribution", "salary", "retirement"] as const)(
+  "the active %s profile",
+  (kind) => {
+    let h: Harness;
+    let first: number;
+    let second: number;
+    beforeEach(async () => {
+      h = await createTestCaller();
+      first = await SEED[kind](h.db, "First");
+      second = await SEED[kind](h.db, "Second");
+      await makeActive(h.rawDb, kind, first);
+    });
+    afterEach(() => h.cleanup());
 
-  it.each([
-    ["no setting", []],
-    ["a stored null", rows(null)],
-  ])("reads %s as none chosen", (_, settings) => {
-    expect(activeProfileIdFrom(settings, "contribution")).toBeNull();
-  });
+    it("moves to the one made active, and null leaves none", async () => {
+      expect(await activeProfileId(h.rawDb, kind)).toBe(first);
+      await makeActive(h.rawDb, kind, second);
+      expect(await activeProfileId(h.rawDb, kind)).toBe(second);
+      await makeActive(h.rawDb, kind, null);
+      expect(await activeProfileId(h.rawDb, kind)).toBeNull();
+    });
 
-  it.each([
-    ["text", rows("abc")],
-    ["a fraction", rows(1.5)],
-    ["an object", rows({ id: 4 })],
-    ["zero", rows(0)],
-    ["a negative", rows(-2)],
-    ["a number past an integer column", rows(2147483648)],
-    ["text past an integer column", rows("2147483648")],
-  ])("reads %s as none chosen, and logs it", (_, settings) => {
-    vi.mocked(logWarnOnce).mockClear();
-    expect(activeProfileIdFrom(settings, "contribution")).toBeNull();
-    expect(logWarnOnce).toHaveBeenCalledWith(
-      "active_profile_id_unreadable",
-      expect.any(String),
-      expect.objectContaining({ kind: "contribution" }),
-    );
-  });
-});
+    it("stays when the one asked for is gone", async () => {
+      await expect(makeActive(h.rawDb, kind, 9999)).rejects.toMatchObject({
+        code: "NOT_FOUND",
+        message: "Profile not found",
+      });
+      expect(await activeProfileId(h.rawDb, kind)).toBe(first);
+    });
 
-describe("activeProfileNotes", () => {
-  it("names a stored active profile that is gone or can't be read", () => {
-    vi.spyOn(console, "log").mockImplementation(() => {});
-    expect(activeProfileNotes(rows("abc"), "contribution", false)).toEqual([
-      "The saved active Contribution Profile is gone or can't be read, so none is active and no contributions are counted. Make one active in Profiles and Plans.",
-    ]);
-    expect(
-      activeProfileNotes(
-        [{ key: SK_ACTIVE_SALARY_PROFILE_ID, value: 99 }],
-        "salary",
-        false,
-      ),
-    ).toEqual([
-      "The saved active Salary Profile is gone or can't be read, so none is active and no salaries are counted. Make one active in Profiles and Plans.",
-    ]);
-  });
-
-  it("names nothing when the profile was found, or none is saved", () => {
-    expect(activeProfileNotes(rows(4), "contribution", true)).toEqual([]);
-    expect(activeProfileNotes([], "contribution", false)).toEqual([]);
-  });
-});
+    it("is one: the database refuses a second", () => {
+      const table = TABLE[kind];
+      expect(() =>
+        h.db
+          .update(table)
+          .set({ isActive: true })
+          .where(eq(table.id, second))
+          .run(),
+      ).toThrow();
+    });
+  },
+);

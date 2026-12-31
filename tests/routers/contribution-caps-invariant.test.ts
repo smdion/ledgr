@@ -26,7 +26,7 @@ import {
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { loadContributionMix } from "@/server/services/contributions/contribution-mix";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { activateProfile } from "../helpers/active-profile";
 import { applyContributionAccountEdit } from "@/server/services/contributions/account-edits";
 import { assertWithinIrsLimits } from "@/server/services/contributions/caps";
 import { eq } from "drizzle-orm";
@@ -93,9 +93,7 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
         },
       },
     });
-    t.sqlite.exec(
-      `INSERT OR REPLACE INTO app_settings (key, value) VALUES ('${SK_ACTIVE_CONTRIB_PROFILE_ID}', '${profileId}')`,
-    );
+    activateProfile(t.db, "contribution", profileId);
     t.db
       .insert(schema.retirementSettings)
       .values({

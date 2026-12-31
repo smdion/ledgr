@@ -27,18 +27,11 @@
           }
         ],
         "plans": [],
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 1
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 1
-          }
-        ]
+        "active": {
+          "contribution": 1,
+          "salary": 1,
+          "retirement": null
+        }
       }
     },
     {
@@ -99,7 +92,7 @@
           }
         ],
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -165,7 +158,7 @@
           }
         ],
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -179,7 +172,7 @@
       "rows": {
         "contributionProfiles": "unchanged",
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -265,7 +258,7 @@
           }
         ],
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -279,7 +272,7 @@
       "rows": {
         "contributionProfiles": "unchanged",
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -293,7 +286,7 @@
       "rows": {
         "contributionProfiles": "unchanged",
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -306,18 +299,11 @@
       "rows": {
         "contributionProfiles": "unchanged",
         "plans": "unchanged",
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 3
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 1
-          }
-        ]
+        "active": {
+          "contribution": 3,
+          "salary": 1,
+          "retirement": null
+        }
       }
     },
     {
@@ -331,7 +317,7 @@
       "rows": {
         "contributionProfiles": "unchanged",
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -345,7 +331,7 @@
       "rows": {
         "contributionProfiles": "unchanged",
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -404,7 +390,7 @@
           }
         ],
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -418,7 +404,7 @@
       "rows": {
         "contributionProfiles": "unchanged",
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -444,7 +430,7 @@
             "updatedAt": "<timestamp>"
           }
         ],
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -457,18 +443,11 @@
       "rows": {
         "contributionProfiles": "unchanged",
         "plans": "unchanged",
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 4
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 1
-          }
-        ]
+        "active": {
+          "contribution": 4,
+          "salary": 1,
+          "retirement": null
+        }
       }
     },
     {
@@ -512,32 +491,7 @@
           }
         ],
         "plans": "unchanged",
-        "activeSettings": "unchanged"
-      }
-    },
-    {
-      "step": "delete with the active id stored as a string",
-      "outcome": {
-        "error": {
-          "code": "BAD_REQUEST",
-          "message": "Cannot delete the active profile. Switch to a different profile first."
-        }
-      },
-      "rows": {
-        "contributionProfiles": "unchanged",
-        "plans": "unchanged",
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": "2"
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 1
-          }
-        ]
+        "active": "unchanged"
       }
     },
     {
@@ -550,13 +504,11 @@
       "rows": {
         "contributionProfiles": "unchanged",
         "plans": "unchanged",
-        "activeSettings": [
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 1
-          }
-        ]
+        "active": {
+          "contribution": null,
+          "salary": 1,
+          "retirement": null
+        }
       }
     },
     {
@@ -593,7 +545,7 @@
           }
         ],
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -617,7 +569,7 @@
           }
         ],
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -631,7 +583,7 @@
       "rows": {
         "contributionProfiles": "unchanged",
         "plans": [],
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     }
   ],
@@ -738,18 +690,11 @@
         ],
         "plans": [],
         "savingsPlannedTransactions": [],
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 1
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 1
-          }
-        ]
+        "active": {
+          "contribution": 1,
+          "salary": 1,
+          "retirement": null
+        }
       }
     },
     {
@@ -905,7 +850,7 @@
         ],
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -1050,7 +995,7 @@
         ],
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -1065,7 +1010,7 @@
         "salaryProfiles": "unchanged",
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -1287,7 +1232,7 @@
         ],
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -1302,7 +1247,7 @@
         "salaryProfiles": "unchanged",
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -1316,18 +1261,11 @@
         "salaryProfiles": "unchanged",
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 1
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 2
-          }
-        ]
+        "active": {
+          "contribution": 1,
+          "salary": 2,
+          "retirement": null
+        }
       }
     },
     {
@@ -1342,7 +1280,7 @@
         "salaryProfiles": "unchanged",
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -1357,7 +1295,7 @@
         "salaryProfiles": "unchanged",
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -1498,7 +1436,7 @@
         ],
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -1513,7 +1451,7 @@
         "salaryProfiles": "unchanged",
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -1540,7 +1478,7 @@
           }
         ],
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -1554,18 +1492,11 @@
         "salaryProfiles": "unchanged",
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 1
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 3
-          }
-        ]
+        "active": {
+          "contribution": 1,
+          "salary": 3,
+          "retirement": null
+        }
       }
     },
     {
@@ -1654,33 +1585,7 @@
         ],
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": "unchanged"
-      }
-    },
-    {
-      "step": "delete with the active id stored as a string",
-      "outcome": {
-        "error": {
-          "code": "BAD_REQUEST",
-          "message": "Cannot delete the active profile. Switch to a different profile first."
-        }
-      },
-      "rows": {
-        "salaryProfiles": "unchanged",
-        "plans": "unchanged",
-        "savingsPlannedTransactions": "unchanged",
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 1
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": "4"
-          }
-        ]
+        "active": "unchanged"
       }
     },
     {
@@ -1694,13 +1599,11 @@
         "salaryProfiles": "unchanged",
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 1
-          }
-        ]
+        "active": {
+          "contribution": 1,
+          "salary": null,
+          "retirement": null
+        }
       }
     },
     {
@@ -1747,7 +1650,7 @@
         ],
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -1787,7 +1690,7 @@
         ],
         "plans": "unchanged",
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -1802,7 +1705,7 @@
         "salaryProfiles": "unchanged",
         "plans": [],
         "savingsPlannedTransactions": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     }
   ],
@@ -1815,18 +1718,11 @@
         "retirementSettings": [],
         "retirementProfilePeople": [],
         "plans": [],
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 1
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 1
-          }
-        ]
+        "active": {
+          "contribution": 1,
+          "salary": 1,
+          "retirement": null
+        }
       }
     },
     {
@@ -1974,23 +1870,11 @@
           }
         ],
         "plans": "unchanged",
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 1
-          },
-          {
-            "id": 4,
-            "key": "active_retirement_profile_id",
-            "value": 1
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 1
-          }
-        ]
+        "active": {
+          "contribution": 1,
+          "salary": 1,
+          "retirement": 1
+        }
       }
     },
     {
@@ -2179,7 +2063,7 @@
           }
         ],
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -2453,7 +2337,7 @@
           }
         ],
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -2469,43 +2353,14 @@
         "retirementSettings": "unchanged",
         "retirementProfilePeople": "unchanged",
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
-      "step": "delete refuses the implicitly active (lowest id) one",
-      "outcome": {
-        "error": {
-          "code": "BAD_REQUEST",
-          "message": "Cannot delete the active profile. Switch to a different profile first."
-        }
-      },
-      "rows": {
-        "retirementProfiles": "unchanged",
-        "retirementSettings": "unchanged",
-        "retirementProfilePeople": "unchanged",
-        "plans": "unchanged",
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 1
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 1
-          }
-        ]
-      }
-    },
-    {
-      "step": "make a profile active through the app setting",
+      "step": "setActive",
       "outcome": {
         "result": {
-          "id": 5,
-          "key": "active_retirement_profile_id",
-          "value": 2
+          "ok": true
         }
       },
       "rows": {
@@ -2513,23 +2368,11 @@
         "retirementSettings": "unchanged",
         "retirementProfilePeople": "unchanged",
         "plans": "unchanged",
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 1
-          },
-          {
-            "id": 5,
-            "key": "active_retirement_profile_id",
-            "value": 2
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 1
-          }
-        ]
+        "active": {
+          "contribution": 1,
+          "salary": 1,
+          "retirement": 2
+        }
       }
     },
     {
@@ -2545,7 +2388,7 @@
         "retirementSettings": "unchanged",
         "retirementProfilePeople": "unchanged",
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -2722,7 +2565,7 @@
           }
         ],
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -2738,7 +2581,7 @@
         "retirementSettings": "unchanged",
         "retirementProfilePeople": "unchanged",
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
@@ -2766,75 +2609,11 @@
             "updatedAt": "<timestamp>"
           }
         ],
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     },
     {
-      "step": "delete with the active id stored as a string",
-      "outcome": {
-        "error": {
-          "code": "BAD_REQUEST",
-          "message": "Cannot delete the active profile. Switch to a different profile first."
-        }
-      },
-      "rows": {
-        "retirementProfiles": "unchanged",
-        "retirementSettings": "unchanged",
-        "retirementProfilePeople": "unchanged",
-        "plans": [],
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 1
-          },
-          {
-            "id": 5,
-            "key": "active_retirement_profile_id",
-            "value": "1"
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 1
-          }
-        ]
-      }
-    },
-    {
-      "step": "delete with a stale active id",
-      "outcome": {
-        "error": {
-          "code": "BAD_REQUEST",
-          "message": "Cannot delete the active profile. Switch to a different profile first."
-        }
-      },
-      "rows": {
-        "retirementProfiles": "unchanged",
-        "retirementSettings": "unchanged",
-        "retirementProfilePeople": "unchanged",
-        "plans": "unchanged",
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 1
-          },
-          {
-            "id": 5,
-            "key": "active_retirement_profile_id",
-            "value": 9999
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 1
-          }
-        ]
-      }
-    },
-    {
-      "step": "delete the profile that was implicitly active",
+      "step": "delete the profile that was active",
       "outcome": {
         "result": {
           "ok": true
@@ -2932,24 +2711,8 @@
             "salaryAnnualIncrease": null
           }
         ],
-        "plans": "unchanged",
-        "activeSettings": [
-          {
-            "id": 2,
-            "key": "active_contrib_profile_id",
-            "value": 1
-          },
-          {
-            "id": 5,
-            "key": "active_retirement_profile_id",
-            "value": 2
-          },
-          {
-            "id": 1,
-            "key": "active_salary_profile_id",
-            "value": 1
-          }
-        ]
+        "plans": [],
+        "active": "unchanged"
       }
     },
     {
@@ -2965,7 +2728,7 @@
         "retirementSettings": "unchanged",
         "retirementProfilePeople": "unchanged",
         "plans": "unchanged",
-        "activeSettings": "unchanged"
+        "active": "unchanged"
       }
     }
   ]

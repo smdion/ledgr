@@ -11,6 +11,7 @@ import {
   uniqueIndex,
   index,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { decimal } from "../pg-decimal";
 import { people } from "./people";
 import { budgetProfiles } from "./budget";
@@ -77,6 +78,7 @@ export const retirementProfiles = pgTable(
       .$type<FiSpendingMode>()
       .notNull()
       .default(FI_SPENDING_DEFAULT),
+    isActive: boolean("is_active").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -85,6 +87,10 @@ export const retirementProfiles = pgTable(
     index("retirement_profiles_retirement_budget_profile_id_idx").on(
       table.retirementBudgetProfileId,
     ),
+    // At most one active Retirement Profile.
+    uniqueIndex("retirement_profiles_one_active_idx")
+      .on(table.isActive)
+      .where(sql`${table.isActive} = true`),
   ],
 );
 

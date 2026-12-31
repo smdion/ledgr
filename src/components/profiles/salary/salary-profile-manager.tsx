@@ -70,8 +70,7 @@ export function SalaryProfileManager({
     onSuccess: () => invalidateProfileDeps(),
   });
 
-  // The active-profile setting may name a gone row: useActiveSalaryProfile reads
-  // it as none, and nothing writes another id. There is no sentinel id to fall back to.
+  // Local selection, else the active profile.
   const { profileId: effectiveSelectedId, source: effectiveSelectedSource } =
     useEffectiveProfileId("salary", {
       validIds: profiles?.map((p) => p.id),

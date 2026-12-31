@@ -1,12 +1,10 @@
 import { eq, isNull } from "drizzle-orm";
 import { addPersonToRetirementProfile } from "@/server/services/profiles/duplicate-retirement-profile";
 import * as schema from "@/lib/db/schema";
-import { SK_ACTIVE_RETIREMENT_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { DEFAULT_SIMULATION, DEFAULT_WITHDRAWAL_RATE } from "@/lib/constants";
 import type { DbOrTx, Db } from "@/lib/db";
 import { getAllPeople } from "@/server/data/people";
-import { upsertSetting } from "@/server/data/settings";
 import { missingAgesError } from "@/server/services/profiles/retirement-profile-people";
 
 /** The name of an install's first Retirement profile. */
@@ -43,6 +41,7 @@ export async function adoptFirstRetirementProfile(
         name: FIRST_RETIREMENT_PROFILE_NAME,
         fiRate: String(DEFAULT_WITHDRAWAL_RATE),
         growthChoice: DEFAULT_SIMULATION.preset,
+        isActive: true,
       })
       .returning({ id: schema.retirementProfiles.id });
     const profileId = profile!.id;
@@ -60,7 +59,6 @@ export async function adoptFirstRetirementProfile(
     for (const p of people)
       if (!values.has(p.id))
         await addPersonToRetirementProfile(tx, target, p.id, primary?.id);
-    await upsertSetting(tx, SK_ACTIVE_RETIREMENT_PROFILE_ID, profileId);
     return profileId;
   });
 }

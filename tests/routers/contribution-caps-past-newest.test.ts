@@ -15,7 +15,7 @@ import {
   seedJob,
   seedPerson,
 } from "./setup";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { activateProfile } from "../helpers/active-profile";
 import { cents } from "../fixtures/answer-key";
 import { contributionRouter } from "@/server/routers/contribution";
 import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
@@ -55,9 +55,7 @@ describe("contribution caps with the clock past the newest stored tax year", () 
         },
       },
     });
-    t.sqlite.exec(
-      `INSERT OR REPLACE INTO app_settings (key, value) VALUES ('${SK_ACTIVE_CONTRIB_PROFILE_ID}', '${profileId}')`,
-    );
+    activateProfile(t.db, "contribution", profileId);
   });
   afterAll(() => {
     t.cleanup();

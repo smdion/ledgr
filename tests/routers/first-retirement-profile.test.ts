@@ -13,7 +13,7 @@ import {
   seedRetirementProfile,
 } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
-import { SK_ACTIVE_RETIREMENT_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { activeProfileIdOf } from "../helpers/active-profile";
 import {
   adoptFirstRetirementProfile,
   FIRST_RETIREMENT_PROFILE_NAME,
@@ -54,12 +54,7 @@ const profiles = () => ctx.db.select().from(schema.retirementProfiles).all();
 const settings = () => ctx.db.select().from(schema.retirementSettings).all();
 const profilePeople = () =>
   ctx.db.select().from(schema.retirementProfilePeople).all();
-const activeSetting = () =>
-  ctx.db
-    .select()
-    .from(schema.appSettings)
-    .all()
-    .find((s) => s.key === SK_ACTIVE_RETIREMENT_PROFILE_ID)?.value;
+const activeId = () => activeProfileIdOf(ctx.db, "retirement");
 
 /** A pre-v0.9.9 install's rows: saved settings with no profile. */
 function seedUnprofiledSettings() {
@@ -78,7 +73,7 @@ describe("first Retirement profile", () => {
     expect(profile!.name).toBe(FIRST_RETIREMENT_PROFILE_NAME);
     expect(saved!.profileId).toBe(profile!.id);
     expect(settings().map((r) => r.profileId)).toEqual([profile!.id]);
-    expect(activeSetting()).toBe(profile!.id);
+    expect(activeId()).toBe(profile!.id);
     // The partner has no row of their own: the primary's figures.
     expect(
       profilePeople()
@@ -258,7 +253,7 @@ describe("first Retirement profile", () => {
         [partner, 58],
       ].sort(),
     );
-    expect(activeSetting()).toBe(id);
+    expect(activeId()).toBe(id);
   });
 
   it("refuses to adopt settings without the saver's ages", async () => {
@@ -345,6 +340,6 @@ describe("first Retirement profile", () => {
     ]);
     expect(settings().filter((r) => r.profileId == null)).toHaveLength(1);
     expect(profilePeople()).toHaveLength(0);
-    expect(activeSetting()).toBeUndefined();
+    expect(activeId()).toBe(existing);
   });
 });

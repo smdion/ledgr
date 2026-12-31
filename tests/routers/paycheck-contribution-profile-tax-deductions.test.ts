@@ -24,7 +24,7 @@ import {
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { eq } from "drizzle-orm";
 import { applyContributionAccountEdit } from "@/server/services/contributions/account-edits";
-import { SK_ACTIVE_SALARY_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { activeProfileIdOf } from "../helpers/active-profile";
 import { paycheckRouter } from "@/server/routers/paycheck";
 import { savingsRouter } from "@/server/routers/savings";
 import { withCaller } from "../helpers/with-caller";
@@ -41,12 +41,7 @@ function getRouting(
   db: Awaited<ReturnType<typeof createTestCaller>>["db"],
   jobId: number,
 ) {
-  const activeSettingRow = db
-    .select()
-    .from(sqliteSchema.appSettings)
-    .where(eq(sqliteSchema.appSettings.key, SK_ACTIVE_SALARY_PROFILE_ID))
-    .get();
-  const activeSalaryProfileId = Number(activeSettingRow!.value);
+  const activeSalaryProfileId = activeProfileIdOf(db, "salary")!;
   const activeSalaryProfile = db
     .select()
     .from(sqliteSchema.salaryProfiles)

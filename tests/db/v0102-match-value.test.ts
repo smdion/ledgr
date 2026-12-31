@@ -35,8 +35,8 @@ vi.mock("@/lib/db/migrate/v0106-stored-json", async (original) => ({
 }));
 
 // applyContribActiveFields' module loads the app's schema with a runtime
-// require only the app's bundler resolves; the merge itself never reads it.
-vi.mock("@/lib/db/schema", () => ({}));
+// require only the app's bundler resolves, and names its tables as it loads.
+vi.mock("@/lib/db/schema", () => import("@/lib/db/schema-pg"));
 
 type Row = Record<string, unknown>;
 type Tables = Record<string, Row[]>;

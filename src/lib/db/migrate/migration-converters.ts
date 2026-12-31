@@ -122,6 +122,10 @@ import {
   ONE_SETTINGS_ROW_CONVERTER,
   ONE_SETTINGS_ROW_TAG,
 } from "./v0128-one-settings-row";
+import {
+  ACTIVE_PROFILES_CONVERTER,
+  ACTIVE_PROFILES_TAG,
+} from "./v0128-active-profiles";
 /** A table's rows as read: snake_case keys, JSON as object or text. */
 export type ConverterTables = Record<string, readonly unknown[] | undefined>;
 
@@ -209,6 +213,7 @@ export const MIGRATION_CONVERTERS: Readonly<Record<string, TagConverters>> = {
   ...OLD_SHAPES_CONVERTERS,
   ...HELD_VALUES_CONVERTERS,
   [ONE_SETTINGS_ROW_TAG]: ONE_SETTINGS_ROW_CONVERTER,
+  [ACTIVE_PROFILES_TAG]: ACTIVE_PROFILES_CONVERTER,
 };
 
 type Phase = DataConverter["runs"];

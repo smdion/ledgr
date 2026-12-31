@@ -207,8 +207,7 @@ export async function computeRelocationFiProjection(
   );
 
   // Both arms from one function and the current arm's payload, so the two targets compare like figures.
-  const { allAppSettings, retProfiles: profiles } = currentData;
-  const fiSpendingMode = activeFiSpendingMode(allAppSettings, profiles);
+  const fiSpendingMode = activeFiSpendingMode(currentData.retProfiles);
   const fiSpending = fiSpendingFromPayload(fiSpendingMode, currentPayload);
   const fiTargetsFor = (ongoingMonthly: number) => {
     const relocation = relocationAnnualExpenses + ongoingMonthly * 12;

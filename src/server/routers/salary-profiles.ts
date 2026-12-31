@@ -65,6 +65,7 @@ export const salaryProfileRouter = createTRPCRouter({
         id: p.id,
         name: p.name,
         description: p.description,
+        isActive: p.isActive,
         createdAt: p.createdAt.toISOString(),
         salaries,
         pinnedCount,
@@ -195,10 +196,7 @@ export const salaryProfileRouter = createTRPCRouter({
     .input(z.object({ id: zId }))
     .mutation(({ ctx, input }) => deleteProfile(ctx.db, "salary", input.id)),
 
-  /**
-   * Mark a profile as the globally-active one, or clear the setting with `id: null`;
-   * see contributionProfile.setActive for why it isn't settings.appSettings.upsert.
-   */
+  /** Make a profile the active one, or leave none active (null). */
   setActive: adminProcedure
     .input(z.object({ id: zId.nullable() }))
     .mutation(({ ctx, input }) => setActiveProfile(ctx.db, "salary", input.id)),

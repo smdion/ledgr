@@ -46,7 +46,6 @@ import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-
 import { contributionRouter } from "@/server/routers/contribution";
 import { budgetRouter } from "@/server/routers/budget";
 import { paycheckRouter } from "@/server/routers/paycheck";
-import { SK_ACTIVE_RETIREMENT_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { cents } from "../../../../fixtures/answer-key";
 import { seedGrowthRates } from "../../../../helpers/growth-seed";
 import {
@@ -133,12 +132,9 @@ beforeAll(async () => {
   cleanup = ctx.cleanup;
   const profileId = db
     .insert(sqliteSchema.retirementProfiles)
-    .values({ name: "Invented Plan" })
+    .values({ name: "Invented Plan", isActive: true })
     .returning({ id: sqliteSchema.retirementProfiles.id })
     .get().id;
-  db.insert(sqliteSchema.appSettings)
-    .values({ key: SK_ACTIVE_RETIREMENT_PROFILE_ID, value: profileId })
-    .run();
   alex = db
     .insert(sqliteSchema.people)
     .values({ name: "Alex", dateOfBirth: "1980-06-15", isPrimaryUser: true })

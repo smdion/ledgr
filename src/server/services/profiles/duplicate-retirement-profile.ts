@@ -91,6 +91,7 @@ export function duplicateRetirementProfile(
       .insert(schema.retirementProfiles)
       .values({
         ...copied,
+        isActive: false,
         name: input.name,
         description: input.description ?? source.description,
       })

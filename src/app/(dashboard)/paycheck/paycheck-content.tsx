@@ -130,8 +130,6 @@ export function PaycheckContent() {
   // Independent Salary Profile axis — the active one, same as above.
   const salaryProfilesQuery = trpc.salaryProfile.list.useQuery();
   const salaryProfiles = salaryProfilesQuery.data ?? [];
-  // A saved id that names no profile reads as none (useActiveSalaryProfile);
-  // nothing writes another id.
   const [displaySalaryId] = useActiveSalaryProfile();
   const displayedSalaryProfile = salaryProfiles.find(
     (p) => p.id === displaySalaryId,

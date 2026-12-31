@@ -20,7 +20,6 @@ import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { cookies } from "next/headers";
 import pg from "pg";
 import type { Session } from "next-auth";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import type { ReadMemo } from "@/server/data/request-scope";
 import {
   DEMO_PROFILE_SLUGS,
@@ -177,11 +176,10 @@ describe.skipIf(skipWithoutPostgres)("demo profiles on PostgreSQL", () => {
       }
       // The page asks for the active Contribution Profile by id; with no
       // profile nothing resolves (every contribution reads $0).
-      const { rows: active } = await admin.query<{ value: unknown }>(
-        `SELECT value FROM "${demo}".app_settings WHERE key = $1`,
-        [SK_ACTIVE_CONTRIB_PROFILE_ID],
+      const { rows: active } = await admin.query<{ id: unknown }>(
+        `SELECT id FROM "${demo}".contribution_profiles WHERE is_active`,
       );
-      const contributionProfileId = Number(active[0]?.value);
+      const contributionProfileId = Number(active[0]?.id);
       expect(Number.isInteger(contributionProfileId), profile.slug).toBe(true);
       const summary = await (
         await callerFor(demo)

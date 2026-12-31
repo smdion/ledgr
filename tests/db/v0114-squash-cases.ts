@@ -101,6 +101,7 @@ import { COUNTS_AS_TAG } from "@/lib/db/backup/restore-counts-as";
 import { DROP_UNREAD_TAG } from "@/lib/db/migrate/v0128-drops";
 import { ONE_SETTINGS_ROW_TAG } from "@/lib/db/migrate/v0128-one-settings-row";
 import { ONE_VALUE_TAG } from "@/lib/db/migrate/v0128-social-security-in-amount";
+import { ACTIVE_PROFILES_TAG } from "@/lib/db/migrate/v0128-active-profiles";
 
 type Row = Record<string, unknown>;
 type Entry = { idx: number; tag: string; when: number };
@@ -126,6 +127,17 @@ export type SquashDatabase = {
 const MIGRATIONS = "__drizzle_migrations";
 
 const GROWTH_TAG = "0018_v0125_growth_choice";
+
+/** Profiles beside the ones a new database starts with. */
+const ACTIVE_BEFORE: Record<string, Row[]> = {
+  contribution_profiles: [851, 852].map((id) => ({
+    id,
+    name: `Example ${id}`,
+    contribution_active_fields: "{}",
+  })),
+  salary_profiles: [{ id: 861, name: "Example 861", salaries: "{}" }],
+  retirement_profiles: [872, 871].map((id) => ({ id, name: `Example ${id}` })),
+};
 
 const sha = (text: string) =>
   crypto.createHash("sha256").update(text).digest("hex");
@@ -239,12 +251,9 @@ export function squashCases(db: SquashDatabase): void {
       expect(await recorded()).toEqual(hashes());
       expect(
         await db.rows(
-          `SELECT key FROM "app_settings" WHERE key LIKE 'active_%' ORDER BY key`,
+          `SELECT "id" FROM "contribution_profiles" WHERE "is_active" UNION ALL SELECT "id" FROM "salary_profiles" WHERE "is_active"`,
         ),
-      ).toEqual([
-        { key: "active_contrib_profile_id" },
-        { key: "active_salary_profile_id" },
-      ]);
+      ).toEqual([{ id: 1 }, { id: 1 }]);
       expect(db.backups()).toEqual([]);
     });
 
@@ -626,6 +635,43 @@ export function squashCases(db: SquashDatabase): void {
       },
     );
 
+    it.each(startsBefore(ACTIVE_PROFILES_TAG))(
+      "%s: the profiles the settings named become active on their own rows, and a second start changes none",
+      async (_from, start) => {
+        await start();
+        await addRows(ACTIVE_BEFORE);
+        for (const [key, id] of [
+          ["active_contrib_profile_id", 852],
+          ["active_salary_profile_id", 9999],
+        ] as const)
+          await db.exec(
+            `UPDATE "app_settings" SET "value" = '${id}' WHERE "key" = '${key}'`,
+          );
+        await db.migrate();
+        const active = async (table: string) =>
+          (await db.rows(`SELECT "id" FROM "${table}" WHERE "is_active"`)).map(
+            (r) => r["id"],
+          );
+        expect(await active("contribution_profiles")).toEqual([852]);
+        // Its setting named no profile, so none was active before either.
+        expect(await active("salary_profiles")).toEqual([]);
+        // No setting: the plan ran on the first one.
+        expect(await active("retirement_profiles")).toEqual([871]);
+        for (const [table, other] of [
+          ["contribution_profiles", 851],
+          ["retirement_profiles", 872],
+        ] as const)
+          await expect(
+            db.exec(
+              `UPDATE "${table}" SET "is_active" = true WHERE "id" = ${other}`,
+            ),
+          ).rejects.toThrow(/unique/i);
+        const after = await dump();
+        await db.migrate();
+        expect(await dump()).toEqual(after);
+      },
+    );
+
     it("a Performance total that can't be worked out again stops the upgrade, and nothing changes", async () => {
       await installThrough(placeOf(HISTORY_TAG));
       await addRows(NOT_A_NUMBER);
@@ -787,9 +833,29 @@ export function squashCases(db: SquashDatabase): void {
         performance_history: _history,
         year_close_records: _closes,
         annual_performance_before_bridge: _kept,
+        app_settings,
+        contribution_profiles,
+        salary_profiles,
         ...left
       } = asJournalLeaves(before.tables);
-      expect(rest).toEqual(left);
+      // The active-profile tag marks the profiles its settings named, and renames those settings.
+      // A boolean as this database returns one.
+      const [as] = await db.rows(`SELECT true AS "yes", false AS "no"`);
+      const marked = (rows: Row[]) =>
+        rows.map((r) => ({
+          ...r,
+          is_active: r["id"] === 1 ? as!["yes"] : as!["no"],
+        }));
+      expect(rest).toEqual({
+        ...left,
+        app_settings: app_settings!.map((r) =>
+          String(r["key"]).startsWith("active_")
+            ? { ...r, key: `converted_${String(r["key"])}` }
+            : r,
+        ),
+        contribution_profiles: marked(contribution_profiles!),
+        salary_profiles: marked(salary_profiles!),
+      });
       expect(historyShown({ performance_history: history! })).toEqual([
         ["2024 HSA", [100, 20, 5, 125, 0], null, [0, 0, 0]],
       ]);
@@ -822,15 +888,12 @@ export function squashCases(db: SquashDatabase): void {
             await db.exec(
               `INSERT INTO "app_settings" ("key", "value") VALUES ('${key}', '${value}')`,
             );
-        const before = await dump();
         await db.migrate();
-        const after = await dump();
-        for (const table of [
-          "app_settings",
-          "salary_profiles",
-          "contribution_profiles",
-        ])
-          expect(after.tables[table]).toEqual(before.tables[table]);
+        expect(
+          await db.rows(
+            `SELECT "id" FROM "contribution_profiles" WHERE "is_active" UNION ALL SELECT "id" FROM "salary_profiles" WHERE "is_active"`,
+          ),
+        ).toEqual([]);
       },
     );
 

@@ -386,6 +386,61 @@ export function fullHouseholdRestoreCases(fresh: () => Promise<FenceDb>) {
     }
   }, 60_000);
 
+  it("a backup from before the active profile was marked on its row restores with the one each setting named, and the others kept", async () => {
+    const { db, done } = await fresh();
+    try {
+      const { importBackup, schema: s } = await app();
+      await seedFullHousehold(db);
+      const kinds = [
+        ["contribution_profiles", "active_contrib_profile_id"],
+        ["salary_profiles", "active_salary_profile_id"],
+        ["retirement_profiles", "active_retirement_profile_id"],
+      ] as const;
+      const tables = [
+        s.contributionProfiles,
+        s.salaryProfiles,
+        s.retirementProfiles,
+      ];
+      const second: number[] = [];
+      for (const table of tables) {
+        const [made] = await db
+          .insert(table)
+          .values({ name: "Invented second" })
+          .returning({ id: table.id });
+        second.push(made!.id);
+      }
+      const backup = structuredClone(await exported(db));
+      backup.schemaVersion = "0020_v0126_portfolio_brokerage_only";
+      const settings = (
+        backup.tables.app_settings as Record<string, unknown>[]
+      ).filter((r) => !String(r["key"]).includes("active_"));
+      const lastId = Math.max(0, ...settings.map((r) => Number(r["id"])));
+      kinds.forEach(([table, key], i) => {
+        for (const row of backup.tables[table] as Record<string, unknown>[])
+          delete row["is_active"];
+        const id = second[i]!;
+        settings.push({
+          id: lastId + 1 + i,
+          key,
+          value: backup.sourceDialect === "sqlite" ? String(id) : id,
+        });
+      });
+      backup.tables.app_settings = settings;
+      await importBackup(db, backup, admin);
+      for (const [i, table] of tables.entries()) {
+        const rows = await db
+          .select({ id: table.id, isActive: table.isActive })
+          .from(table);
+        expect(rows.length).toBeGreaterThan(1);
+        expect(rows.filter((r) => r.isActive).map((r) => r.id)).toEqual([
+          second[i],
+        ]);
+      }
+    } finally {
+      await done();
+    }
+  }, 60_000);
+
   it("a backup from before after-tax money could be entered restores it as not entered, never $0", async () => {
     const { db, done } = await fresh();
     try {

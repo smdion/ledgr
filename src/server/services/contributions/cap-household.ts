@@ -24,7 +24,7 @@ export async function loadCapHousehold(
   reads: Reads = readsOf(db),
 ) {
   const appSettings = await reads.load(listAppSettings);
-  const settings = await loadActiveRetirementSettings(reads, appSettings);
+  const settings = await loadActiveRetirementSettings(reads);
   // This year's return; unknown: married rules off, never assumed.
   const thisYear = thisYearFilingStatus(appSettings, settings?.filingStatus);
   return {

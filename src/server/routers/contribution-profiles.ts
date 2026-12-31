@@ -112,6 +112,7 @@ export const contributionProfileRouter = createTRPCRouter({
         id: profile.id,
         name: profile.name,
         description: profile.description,
+        isActive: profile.isActive,
         createdAt: profile.createdAt.toISOString(),
         activeFieldCount: Object.keys(accountActiveFields).length,
         // How many live accounts this profile has no value for at all: an
@@ -364,7 +365,7 @@ export const contributionProfileRouter = createTRPCRouter({
       deleteProfile(ctx.db, "contribution", input.id),
     ),
 
-  /** Make a profile the globally-active one, or clear the setting (null). */
+  /** Make a profile the active one, or leave none active (null). */
   setActive: adminProcedure
     .input(z.object({ id: zId.nullable() }))
     .mutation(({ ctx, input }) =>

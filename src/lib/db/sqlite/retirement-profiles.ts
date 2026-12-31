@@ -71,6 +71,9 @@ export const retirementProfiles = sqliteTable(
       .$type<FiSpendingMode>()
       .notNull()
       .default(FI_SPENDING_DEFAULT),
+    isActive: integer("is_active", { mode: "boolean" })
+      .notNull()
+      .default(false),
     createdAt: integer("created_at", { mode: "timestamp" })
       .notNull()
       .default(sql`(unixepoch())`),
@@ -79,6 +82,10 @@ export const retirementProfiles = sqliteTable(
     index("retirement_profiles_retirement_budget_profile_id_idx").on(
       table.retirementBudgetProfileId,
     ),
+    // At most one active Retirement Profile.
+    uniqueIndex("retirement_profiles_one_active_idx")
+      .on(table.isActive)
+      .where(sql`${table.isActive} = true`),
   ],
 );
 

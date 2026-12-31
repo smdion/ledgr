@@ -24,7 +24,7 @@ import {
   viewerSession,
 } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { activateProfile } from "../helpers/active-profile";
 import { goalClient } from "../helpers/goal-client";
 import { withCaller } from "../helpers/with-caller";
 import {
@@ -1355,11 +1355,7 @@ describe("budget router — syncBudgetToApi", () => {
           },
         },
       });
-      // Migrations seed a default row for this key, so replace it rather
-      // than insert (seedAppSetting assumes no row exists yet).
-      sqlite.exec(
-        `INSERT OR REPLACE INTO app_settings (key, value) VALUES ('${SK_ACTIVE_CONTRIB_PROFILE_ID}', '${profileId}')`,
-      );
+      activateProfile(db, "contribution", profileId);
 
       sqlite.exec(
         `INSERT INTO api_connections (service, config, linked_profile_id, linked_column_index) VALUES ('ynab', '{}', ${seed.profileId}, 0)`,
@@ -1473,9 +1469,7 @@ describe("budget router — syncBudgetToApi", () => {
           },
         },
       });
-      sqlite.exec(
-        `INSERT OR REPLACE INTO app_settings (key, value) VALUES ('${SK_ACTIVE_CONTRIB_PROFILE_ID}', '${profileId}')`,
-      );
+      activateProfile(db, "contribution", profileId);
       sqlite.exec(
         `INSERT INTO api_connections (service, config, linked_profile_id, linked_column_index) VALUES ('ynab', '{}', ${seed.profileId}, 0)`,
       );
@@ -1737,7 +1731,7 @@ describe("budget router — computeProfileTotals weighted annual total", () => {
 
 describe("budget router — computeActiveSummary with contribution-linked items", () => {
   it("replaces amounts with contribution monthly for linked items", async () => {
-    await withCaller(createTestCaller, async ({ caller, db, sqlite }) => {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
       const seed = seedStandardDataset(db);
       // A non-payroll account at $600/month, through the active profile.
       const contrib = await seedContribAccount(db, seed.personId);
@@ -1752,9 +1746,7 @@ describe("budget router — computeActiveSummary with contribution-linked items"
           },
         },
       });
-      sqlite.exec(
-        `INSERT OR REPLACE INTO app_settings (key, value) VALUES ('${SK_ACTIVE_CONTRIB_PROFILE_ID}', '${profileId}')`,
-      );
+      activateProfile(db, "contribution", profileId);
 
       // Link it to a budget item
       await caller.budget.linkContributionAccount({
@@ -1987,7 +1979,7 @@ describe("budget router — computeProfileTotals computes Unspent under the reso
   /** Household whose ACTIVE Contribution Profile is not the raw job default. */
   async function seedHouseholdWithActiveContribProfile() {
     const ctx = await createTestCaller(adminSession);
-    const { caller, db } = ctx;
+    const { db } = ctx;
     const seed = seedStandardDataset(db);
     // A payroll contribution that a profile can move — 10% of salary,
     // pre-tax, so changing it visibly moves take-home pay.
@@ -2008,10 +2000,7 @@ describe("budget router — computeProfileTotals computes Unspent under the reso
         },
       },
     });
-    await caller.settings.appSettings.upsert({
-      key: "active_contrib_profile_id",
-      value: contribProfileId,
-    });
+    activateProfile(db, "contribution", contribProfileId);
     return { ...ctx, seed, contrib, contribProfileId };
   }
 

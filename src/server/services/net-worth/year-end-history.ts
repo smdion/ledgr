@@ -65,7 +65,7 @@ import {
 import { portfolioByTaxLocationFrom } from "@/lib/pure/net-worth/tax-location";
 import { applyRecordedFiTargets } from "@/lib/pure/net-worth/recorded-fi-target";
 import { yearEndWealthMetrics } from "@/lib/pure/net-worth/year-end-metrics";
-import { activeProfileIdFrom } from "@/server/data/active-profile";
+import { activeProfileId } from "@/server/data/active-profile";
 
 type YearEndHistoryTargeting = BudgetTargeting;
 type YearEndBuild = Awaited<ReturnType<typeof computeYearEndHistory>>;
@@ -152,10 +152,10 @@ async function computeYearEndHistory(
     getHomeImprovements(db),
     loadPlanHousehold(reads, asOfDate),
   ]);
-  const fiBasis = await loadFiBasis(db, asOfDate, settings, targeting);
+  const fiBasis = await loadFiBasis(db, asOfDate, targeting);
 
   // This year's pay is the active Salary Profile's, whatever profile a page shows.
-  const salaryProfileId = activeProfileIdFrom(settings, "salary");
+  const salaryProfileId = await activeProfileId(db, "salary");
   const salaryProfile = await fetchSalaryProfile(db, salaryProfileId);
   const salaryProfileActiveMap = applySalaryProfileRow(salaryProfile);
   let payNotes: string[] = [];

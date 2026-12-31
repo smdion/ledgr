@@ -10,7 +10,6 @@ import {
   getAccountRowsOfYear,
   listClosedYears,
 } from "@/server/data/performance-rows";
-import { listAppSettings } from "@/server/data/settings";
 import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
 import { computeHomeImpCumulative } from "@/lib/pure/net-worth/historical";
 import {
@@ -52,8 +51,7 @@ export async function finalizePerformanceYear(
   const { year, figures } = input;
   const nextYear = year + 1;
   // Net Worth's live FI basis, read outside the transaction: its reads run in parallel.
-  const settings = await listAppSettings(ctx.db);
-  const fi = fiRecordOf(await loadFiBasis(ctx.db, ctx.scope.asOf, settings));
+  const fi = fiRecordOf(await loadFiBasis(ctx.db, ctx.scope.asOf));
   const record = await loadYearCloseRecord(ctx, year);
 
   return await ctx.db.transaction(async (tx) => {

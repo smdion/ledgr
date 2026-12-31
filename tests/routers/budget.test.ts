@@ -384,7 +384,7 @@ describe("budget router", () => {
     it("an id that doesn't exist is refused and the active profile stays", async () => {
       await expect(
         caller.budget.setActiveProfile({ id: 999_999 }),
-      ).rejects.toThrow(/no longer exists/);
+      ).rejects.toThrow("Profile not found");
       const profiles = await caller.budget.computeProfileTotals();
       expect(profiles.find((p) => p.id === profileId)!.isActive).toBe(true);
     });

@@ -16,7 +16,7 @@ import {
   seedContributionProfile,
 } from "../../../routers/setup";
 import { createTestCaller } from "../../../routers/setup-app";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { activateProfile } from "../../../helpers/active-profile";
 import { loadContributionMix } from "@/server/services/contributions/contribution-mix";
 import { readsOf } from "@/server/data/request-scope";
 import {
@@ -78,13 +78,7 @@ async function seedDana(
       deductions: {},
     },
   });
-  db.insert(sqliteSchema.appSettings)
-    .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value: profileId })
-    .onConflictDoUpdate({
-      target: sqliteSchema.appSettings.key,
-      set: { value: profileId },
-    })
-    .run();
+  activateProfile(db, "contribution", profileId);
   db.insert(sqliteSchema.accountPerformance)
     .values({
       year: 2026,

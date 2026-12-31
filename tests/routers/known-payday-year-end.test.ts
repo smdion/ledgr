@@ -11,7 +11,7 @@
 import "./setup-mocks";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { activateProfile } from "../helpers/active-profile";
 import { savingsPace } from "@/lib/pure/savings/savings-pace";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import { readsOf } from "@/server/data/request-scope";
@@ -127,14 +127,7 @@ async function yearEnd(anchorPayDate: string | null) {
     const contributionProfileId = seedContributionProfile(db, {
       contributionActiveFields: { contributionAccounts },
     });
-    const active = {
-      key: SK_ACTIVE_CONTRIB_PROFILE_ID,
-      value: contributionProfileId,
-    };
-    db.insert(sqliteSchema.appSettings)
-      .values(active)
-      .onConflictDoUpdate({ target: sqliteSchema.appSettings.key, set: active })
-      .run();
+    activateProfile(db, "contribution", contributionProfileId);
 
     const { people } = await t.caller.contribution.computeSummary();
     const live = await loadLiveContributions(

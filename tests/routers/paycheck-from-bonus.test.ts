@@ -17,9 +17,7 @@ import {
   seedJob,
   seedContributionProfile,
 } from "./setup";
-import { eq } from "drizzle-orm";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
-import { SK_ACTIVE_SALARY_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { contributionRouter } from "@/server/routers/contribution";
 import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
 import { paycheckRouter } from "@/server/routers/paycheck";
@@ -163,12 +161,7 @@ describe("where the bonus goes (Salary Profile entry)", () => {
       expect(await destination()).toBe("budget");
 
       const profiles = await h.caller.salaryProfile.list();
-      const activeId = h.db
-        .select()
-        .from(sqliteSchema.appSettings)
-        .where(eq(sqliteSchema.appSettings.key, SK_ACTIVE_SALARY_PROFILE_ID))
-        .get()?.value;
-      const active = profiles.find((p) => p.id === activeId)!;
+      const active = profiles.find((p) => p.isActive)!;
       const jobId = Number(Object.keys(active.salaries)[0]);
       await h.caller.salaryProfile.patchEntry({
         id: active.id,

@@ -6,7 +6,7 @@ import "./setup-mocks";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { activateProfile, activeProfileIdOf } from "../helpers/active-profile";
 import {
   createTestCallerFor,
   seedBudgetProfile,
@@ -40,12 +40,7 @@ describe("a profile picked and deleted at once", () => {
     t.cleanup();
   });
 
-  const makeActive = (value: number) =>
-    t.db
-      .insert(schema.appSettings)
-      .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value })
-      .onConflictDoUpdate({ target: schema.appSettings.key, set: { value } })
-      .run();
+  const makeActive = (id: number) => activateProfile(t.db, "contribution", id);
   const deleteRow = (id: number) =>
     t.db
       .delete(schema.contributionProfiles)
@@ -57,12 +52,7 @@ describe("a profile picked and deleted at once", () => {
       .from(schema.contributionProfiles)
       .all()
       .map((p) => p.id);
-  const activeId = () =>
-    t.db
-      .select()
-      .from(schema.appSettings)
-      .where(eq(schema.appSettings.key, SK_ACTIVE_CONTRIB_PROFILE_ID))
-      .get()?.value;
+  const activeId = () => activeProfileIdOf(t.db, "contribution");
 
   /** Runs `other` as the next save's transaction starts, as a save that committed just before. */
   const justBefore = (other: () => void) => {

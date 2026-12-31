@@ -8,8 +8,7 @@
  */
 import "./setup-mocks";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
-import * as sqliteSchema from "@/lib/db/schema-sqlite";
+import { activateProfile } from "../helpers/active-profile";
 import { contributionRouter } from "@/server/routers/contribution";
 import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
 import { peopleProcedures } from "@/server/routers/people";
@@ -59,14 +58,7 @@ async function dana(year: number, yearly: string) {
       contributionAccounts: { [String(accountId)]: amount(yearly) },
     },
   });
-  t.db
-    .insert(sqliteSchema.appSettings)
-    .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value: profileId })
-    .onConflictDoUpdate({
-      target: sqliteSchema.appSettings.key,
-      set: { value: profileId },
-    })
-    .run();
+  activateProfile(t.db, "contribution", profileId);
   return {
     medicareFrom: (medicareStart: string | null) =>
       t.caller.people.update({ id: personId, ...DANA, medicareStart }),

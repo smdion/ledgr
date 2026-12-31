@@ -626,9 +626,7 @@ describe.skipIf(skipWithoutPostgres)("row locks (PostgreSQL)", () => {
 
   it("a profile's delete waits on a save making it active, then refuses", async () => {
     const { db, schema } = app;
-    const { upsertSetting } = await import("@/server/data/settings");
-    const { SK_ACTIVE_SALARY_PROFILE_ID } =
-      await import("@/lib/constants/settings-keys");
+    const { makeActive } = await import("@/server/data/active-profile");
     const [picked] = await db
       .insert(schema.salaryProfiles)
       .values([
@@ -641,7 +639,7 @@ describe.skipIf(skipWithoutPostgres)("row locks (PostgreSQL)", () => {
     let chosen!: () => void;
     const choosing = new Promise<void>((r) => (chosen = r));
     const activating = db.transaction(async (tx) => {
-      await upsertSetting(tx, SK_ACTIVE_SALARY_PROFILE_ID, picked!.id);
+      await makeActive(tx, "salary", picked!.id);
       chosen();
       await held;
     });

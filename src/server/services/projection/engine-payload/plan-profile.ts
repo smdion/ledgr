@@ -12,10 +12,8 @@ import {
 } from "@/lib/pure/tax/filing-status";
 import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
-import {
-  resolveRetirementProfileIdFrom,
-  pickProfileSettingsRow,
-} from "@/lib/pure/household/retirement-profile";
+import { pickActiveProfile } from "@/lib/pure/household/active-profile";
+import { pickProfileSettingsRow } from "@/lib/pure/household/retirement-profile";
 import {
   resolveTaxYear,
   workingYearReturnOf,
@@ -53,7 +51,7 @@ export function planProfileOf(
     opts.retirementProfileId != null &&
     profiles.some((profile) => profile.id === opts.retirementProfileId)
       ? opts.retirementProfileId
-      : resolveRetirementProfileIdFrom(allAppSettings, profiles);
+      : (pickActiveProfile(profiles)?.id ?? null);
   const settings = readStoredInflation(
     pickProfileSettingsRow(data.retSettings, activeProfileId),
   );

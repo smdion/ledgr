@@ -6,7 +6,7 @@ import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { activateProfile } from "../helpers/active-profile";
 import { buildMilestoneInput } from "@/lib/pure/advice/milestones/input";
 import { evaluateMilestones } from "@/lib/pure/advice/milestones/milestones";
 import { effectiveHighIncomeLine } from "@/lib/pure/paycheck/high-income-line";
@@ -276,17 +276,7 @@ describe("milestones.recordReached on a household with contributions", () => {
         },
       },
     });
-    ctx.db
-      .insert(schema.appSettings)
-      .values({
-        key: SK_ACTIVE_CONTRIB_PROFILE_ID,
-        value: String(contributionProfileId),
-      })
-      .onConflictDoUpdate({
-        target: schema.appSettings.key,
-        set: { value: String(contributionProfileId) },
-      })
-      .run();
+    activateProfile(ctx.db, "contribution", contributionProfileId);
   });
   afterAll(() => ctx.cleanup());
 

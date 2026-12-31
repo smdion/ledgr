@@ -1,70 +1,44 @@
-/** Which Contribution or Salary Profile is active: the one reader of its stored id. */
+/** Which profile of each kind is active: the row marked `is_active`, at most one per kind (the
+ *  database refuses a second). Reads one id, and makes one active. */
 import { eq } from "drizzle-orm";
-import { logWarnOnce } from "@/lib/logger";
 import * as schema from "@/lib/db/schema";
-import type { Db } from "@/lib/db";
-import {
-  SK_ACTIVE_CONTRIB_PROFILE_ID,
-  SK_ACTIVE_RETIREMENT_PROFILE_ID,
-  SK_ACTIVE_SALARY_PROFILE_ID,
-} from "@/lib/constants/settings-keys";
-import { storedRowId } from "@/lib/utils/stored-integer";
+import type { DbOrTx } from "@/lib/db";
+import type { PlanProfileKind } from "@/lib/config/plans";
+import { lockPickedProfile } from "./lock-row";
 
-/** The app setting that holds each kind's active profile id. */
-export const ACTIVE_SETTING_KEY = {
-  contribution: SK_ACTIVE_CONTRIB_PROFILE_ID,
-  salary: SK_ACTIVE_SALARY_PROFILE_ID,
-  retirement: SK_ACTIVE_RETIREMENT_PROFILE_ID,
+export const PROFILE_TABLE = {
+  budget: schema.budgetProfiles,
+  contribution: schema.contributionProfiles,
+  salary: schema.salaryProfiles,
+  retirement: schema.retirementProfiles,
 } as const;
 
-type Kind = "contribution" | "salary";
-const storedValue = (
-  rows: readonly { key: string; value: unknown }[],
-  kind: Kind,
-) => rows.find((r) => r.key === ACTIVE_SETTING_KEY[kind])?.value;
-
-/** The active Contribution or Salary Profile's id among app settings rows: null when none is
- *  set, and when the stored value isn't a positive int4 id (logged once; it stays as stored). */
-export function activeProfileIdFrom(
-  rows: readonly { key: string; value: unknown }[],
-  kind: Kind,
-): number | null {
-  const raw = storedValue(rows, kind);
-  if (raw == null) return null;
-  const id = storedRowId(raw, null);
-  if (id === null)
-    logWarnOnce("active_profile_id_unreadable", `${kind}:${String(raw)}`, {
-      kind,
-      stored: raw,
-    });
-  return id;
-}
-
-/** The note for a saved active profile the read found no row for (gone, or not
- *  an id): none is active. Nothing when none is saved or the row was found. */
-export function activeProfileNotes(
-  rows: readonly { key: string; value: unknown }[],
-  kind: Kind,
-  found: boolean,
-): string[] {
-  if (found || storedValue(rows, kind) == null) return [];
-  const [title, counted] =
-    kind === "contribution"
-      ? ["Contribution Profile", "contributions"]
-      : ["Salary Profile", "salaries"];
-  return [
-    `The saved active ${title} is gone or can't be read, so none is active and no ${counted} are counted. Make one active in Profiles and Plans.`,
-  ];
-}
-
-/** The active Contribution or Salary Profile's id, read from its setting (activeProfileIdFrom). */
+/** The active profile's id; null when none of that kind is active. */
 export async function activeProfileId(
-  db: Pick<Db, "select">,
-  kind: "contribution" | "salary",
+  db: DbOrTx,
+  kind: PlanProfileKind,
 ): Promise<number | null> {
-  const rows = await db
-    .select()
-    .from(schema.appSettings)
-    .where(eq(schema.appSettings.key, ACTIVE_SETTING_KEY[kind]));
-  return activeProfileIdFrom(rows, kind);
+  const table = PROFILE_TABLE[kind];
+  const [row] = await db
+    .select({ id: table.id })
+    .from(table)
+    .where(eq(table.isActive, true));
+  return row?.id ?? null;
+}
+
+/** Make a profile its kind's only active one, inside the caller's transaction; `null` leaves none
+ *  active. NOT_FOUND when the profile is gone, with the one active before kept. */
+export async function makeActive(
+  tx: DbOrTx,
+  kind: PlanProfileKind,
+  id: number | null,
+): Promise<void> {
+  const table = PROFILE_TABLE[kind];
+  if (id !== null) await lockPickedProfile(tx, table, id);
+  await tx
+    .update(table)
+    .set({ isActive: false })
+    .where(eq(table.isActive, true));
+  if (id !== null)
+    await tx.update(table).set({ isActive: true }).where(eq(table.id, id));
 }

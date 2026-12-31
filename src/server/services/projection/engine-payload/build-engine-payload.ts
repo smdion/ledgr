@@ -169,8 +169,6 @@ export async function buildEnginePayload(
     individualAccounts,
   } = startingAccounts(data, {
     settings,
-    activeProfileId,
-    opts,
     perPersonSettings,
     asOfDate,
   });

@@ -104,8 +104,12 @@ function oldTables(): V0810Tables {
       { id: 3, name: "Lean (2)", salary_profile_id: null, overrides: {} },
     ],
     app_settings: [
-      { key: "active_salary_profile_id", value: 1 },
-      { key: "bonus_destinations", value: { "2": "spending", "1": "budget" } },
+      { id: 1, key: "active_salary_profile_id", value: 1 },
+      {
+        id: 2,
+        key: "bonus_destinations",
+        value: { "2": "spending", "1": "budget" },
+      },
     ],
   };
 }
@@ -328,8 +332,11 @@ describe("restoring a pre-v0.8.10 backup", () => {
       "2026-01-01T00:00:00Z",
     );
     expect(rows["app_settings"]!.map((s) => s["key"])).toEqual([
-      "active_salary_profile_id",
+      "converted_active_salary_profile_id",
       "tax_filing_status_upgrade",
+    ]);
+    expect(rows["salary_profiles"]!.filter((p) => p["is_active"])).toEqual([
+      expect.objectContaining({ id: 1 }),
     ]);
     expect(rows["scenarios"]![0]).not.toHaveProperty("overrides");
     expect(rows["scenarios"]![0]).not.toHaveProperty("is_baseline");

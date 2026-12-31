@@ -15,12 +15,7 @@ import { setupCodeFromLog } from "../helpers/setup-code";
 import type { Session } from "next-auth";
 import type { AppRouter } from "@/server/routers";
 import { BLANK_SALARY_ENTRY } from "@/lib/db/shapes/salary-entry-defaults";
-import {
-  SK_ACTIVE_CONTRIB_PROFILE_ID,
-  SK_ACTIVE_RETIREMENT_PROFILE_ID,
-  SK_ACTIVE_SALARY_PROFILE_ID,
-  SK_TAX_FILING_STATUS,
-} from "@/lib/constants/settings-keys";
+import { SK_TAX_FILING_STATUS } from "@/lib/constants/settings-keys";
 
 type Caller = ReturnType<AppRouter["createCaller"]>;
 
@@ -687,19 +682,15 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
       await admin.budget.setActiveProfile({ id: budget.id });
 
       // The active profile of each kind, as the Plans bar reads them.
-      const settings = await admin.settings.appSettings.list();
-      const active = (key: string) => {
-        const value = settings.find((s) => s.key === key)?.value;
-        return value == null ? undefined : Number(value);
-      };
-      const [firstRetirement] =
-        await admin.retirement.retirementProfiles.list();
+      const activeId = (profiles: { id: number; isActive: boolean }[]) =>
+        profiles.find((p) => p.isActive)?.id;
       const ids = {
-        salaryProfileId: active(SK_ACTIVE_SALARY_PROFILE_ID),
-        contributionProfileId: active(SK_ACTIVE_CONTRIB_PROFILE_ID),
+        salaryProfileId: activeId(await admin.salaryProfile.list()),
+        contributionProfileId: activeId(await admin.contributionProfile.list()),
         budgetProfileId: budget.id,
-        retirementProfileId:
-          active(SK_ACTIVE_RETIREMENT_PROFILE_ID) ?? firstRetirement?.id,
+        retirementProfileId: activeId(
+          await admin.retirement.retirementProfiles.list(),
+        ),
       };
       for (const [kind, id] of Object.entries(ids))
         expect(id, kind).toEqual(expect.any(Number));

@@ -26,7 +26,7 @@ import {
   MIN_POST_RETIREMENT_RAISE,
 } from "@/lib/constants";
 import { formatPercent } from "@/lib/utils/percent";
-import { resolveRetirementProfileId } from "@/server/data/retirement-profiles";
+import { activeProfileId } from "@/server/data/active-profile";
 import { adoptFirstRetirementProfile } from "@/server/services/profiles/first-retirement-profile";
 import {
   syncProfilePerson,
@@ -199,11 +199,11 @@ export async function upsertRetirementSettings(
     );
     const resolvedProfileId = profileIdGiven
       ? input.profileId!
-      : await resolveRetirementProfileId(tx);
+      : await activeProfileId(tx, "retirement");
     // No profile at all yet: this save makes the first one.
     const firstSave =
       resolvedProfileId == null &&
-      (!profileIdGiven || (await resolveRetirementProfileId(tx)) == null);
+      (!profileIdGiven || (await activeProfileId(tx, "retirement")) == null);
     const profileScope =
       resolvedProfileId != null
         ? eq(schema.retirementSettings.profileId, resolvedProfileId)

@@ -12,11 +12,6 @@ import type { Role } from "@/lib/config/roles";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { renderWithApp } from "../helpers/render-with-app";
 import {
-  SK_ACTIVE_CONTRIB_PROFILE_ID,
-  SK_ACTIVE_RETIREMENT_PROFILE_ID,
-  SK_ACTIVE_SALARY_PROFILE_ID,
-} from "@/lib/constants/settings-keys";
-import {
   mutationCalls,
   resetTrpcMock,
   setMutationResult,
@@ -43,8 +38,8 @@ import { SavingsAllocationPanel } from "@/components/profiles/savings/savings-al
 import { confirm, promptText } from "@/components/ui/confirm-dialog";
 
 const named = [
-  { id: 1, name: "Today" },
-  { id: 2, name: "Later" },
+  { id: 1, name: "Today", isActive: true },
+  { id: 2, name: "Later", isActive: false },
 ];
 
 beforeEach(() => {
@@ -73,18 +68,13 @@ beforeEach(() => {
   );
   setQuery(
     "budget.listProfileChoices",
-    named.map((p) => ({ ...p, isActive: p.id === 1, columnMonths: null })),
+    named.map((p) => ({ ...p, columnMonths: null })),
   );
   setQuery("savings.goalProfileAllocations.list", []);
   setQuery("contributionProfile.getComparisonData", {
     profiles: [],
     accounts: [],
   });
-  setQuery("settings.appSettings.list", [
-    { key: SK_ACTIVE_RETIREMENT_PROFILE_ID, value: 1 },
-    { key: SK_ACTIVE_SALARY_PROFILE_ID, value: 1 },
-    { key: SK_ACTIVE_CONTRIB_PROFILE_ID, value: 1 },
-  ]);
 });
 
 const renderTab = (tab: ReactElement) =>

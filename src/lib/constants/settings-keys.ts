@@ -7,17 +7,7 @@
 export const SK_BUDGET_ACTIVE_COLUMN = "budget_active_column";
 export const SK_BUDGET_NAME_COL_WIDTH = "budget_name_col_width";
 
-// ── Contribution Profile ────────────────────────────────────────────
-export const SK_ACTIVE_CONTRIB_PROFILE_ID = "active_contrib_profile_id";
-
-// ── Salary Profile ──────────────────────────────────────────────────
-export const SK_ACTIVE_SALARY_PROFILE_ID = "active_salary_profile_id";
-
-// ── Retirement Profile ──────────────────────────────────────────────
-/** The globally active Retirement Profile: useEffectiveProfileId's last tier (Plan's choice →
- *  local selection → this). Required: without it a household with no active Plan gets no
- *  profile and a blank retirement page. */
-export const SK_ACTIVE_RETIREMENT_PROFILE_ID = "active_retirement_profile_id";
+// ── Plans ───────────────────────────────────────────────────────────
 /** The Plan last applied (scenarios.id) — only so the header can offer
  *  "Update ‹Plan›" after a profile changes; which Plan is in use is derived
  *  from the active profiles, never read from here. */
@@ -137,9 +127,6 @@ export const SK_CHAT_USAGE = "chat_usage";
 /** app_settings keys describing the household's data (row ids, derived history, sync state),
  *  which "reset all data" clears with the tables; setup keys stay. */
 export const DATA_SETTING_KEYS: readonly string[] = [
-  SK_ACTIVE_CONTRIB_PROFILE_ID,
-  SK_ACTIVE_SALARY_PROFILE_ID,
-  SK_ACTIVE_RETIREMENT_PROFILE_ID,
   SK_LAST_APPLIED_PLAN_ID,
   SK_RETIREMENT_SNAPSHOT_ID,
   SK_TAX_RETURN_FILER,

@@ -23,6 +23,7 @@ import {
   viewerSession,
   adminSession,
 } from "./setup";
+import { activeProfileIdOf } from "../helpers/active-profile";
 import { budgetRouter } from "@/server/routers/budget";
 import { performanceRouter } from "@/server/routers/performance";
 import { retirementRouter } from "@/server/routers/retirement";
@@ -1112,9 +1113,8 @@ describe("retirement.retirementProfiles", () => {
       sourceProfileId: firstProfileId,
       name: "Second profile again",
     });
-    await caller.settings.appSettings.upsert({
-      key: "active_retirement_profile_id",
-      value: firstProfileId,
+    await caller.retirement.retirementProfiles.setActive({
+      id: firstProfileId,
     });
     await expect(
       caller.retirement.retirementProfiles.delete({ id: firstProfileId }),
@@ -1123,34 +1123,17 @@ describe("retirement.retirementProfiles", () => {
     await caller.retirement.retirementProfiles.delete({ id: recreated!.id });
   });
 
-  it("delete refuses the implicitly active profile when the setting is unset or stale", async () => {
-    const other = await caller.retirement.retirementProfiles.duplicate({
-      sourceProfileId: firstProfileId,
-      name: "Higher id",
-    });
-    const lowestId = Math.min(firstProfileId, other!.id);
-    const highestId = Math.max(firstProfileId, other!.id);
-
-    // Unset: the lowest id is the active profile.
-    db.delete(sqliteSchema.appSettings)
-      .where(eq(sqliteSchema.appSettings.key, "active_retirement_profile_id"))
-      .run();
+  it("setActive refuses a profile that is gone, and the setting that named the active one can't be written", async () => {
     await expect(
-      caller.retirement.retirementProfiles.delete({ id: lowestId }),
-    ).rejects.toThrow(/active profile/);
-
-    // Stale (points at a profile that no longer exists): same fallback. A save of one is refused.
-    const stale = { key: "active_retirement_profile_id", value: 999999 };
-    await expect(
-      caller.settings.appSettings.upsert(stale),
+      caller.retirement.retirementProfiles.setActive({ id: 999999 }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
-    db.insert(sqliteSchema.appSettings).values(stale).run();
     await expect(
-      caller.retirement.retirementProfiles.delete({ id: lowestId }),
-    ).rejects.toThrow(/active profile/);
-
-    // The non-active one still deletes.
-    await caller.retirement.retirementProfiles.delete({ id: highestId });
+      caller.settings.appSettings.upsert({
+        key: "active_retirement_profile_id",
+        value: firstProfileId,
+      }),
+    ).rejects.toThrow();
+    expect(activeProfileIdOf(db, "retirement")).toBe(firstProfileId);
   });
 
   it("delete refuses to remove a profile a Plan is set to", async () => {

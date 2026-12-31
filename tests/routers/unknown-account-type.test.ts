@@ -22,7 +22,6 @@ import {
   seedStandardDataset,
 } from "./setup";
 import { eq } from "drizzle-orm";
-import { SK_ACTIVE_RETIREMENT_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { requireJobNetPay } from "../helpers/require-job-net-pay";
 import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
@@ -83,12 +82,9 @@ function seedHousehold(db: BetterSQLite3Database<typeof schema>) {
   // The first profile, active, with the person's own row holding their raise rate.
   const { id: profileId } = db
     .insert(schema.retirementProfiles)
-    .values({ name: "Invented Plan", growthChoice: "default" })
+    .values({ name: "Invented Plan", growthChoice: "default", isActive: true })
     .returning({ id: schema.retirementProfiles.id })
     .get();
-  db.insert(schema.appSettings)
-    .values({ key: SK_ACTIVE_RETIREMENT_PROFILE_ID, value: profileId })
-    .run();
   db.insert(schema.retirementProfilePeople)
     .values({
       profileId,

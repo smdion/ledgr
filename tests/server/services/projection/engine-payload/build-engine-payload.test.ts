@@ -33,6 +33,7 @@ import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import type { Db } from "@/lib/db";
 import { openingTotals } from "@/lib/pure/accounts/opening-totals";
+import { activateProfile } from "../../../../helpers/active-profile";
 import { pastTypedBudgetNote } from "@/lib/config/display-labels/retirement-projection";
 import { projectionNotCovered } from "@/lib/config/plan-exclusions";
 
@@ -529,10 +530,7 @@ describe("each retirement profile stands alone", () => {
       .insert(schema.retirementProfilePeople)
       .values({ profileId: other, personId, retirementAge: 50, endAge: 95 })
       .run();
-    anyDb
-      .insert(schema.appSettings)
-      .values({ key: "active_retirement_profile_id", value: active })
-      .run();
+    activateProfile(db, "retirement", active!);
   });
 
   afterAll(() => cleanup());
@@ -562,7 +560,7 @@ describe("the planned retirement year reads each age as the engine does", () => 
     const anyDb = db as any;
     const profileId = anyDb
       .insert(schema.retirementProfiles)
-      .values({ name: "Plan", growthChoice: "default" })
+      .values({ name: "Plan", growthChoice: "default", isActive: true })
       .returning({ id: schema.retirementProfiles.id })
       .get().id as number;
     await seedRetirementSettings(db, alex, { profileId });
@@ -670,7 +668,7 @@ describe("buildEnginePayload — a budget figure typed before the projection's f
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     activeProfileId = (db as any)
       .insert(schema.retirementProfiles)
-      .values({ name: "Current Plan", growthChoice: "default" })
+      .values({ name: "Current Plan", growthChoice: "default", isActive: true })
       .returning({ id: schema.retirementProfiles.id })
       .get().id;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

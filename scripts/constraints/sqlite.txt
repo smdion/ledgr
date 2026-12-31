@@ -71,6 +71,7 @@ contribution_limits: primary key (id)
 contribution_limits: unique index contribution_limits_year_type_idx (tax_year, limit_type)
 contribution_profiles: primary key (id)
 contribution_profiles: unique index contribution_profiles_name_unique (name)
+contribution_profiles: unique index contribution_profiles_one_active_idx (is_active) partial
 debts: foreign key (owner_person_id) references people(id) on delete restrict on update no action
 debts: index debts_owner_person_id_idx (owner_person_id)
 debts: primary key (id)
@@ -195,6 +196,7 @@ retirement_profiles: foreign key (retirement_budget_profile_id) references budge
 retirement_profiles: index retirement_profiles_retirement_budget_profile_id_idx (retirement_budget_profile_id)
 retirement_profiles: primary key (id)
 retirement_profiles: unique index retirement_profiles_name_unique (name)
+retirement_profiles: unique index retirement_profiles_one_active_idx (is_active) partial
 retirement_salary_overrides: foreign key (contribution_profile_id) references contribution_profiles(id) on delete set null on update no action
 retirement_salary_overrides: foreign key (person_id) references people(id) on delete restrict on update no action
 retirement_salary_overrides: foreign key (profile_id) references retirement_profiles(id) on delete cascade on update no action
@@ -215,6 +217,7 @@ return_rate_table: primary key (id)
 return_rate_table: unique index return_rate_table_age_unique (age)
 salary_profiles: primary key (id)
 salary_profiles: unique index salary_profiles_name_unique (name)
+salary_profiles: unique index salary_profiles_one_active_idx (is_active) partial
 savings_allocation_overrides: foreign key (goal_id) references savings_goals(id) on delete cascade on update no action
 savings_allocation_overrides: primary key (id)
 savings_allocation_overrides: unique index savings_alloc_override_goal_month_idx (goal_id, month_date)

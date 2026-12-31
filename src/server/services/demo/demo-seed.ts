@@ -7,10 +7,6 @@ import { toNumber } from "@/lib/utils/numbers";
 import { contributionScalingFor } from "@/lib/config/contribution-scaling";
 import { accountMatchColumns } from "@/lib/pure/contributions/match-writes";
 import type { AccountCategory } from "@/lib/config/account-types";
-import {
-  SK_ACTIVE_CONTRIB_PROFILE_ID,
-  SK_ACTIVE_SALARY_PROFILE_ID,
-} from "@/lib/constants/settings-keys";
 import { speculativeJobValues } from "@/server/data/jobs";
 import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
 import { SETTLED_MARKER } from "@/lib/db/migrate/v0113-filing-status";
@@ -77,19 +73,11 @@ export async function seedProfile(
     };
   }
   if (Object.keys(salaryPinsByJobId).length > 0) {
-    const [demoSalaryProfile] = await db
-      .insert(schema.salaryProfiles)
-      .values({
-        name: "Demo Salary",
-        salaries: salaryPinsByJobId,
-      })
-      .returning({ id: schema.salaryProfiles.id });
-    if (demoSalaryProfile) {
-      await db.insert(schema.appSettings).values({
-        key: SK_ACTIVE_SALARY_PROFILE_ID,
-        value: demoSalaryProfile.id,
-      });
-    }
+    await db.insert(schema.salaryProfiles).values({
+      name: "Demo Salary",
+      salaries: salaryPinsByJobId,
+      isActive: true,
+    });
   }
 
   // 3. Budget profiles
@@ -219,21 +207,13 @@ export async function seedProfile(
     }
   }
   if (Object.keys(contributionActiveFieldsByAccountId).length > 0) {
-    const [demoContributionProfile] = await db
-      .insert(schema.contributionProfiles)
-      .values({
-        name: "Demo Contribution",
-        contributionActiveFields: {
-          contributionAccounts: contributionActiveFieldsByAccountId,
-        },
-      })
-      .returning({ id: schema.contributionProfiles.id });
-    if (demoContributionProfile) {
-      await db.insert(schema.appSettings).values({
-        key: SK_ACTIVE_CONTRIB_PROFILE_ID,
-        value: demoContributionProfile.id,
-      });
-    }
+    await db.insert(schema.contributionProfiles).values({
+      name: "Demo Contribution",
+      contributionActiveFields: {
+        contributionAccounts: contributionActiveFieldsByAccountId,
+      },
+      isActive: true,
+    });
   }
 
   // 9. Portfolio snapshots

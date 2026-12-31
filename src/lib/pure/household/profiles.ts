@@ -26,7 +26,7 @@ export function canDeleteBudgetProfile(profile: {
 
 /**
  * Whether a contribution profile can be deleted: at least one profile must remain
- * for the active setting to point at. The "used by a Plan" guard lives in the
+ * to make active. The "used by a Plan" guard lives in the
  * router (assertNoPlanUses), which names the Plans.
  */
 export function canDeleteContributionProfile(

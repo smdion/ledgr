@@ -49,18 +49,15 @@ const backup = (profile?: { id: number; name: string }): Tables => ({
   retirement_profile_people: [],
 });
 
-/** The profiles, the active setting, the settings rows' profile and the
+/** The profiles, whether the first is active, the settings rows' profile and the
  *  first profile's per-person rows, from a backup's rows. */
 function adoption(t: Record<string, unknown[]>): Adoption {
   const rows = (table: string) => (t[table] ?? []) as Record<string, unknown>[];
   const profiles = rows("retirement_profiles");
   const first = profiles[0]?.["id"];
-  const active = rows("app_settings").find(
-    (r) => r["key"] === "active_retirement_profile_id",
-  );
   return {
     profiles: profiles.map((p) => String(p["name"])),
-    activeIsFirst: active !== undefined && active["value"] === first,
+    activeIsFirst: profiles[0]?.["is_active"] === true,
     settings: rows("retirement_settings").map((s) => ({
       id: Number(s["id"]),
       inProfile: s["profile_id"] != null && s["profile_id"] === first,
@@ -105,10 +102,10 @@ describe("the first-retirement-profile tag", () => {
     );
   });
 
-  it("a backup that has a profile gets no other", () => {
+  it("a backup that has a profile restores with that one alone, active", () => {
     expect(adoption(restored(backup(HELD_PROFILE)))).toEqual({
       profiles: [HELD_PROFILE.name],
-      activeIsFirst: false,
+      activeIsFirst: true,
       settings: [{ id: 901, inProfile: false }],
       personRows: [],
     });

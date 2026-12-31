@@ -17,6 +17,7 @@ import {
   seedPerson,
 } from "./setup";
 import { createTestCaller } from "./setup-app";
+import { activateProfile } from "../helpers/active-profile";
 import { investor } from "../fixtures/reading-households";
 import { recordedMatchTerms } from "@/lib/pure/net-worth/year-close-record";
 import { listClosedYears } from "@/server/data/performance-rows";
@@ -307,9 +308,7 @@ describe("closing a year with parts missing", () => {
       async (db) => {
         await investor(db);
         db.delete(schema.retirementProfileGlidePaths).run();
-        db.delete(schema.appSettings)
-          .where(eq(schema.appSettings.key, "active_contrib_profile_id"))
-          .run();
+        activateProfile(db, "contribution", null);
       },
       async (ctx) => {
         const record = await closeYear(ctx);

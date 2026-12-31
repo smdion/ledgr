@@ -5,7 +5,6 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import {
   mutationCalledPaths,
   mutationCalls,
@@ -30,10 +29,9 @@ beforeEach(() => {
   resetTrpcMock();
   setQuery("people.list", [{ id: 1, name: "Alex" }]);
   setQuery("jobs.list", [{ id: 10, employerName: "Acme" }]);
-  setQuery("settings.appSettings.list", [
-    { key: SK_ACTIVE_CONTRIB_PROFILE_ID, value: 4 },
+  setQuery("contributionProfile.list", [
+    { id: 4, name: "Current Jobs", isActive: true },
   ]);
-  setQuery("contributionProfile.list", [{ id: 4, name: "Current Jobs" }]);
   setQuery("contributionProfile.getComparisonData", {
     profiles: [{ id: 4, accountActiveFields: {} }],
   });

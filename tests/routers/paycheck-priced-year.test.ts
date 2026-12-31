@@ -14,10 +14,8 @@ import {
   seedJob,
   seedPerson,
 } from "./setup";
-import {
-  SK_ACTIVE_CONTRIB_PROFILE_ID,
-  SK_TAX_FILING_STATUS,
-} from "@/lib/constants/settings-keys";
+import { SK_TAX_FILING_STATUS } from "@/lib/constants/settings-keys";
+import { activateProfile } from "../helpers/active-profile";
 import { paycheckRouter } from "@/server/routers/paycheck";
 import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
 
@@ -62,10 +60,7 @@ async function priced(now: string, dateOfBirth: string) {
         deductions: {},
       },
     });
-    ctx.sqlite
-      .prepare("DELETE FROM app_settings WHERE key = ?")
-      .run(SK_ACTIVE_CONTRIB_PROFILE_ID);
-    seedAppSetting(ctx.db, SK_ACTIVE_CONTRIB_PROFILE_ID, profileId);
+    activateProfile(ctx.db, "contribution", profileId);
     // The household's return status (a W-4 never stands in for it).
     seedAppSetting(ctx.db, SK_TAX_FILING_STATUS, "MFJ");
     const s = await ctx.caller.paycheck.computeSummary();

@@ -605,7 +605,7 @@ describe("transformBackupToCurrentSchema — v0.7.x Retirement Profiles backfill
     expect(bobRow.ss_start_age).toBe(67);
   });
 
-  it("sets active_retirement_profile_id in app_settings so the Retirement page doesn't render blank", () => {
+  it("makes the backfilled profile the active one so the Retirement page doesn't render blank", () => {
     const tables = makeBackup({
       people: [{ id: 1, name: "Alice", is_primary_user: true }],
       retirement_settings: [
@@ -619,19 +619,9 @@ describe("transformBackupToCurrentSchema — v0.7.x Retirement Profiles backfill
       CURRENT_VERSION,
     );
 
-    const appSettings = result.tables["app_settings"] as Record<
-      string,
-      unknown
-    >[];
-    const activeRow = appSettings.find(
-      (r) => r.key === "active_retirement_profile_id",
-    );
-    expect(activeRow).toBeDefined();
-    const profile = result.tables["retirement_profiles"]![0] as Record<
-      string,
-      unknown
-    >;
-    expect(activeRow!.value).toBe(profile.id);
+    expect(result.tables["retirement_profiles"]).toEqual([
+      expect.objectContaining({ is_active: true }),
+    ]);
   });
 
   it("is a no-op when there is no retirement_settings data at all (fresh household, matches the migration's own WHERE EXISTS guard)", () => {
@@ -674,9 +664,10 @@ describe("transformBackupToCurrentSchema — v0.7.x Retirement Profiles backfill
       CURRENT_VERSION,
     );
     // 0038 adds the nullable retirement_profiles.tax_params_year
-    // column to every restored row; the profile's identity is untouched.
+    // column to every restored row, and the only profile is the active one;
+    // its identity is untouched.
     expect(result.tables["retirement_profiles"]).toEqual([
-      { id: 42, name: "My Real Plan", tax_params_year: null },
+      { id: 42, name: "My Real Plan", tax_params_year: null, is_active: true },
     ]);
     const settingsRow = result.tables["retirement_settings"]![0] as Record<
       string,
@@ -748,13 +739,39 @@ describe("transformBackupToCurrentSchema — v0.7_final / v0.8.0 baseline", () =
   for (const tag of ["v0.7_final", "0000_v8_initial_schema"]) {
     it(`round-trips a fully-current export unchanged (${tag})`, () => {
       const tables = currentShapeBackup();
-      const after = JSON.stringify(withSettledMarker(tables));
+      const settled = withSettledMarker<Record<string, unknown[]>>(tables);
+      const settings = settled["app_settings"] as Record<string, unknown>[];
+      // No setting names one of these, so none is active.
+      const inactive = (table: string) =>
+        (settled[table] as Record<string, unknown>[]).map((p) => ({
+          ...p,
+          is_active: false,
+        }));
+      const after = JSON.stringify({
+        ...settled,
+        salary_profiles: inactive("salary_profiles"),
+        contribution_profiles: inactive("contribution_profiles"),
+        retirement_profiles: [
+          {
+            id: 1,
+            name: "Current Plan",
+            tax_params_year: null,
+            is_active: true,
+          },
+        ],
+        app_settings: settings.map((s) =>
+          s["key"] === "active_retirement_profile_id"
+            ? { ...s, key: "converted_active_retirement_profile_id" }
+            : s,
+        ),
+      });
       const result = transformBackupToCurrentSchema(
         tables,
         tag,
         CURRENT_VERSION,
       );
-      // No table added or dropped, no row changed; the filing-status marker added.
+      // No table added or dropped. The filing-status marker is added, and the active
+      // Retirement Profile is marked on its own row instead of named by a setting.
       expect(JSON.stringify(result.tables)).toBe(after);
     });
 
@@ -787,7 +804,7 @@ describe("transformBackupToCurrentSchema — v0.7_final / v0.8.0 baseline", () =
       unknown
     >[];
     const pointer = appSettings.find(
-      (r) => r["key"] === "active_retirement_profile_id",
+      (r) => r["key"] === "converted_active_retirement_profile_id",
     );
     expect(pointer).toBeDefined();
     expect(pointer!["id"]).toBe(8); // max(7) + 1

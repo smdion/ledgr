@@ -11,6 +11,7 @@ import {
   MIGRATION_CONVERTERS,
   runConverterSqlite,
 } from "@/lib/db/migrate/migration-converters";
+import journal from "../../drizzle-sqlite/meta/_journal.json";
 
 const FOLDER = path.join(process.cwd(), "drizzle-sqlite");
 const statements = fs
@@ -58,18 +59,21 @@ describe("the squashed baseline (SQLite)", () => {
   // A fresh install skips the squashed tags' converters, so the seed must
   // hold whatever they would write: else its own backup, which every
   // converter reads on restore, comes back changed.
-  it("leaves every registered converter nothing to write", () => {
+  it("leaves every squashed tag's converter nothing to write", () => {
     const db = baselineDb();
-    for (const tag of Object.keys(MIGRATION_CONVERTERS))
+    const run = new Set(journal.entries.map((e) => e.tag));
+    for (const tag of Object.keys(MIGRATION_CONVERTERS).filter(
+      (t) => !run.has(t),
+    ))
       for (const phase of ["beforeSql", "afterSql"] as const) {
-        const run = runConverterSqlite(
+        const result = runConverterSqlite(
           db,
           MIGRATION_CONVERTERS,
           tag,
           phase,
           new Date("2026-06-15T12:00:00Z"),
         );
-        const { updates = 0, inserts = 0, deletes = 0 } = run ?? {};
+        const { updates = 0, inserts = 0, deletes = 0 } = result ?? {};
         expect([tag, updates + inserts + deletes]).toEqual([tag, 0]);
       }
   });

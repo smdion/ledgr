@@ -2,13 +2,14 @@
  * `loadActiveRetirementSettings` (server/data/retirement-settings.ts): the
  * one read of the active profile's household row that the high-income line,
  * the caps and Relocation share. Guards profile independence (RULES): the
- * active profile's row, the lowest id when the setting is unset or stale.
+ * active profile's row.
  */
 import "../../helpers/setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
 import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
 import { readsOf } from "@/server/data/request-scope";
+import { activateProfile } from "../../helpers/active-profile";
 import { createTestDb, type TestDbContext } from "../../helpers/db-harness";
 
 describe("loadActiveRetirementSettings", () => {
@@ -39,25 +40,14 @@ describe("loadActiveRetirementSettings", () => {
 
   afterAll(() => ctx.cleanup());
 
-  const setting = (value: unknown) => [
-    { key: "active_retirement_profile_id", value },
-  ];
-
   it("reads the active profile's row", async () => {
-    const row = await loadActiveRetirementSettings(
-      readsOf(ctx.rawDb),
-      setting(secondProfile),
-    );
-    expect(row?.annualInflation).toBe("0.04");
-  });
-
-  it("falls back to the lowest profile id when the setting is unset or stale", async () => {
-    for (const appSettings of [[], setting(9999)]) {
-      const row = await loadActiveRetirementSettings(
-        readsOf(ctx.rawDb),
-        appSettings,
-      );
-      expect(row?.annualInflation).toBe("0.02");
+    for (const [profileId, rate] of [
+      [firstProfile, "0.02"],
+      [secondProfile, "0.04"],
+    ] as const) {
+      activateProfile(ctx.db, "retirement", profileId);
+      const row = await loadActiveRetirementSettings(readsOf(ctx.rawDb));
+      expect(row?.annualInflation).toBe(rate);
     }
   });
 });

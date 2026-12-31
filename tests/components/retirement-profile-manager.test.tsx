@@ -8,7 +8,6 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, fireEvent, waitFor } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { renderWithApp } from "../helpers/render-with-app";
-import { SK_ACTIVE_RETIREMENT_PROFILE_ID } from "@/lib/constants/settings-keys";
 import {
   mutationCalls,
   resetTrpcMock,
@@ -30,13 +29,10 @@ beforeEach(() => {
   resetTrpcMock();
   localStorage.clear();
   setQuery("retirement.retirementProfiles.list", [
-    { id: 1, name: "Current", taxParamsYear: null },
-    { id: 2, name: "Retire Early", taxParamsYear: null },
+    { id: 1, name: "Current", isActive: true, taxParamsYear: null },
+    { id: 2, name: "Retire Early", isActive: false, taxParamsYear: null },
   ]);
   setQuery("settings.taxBrackets.list", [{ taxYear: 2025 }, { taxYear: 2026 }]);
-  setQuery("settings.appSettings.list", [
-    { key: SK_ACTIVE_RETIREMENT_PROFILE_ID, value: 1 },
-  ]);
 });
 
 function renderManager(role: "admin" | "viewer" = "admin", locked = false) {
@@ -67,7 +63,9 @@ describe("RetirementProfileManager", () => {
       ]),
     );
     await waitFor(() => expect(onView).toHaveBeenLastCalledWith(3));
-    expect(mutationCalls("settings.appSettings.upsert")).toEqual([]);
+    expect(mutationCalls("retirement.retirementProfiles.setActive")).toEqual(
+      [],
+    );
   });
 
   it('"+ New" copies the viewed profile, or another one the household picks', () => {

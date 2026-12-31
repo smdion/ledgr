@@ -4,11 +4,8 @@ import { asc, eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 import { readStoredInflation } from "@/lib/db/stored-inflation-rate";
-import {
-  pickProfileSettingsRow,
-  resolveRetirementProfileIdFrom,
-} from "@/lib/pure/household/retirement-profile";
-import { listRetirementProfiles } from "@/server/data/active-retirement-profile";
+import { pickProfileSettingsRow } from "@/lib/pure/household/retirement-profile";
+import { loadActiveRetirementProfile } from "@/server/data/active-retirement-profile";
 import type { Reads } from "@/server/data/request-scope";
 
 /** Every Retirement Profile's settings row, in no set order. */
@@ -17,22 +14,16 @@ export function listRetirementSettings(db: DbOrTx) {
 }
 
 /**
- * The settings row of the active retirement profile (unset or stale = the
- * lowest id), its inflation rate held (readStoredInflation).
+ * The settings row of the active retirement profile, its inflation rate held
+ * (readStoredInflation).
  */
-export async function loadActiveRetirementSettings(
-  reads: Pick<Reads, "load">,
-  appSettings: { key: string; value: unknown }[],
-) {
-  const [retSettings, retProfiles] = await Promise.all([
+export async function loadActiveRetirementSettings(reads: Pick<Reads, "load">) {
+  const [retSettings, active] = await Promise.all([
     reads.load(listRetirementSettings),
-    reads.load(listRetirementProfiles),
+    loadActiveRetirementProfile(reads),
   ]);
   return readStoredInflation(
-    pickProfileSettingsRow(
-      retSettings,
-      resolveRetirementProfileIdFrom(appSettings, retProfiles),
-    ),
+    pickProfileSettingsRow(retSettings, active?.id ?? null),
   );
 }
 

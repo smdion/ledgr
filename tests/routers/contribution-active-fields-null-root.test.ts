@@ -13,13 +13,12 @@ vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
 import {
   adminSession,
   createTestCallerFor,
-  seedAppSetting,
   seedContributionAccount,
   seedContributionProfile,
   seedJob,
   seedPerson,
 } from "./setup";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { activateProfile } from "../helpers/active-profile";
 import { requireJobNetPay } from "../helpers/require-job-net-pay";
 import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
 import { assertWithinIrsLimits } from "@/server/services/contributions/caps";
@@ -45,10 +44,7 @@ async function underRoot(root: "null" | "{}") {
     const jobId = seedJob(db, personId, { payPeriod: "biweekly" });
     const accountId = seedContributionAccount(db, { personId, jobId });
     const profileId = seedContributionProfile(db, { name: "Hand edited" });
-    sqlite
-      .prepare("DELETE FROM app_settings WHERE key = ?")
-      .run(SK_ACTIVE_CONTRIB_PROFILE_ID);
-    seedAppSetting(db, SK_ACTIVE_CONTRIB_PROFILE_ID, profileId);
+    activateProfile(db, "contribution", profileId);
     sqlite
       .prepare(
         "UPDATE contribution_profiles SET contribution_active_fields = ? WHERE id = ?",

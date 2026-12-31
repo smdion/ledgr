@@ -1805,7 +1805,7 @@
   },
   "src/lib/constants/settings-keys.ts": {
     "ratchet/no-abbreviation": {
-      "count": 2
+      "count": 1
     }
   },
   "src/lib/db/backup/backup-transforms.ts": {
@@ -3073,7 +3073,7 @@
   },
   "src/server/data/retirement-settings.ts": {
     "ratchet/no-abbreviation": {
-      "count": 2
+      "count": 1
     }
   },
   "src/server/data/sub-accounts.ts": {
@@ -3462,7 +3462,7 @@
   },
   "src/server/services/profile-selection.ts": {
     "ratchet/no-abbreviation": {
-      "count": 3
+      "count": 2
     }
   },
   "src/server/services/profiles/first-retirement-profile.ts": {
@@ -3482,7 +3482,7 @@
   },
   "src/server/services/projection/engine-payload/accounts.ts": {
     "ratchet/no-abbreviation": {
-      "count": 2
+      "count": 1
     }
   },
   "src/server/services/projection/engine-payload/budget-expenses.ts": {

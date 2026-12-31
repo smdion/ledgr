@@ -8,7 +8,6 @@
  */
 import "../../../routers/setup-mocks";
 import { describe, it, expect } from "vitest";
-import { eq } from "drizzle-orm";
 import {
   seedPerson,
   seedJob,
@@ -18,7 +17,7 @@ import {
 import { createTestCaller } from "../../../routers/setup-app";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { loadContributionMix } from "@/server/services/contributions/contribution-mix";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { activateProfile } from "../../../helpers/active-profile";
 import type { Db } from "@/lib/db";
 
 const TEN_PERCENT = {
@@ -70,12 +69,7 @@ async function mixFor(
       deductions: {},
     },
   });
-  db.delete(sqliteSchema.appSettings)
-    .where(eq(sqliteSchema.appSettings.key, SK_ACTIVE_CONTRIB_PROFILE_ID))
-    .run();
-  db.insert(sqliteSchema.appSettings)
-    .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value: profileId })
-    .run();
+  activateProfile(db, "contribution", profileId);
   // The job with no entry in the active Salary Profile: its pay is unknown.
   if (noPay) db.update(sqliteSchema.salaryProfiles).set({ salaries: {} }).run();
   const mix = (await loadContributionMix(db as unknown as Db, asOf)).get(
@@ -269,12 +263,7 @@ describe("a person's own percent-of-pay row (no job of its own)", () => {
         deductions: {},
       },
     });
-    db.delete(sqliteSchema.appSettings)
-      .where(eq(sqliteSchema.appSettings.key, SK_ACTIVE_CONTRIB_PROFILE_ID))
-      .run();
-    db.insert(sqliteSchema.appSettings)
-      .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value: profileId })
-      .run();
+    activateProfile(db, "contribution", profileId);
     const mix = await loadContributionMix(
       db as unknown as Db,
       new Date(2026, 5, 15),

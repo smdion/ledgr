@@ -12,13 +12,10 @@ export function useProfileManagerState() {
     useActiveContributionProfile();
   const profilesQuery = trpc.contributionProfile.list.useQuery();
   const { data: profiles } = profilesQuery;
-  // What the switch warning reads: every profile's entries, and the saved setting naming the
-  // active one. No switch is offered before both are in.
+  // What the switch warning reads: every profile's entries, and the list's active one. No switch
+  // is offered before both are in.
   const compareQuery = trpc.contributionProfile.getComparisonData.useQuery();
   const { data: compareData } = compareQuery;
-  const settingsQuery = trpc.settings.appSettings.list.useQuery(undefined, {
-    staleTime: 60_000,
-  });
   const [selectedProfileId, setSelectedProfileId] = useState<number | null>(
     null,
   );
@@ -66,8 +63,7 @@ export function useProfileManagerState() {
   });
   const { duplicate } = useDuplicateProfile(duplicateMutation);
 
-  // Local selection, else the active profile (a gone row reads as none:
-  // useActiveContributionProfile, and nothing writes another id).
+  // Local selection, else the active profile.
   const { profileId: effectiveSelectedId, source: effectiveSelectedSource } =
     useEffectiveProfileId("contribution", {
       validIds: profiles?.map((p) => p.id),
@@ -89,7 +85,6 @@ export function useProfileManagerState() {
     profilesQuery,
     compareData,
     compareQuery,
-    settingsQuery,
     setSelectedProfileId,
     creatingNew,
     setCreatingNew,

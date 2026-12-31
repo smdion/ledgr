@@ -5,32 +5,30 @@
  */
 import "../routers/setup-mocks";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { eq } from "drizzle-orm";
-import * as sqliteSchema from "@/lib/db/schema-sqlite";
-import {
-  SK_ACTIVE_CONTRIB_PROFILE_ID,
-  SK_ACTIVE_SALARY_PROFILE_ID,
-} from "@/lib/constants/settings-keys";
+import { activateProfile } from "../helpers/active-profile";
 import { resolveProfileSelection } from "@/server/services/profile-selection";
-import { createTestCallerFor } from "../routers/setup";
+import {
+  createTestCallerFor,
+  seedContributionProfile,
+  seedSalaryProfile,
+} from "../routers/setup";
 
 // The test reads the database handles only, so it needs no routers.
 const createTestCaller = createTestCallerFor({});
 
 describe("resolveProfileSelection", () => {
   let harness: Awaited<ReturnType<typeof createTestCaller>>;
+  let contribution: number;
+  let salary: number;
   beforeAll(async () => {
     harness = await createTestCaller();
-    for (const [key, value] of [
-      [SK_ACTIVE_CONTRIB_PROFILE_ID, "7"],
-      [SK_ACTIVE_SALARY_PROFILE_ID, "8"],
-    ] as const) {
-      harness.db
-        .delete(sqliteSchema.appSettings)
-        .where(eq(sqliteSchema.appSettings.key, key))
-        .run();
-      harness.db.insert(sqliteSchema.appSettings).values({ key, value }).run();
-    }
+    const { db } = harness;
+    contribution = seedContributionProfile(db, { name: "Active savings" });
+    seedSalaryProfile(db, { name: "Not active" });
+    salary = seedSalaryProfile(db, { name: "Active pay" });
+    activateProfile(db, "contribution", contribution);
+    activateProfile(db, "salary", salary);
+    expect(salary).not.toBe(contribution);
   });
   afterAll(() => harness.cleanup());
 
@@ -38,17 +36,17 @@ describe("resolveProfileSelection", () => {
 
   it("takes the active profiles when nothing is picked", async () => {
     expect(await resolveProfileSelection(scope())).toEqual({
-      contribProfileId: 7,
-      salaryProfileId: 8,
+      contribProfileId: contribution,
+      salaryProfileId: salary,
     });
   });
 
   it("takes each pick over the active one, and null as none", async () => {
-    expect(await resolveProfileSelection(scope(), { contribution: 2 })).toEqual(
-      { contribProfileId: 2, salaryProfileId: 8 },
+    expect(await resolveProfileSelection(scope(), { contribution: 1 })).toEqual(
+      { contribProfileId: 1, salaryProfileId: salary },
     );
     expect(
-      await resolveProfileSelection(scope(), { contribution: null, salary: 3 }),
-    ).toEqual({ contribProfileId: null, salaryProfileId: 3 });
+      await resolveProfileSelection(scope(), { contribution: null, salary: 1 }),
+    ).toEqual({ contribProfileId: null, salaryProfileId: 1 });
   });
 });

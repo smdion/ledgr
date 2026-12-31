@@ -258,7 +258,7 @@ describe("ToolsPage smoke", () => {
     },
   );
 
-  /** The active Retirement Profile (the lowest id), with its FI target spending and column. */
+  /** The active Retirement Profile, with its FI target spending and column. */
   const retirementProfile = (
     fiSpending: "todays_budget" | "retirement_budget",
     retirementBudgetColumn: number | null,
@@ -268,6 +268,7 @@ describe("ToolsPage smoke", () => {
     {
       id: 4,
       name: "Base",
+      isActive: true,
       fiSpending,
       retirementBudgetProfileId,
       retirementBudgetColumn,

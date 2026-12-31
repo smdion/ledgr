@@ -9,7 +9,7 @@
  */
 import "./setup-mocks";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { activateProfile } from "../helpers/active-profile";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { autoMaxView } from "@/lib/pure/contributions/auto-max";
 import { householdWithheldSoFar } from "@/lib/pure/paycheck/year-schedule";
@@ -105,14 +105,7 @@ async function cara(
       contributionAccounts: { [String(accountId)]: percent("5") },
     },
   });
-  t.db
-    .insert(sqliteSchema.appSettings)
-    .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value: profileId })
-    .onConflictDoUpdate({
-      target: sqliteSchema.appSettings.key,
-      set: { value: profileId },
-    })
-    .run();
+  activateProfile(t.db, "contribution", profileId);
   return {
     save: (value: string) =>
       t.caller.contributionProfile.setAccountActiveFields({
@@ -190,14 +183,7 @@ async function ari() {
       },
     },
   });
-  t.db
-    .insert(sqliteSchema.appSettings)
-    .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value: profileId })
-    .onConflictDoUpdate({
-      target: sqliteSchema.appSettings.key,
-      set: { value: profileId },
-    })
-    .run();
+  activateProfile(t.db, "contribution", profileId);
   return {
     save: (value: string) =>
       t.caller.contributionProfile.setAccountActiveFields({

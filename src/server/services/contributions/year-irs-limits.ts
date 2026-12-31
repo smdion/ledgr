@@ -32,7 +32,7 @@ export async function readYearsIrsLimits(
   const growthRate = settings.find((s) => s.key === SK_IRS_LIMIT_GROWTH_RATE);
   const plan =
     activePlan === undefined
-      ? await loadActiveRetirementSettings(reads, settings)
+      ? await loadActiveRetirementSettings(reads)
       : activePlan;
   const { rate } = readIrsLimitGrowthRate(
     growthRate?.value,

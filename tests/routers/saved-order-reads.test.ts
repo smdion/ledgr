@@ -214,6 +214,7 @@ async function seedPickLists() {
       name: "Invented",
       retirementBudgetProfileId: budgets[1]!,
       growthChoice: "default",
+      isActive: true,
     })
     .run();
   const salaryProfileId = seedSalaryProfile(t.db, { name: "Invented" });

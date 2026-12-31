@@ -24,7 +24,7 @@ import {
   seedSnapshot,
 } from "./setup";
 import { snapshotAccountKey } from "@/lib/pure/accounts/portfolio";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { activateProfile } from "../helpers/active-profile";
 import { investmentsRouter } from "@/server/routers/investments";
 import { performanceRouter } from "@/server/routers/performance";
 import { simplefinRouter } from "@/server/routers/simplefin";
@@ -235,13 +235,7 @@ describe("investment suggestions", () => {
       })
       .returning()
       .get().id;
-    db.insert(sqliteSchema.appSettings)
-      .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value: String(profile) })
-      .onConflictDoUpdate({
-        target: sqliteSchema.appSettings.key,
-        set: { value: String(profile) },
-      })
-      .run();
+    activateProfile(db, "contribution", profile);
   });
   afterAll(() => ctx.cleanup());
   // A fill gives an ending balance only while its year is running.

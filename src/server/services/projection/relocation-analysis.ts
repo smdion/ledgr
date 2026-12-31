@@ -9,7 +9,6 @@ import type { CapPassed } from "@/lib/pure/contributions/contribution-caps";
 import { listPerformanceAccounts } from "@/server/data/account-names";
 import { listBudgetItems, listBudgetProfiles } from "@/server/data/budget-rows";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
-import { listAppSettings } from "@/server/data/settings";
 import { mergeSalaryProfileJobFields } from "@/lib/pure/household/compensation";
 import { projectedJobPay } from "@/lib/pure/household/projected-pay";
 import { getLatestSnapshot } from "@/server/data/snapshots";
@@ -47,7 +46,6 @@ export async function computeRelocationAnalysis(
     allBudgetProfiles,
     allBudgetItems,
     perfAccounts,
-    appSettingsRows,
   ] = await Promise.all([
     getAllPeople(ctx.db),
     ctx.scope.load(listJobs),
@@ -56,7 +54,6 @@ export async function computeRelocationAnalysis(
     listBudgetProfiles(ctx.db),
     listBudgetItems(ctx.db),
     listPerformanceAccounts(ctx.db),
-    listAppSettings(ctx.db),
   ]);
   // Retirement-only contributions of a known type (the projection notes name an unknown one).
   const perfCatMap = new Map(perfAccounts.map((p) => [p.id, p.parentCategory]));
@@ -68,10 +65,7 @@ export async function computeRelocationAnalysis(
   const primaryPerson = getPrimaryPerson(people);
   if (!primaryPerson) return { scenarios: null };
   // The active profile's row, as build-engine-payload reads it: the same assumptions as the projection.
-  const settings = await loadActiveRetirementSettings(
-    ctx.scope,
-    appSettingsRows,
-  );
+  const settings = await loadActiveRetirementSettings(ctx.scope);
   // A picked Budget Profile that is gone has nothing to compare, as in the projection.
   const picked = [input.currentProfileId, input.relocationProfileId];
   const found = picked.every((id) =>

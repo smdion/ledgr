@@ -1,16 +1,10 @@
 // The Contribution and Salary Profiles a request runs on: each one the page
 // picked, else the active one (DESIGN § Profiles and Plans: the rules).
-import { inArray } from "drizzle-orm";
 import { z } from "zod/v4";
-import * as schema from "@/lib/db/schema";
 import { zId } from "@/lib/utils/zod-fields";
-import {
-  SK_ACTIVE_CONTRIB_PROFILE_ID,
-  SK_ACTIVE_SALARY_PROFILE_ID,
-} from "@/lib/constants/settings-keys";
 import type { PayProfileSelection } from "@/lib/pure/household/profile-selection.schema";
 import type { RequestScope } from "@/server/data/request-scope";
-import { activeProfileIdFrom } from "@/server/data/active-profile";
+import { activeProfileId } from "@/server/data/active-profile";
 
 export type ProfilePair = {
   contribProfileId: number | null;
@@ -22,26 +16,13 @@ export async function resolveProfileSelection(
   selection: PayProfileSelection = {},
 ): Promise<ProfilePair> {
   const { contribution, salary } = selection;
-  if (contribution !== undefined && salary !== undefined)
-    return { contribProfileId: contribution, salaryProfileId: salary };
-  const settingRows = await scope.db
-    .select()
-    .from(schema.appSettings)
-    .where(
-      inArray(schema.appSettings.key, [
-        SK_ACTIVE_CONTRIB_PROFILE_ID,
-        SK_ACTIVE_SALARY_PROFILE_ID,
-      ]),
-    );
   return {
     contribProfileId:
       contribution !== undefined
         ? contribution
-        : activeProfileIdFrom(settingRows, "contribution"),
+        : await activeProfileId(scope.db, "contribution"),
     salaryProfileId:
-      salary !== undefined
-        ? salary
-        : activeProfileIdFrom(settingRows, "salary"),
+      salary !== undefined ? salary : await activeProfileId(scope.db, "salary"),
   };
 }
 

@@ -32,6 +32,7 @@ import { canDeleteSalaryProfile } from "@/lib/pure/household/profiles";
 import { paycheckRouter } from "@/server/routers/paycheck";
 import { salaryProfileRouter } from "@/server/routers/salary-profiles";
 import { settingsRouter } from "@/server/routers/settings";
+import { activeProfileIdOf } from "../helpers/active-profile";
 import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({
@@ -519,7 +520,7 @@ describe("salaryProfile router", () => {
   // ── SET ACTIVE ──
 
   describe("setActive", () => {
-    it("writes the target profile id to app_settings", async () => {
+    it("makes the profile active", async () => {
       await withCaller(createTestCaller, async ({ caller, db }) => {
         const profileId = seedSalaryProfile(db, { name: "To Activate" });
 
@@ -528,11 +529,7 @@ describe("salaryProfile router", () => {
         });
         expect(result).toEqual({ ok: true });
 
-        const settings = await caller.settings.appSettings.list();
-        const row = settings.find(
-          (s: { key: string }) => s.key === "active_salary_profile_id",
-        );
-        expect(row?.value).toBe(profileId);
+        expect(activeProfileIdOf(db, "salary")).toBe(profileId);
       });
     });
 
@@ -544,26 +541,16 @@ describe("salaryProfile router", () => {
       });
     });
 
-    it("id: null clears the active-profile app_settings row instead of silently no-op'ing (advisor-caught 2026-09-01)", async () => {
+    it("id: null leaves none active instead of silently no-op'ing (advisor-caught 2026-09-01)", async () => {
       await withCaller(createTestCaller, async ({ caller, db }) => {
         const profileId = seedSalaryProfile(db, { name: "To Clear" });
         await caller.salaryProfile.setActive({ id: profileId });
-        let settings = await caller.settings.appSettings.list();
-        expect(
-          settings.find(
-            (s: { key: string }) => s.key === "active_salary_profile_id",
-          )?.value,
-        ).toBe(profileId);
+        expect(activeProfileIdOf(db, "salary")).toBe(profileId);
 
         const result = await caller.salaryProfile.setActive({ id: null });
         expect(result).toEqual({ ok: true });
 
-        settings = await caller.settings.appSettings.list();
-        expect(
-          settings.find(
-            (s: { key: string }) => s.key === "active_salary_profile_id",
-          ),
-        ).toBeUndefined();
+        expect(activeProfileIdOf(db, "salary")).toBeNull();
       });
     });
   });

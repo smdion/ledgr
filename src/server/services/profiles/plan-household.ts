@@ -18,7 +18,7 @@ export async function loadPlanHousehold(reads: Reads, asOf: Date) {
     reads.load(listAppSettings),
     reads.load(getLatestSnapshotHead),
   ]);
-  const settings = await loadActiveRetirementSettings(reads, appSettings);
+  const settings = await loadActiveRetirementSettings(reads);
   const { status } = thisYearFilingStatus(appSettings, settings?.filingStatus);
   const jobs = plannedJobs(allJobs, asOf);
   const start = snapshot ? parseLocalDateOnly(snapshot.snapshotDate) : asOf;

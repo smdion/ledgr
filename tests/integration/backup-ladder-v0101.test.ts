@@ -184,10 +184,22 @@ describe("a v0.10.1 backup (schema 0013) through the restore ladder", () => {
       CURRENT,
     );
     const { retirement_profiles: added, ...others } = out;
+    // The step that adds the profile names it in a setting, which the active-profile tag retires.
+    const settings = unchanged["app_settings"]!;
+    const named = {
+      id: Math.max(...settings.map((s) => Number(s["id"]))) + 1,
+      key: "converted_active_retirement_profile_id",
+      value: 1,
+    };
     expect(others).toEqual(
       withSettledMarker(
         withCountsAs(
-          withRothTarget(withMatchRates(structuredClone(unchanged))),
+          withRothTarget(
+            withMatchRates({
+              ...structuredClone(unchanged),
+              app_settings: [...settings, named],
+            }),
+          ),
         ),
       ),
     );
@@ -204,6 +216,7 @@ describe("a v0.10.1 backup (schema 0013) through the restore ladder", () => {
         tax_params_year: null,
         // The household row's Initial Withdrawal Rate.
         fi_rate: "0.035",
+        is_active: true,
       },
     ]);
   });

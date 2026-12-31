@@ -5,10 +5,8 @@
 import "./setup-mocks";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
-import {
-  SK_ACTIVE_CONTRIB_PROFILE_ID,
-  SK_TAX_FILING_STATUS,
-} from "@/lib/constants/settings-keys";
+import { SK_TAX_FILING_STATUS } from "@/lib/constants/settings-keys";
+import { activateProfile } from "../helpers/active-profile";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import { contributionRouter } from "@/server/routers/contribution";
 import { investmentsRouter } from "@/server/routers/investments";
@@ -68,16 +66,10 @@ function contributes(db: Test["db"], amounts: Amount[]) {
       { contributionMethod, contributionValue },
     ]),
   );
-  const value = seedContributionProfile(db, {
+  const profileId = seedContributionProfile(db, {
     contributionActiveFields: { contributionAccounts },
   });
-  db.insert(sqliteSchema.appSettings)
-    .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value })
-    .onConflictDoUpdate({
-      target: sqliteSchema.appSettings.key,
-      set: { value },
-    })
-    .run();
+  activateProfile(db, "contribution", profileId);
 }
 
 async function cardsOf(t: Test) {

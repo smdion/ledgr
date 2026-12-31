@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0030_v0128_one_settings_row`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0031_v0128_active_profiles`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                              | PostgreSQL | SQLite |
 | ---- | --------------------------------- | ---------- | ------ |
@@ -41,6 +41,7 @@
 | 0028 | v0128_old_shapes                  | yes        | yes    |
 | 0029 | v0128_held_values                 | yes        | yes    |
 | 0030 | v0128_one_settings_row            | yes        | yes    |
+| 0031 | v0128_active_profiles             | yes        | yes    |
 
 ## Relations
 
@@ -241,6 +242,7 @@ erDiagram
     text name UK
     text description
     jsonb contribution_active_fields
+    boolean is_active
     timestamptz created_at
   }
   debts {
@@ -613,6 +615,7 @@ erDiagram
     varchar_10 return_source
     numeric_8_6 fi_rate
     text fi_spending
+    boolean is_active
     timestamptz created_at
   }
   retirement_salary_overrides {
@@ -685,6 +688,7 @@ erDiagram
     text name UK
     text description
     jsonb salaries
+    boolean is_active
     timestamptz created_at
   }
   savings_allocation_overrides {
@@ -1279,8 +1283,10 @@ erDiagram
 | name                       | text                     | yes      |         | unique      |
 | description                | text                     |          |         |             |
 | contribution_active_fields | jsonb                    | yes      | `{}`    | shape below |
+| is_active                  | boolean                  | yes      | `false` |             |
 | created_at                 | timestamp with time zone | yes      | `now()` |             |
 
+- Unique: (is_active) where is_active = true
 - `contribution_active_fields`: type `EntityFieldMap`; shape `contributionActiveFieldsSchema` (lib/db/shapes/json-schemas.ts), parsed on read and write; read through `readContributionActiveFields` (lib/db/stored-active-fields.ts)
 
 ### debts
@@ -1810,7 +1816,10 @@ erDiagram
 | return_source                | varchar(10)              | yes      | `'history'`       |                                              |
 | fi_rate                      | numeric(8, 6)            |          |                   |                                              |
 | fi_spending                  | text                     | yes      | `'todays_budget'` |                                              |
+| is_active                    | boolean                  | yes      | `false`           |                                              |
 | created_at                   | timestamp with time zone | yes      | `now()`           |                                              |
+
+- Unique: (is_active) where is_active = true
 
 ### retirement_salary_overrides
 
@@ -1899,8 +1908,10 @@ erDiagram
 | name        | text                     | yes      |         | unique      |
 | description | text                     |          |         |             |
 | salaries    | jsonb                    | yes      | `{}`    | shape below |
+| is_active   | boolean                  | yes      | `false` |             |
 | created_at  | timestamp with time zone | yes      | `now()` |             |
 
+- Unique: (is_active) where is_active = true
 - `salaries`: type `Record<string, SalaryEntry>`; shape `salaryEntriesSchema` (lib/db/shapes/json-schemas.ts), parsed on read and write; read through `checkSalaryEntries` (lib/db/stored-salary-entries.ts)
 
 ### savings_allocation_overrides

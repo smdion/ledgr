@@ -3,8 +3,8 @@
 import { eq } from "drizzle-orm";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import * as schema from "@/lib/db/schema-sqlite";
+import { activateProfile } from "../helpers/active-profile";
 import {
-  SK_ACTIVE_CONTRIB_PROFILE_ID,
   SK_BUDGET_ACTIVE_COLUMN,
   SK_TAX_FILING_STATUS,
 } from "@/lib/constants/settings-keys";
@@ -130,14 +130,7 @@ function saving(
       deductions: {},
     },
   });
-  // A new database already names an active profile.
-  db.insert(schema.appSettings)
-    .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value: profileId })
-    .onConflictDoUpdate({
-      target: schema.appSettings.key,
-      set: { value: profileId },
-    })
-    .run();
+  activateProfile(db, "contribution", profileId);
 }
 
 /** The Retirement settings row, first Retirement profile and the rates it grows at, the person's

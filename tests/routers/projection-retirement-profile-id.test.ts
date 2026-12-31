@@ -82,7 +82,7 @@ describe("projection router — retirementProfileId (view a non-active Retiremen
     // seedRetirementProfile's own docblock).
     firstProfileId = db
       .insert(schema.retirementProfiles)
-      .values({ name: "Current Plan", growthChoice: "default" })
+      .values({ name: "Current Plan", growthChoice: "default", isActive: true })
       .returning({ id: schema.retirementProfiles.id })
       .get().id;
     db.update(schema.retirementSettings)

@@ -15,7 +15,6 @@ import type { RouterOutputs } from "@/lib/trpc";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { renderWithApp } from "../helpers/render-with-app";
 import { BLANK_SALARY_ENTRY } from "@/lib/db/shapes/salary-entry-defaults";
-import { SK_ACTIVE_SALARY_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { formatCurrency } from "@/lib/utils/format";
 import {
   mutationCalls,
@@ -48,6 +47,7 @@ const profiles: ProfileList = [
   {
     id: 7,
     name: "This Year",
+    isActive: true,
     description: null,
     createdAt: "2026-01-02T00:00:00.000Z",
     salaries: { "10": entry(118000) },
@@ -57,6 +57,7 @@ const profiles: ProfileList = [
   {
     id: 8,
     name: "Both Working",
+    isActive: false,
     description: "Tomas back full time",
     createdAt: "2026-03-01T00:00:00.000Z",
     salaries: { "10": entry(118000), "20": entry(76000) },
@@ -109,6 +110,7 @@ function detail(id: number): ProfileDetail {
   return {
     id: p.id,
     name: p.name,
+    isActive: p.isActive,
     description: p.description,
     createdAt: p.createdAt,
     salaries: p.salaries,
@@ -128,9 +130,6 @@ beforeEach(() => {
   setQuery("salaryProfile.getById", (input) =>
     detail((input as { id: number }).id),
   );
-  setQuery("settings.appSettings.list", [
-    { key: SK_ACTIVE_SALARY_PROFILE_ID, value: 7 },
-  ]);
 });
 
 const renderManager = (locked = false) =>

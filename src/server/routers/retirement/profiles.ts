@@ -1,6 +1,7 @@
 import {
   deleteProfile,
   duplicateProfile,
+  setActiveProfile,
 } from "@/server/services/profiles/profile-lifecycle";
 import { updateRetirementProfile } from "@/server/services/profiles/update-retirement-profile";
 import { z } from "zod/v4";
@@ -56,6 +57,13 @@ export const profileProcedures = {
         }),
       )
       .mutation(({ ctx, input }) => updateRetirementProfile(ctx.db, input)),
+
+    /** Make a profile the active one: the plan every page follows. */
+    setActive: adminProcedure
+      .input(z.object({ id: zId }))
+      .mutation(({ ctx, input }) =>
+        setActiveProfile(ctx.db, "retirement", input.id),
+      ),
 
     /** Refused for the last profile, the active one, or one a Plan holds. */
     delete: adminProcedure

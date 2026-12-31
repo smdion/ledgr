@@ -18,7 +18,7 @@ import {
   viewerSession,
 } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { activateProfile } from "../helpers/active-profile";
 import type {
   ContributionMethod,
   TaxTreatment,
@@ -268,11 +268,7 @@ async function household(
   const profileId = seedContributionProfile(db, {
     contributionActiveFields: { contributionAccounts },
   });
-  const active = { key: SK_ACTIVE_CONTRIB_PROFILE_ID, value: profileId };
-  db.insert(sqliteSchema.appSettings)
-    .values(active)
-    .onConflictDoUpdate({ target: sqliteSchema.appSettings.key, set: active })
-    .run();
+  activateProfile(db, "contribution", profileId);
 
   const summary = await t.caller.contribution.computeSummary();
   const live = await loadLiveContributions(

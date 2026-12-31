@@ -26,6 +26,7 @@ import { RETIREMENT_BUDGET_KEYS } from "@/lib/db/migrate/v0112-retirement-budget
 import { GROWTH_MODEL_RETIRED_KEYS } from "@/lib/db/migrate/v0113-growth-model";
 import { BONUS_DESTINATIONS_KEY } from "@/lib/db/migrate/v0810-profile-sets";
 import { FILING_STATUS_UPGRADE_KEY } from "@/lib/db/migrate/v0113-filing-status";
+import { RETIRED_ACTIVE_PROFILE_KEYS } from "@/lib/db/migrate/v0128-active-profiles";
 import {
   passOnAsStored,
   readStoredShape,
@@ -78,6 +79,7 @@ const REFUSED_SETTING_KEYS: ReadonlyMap<string, string> = new Map([
   [BONUS_DESTINATIONS_KEY, MOVED],
   ...GROWTH_MODEL_RETIRED_KEYS.map((key) => [key, MOVED] as const),
   [FILING_STATUS_UPGRADE_KEY, MOVED],
+  ...RETIRED_ACTIVE_PROFILE_KEYS.map((key) => [key, MOVED] as const),
   // The chat's model choice: only the chat router writes it.
   [SK_CHAT_MODEL, CHAT_CARD],
   [SK_CHAT_ALLOWED_MODELS, CHAT_CARD],

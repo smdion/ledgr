@@ -345,7 +345,7 @@ SimpleFIN, the bank feed, is separate (`src/server/services/sync/simplefin/`). I
 - **Budget** profiles: above.
 - **Retirement** profiles: `retirement_profiles`, with `retirement_settings`, each person's rows and the glide path. They hold ages, the spending strategy, the Retirement budget pick, the tax year and the withdrawal settings.
 
-The active Salary, Contribution and Retirement profile ids are app settings (`src/server/data/active-profile.ts`). A **Plan** is a row of `scenarios`: a name and four profile ids. Applying a Plan makes its profiles the active ones (`applyPlan`, `src/server/services/profiles/plans.ts`).
+Each kind's active profile is the row marked `is_active`, and the database refuses a second one (`src/server/data/active-profile.ts`). A **Plan** is a row of `scenarios`: a name and four profile ids. Applying a Plan makes its profiles the active ones (`applyPlan`, `src/server/services/profiles/plans.ts`).
 
 **Changes by year** are settings that change from a year onward and stay until the next change. A lump sum is the exception: it happens once, in its year. The panel (`src/components/retirement-projection/overrides/`) offers six, and a seventh choice, "Back to profile settings", that ends them:
 
@@ -365,7 +365,7 @@ They belong to a Retirement Profile, and are copied with it. They are stored in 
 **Odd today.**
 
 - The engine's resolver accepts more by-year fields than any screen can set.
-- The active profile ids and the JSON maps have no foreign keys. Deletes clean them up in code.
+- The JSON maps have no foreign keys. Deletes clean them up in code.
 - With no Retirement budget chosen, the plan uses the active Budget profile. If there is none, or it adds up to $0, there is no Projection and no verdict: the page asks for a Retirement budget. The amount can be typed with no Budget profile. A typed $0 counts as an answer.
 
 ## The readings layer
@@ -591,7 +591,7 @@ Each of these settles one figure that could reasonably have gone another way.
 - Only an admin applies a Plan.
 - A profile that a Plan uses cannot be deleted (`assertNoPlanUses`). Nor can one that a Changes by year row switches to (`assertNoYearUses`).
 - A page shows its own selection, else the active profile (`useEffectiveProfileId`, and `resolveProfileSelection` on the server). Budget columns have no profiles of their own.
-- A stored active Salary or Contribution id that names no row reads as "none chosen", with a note. A stored Retirement id that names no row falls back to the oldest Retirement profile. Reading rewrites nothing. **Changes.**
+- With no Salary or Contribution Profile active, none is used, and a plan run says so in a note. Once a household has a Retirement profile, one is always active: the first one made is, and the active one can't be deleted.
 - A Salary Profile entry has every field or does not exist; the schema is strict. Pay and the W-4 choices are one fact.
 - A Contribution Profile never changes a job. Whether a contribution is also taken from bonus checks is set per account (`takesFromBonusCheck`).
 - A match is figured on base salary. The bonus counts only when that account's match group is taken from bonus checks.
@@ -704,7 +704,7 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 **Outside the calculations**
 
-- The active profile gets a real id. A budget column stays known by its position, which means the same spending level in every Budget profile. Budget-app links that never sent anything are removed.
+- A budget column stays known by its position, which means the same spending level in every Budget profile. Budget-app links that never sent anything are removed.
 - A pull gives each owner's part of an account its own linked balance.
 - Turning a budget item into a savings goal keeps its amount: each Budget profile's goal gets that profile's own amount.
 - A bank account that returns to the feed is never paired without asking.

@@ -4,10 +4,9 @@ import "./setup-mocks";
 import { describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
-import { SK_ACTIVE_RETIREMENT_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { activateProfile } from "../helpers/active-profile";
 import {
   createTestCallerFor,
-  seedAppSetting,
   seedBudgetItem,
   seedBudgetProfile,
   seedRetirementProfile,
@@ -249,10 +248,7 @@ describe("performance.finalizeYear records the year's FI target", () => {
         .set({ fiRate: "0.05" })
         .where(eq(schema.retirementProfiles.id, profileId))
         .run();
-      db.delete(schema.appSettings)
-        .where(eq(schema.appSettings.key, SK_ACTIVE_RETIREMENT_PROFILE_ID))
-        .run();
-      seedAppSetting(db, SK_ACTIVE_RETIREMENT_PROFILE_ID, profileId);
+      activateProfile(db, "retirement", profileId);
       db.insert(schema.netWorthAnnual)
         .values({
           yearEndDate: "2024-12-31",

@@ -50,6 +50,17 @@ const PROFILES = [
   { id: 61, name: "Invented early", tax_params_year: null, fi_rate: "0.04" },
   { id: 62, name: "Invented late", tax_params_year: null, fi_rate: null },
 ];
+/** `tables` as restored: the active-profile tag marks the first Retirement Profile. */
+const withActive = (tables: Tables): Tables =>
+  tables["retirement_profiles"]
+    ? {
+        ...tables,
+        retirement_profiles: tables["retirement_profiles"].map((p) => ({
+          ...p,
+          is_active: p["id"] === 61,
+        })),
+      }
+    : tables;
 const YEARS = [{ id: 81, year_end_date: "2024-12-31", cash: "1200.00" }];
 
 /** Each tag: its rows from before it, and (where it adds columns) the same
@@ -85,14 +96,14 @@ describe("a tag with no converter", () => {
   it.each(CASES)(
     "$tag: a backup from before it restores as saved",
     ({ tag, before }) => {
-      expect(restoreFromBefore(tag, before)).toEqual(before);
+      expect(restoreFromBefore(tag, before)).toEqual(withActive(before));
     },
   );
 
   it.each(CASES.filter((c) => c.holding))(
     "$tag: a backup holding its columns keeps them as saved",
     ({ tag, holding }) => {
-      expect(restoreFromBefore(tag, holding!)).toEqual(holding);
+      expect(restoreFromBefore(tag, holding!)).toEqual(withActive(holding!));
     },
   );
 });

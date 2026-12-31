@@ -11,7 +11,7 @@ import {
   seedSnapshot,
 } from "./setup";
 import { snapshotAccountKey } from "@/lib/pure/accounts/portfolio";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { activateProfile } from "../helpers/active-profile";
 import { investmentsRouter } from "@/server/routers/investments";
 
 const createTestCaller = createTestCallerFor({
@@ -145,13 +145,7 @@ describe("computeAccountInsights", () => {
       })
       .returning()
       .get().id;
-    db.insert(sqliteSchema.appSettings)
-      .values({ key: SK_ACTIVE_CONTRIB_PROFILE_ID, value: String(profile) })
-      .onConflictDoUpdate({
-        target: sqliteSchema.appSettings.key,
-        set: { value: String(profile) },
-      })
-      .run();
+    activateProfile(db, "contribution", profile);
   });
   afterAll(() => ctx.cleanup());
 
