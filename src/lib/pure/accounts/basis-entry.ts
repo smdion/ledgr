@@ -1,9 +1,8 @@
 /**
  * A Roth basis row as a form edits it, and what a save sends: only the
- * fields the user changed, so a stored figure they didn't touch (one below
- * zero included) stays as stored.
+ * fields the user changed, so a stored figure they didn't touch stays as
+ * stored.
  */
-import type { BasisBelowZero } from "@/lib/pure/accounts/stored-roth-basis";
 
 /** A basis row's two fields as form text. */
 export type BasisEntry = {
@@ -11,25 +10,19 @@ export type BasisEntry = {
   conversionBasis: string;
 };
 
-/** A read basis row as form text, a figure below zero as it is stored;
- *  a row nobody recorded reads as blanks, never zeros. */
+/** A basis row as form text; one nobody recorded reads as blanks, never zeros. */
 export function basisEntryOf(
   row: {
     contributionBasis: number;
     conversionBasis: number;
-    belowZero?: BasisBelowZero;
     recorded?: boolean;
   } | null,
 ): BasisEntry {
   if (!row || row.recorded === false)
     return { contributionBasis: "", conversionBasis: "" };
   return {
-    contributionBasis: String(
-      row.belowZero?.contributionBasis ?? row.contributionBasis,
-    ),
-    conversionBasis: String(
-      row.belowZero?.conversionBasis ?? row.conversionBasis,
-    ),
+    contributionBasis: String(row.contributionBasis),
+    conversionBasis: String(row.conversionBasis),
   };
 }
 

@@ -20,7 +20,6 @@ import {
   unknownTypeRows,
 } from "@/lib/pure/accounts/tax-buckets/unknown-type-rows";
 import { earlyAccessInputs } from "@/server/services/tax/early-access-inputs";
-import { goneOwnerNotes } from "@/lib/pure/investments/gone-rows";
 import { missingRothBasisNotes } from "@/lib/pure/accounts/basis-consistency";
 
 /** Real current-state tax-bucket breakdown from the latest snapshot, with
@@ -42,12 +41,6 @@ export function taxBucketView({
     // Left out of both views, each noted as the projection notes it.
     unknownTypeNotes: unknownTypeRows(snapshotData?.accounts ?? [], people).map(
       unknownTypeNote,
-    ),
-    // An owner not among the people counts as no owner in both views.
-    ownerNotes: goneOwnerNotes(
-      // An entry's displayName is its whole name, label included.
-      analysis.map((a) => ({ ...a, label: null })),
-      new Map(people.map((p) => [p.id, p.name])),
     ),
     // Basis neither view counts: a Roth part's not entered, or an account's whose type
     // isn't its saved balance's (Retirement accounts, the ones the page lists).

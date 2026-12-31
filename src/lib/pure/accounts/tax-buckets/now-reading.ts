@@ -13,7 +13,7 @@ export type TaxBucketsReading = {
   accounts: AccountAnalysisEntry[];
   /** The rows the view leaves out or reads as $0, one list per note box. They can quote an
    *  account's name. */
-  notes: { unknownType: string[]; owner: string[]; basis: string[] };
+  notes: { unknownType: string[]; basis: string[] };
 } & (
   | ({ leads: "recorded"; verdict: { kind: "recorded" } } & ReturnType<
       typeof groupedBuckets
@@ -33,7 +33,6 @@ export function taxBucketsReadingOf(
   now: {
     accounts: AccountAnalysisEntry[];
     unknownTypeNotes: string[];
-    ownerNotes: string[];
     basisNotes: string[];
   },
   hasSnapshot: boolean,
@@ -45,7 +44,6 @@ export function taxBucketsReadingOf(
     accounts: now.accounts,
     notes: {
       unknownType: now.unknownTypeNotes,
-      owner: now.ownerNotes,
       basis: now.basisNotes,
     },
   };

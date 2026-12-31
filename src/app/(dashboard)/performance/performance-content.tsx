@@ -18,7 +18,6 @@ import { SlidePanel } from "@/components/ui/slide-panel";
 import { EmptyState } from "@/components/ui/empty-state";
 import { EMPTY_PAGE_LINKS } from "@/lib/config/display-labels/empty-pages";
 import { HelpTip } from "@/components/ui/help-tip";
-import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { closeYearHelp } from "@/lib/config/close-year-words";
 import { CloseYearWindow } from "@/components/performance/close-year-window";
 import { RealizedVsAssumedCard } from "@/components/performance/realized-vs-assumed-card";
@@ -247,7 +246,6 @@ export function PerformanceContent() {
         />
       )}
 
-      <StoredDataNotes notes={data.notes} />
       <PerformanceWarnings data={data} masterAccounts={typedMasterAccounts} />
 
       {canEdit && currentYear && (

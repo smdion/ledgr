@@ -41,7 +41,6 @@ import { loadContributionMix } from "@/server/services/contributions/contributio
 import { listClosedYears } from "@/server/data/performance-rows";
 import { loadFillRecord } from "@/server/services/sync/fill-ledger";
 import { toNumber } from "@/lib/utils/numbers";
-import { readStoredRothBasis } from "@/lib/pure/accounts/stored-roth-basis";
 import {
   loadAccounts,
   loadClassifiedTransactions,
@@ -229,24 +228,22 @@ export const investmentSuggestionsRouter = createTRPCRouter({
       // A closed year takes no fill.
       const basisRows = closed ? [] : ofYear;
       const perAccount = rowsPerAccount(basisRows);
-      const figures = (row: typeof schema.accountBasis.$inferSelect) =>
-        readStoredRothBasis({
-          contributionBasis: toNumber(row.contributionBasis),
-          conversionBasis: toNumber(row.conversionBasis),
-        });
+      const figures = (row: typeof schema.accountBasis.$inferSelect) => ({
+        contributionBasis: toNumber(row.contributionBasis),
+        conversionBasis: toNumber(row.conversionBasis),
+      });
       const accounts = basisRows.map((r) => {
         const prior = priorRows.find(
           (p) =>
             p.performanceAccountId === r.performanceAccountId &&
             p.ownerPersonId === r.ownerPersonId,
         );
-        const { belowZero, ...own } = figures(r);
-        const suggestion = suggestBasisRow(
+        return suggestBasisRow(
           {
             id: r.id,
             performanceAccountId: r.performanceAccountId,
             ownerPersonId: r.ownerPersonId,
-            ...own,
+            ...figures(r),
             isSeeded: r.isSeeded,
             updatedDay: calendarDateOf(r.updatedAt),
             prior: prior ? figures(prior) : null,
@@ -263,8 +260,6 @@ export const investmentSuggestionsRouter = createTRPCRouter({
             isRothTaxType: isTaxFreeBucket,
           },
         );
-        // The stored figures below zero the suggestion builds on as 0.
-        return { ...suggestion, ...(belowZero ? { belowZero } : {}) };
       });
       return { year: input.year, accounts };
     }),

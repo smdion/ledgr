@@ -76,18 +76,6 @@ describe("portfolioBreakdowns", () => {
     expect(result.maxBalance).toBe(300);
   });
 
-  it("puts every owner not among the people in one row, with a note", () => {
-    const result = portfolioBreakdowns(
-      [row({ ownerPersonId: 98 }), row({ ownerPersonId: 99, amount: "50" })],
-      performanceAccounts,
-      peopleMap,
-    )!;
-    expect(result.personRows).toEqual([
-      { label: "Owner not found", amount: 150 },
-    ]);
-    expect(result.ownerNotes).toHaveLength(1);
-  });
-
   it("labels an account type this version doesn't know by its stored text", () => {
     const result = portfolioBreakdowns(
       [row({ performanceAccountId: null, accountType: "pension" })],

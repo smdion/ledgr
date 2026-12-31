@@ -3,7 +3,6 @@
 import type * as schema from "@/lib/db/schema";
 import type { computeTaxBucketAnalysis } from "@/lib/pure/accounts/tax-buckets/tax-bucket-analysis";
 import { buildCurrentRothBasisMap } from "@/lib/pure/accounts/roth-basis-rollover";
-import { readStoredRothBasis } from "@/lib/pure/accounts/stored-roth-basis";
 import { toNumber } from "@/lib/utils/numbers";
 import { parseLocalDateOnly } from "@/lib/utils/date";
 
@@ -90,7 +89,7 @@ export function earlyAccessInputs(rows: {
     jobLinks,
     rothBasisRows: currentRothBasisRows.map((r) => {
       const raw = basisById.get(r.id)!;
-      return readStoredRothBasis({
+      return {
         performanceAccountId: r.performanceAccountId,
         ownerPersonId: r.ownerPersonId,
         year: r.year,
@@ -98,7 +97,7 @@ export function earlyAccessInputs(rows: {
         conversionBasis: r.conversionBasis,
         isSeeded: raw.isSeeded,
         updatedAt: raw.updatedAt,
-      });
+      };
     }),
   };
 }

@@ -20,6 +20,6 @@ export async function taxBucketsAtRetirementReading(
     notConfigured: ("notConfigured" in run && run.notConfigured) || null,
     hasSnapshot: now.hasSnapshot,
     people: run.result ? run.perPersonSettings : [],
-    notes: [...now.unknownTypeNotes, ...now.ownerNotes, ...now.basisNotes],
+    notes: [...now.unknownTypeNotes, ...now.basisNotes],
   });
 }

@@ -76,7 +76,6 @@ describe("tax_buckets meets the reading contract", () => {
       {
         accounts: [],
         unknownTypeNotes: ["An unknown type row"],
-        ownerNotes: ["Example Roth IRA names a gone owner"],
         basisNotes: ["Example Roth IRA has no basis"],
       },
       true,
@@ -84,7 +83,6 @@ describe("tax_buckets meets the reading contract", () => {
     const envelope = (await shapedBy(tool, reading)) as Envelope;
     expect(envelope.notes).toEqual([
       { untrusted: "An unknown type row" },
-      { untrusted: "Example Roth IRA names a gone owner" },
       { untrusted: "Example Roth IRA has no basis" },
     ]);
     expect(

@@ -4,7 +4,6 @@
  */
 import { roundToCents } from "@/lib/utils/math";
 import type { RothBasisMeta } from "@/lib/pure/accounts/account-balances.types";
-import type { BasisBelowZero } from "@/lib/pure/accounts/stored-roth-basis";
 
 /** Running per-account Roth basis state for one projected year. */
 export type RothBasisState = {
@@ -22,14 +21,11 @@ export type RothBasisState = {
   /** `sourceYear < projectionStartYear`: years before the projection aren't modeled,
    *  so tracked basis understates real basis; surfaced as `roth.basisUncertain`. */
   stale: boolean;
-  /** The seed row's figures below zero, read as 0 (`readStoredRothBasis`). */
-  belowZero?: BasisBelowZero;
 };
 
-/** Whether tracked basis may understate real basis: its seed row is stale,
- *  auto-seeded, or held a figure below zero. */
+/** Whether tracked basis may understate real basis: its seed row is stale or auto-seeded. */
 export function isBasisUncertain(state: RothBasisState): boolean {
-  return state.stale || state.isSeeded || state.belowZero != null;
+  return state.stale || state.isSeeded;
 }
 
 /** How much of one account's withdrawal this year came from each basis
@@ -68,7 +64,6 @@ export function initRothBasisState(
     sourceYear: meta.year,
     isSeeded: meta.isSeeded,
     stale: meta.year < projectionStartYear,
-    ...(meta.belowZero ? { belowZero: meta.belowZero } : {}),
   };
 }
 

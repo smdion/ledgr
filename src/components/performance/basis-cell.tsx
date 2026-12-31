@@ -7,12 +7,10 @@
 import { useEffect, useRef } from "react";
 import { currencyOrDash, formatCurrency } from "@/lib/utils/format";
 import { sumBy } from "@/lib/utils/math";
-import {
-  belowZeroFigure,
-  figuresBelowZeroNote,
-  type BasisField,
-} from "./basis-below-zero";
+import type { BasisEntry } from "@/lib/pure/accounts/basis-entry";
 import type { AccountRow } from "./types";
+
+type BasisField = keyof BasisEntry;
 
 const basisEditField = (field: BasisField, ownerPersonId: number) =>
   `${field}:${ownerPersonId}`;
@@ -59,12 +57,7 @@ export function BasisCell({
     <td className="text-muted px-3 py-1.5 text-right whitespace-nowrap">
       {owners.map((o) => {
         const key = basisEditField(field, o.ownerPersonId);
-        // A saved figure below zero shows as stored, named; it counts as $0.
-        const stored = o.belowZero?.[field];
-        const value = stored ?? o[field];
-        const note = stored != null && figuresBelowZeroNote([[field, stored]]);
-        const tone =
-          o.recorded === false ? "text-faint" : note ? "text-amber-600" : "";
+        const tone = o.recorded === false ? "text-faint" : "";
         return (
           <div key={o.ownerPersonId}>
             {named && (
@@ -88,17 +81,21 @@ export function BasisCell({
                 title={
                   o.recorded === false
                     ? "No basis recorded for this year — click to enter it"
-                    : note || undefined
+                    : undefined
                 }
                 onClick={() =>
-                  onStartEdit(key, o.recorded === false ? null : value)
+                  onStartEdit(key, o.recorded === false ? null : o[field])
                 }
               >
-                {o.recorded === false ? "not recorded" : formatCurrency(value)}
+                {o.recorded === false
+                  ? "not recorded"
+                  : formatCurrency(o[field])}
               </button>
             ) : (
-              <span className={tone} title={note || undefined}>
-                {o.recorded === false ? "not recorded" : formatCurrency(value)}
+              <span className={tone}>
+                {o.recorded === false
+                  ? "not recorded"
+                  : formatCurrency(o[field])}
               </span>
             )}
           </div>
@@ -108,8 +105,7 @@ export function BasisCell({
   );
 }
 
-/** A year's Roth basis total over the people who have one recorded ("—" with none). A saved
- *  figure below zero counts as $0 in it, so the total names each one. */
+/** A year's Roth basis total over the people who have one recorded ("—" with none). */
 export function BasisTotalCell({
   accounts,
   field,
@@ -120,13 +116,8 @@ export function BasisTotalCell({
   const recorded = accounts.flatMap((a) =>
     (a.basisByOwner ?? []).filter((o) => o.recorded !== false),
   );
-  const below = recorded.flatMap((o) => belowZeroFigure(o.belowZero, field));
-  const note = below.length > 0 ? figuresBelowZeroNote(below) : undefined;
   return (
-    <td
-      className={`px-3 py-2 text-right ${note ? "text-amber-600" : "text-muted"}`}
-      title={note}
-    >
+    <td className="text-muted px-3 py-2 text-right">
       {currencyOrDash(
         recorded.length > 0 ? sumBy(recorded, (o) => o[field]) : null,
       )}

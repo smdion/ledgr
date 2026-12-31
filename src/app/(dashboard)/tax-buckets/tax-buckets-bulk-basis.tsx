@@ -42,7 +42,6 @@ export function BulkRothBasisForm({
       taxTypeLabel: bucketTaxTypeLabel(a.category, a.taxType),
       ...basisEntryOf(a.rothBasisMeta),
       loaded: a.rothBasisMeta && basisEntryOf(a.rothBasisMeta),
-      belowZero: a.rothBasisMeta?.belowZero,
     })),
   );
 
