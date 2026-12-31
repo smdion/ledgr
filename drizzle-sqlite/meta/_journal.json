@@ -225,6 +225,13 @@
       "when": 1798726484197,
       "tag": "0031_v0128_active_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "6",
+      "when": 1798727759453,
+      "tag": "0032_v0128_bridge",
+      "breakpoints": true
     }
   ]
 }

@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0031_v0128_active_profiles`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0032_v0128_bridge`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                              | PostgreSQL | SQLite |
 | ---- | --------------------------------- | ---------- | ------ |
@@ -42,6 +42,7 @@
 | 0029 | v0128_held_values                 | yes        | yes    |
 | 0030 | v0128_one_settings_row            | yes        | yes    |
 | 0031 | v0128_active_profiles             | yes        | yes    |
+| 0032 | v0128_bridge                      | yes        | yes    |
 
 ## Relations
 
