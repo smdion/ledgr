@@ -13,6 +13,7 @@ import { VIEW_NOTES } from "@/lib/config/display-labels/view-notes";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { TextAction } from "@/components/ui/text-action";
 import { EMPTY_PAGE_LINKS } from "@/lib/config/display-labels/empty-pages";
 import { Disclaimer } from "@/components/ui/disclaimer";
 import { CardQueryBoundary, queryPending } from "@/components/dashboard/utils";
@@ -197,16 +198,15 @@ export function MilestonesContent() {
                 }
                 extra={
                   isGoals && canEdit ? (
-                    <button
-                      type="button"
-                      className="text-red-600 hover:underline"
+                    <TextAction
+                      tone="danger"
                       disabled={goalActions.isPending}
                       onClick={() =>
                         goalActions.remove(r.id.replace(/^custom:/, ""))
                       }
                     >
                       Remove goal
-                    </button>
+                    </TextAction>
                   ) : undefined
                 }
               />

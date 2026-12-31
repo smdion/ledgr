@@ -9,6 +9,7 @@ import React, { useRef, useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { HelpTip } from "@/components/ui/help-tip";
+import { TextAction } from "@/components/ui/text-action";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import {
   PERF_CATEGORY_RETIREMENT,
@@ -372,14 +373,14 @@ export function ContributionAccountsSettings() {
 
           {closedAccounts.length > 0 && (
             <div className="mt-3 border-t pt-2">
-              <button
+              <TextAction
+                tone="muted"
                 onClick={() => setShowClosed(!showClosed)}
-                className="text-muted hover:text-secondary text-xs"
               >
                 {showClosed ? "Hide" : "Show"} {closedAccounts.length} closed
                 account
                 {closedAccounts.length > 1 ? "s" : ""}
-              </button>
+              </TextAction>
             </div>
           )}
         </div>

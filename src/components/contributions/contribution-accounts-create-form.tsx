@@ -3,6 +3,7 @@
 /** Form for creating a new performance account with institution, type, ownership, and category fields. */
 
 import React, { useState } from "react";
+import { Button } from "@/components/ui/button";
 import {
   ACCOUNT_TYPE_CONFIG,
   getAllCategories,
@@ -173,7 +174,7 @@ export function CreateAccountForm({
         </label>
       </div>
       <div className="flex gap-2">
-        <button
+        <Button
           onClick={() =>
             parentCategory &&
             onSubmit({
@@ -192,16 +193,12 @@ export function CreateAccountForm({
           disabled={
             isPending || !institution || !accountType || !parentCategory
           }
-          className="rounded-md bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
         >
           {isPending ? "Creating..." : "Create Account"}
-        </button>
-        <button
-          onClick={onCancel}
-          className="text-muted hover:text-primary px-3 py-1.5 text-sm"
-        >
+        </Button>
+        <Button variant="secondary" onClick={onCancel}>
           Cancel
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -6,7 +6,9 @@ import React, { useId, useState } from "react";
 import { formatCurrency, ownerDisplayName } from "@/lib/utils/format";
 import { taxTypeLabel } from "@/lib/config/display-labels";
 import { taxTypesHeldBy } from "@/lib/config/tax-treatment-buckets";
+import { Button } from "@/components/ui/button";
 import { LabelOptions } from "@/components/ui/label-options";
+import { TextAction } from "@/components/ui/text-action";
 import { useInlineNumberEdit } from "@/lib/hooks/use-inline-number-edit";
 import type { PortfolioSub } from "./contribution-accounts-types";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
@@ -135,13 +137,13 @@ export function SubAccountRow({
           </select>
         </div>
         {onUpdate && (
-          <button
+          <TextAction
+            tone={sub.isActive ? "danger" : "link"}
             onClick={() => onUpdate(sub.id, { isActive: !sub.isActive })}
-            className={`text-caption shrink-0 ${sub.isActive ? "text-red-400 hover:text-red-600" : "text-green-500 hover:text-green-700"}`}
-            title={sub.isActive ? "Deactivate" : "Reactivate"}
+            className="shrink-0"
           >
             {sub.isActive ? "Deactivate" : "Reactivate"}
-          </button>
+          </TextAction>
         )}
       </div>
     </div>
@@ -168,13 +170,10 @@ export function SubAccountInactiveSection({
   const [show, setShow] = useState(false);
   return (
     <div className="mt-2">
-      <button
-        onClick={() => setShow(!show)}
-        className="text-caption text-faint hover:text-secondary"
-      >
+      <TextAction tone="muted" onClick={() => setShow(!show)}>
         {show ? "Hide" : "Show"} {subs.length} inactive sub-account
         {subs.length > 1 ? "s" : ""}
-      </button>
+      </TextAction>
       {show && (
         <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2 md:grid-cols-3">
           {subs.map((sub) => (
@@ -310,7 +309,8 @@ export function AddSubAccountForm({
         </div>
       </div>
       <div className="flex gap-2 pt-1">
-        <button
+        <Button
+          size="sm"
           onClick={() =>
             onSave({
               institution,
@@ -323,16 +323,12 @@ export function AddSubAccountForm({
               ownerPersonId: owner,
             })
           }
-          className="rounded bg-blue-600 px-3 py-1 text-xs text-white hover:bg-blue-700 disabled:opacity-50"
         >
           Create
-        </button>
-        <button
-          onClick={onCancel}
-          className="text-muted hover:bg-surface-elevated rounded px-3 py-1 text-xs"
-        >
+        </Button>
+        <Button variant="secondary" size="sm" onClick={onCancel}>
           Cancel
-        </button>
+        </Button>
       </div>
     </div>
   );

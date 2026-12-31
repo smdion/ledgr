@@ -11,7 +11,9 @@ import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { percentFromRate, rateFromPercent } from "@/lib/utils/match-rate";
 import { useState } from "react";
 import { InlineEdit } from "@/components/ui/inline-edit";
+import { IconButton } from "@/components/ui/button";
 import { LabelOptions } from "@/components/ui/label-options";
+import { TextAction } from "@/components/ui/text-action";
 import { Toggle } from "@/components/ui/toggle";
 import {
   formatCurrency,
@@ -82,7 +84,9 @@ export function ContributionCard({
   return (
     <div className="bg-surface-primary group/card relative rounded-lg border p-3 text-sm shadow-sm">
       {!readOnly && onDeleteContribution && (
-        <button
+        <IconButton
+          variant="danger-ghost"
+          size="xs"
           onClick={async () => {
             if (
               await confirm(
@@ -91,11 +95,12 @@ export function ContributionCard({
             )
               onDeleteContribution(c.id);
           }}
-          className="text-caption absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-100 leading-none text-red-500 opacity-0 transition-opacity group-hover/card:opacity-100 hover:bg-red-200"
+          className="absolute top-1 right-1 opacity-0 transition-opacity group-hover/card:opacity-100 focus-visible:opacity-100"
           title="Delete contribution account"
+          aria-label="Delete contribution account"
         >
           ×
-        </button>
+        </IconButton>
       )}
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
@@ -199,24 +204,23 @@ export function ContributionCard({
                   }}
                 />
               </div>
-              <button
-                type="button"
+              <TextAction
+                tone="muted"
                 onClick={() => setEditingInstitution(false)}
-                className="text-caption text-faint hover:text-secondary pb-1.5"
+                className="pb-1.5"
               >
                 Done
-              </button>
+              </TextAction>
             </div>
           ) : (
-            <button
-              type="button"
+            <TextAction
+              tone="muted"
               onClick={() => setEditingInstitution(true)}
-              className="text-caption text-faint hover:text-secondary"
             >
               {linkedInstitution
                 ? accountDisplayName(linkedInstitution)
                 : "Link institution"}
-            </button>
+            </TextAction>
           )}
         </div>
       )}

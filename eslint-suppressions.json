@@ -155,11 +155,6 @@
       "count": 7
     }
   },
-  "src/app/(dashboard)/milestones/milestones-content.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
-    }
-  },
   "src/app/(dashboard)/networth/networth-content.tsx": {
     "ratchet/no-raw-button": {
       "count": 1
@@ -206,11 +201,6 @@
       "count": 4
     }
   },
-  "src/app/(dashboard)/recommendations/recommendations-content.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
-    }
-  },
   "src/app/(dashboard)/savings/pool-growth-line.tsx": {
     "ratchet/no-guarded-division": {
       "count": 1
@@ -227,26 +217,13 @@
     }
   },
   "src/app/(dashboard)/tax-buckets/tax-buckets-account-row.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 2
-    },
     "ratchet/no-raw-input": {
       "count": 3
-    }
-  },
-  "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-basis.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
     }
   },
   "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-groups.tsx": {
     "ratchet/no-raw-input": {
       "count": 2
-    }
-  },
-  "src/app/(dashboard)/tax-buckets/tax-buckets-sections.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
     }
   },
   "src/app/(dashboard)/tools/tools-content.tsx": {
@@ -259,7 +236,7 @@
   },
   "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": {
     "ratchet/no-raw-button": {
-      "count": 3
+      "count": 1
     },
     "ratchet/no-raw-input": {
       "count": 7
@@ -350,17 +327,11 @@
     }
   },
   "src/components/budget/add-category-form.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 3
-    },
     "ratchet/no-raw-input": {
       "count": 1
     }
   },
   "src/components/budget/add-item-form.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 2
-    },
     "ratchet/no-raw-input": {
       "count": 2
     },
@@ -376,7 +347,7 @@
       "count": 1
     },
     "ratchet/no-raw-button": {
-      "count": 3
+      "count": 1
     },
     "ratchet/no-raw-input": {
       "count": 1
@@ -435,11 +406,6 @@
       "count": 1
     }
   },
-  "src/components/budget/profile-viewing-badge.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
-    }
-  },
   "src/components/budget/types.ts": {
     "ratchet/no-string-closed-set-field": {
       "count": 1
@@ -455,16 +421,8 @@
     "ratchet/no-config-reach-through": {
       "count": 1
     },
-    "ratchet/no-raw-button": {
-      "count": 4
-    },
     "ratchet/no-raw-input": {
       "count": 2
-    }
-  },
-  "src/components/contributions/contrib-card.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 3
     }
   },
   "src/components/contributions/contribution-accounts-card.tsx": {
@@ -475,7 +433,7 @@
       "count": 2
     },
     "ratchet/no-raw-button": {
-      "count": 10
+      "count": 5
     },
     "ratchet/no-string-closed-set-field": {
       "count": 6
@@ -487,9 +445,6 @@
     },
     "ratchet/no-abbreviation": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 5
     },
     "ratchet/no-raw-input": {
       "count": 4
@@ -504,9 +459,6 @@
     },
     "ratchet/no-config-reach-through": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 2
     },
     "ratchet/no-raw-input": {
       "count": 4
@@ -525,7 +477,7 @@
   },
   "src/components/contributions/contribution-accounts-sub-account.tsx": {
     "ratchet/no-raw-button": {
-      "count": 5
+      "count": 1
     },
     "ratchet/no-raw-input": {
       "count": 4
@@ -554,9 +506,6 @@
     },
     "ratchet/no-config-reach-through": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 1
     }
   },
   "src/components/contributions/contribution-snapshot.tsx": {
@@ -572,7 +521,7 @@
       "count": 11
     },
     "ratchet/no-raw-button": {
-      "count": 2
+      "count": 1
     }
   },
   "src/components/contributions/inline-account-type.tsx": {
@@ -588,9 +537,6 @@
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 1
-    },
-    "ratchet/no-raw-button": {
       "count": 1
     }
   },
@@ -803,9 +749,6 @@
   },
   "src/components/milestones/milestone-settings.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 3
-    },
-    "ratchet/no-raw-button": {
       "count": 3
     },
     "ratchet/no-raw-input": {
@@ -1107,9 +1050,6 @@
     }
   },
   "src/components/recommendations/dismiss-controls.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 4
-    },
     "ratchet/no-raw-input": {
       "count": 1
     }

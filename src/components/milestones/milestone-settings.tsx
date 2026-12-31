@@ -4,7 +4,9 @@
  *  everyone else sees them. Saved to app_settings, validated on write. */
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { TextAction } from "@/components/ui/text-action";
 import {
   CHECKPOINT_SOURCES,
   CUSTOM_GOAL_METRICS,
@@ -113,13 +115,9 @@ export function AddCustomGoal({
   if (goals.length >= MAX_CUSTOM_GOALS) return null;
   if (!open)
     return (
-      <button
-        type="button"
-        className="text-caption text-blue-600 hover:underline"
-        onClick={() => setOpen(true)}
-      >
+      <TextAction tone="link" onClick={() => setOpen(true)}>
         + Add a goal
-      </button>
+      </TextAction>
     );
   return (
     <form
@@ -180,20 +178,17 @@ export function AddCustomGoal({
         />
         In today&apos;s dollars
       </label>
-      <button
-        type="submit"
-        disabled={!valid || actions.isPending}
-        className="rounded bg-blue-600 px-2 py-0.5 text-white disabled:opacity-50"
-      >
+      <Button type="submit" size="sm" disabled={!valid || actions.isPending}>
         Add
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
-        className="text-muted px-1"
+        variant="secondary"
+        size="sm"
         onClick={() => setOpen(false)}
       >
         Cancel
-      </button>
+      </Button>
     </form>
   );
 }

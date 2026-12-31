@@ -4,6 +4,7 @@ import * as LABELS from "@/lib/config/display-labels/tax-buckets";
 import type { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { HelpTip } from "@/components/ui/help-tip";
 import { DollarsPills } from "@/components/retirement-projection/projection-card/dollars-pills";
 import { AccountDetailRow } from "./tax-buckets-account-row";
@@ -144,13 +145,9 @@ export function TaxBucketsHeader({
     <>
       <PageHeader title="Tax buckets & basis" subtitle={sentence}>
         {canEdit && view === "now" && (
-          <button
-            type="button"
-            onClick={() => setShowBulkBasis(true)}
-            className="bg-primary dark:text-surface-primary rounded px-3 py-1.5 text-sm text-white"
-          >
+          <Button type="button" onClick={() => setShowBulkBasis(true)}>
             Update all basis
-          </button>
+          </Button>
         )}
       </PageHeader>
 

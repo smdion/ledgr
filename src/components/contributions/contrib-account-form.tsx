@@ -40,8 +40,10 @@ import {
   withMatchClear,
 } from "@/lib/pure/contributions/match-display";
 import { capForForm, capToStore } from "@/lib/utils/match-rate";
+import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { LabelOptions } from "@/components/ui/label-options";
+import { TextAction } from "@/components/ui/text-action";
 import { renderProfilesNote } from "./contrib-account-profiles-note";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
@@ -274,13 +276,13 @@ export function ContributionAccountForm({
           )}
         </span>
         {linkedExistingId != null && (
-          <button
-            type="button"
+          <TextAction
+            tone="link"
             onClick={() => setLinkedExistingId(null)}
-            className="text-caption shrink-0 text-blue-700 underline hover:no-underline"
+            className="shrink-0"
           >
             Create new instead
-          </button>
+          </TextAction>
         )}
       </div>
 
@@ -588,13 +590,13 @@ export function ContributionAccountForm({
                       </span>
                     )}
                   </span>
-                  <button
-                    type="button"
+                  <TextAction
+                    tone="link"
                     onClick={() => linkToExisting(m)}
-                    className="shrink-0 font-medium text-blue-600 hover:text-blue-700"
+                    className="shrink-0"
                   >
                     Use this account
-                  </button>
+                  </TextAction>
                 </div>
               );
             })}
@@ -603,25 +605,20 @@ export function ContributionAccountForm({
       )}
 
       <div className="flex gap-2 pt-1">
-        <button
+        <Button
           type="button"
           onClick={handleSubmit}
           disabled={!canSubmit || isPending}
-          className="rounded-md bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
         >
           {isPending
             ? "Saving..."
             : linkedExistingId != null
               ? "Use Existing Account"
               : "Create Account"}
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="text-muted hover:text-primary px-3 py-1.5 text-sm"
-        >
+        </Button>
+        <Button type="button" variant="secondary" onClick={onCancel}>
           Cancel
-        </button>
+        </Button>
       </div>
     </div>
   );

@@ -37,7 +37,9 @@ import {
 import { isRothIraContribution } from "@/lib/pure/contributions/roth-ira";
 import { RothRouteSelect } from "@/components/contributions/roth-route-select";
 import type { RothIraRoute } from "@/lib/config/enum-values";
+import { Button } from "@/components/ui/button";
 import { LabelOptions } from "@/components/ui/label-options";
+import { TextAction } from "@/components/ui/text-action";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 export function ContributionRow({
@@ -194,24 +196,23 @@ export function ContributionRow({
             {/* Removing stops counting the account; restoring (a value in a
              *  Contribution Profile) lives in the Profile editor and Compare. */}
             {onUpdate && c.isActive && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onUpdate({ isActive: false });
-                }}
-                className="text-caption text-muted hover:text-secondary shrink-0"
+              <TextAction
+                tone="muted"
+                onClick={() => onUpdate({ isActive: false })}
+                className="shrink-0"
                 title="Keeps this account's history; stops it appearing as a place to direct contributions"
               >
                 Remove as funding target
-              </button>
+              </TextAction>
             )}
             {onUpdate && (
-              <button
+              <TextAction
+                tone="link"
                 onClick={() => setShowAdvanced(true)}
-                className="text-caption text-faint hover:text-secondary shrink-0"
+                className="shrink-0"
               >
                 Edit
-              </button>
+              </TextAction>
             )}
           </div>
           {profileStatusText && (
@@ -228,12 +229,9 @@ export function ContributionRow({
             <span className="text-caption text-muted font-semibold tracking-wider uppercase">
               Edit Contribution
             </span>
-            <button
-              onClick={() => setShowAdvanced(false)}
-              className="text-caption text-indigo-600 hover:text-indigo-800"
-            >
+            <TextAction tone="link" onClick={() => setShowAdvanced(false)}>
               Done
-            </button>
+            </TextAction>
           </div>
           <p className="text-caption text-faint mb-2">
             Contribution amount is set per Contribution Profile — edit it on the
@@ -623,19 +621,16 @@ export function AddContributionForm({
         )}
       </div>
       <div className="flex gap-2 pt-1">
-        <button
+        <Button
+          size="sm"
           onClick={handleSubmit}
           disabled={personId === undefined}
-          className="rounded bg-blue-600 px-3 py-1 text-xs text-white hover:bg-blue-700 disabled:opacity-50"
         >
           {personId === undefined ? "Add a person first" : "Create"}
-        </button>
-        <button
-          onClick={onCancel}
-          className="text-muted hover:bg-surface-elevated rounded px-3 py-1 text-xs"
-        >
+        </Button>
+        <Button variant="secondary" size="sm" onClick={onCancel}>
           Cancel
-        </button>
+        </Button>
       </div>
     </div>
   );

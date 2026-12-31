@@ -8,6 +8,7 @@ import { Card, Metric } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
 import { CellButton } from "@/components/ui/cell-button";
+import { DeleteRowButton } from "@/components/ui/delete-row-button";
 import { AddToggle } from "@/components/ui/add-toggle";
 import { SkeletonChart } from "@/components/ui/skeleton";
 import { UtilitiesQueryBoundary } from "./utilities-query-boundary";
@@ -314,12 +315,14 @@ function UtilityCard({
                             >
                               Save
                             </Button>
-                            <button
+                            <Button
+                              variant="secondary"
+                              size="xs"
                               onClick={() => setEditingId(null)}
-                              className="text-caption bg-surface-elevated text-muted hover:bg-surface-strong ml-1 rounded px-1.5 py-0.5 font-medium transition-colors"
+                              className="ml-1"
                             >
                               Cancel
-                            </button>
+                            </Button>
                           </td>
                         </tr>
                       ) : (
@@ -363,29 +366,12 @@ function UtilityCard({
                           </td>
                           <td className="py-1.5">
                             {isUnlocked && (
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  deleteReading.mutate({ id: r.id });
-                                }}
-                                className="text-faint p-0.5 transition-all hover:text-red-600 md:opacity-0 md:group-hover:opacity-100"
-                                title="Delete"
-                              >
-                                <svg
-                                  aria-hidden="true"
-                                  className="h-3.5 w-3.5"
-                                  fill="none"
-                                  viewBox="0 0 24 24"
-                                  stroke="currentColor"
-                                  strokeWidth={2}
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    d="M6 18L18 6M6 6l12 12"
-                                  />
-                                </svg>
-                              </button>
+                              <DeleteRowButton
+                                label="Delete"
+                                onDelete={() =>
+                                  deleteReading.mutate({ id: r.id })
+                                }
+                              />
                             )}
                           </td>
                         </tr>

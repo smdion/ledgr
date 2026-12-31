@@ -7,6 +7,7 @@ import { VIEW_NOTES } from "@/lib/config/display-labels/view-notes";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Disclaimer } from "@/components/ui/disclaimer";
+import { TextAction } from "@/components/ui/text-action";
 import { CardQueryBoundary, queryPending } from "@/components/dashboard/utils";
 import { useRecommendations } from "@/lib/hooks/use-recommendations";
 import { RECOMMENDATION_AREAS } from "@/lib/config/recommendations";
@@ -103,14 +104,13 @@ export function RecommendationsContent() {
               }
               actions={
                 dismissals.canEdit ? (
-                  <button
-                    type="button"
-                    className="text-caption text-muted hover:text-primary"
+                  <TextAction
+                    tone="muted"
                     disabled={dismissals.isPending}
                     onClick={() => dismissals.restore(r)}
                   >
                     Restore
-                  </button>
+                  </TextAction>
                 ) : undefined
               }
             />

@@ -26,6 +26,8 @@ import { partOwnerIds } from "@/lib/utils/part-owners";
 import { InlineText, InlineSelect } from "./contribution-accounts-inline";
 import { AccountOwnerSelect } from "./contribution-account-owner-select";
 import { asButton } from "@/components/ui/as-button";
+import { Button } from "@/components/ui/button";
+import { TextAction } from "@/components/ui/text-action";
 import {
   SubAccountRow,
   SubAccountInactiveSection,
@@ -373,7 +375,10 @@ export function AccountCard({
                     </button>
                     {showDanger && (
                       <div className="mt-2 flex items-center gap-3">
-                        <button
+                        <Button
+                          variant={pa.isActive ? "danger-ghost" : "secondary"}
+                          size="sm"
+                          className={pa.isActive ? "border border-red-300" : ""}
                           onClick={async () => {
                             if (
                               !pa.isActive ||
@@ -384,22 +389,19 @@ export function AccountCard({
                               onPerfUpdate({ isActive: !pa.isActive });
                             }
                           }}
-                          className={`rounded border px-2.5 py-1 text-xs ${pa.isActive ? "border-red-200 text-red-500 hover:bg-red-50" : "border-green-200 text-green-600 hover:bg-green-50"}`}
                         >
-                          {" "}
-                          {pa.isActive
-                            ? "Close Account"
-                            : "Reopen Account"}{" "}
-                        </button>{" "}
+                          {pa.isActive ? "Close Account" : "Reopen Account"}
+                        </Button>
                         {onDelete && (
-                          <button
+                          <Button
+                            variant="danger-ghost"
+                            size="sm"
+                            className="border border-red-300"
                             onClick={onDelete}
-                            className="rounded border border-red-200 px-2.5 py-1 text-xs text-red-400 hover:bg-red-50 hover:text-red-600"
                           >
-                            {" "}
-                            Delete Account{" "}
-                          </button>
-                        )}{" "}
+                            Delete Account
+                          </Button>
+                        )}
                       </div>
                     )}{" "}
                   </div>{" "}
@@ -461,13 +463,12 @@ export function AccountCard({
                     <div className="pt-1">
                       {" "}
                       {!showAddSubAccount ? (
-                        <button
+                        <TextAction
+                          tone="link"
                           onClick={() => setShowAddSubAccount(true)}
-                          className="text-xs text-blue-500 hover:text-blue-700"
                         >
-                          {" "}
-                          + Add Sub-Account{" "}
-                        </button>
+                          + Add Sub-Account
+                        </TextAction>
                       ) : (
                         <AddSubAccountForm
                           institution={pa.institution}
@@ -537,15 +538,15 @@ export function AccountCard({
                 )}
                 {inactiveContributions.length > 0 && (
                   <div className="mt-2">
-                    <button
+                    <TextAction
+                      tone="muted"
                       onClick={() =>
                         setShowInactiveContributions(!showInactiveContributions)
                       }
-                      className="text-caption text-faint hover:text-secondary"
                     >
                       {showInactiveContributions ? "Hide" : "Show"}{" "}
                       {inactiveContributions.length} not funding a target
-                    </button>
+                    </TextAction>
                     {showInactiveContributions && (
                       <div className="mt-2 space-y-2">
                         {inactiveContributions.map((c) => (
@@ -580,12 +581,12 @@ export function AccountCard({
                 {onCreateContribution && (
                   <div className="pt-2">
                     {!showAddContribution ? (
-                      <button
+                      <TextAction
+                        tone="link"
                         onClick={() => setShowAddContribution(true)}
-                        className="text-xs text-blue-500 hover:text-blue-700"
                       >
                         + Add Contribution
-                      </button>
+                      </TextAction>
                     ) : (
                       <AddContributionForm
                         accountType={pa.accountType}

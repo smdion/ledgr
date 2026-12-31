@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { FocusStateValue } from "@/lib/config/focus-topics";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { HelpTip } from "@/components/ui/help-tip";
 import type { AccountAnalysisEntry } from "@/lib/pure/accounts/tax-buckets/tax-bucket-analysis";
 import {
@@ -215,14 +216,14 @@ export function RothBasisForm({
           onChange={(e) => setConversionBasis(e.target.value)}
         />
       </label>
-      <button
-        className="bg-primary dark:text-surface-primary rounded px-3 py-1 text-white"
+      <Button
+        size="sm"
         onClick={() =>
           onSave(enteredBasis(loaded, { contributionBasis, conversionBasis }))
         }
       >
         Save
-      </button>
+      </Button>
       {rothBasisMeta && <RothBasisStatus meta={rothBasisMeta} />}
     </div>
   );
@@ -254,12 +255,9 @@ export function SeparationDateForm({
           onChange={(e) => setDate(e.target.value)}
         />
       </label>
-      <button
-        className="bg-primary dark:text-surface-primary rounded px-3 py-1 text-white"
-        onClick={() => onSave(date || null)}
-      >
+      <Button size="sm" onClick={() => onSave(date || null)}>
         Save
-      </button>
+      </Button>
     </div>
   );
 }

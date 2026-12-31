@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { useToday } from "@/lib/hooks/use-today";
 import { hasEditableRothBasis } from "./roth-basis-editable";
 import { AccountEntry, bucketTaxTypeLabel } from "./tax-buckets-account-row";
@@ -87,14 +88,9 @@ export function BulkRothBasisForm({
 
       <div className="flex items-center gap-3 pt-2">
         <div className="flex-1" />
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={isSaving}
-          className="bg-primary dark:text-surface-primary rounded px-4 py-1.5 text-sm text-white disabled:opacity-50"
-        >
+        <Button type="button" onClick={handleSave} disabled={isSaving}>
           {isSaving ? "Saving..." : "Save all"}
-        </button>
+        </Button>
       </div>
       {error && <p className="text-sm text-red-600">Error: {error}</p>}
     </div>

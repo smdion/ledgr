@@ -8,6 +8,7 @@ import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
 import { AccountBadge } from "@/components/ui/account-badge";
 import { SlidePanel } from "@/components/ui/slide-panel";
+import { TextAction } from "@/components/ui/text-action";
 import { SectionHeader } from "../paycheck/section-header";
 import { CapNote } from "./cap-note";
 import { ContributionCard } from "./contrib-card";
@@ -337,10 +338,10 @@ export function ContributionsSection({
           {/* Add new contribution account */}
           {!readOnly && onCreateContrib && personId && (
             <div className="flex justify-center pt-1">
-              <button
-                type="button"
+              <TextAction
+                tone="link"
                 onClick={() => setAddingAccount(true)}
-                className="inline-flex items-center gap-1 text-xs text-blue-500 transition-colors hover:text-blue-700"
+                className="inline-flex items-center gap-1"
               >
                 <svg
                   className="h-3.5 w-3.5"
@@ -357,7 +358,7 @@ export function ContributionsSection({
                   />
                 </svg>
                 Add contribution account
-              </button>
+              </TextAction>
             </div>
           )}
           {!readOnly && onCreateContrib && personId && (
