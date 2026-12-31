@@ -85,7 +85,7 @@ function DetailValueCell({
 }: DetailRowProps) {
   return (
     <td
-      className={`px-3 py-1.5 text-right font-mono ${
+      className={`px-3 py-1.5 text-right tabular-nums ${
         hasValue && !isProfileDisabled
           ? "font-medium text-amber-600"
           : "text-secondary"

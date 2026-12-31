@@ -4,7 +4,7 @@ import { TABLE_FIXED_CARD } from "@/components/ui/table-frame";
 export function YearTableHead() {
   return (
     <thead className="bg-surface-primary sticky top-0 z-10">
-      <tr className="text-caption text-faint border-b text-left uppercase">
+      <tr className="text-muted border-b text-left text-xs">
         <th className={`py-2 pr-3 ${TABLE_FIXED_CARD}`}>Year</th>
         <th className="py-2 pr-3 text-right">
           Contribution

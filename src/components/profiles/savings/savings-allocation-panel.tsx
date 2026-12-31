@@ -360,7 +360,7 @@ function SavingsAllocationTable({
               </td>
               <td className="px-3 py-1.5 text-right">
                 {!canEdit || locked ? (
-                  <span className="text-secondary font-mono">
+                  <span className="text-secondary tabular-nums">
                     {r.allocationPercent != null
                       ? `${Math.round(r.allocationPercent * 100) / 100}%`
                       : "—"}
@@ -393,7 +393,7 @@ function SavingsAllocationTable({
               </td>
               <td className="px-3 py-1.5 text-right">
                 {!canEdit || locked ? (
-                  <span className="text-secondary font-mono">
+                  <span className="text-secondary tabular-nums">
                     {formatCurrency(r.monthlyContribution)}
                   </span>
                 ) : (

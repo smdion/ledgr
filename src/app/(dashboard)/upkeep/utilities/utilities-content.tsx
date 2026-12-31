@@ -249,7 +249,7 @@ function UtilityCard({
               {open && (
                 <table className="mb-2 w-full text-sm">
                   <thead>
-                    <tr className="text-faint border-subtle border-b text-left text-xs">
+                    <tr className="text-muted border-subtle border-b text-left text-xs">
                       <th className="py-1 pl-6 font-medium">Month</th>
                       <th className="py-1 text-right font-medium">Cost</th>
                       <th className="py-1 text-right font-medium">Usage</th>

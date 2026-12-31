@@ -77,7 +77,7 @@ export function RealizedVsAssumedCard() {
       <div className="mt-3 overflow-x-auto">
         <table className="w-full text-xs tabular-nums">
           <thead>
-            <tr className="text-faint border-subtle border-b text-right">
+            <tr className="text-muted border-subtle border-b text-right">
               <th className="py-1 pr-3 text-left font-medium">Year</th>
               <th className="py-1 pr-3 font-medium">Primary&apos;s age</th>
               <th className="py-1 pr-3 font-medium">Your return</th>

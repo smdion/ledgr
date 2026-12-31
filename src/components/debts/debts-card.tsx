@@ -284,7 +284,7 @@ export function DebtsCard() {
       ) : (
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-faint text-left text-xs">
+            <tr className="text-muted text-left text-xs">
               <th className="py-1 font-medium">Debt</th>
               <th className="py-1 text-right font-medium">Balance</th>
               <th className="py-1 text-right font-medium">Rate</th>

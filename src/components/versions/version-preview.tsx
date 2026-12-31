@@ -50,7 +50,7 @@ export function VersionPreview({ versionId }: { versionId: number }) {
               onClick={() => setPreviewTable(t.tableName)}
             >
               <span className="font-medium">{t.tableName}</span>
-              <span className="ml-1 font-mono">({t.rowCount})</span>
+              <span className="ml-1 tabular-nums">({t.rowCount})</span>
             </div>
           ))}
         </div>

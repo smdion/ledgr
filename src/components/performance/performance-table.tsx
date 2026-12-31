@@ -64,41 +64,41 @@ export function PerformanceTable({
   return (
     <div className="bg-surface-primary overflow-hidden rounded-lg border shadow-sm">
       <ScrollEdges>
-        <table className="w-full text-sm">
+        <table className="w-full text-xs">
           <thead>
             <tr className="bg-surface-sunken border-b">
-              <th className="text-muted px-4 py-3 text-left font-medium whitespace-nowrap">
+              <th className="text-muted px-3 py-2 text-left font-medium whitespace-nowrap">
                 Year
               </th>
               {!onlyBasis && (
                 <>
-                  <th className="text-muted px-4 py-3 text-right font-medium whitespace-nowrap">
+                  <th className="text-muted px-3 py-2 text-right font-medium whitespace-nowrap">
                     Beginning
                   </th>
-                  <th className="text-muted px-4 py-3 text-right font-medium whitespace-nowrap">
+                  <th className="text-muted px-3 py-2 text-right font-medium whitespace-nowrap">
                     Total Contributions
                   </th>
-                  <th className="text-muted px-4 py-3 text-right font-medium whitespace-nowrap">
+                  <th className="text-muted px-3 py-2 text-right font-medium whitespace-nowrap">
                     Employer Match
                     <HelpTip text={PERFORMANCE_TABLE_TIPS.employerMatch} />
                   </th>
-                  <th className="text-muted px-4 py-3 text-right font-medium whitespace-nowrap">
+                  <th className="text-muted px-3 py-2 text-right font-medium whitespace-nowrap">
                     Distributions
                     <HelpTip text={PERFORMANCE_TABLE_TIPS.distributions} />
                   </th>
-                  <th className="text-muted px-4 py-3 text-right font-medium whitespace-nowrap">
+                  <th className="text-muted px-3 py-2 text-right font-medium whitespace-nowrap">
                     Rollovers
                     <HelpTip text={PERFORMANCE_TABLE_TIPS.rollovers} />
                   </th>
-                  <th className="text-muted px-4 py-3 text-right font-medium whitespace-nowrap">
+                  <th className="text-muted px-3 py-2 text-right font-medium whitespace-nowrap">
                     Fees
                     <HelpTip text={PERFORMANCE_TABLE_TIPS.fees} />
                   </th>
-                  <th className="text-muted px-4 py-3 text-right font-medium whitespace-nowrap">
+                  <th className="text-muted px-3 py-2 text-right font-medium whitespace-nowrap">
                     Gain/Loss
                     <HelpTip text={PERFORMANCE_TABLE_TIPS.gainLoss} />
                   </th>
-                  <th className="text-muted px-4 py-3 text-right font-medium whitespace-nowrap">
+                  <th className="text-muted px-3 py-2 text-right font-medium whitespace-nowrap">
                     Ending
                     <HelpTip text={PERFORMANCE_TABLE_TIPS.ending} />
                   </th>
@@ -106,27 +106,27 @@ export function PerformanceTable({
               )}
               {showBasis && (
                 <>
-                  <th className="text-muted px-4 py-3 text-right font-medium whitespace-nowrap">
+                  <th className="text-muted px-3 py-2 text-right font-medium whitespace-nowrap">
                     Cost Basis
                     <HelpTip text={PERFORMANCE_TABLE_TIPS.costBasis} />
                   </th>
-                  <th className="text-muted px-4 py-3 text-right font-medium whitespace-nowrap">
+                  <th className="text-muted px-3 py-2 text-right font-medium whitespace-nowrap">
                     Contribution Basis
                     <HelpTip text={PERFORMANCE_TABLE_TIPS.contributionBasis} />
                   </th>
-                  <th className="text-muted px-4 py-3 text-right font-medium whitespace-nowrap">
+                  <th className="text-muted px-3 py-2 text-right font-medium whitespace-nowrap">
                     Conversion Basis
                     <HelpTip text={PERFORMANCE_TABLE_TIPS.conversionBasis} />
                   </th>
                 </>
               )}
               {showUnrealized && (
-                <th className="text-muted px-4 py-3 text-right font-medium whitespace-nowrap">
+                <th className="text-muted px-3 py-2 text-right font-medium whitespace-nowrap">
                   Unrealized
                   <HelpTip text={PERFORMANCE_TABLE_TIPS.unrealized} />
                 </th>
               )}
-              <th className="text-muted px-4 py-3 text-right font-medium whitespace-nowrap">
+              <th className="text-muted px-3 py-2 text-right font-medium whitespace-nowrap">
                 {!onlyBasis && (
                   <>
                     Return

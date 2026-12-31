@@ -28,7 +28,7 @@ export function EditableCell({
 
   if (isEditing) {
     return (
-      <td className={`px-4 py-3 text-right ${className}`}>
+      <td className={`px-3 py-2 text-right ${className}`}>
         <input
           ref={inputRef}
           type="text"
@@ -45,7 +45,7 @@ export function EditableCell({
 
   return (
     <td
-      className={`cursor-pointer rounded px-4 py-3 text-right whitespace-nowrap transition-colors hover:bg-blue-50 ${className}`}
+      className={`cursor-pointer rounded px-3 py-2 text-right whitespace-nowrap transition-colors hover:bg-blue-50 ${className}`}
       onClick={onStartEdit}
       title="Click to edit"
     >

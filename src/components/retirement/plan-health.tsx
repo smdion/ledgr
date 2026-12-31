@@ -133,7 +133,7 @@ function StressTestPanel({
             rows.
           </caption>
           <thead>
-            <tr className="text-faint border-b text-left">
+            <tr className="text-muted border-b text-left">
               <th scope="col" className="py-2 pr-2 font-medium">
                 Scenario
               </th>

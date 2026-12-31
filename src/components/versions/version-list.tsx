@@ -117,13 +117,13 @@ export function VersionList({
                       {v.versionType}
                     </span>
                   </td>
-                  <td className="text-muted px-3 py-2 text-right font-mono">
+                  <td className="text-muted px-3 py-2 text-right tabular-nums">
                     {v.tableCount}
                   </td>
-                  <td className="text-muted px-3 py-2 text-right font-mono">
+                  <td className="text-muted px-3 py-2 text-right tabular-nums">
                     {v.totalRows.toLocaleString()}
                   </td>
-                  <td className="text-muted px-3 py-2 text-right font-mono">
+                  <td className="text-muted px-3 py-2 text-right tabular-nums">
                     {formatBytes(v.sizeEstimateBytes)}
                   </td>
                   <td className="text-muted px-3 py-2 whitespace-nowrap">

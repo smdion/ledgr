@@ -207,7 +207,7 @@ export function AccountCard({
           {cfg?.displayLabel ?? "—"}
         </div>
         {/* Balance */}
-        <div className="text-muted order-2 font-mono text-xs sm:order-none sm:w-24 sm:text-right">
+        <div className="text-muted order-2 text-xs tabular-nums sm:order-none sm:w-24 sm:text-right">
           {balance !== null ? formatCurrency(balance) : "—"}
         </div>
         {/* Owner */}

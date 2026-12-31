@@ -196,7 +196,7 @@ export function RuleTable({
       {rules.length > 0 && (
         <table className="w-full border-collapse text-xs">
           <thead>
-            <tr className="border-subtle text-faint border-b">
+            <tr className="border-subtle text-muted border-b">
               <th className="py-1 pr-2 text-left font-medium">From</th>
               <th className="py-1 pr-2 text-left font-medium">To</th>
               <th className="py-1 pr-2 text-left font-medium">Routing</th>

@@ -302,7 +302,7 @@ export function ComparisonSection() {
 
       <table className="mt-4 w-full text-xs">
         <thead>
-          <tr className="text-faint border-subtle border-b text-left">
+          <tr className="text-muted border-subtle border-b text-left">
             <th className="py-1 font-medium">Year</th>
             <th className="py-1 text-right font-medium">You</th>
             {shown.map((b) => (

@@ -49,7 +49,7 @@ export function RetentionCard({ canEdit }: { canEdit: boolean }) {
         </div>
       ) : (
         <div className="flex items-center gap-2">
-          <span className="text-primary font-mono text-2xl font-semibold">
+          <span className="text-primary text-2xl font-semibold tabular-nums">
             {retentionData?.retentionCount ?? 30}
           </span>
           <span className="text-muted text-sm">auto versions kept</span>

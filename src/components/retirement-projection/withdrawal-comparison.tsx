@@ -106,7 +106,7 @@ export function WithdrawalComparisonCard({
       <div className="overflow-x-auto" data-reading="strategyComparison">
         <table className="w-full text-xs">
           <thead>
-            <tr className="text-faint border-b">
+            <tr className="text-muted border-b">
               <th className="py-1.5 pr-2 text-left font-medium">Strategy</th>
               <th className="px-2 py-1.5 text-right font-medium">
                 Falls Short

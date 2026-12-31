@@ -193,7 +193,7 @@ export function UtilityFeedCard() {
               {plan.changes.length > 0 && (
                 <table className="mb-2 w-full text-xs">
                   <thead>
-                    <tr className="text-faint text-left">
+                    <tr className="text-muted text-left">
                       <th className="py-1 font-medium">Month</th>
                       <th className="py-1 font-medium">Utility</th>
                       <th className="py-1 text-right font-medium">Now</th>

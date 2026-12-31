@@ -14,7 +14,7 @@ export function GoalStatusTable({ goals }: { goals: BrokerageGoalStatus[] }) {
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <thead>
-          <tr className="text-faint border-b text-left text-xs uppercase">
+          <tr className="text-muted border-b text-left text-xs">
             <th className="py-2 pr-4">Goal</th>
             <th className="py-2 pr-4 text-right">Target</th>
             <th className="py-2 pr-4 text-right">Year</th>
