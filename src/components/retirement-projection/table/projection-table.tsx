@@ -8,6 +8,7 @@ import { useFocusMatch } from "@/lib/hooks/use-focus";
 import { HelpTip } from "@/components/ui/help-tip";
 import { useSavingsRateOptions } from "@/lib/hooks/use-savings-rate-options";
 import { ScrollEdges } from "@/components/ui/scroll-edges";
+import { TABLE_FIXED_CARD } from "@/components/ui/table-frame";
 import { Toggle } from "@/components/ui/toggle";
 import { PillBtn, LabeledPillGroup } from "@/components/ui/pill-btn";
 import { accountTextColor, taxTypeTextColor } from "@/lib/utils/colors";
@@ -230,7 +231,9 @@ export function ProjectionTable({
                   </th>
                 </tr>
                 <tr className="border-b whitespace-nowrap print:whitespace-normal">
-                  <th className="text-muted py-1.5 pr-2 text-left font-medium">
+                  <th
+                    className={`text-muted py-1.5 pr-2 text-left font-medium ${TABLE_FIXED_CARD}`}
+                  >
                     Year
                     <HelpTip text="Calendar year of the projection. Hover a year to see each person's age." />
                   </th>

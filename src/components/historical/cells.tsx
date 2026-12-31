@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect } from "react";
 import { formatCurrency, formatDate, formatPercent } from "@/lib/utils/format";
+import { TABLE_FIXED_CELL } from "@/components/ui/table-frame";
 import { TextAction } from "@/components/ui/text-action";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useInlineNumberEdit } from "@/lib/hooks/use-inline-number-edit";
@@ -18,7 +19,8 @@ export type HIItem = {
 };
 export type OAItem = { name: string; value: number; note: string | null };
 
-const STICKY_COL_W = 80; // px per sticky-left column
+/** The Year column: it stays put at every width. */
+export const YEAR_COLUMN = `bg-surface-primary sticky left-0 ${TABLE_FIXED_CELL}`;
 
 export function changeColor(value: number | null): string {
   return value === null ? "text-faint" : gainLossTextColor(value, "good");
@@ -30,12 +32,11 @@ export function changeColor(value: number | null): string {
 
 function NoteIndicator({ note }: { note: string }) {
   return (
-    <span className="group/note relative ml-0.5 inline-block">
-      <span className="inline-block h-0 w-0 cursor-help border-b-[5px] border-l-[5px] border-b-transparent border-l-amber-400" />
-      <span className="text-caption absolute bottom-full left-0 z-50 mb-1 hidden max-w-[200px] rounded bg-slate-900 px-2 py-1 whitespace-normal text-slate-100 shadow-lg group-hover/note:block">
-        {note}
+    <Tooltip content={note} align="start" maxWidth={200}>
+      <span className="tap-area relative ml-0.5 inline-block cursor-help">
+        <span className="inline-block h-0 w-0 border-b-[5px] border-l-[5px] border-b-transparent border-l-amber-400" />
       </span>
-    </span>
+    </Tooltip>
   );
 }
 
@@ -176,17 +177,14 @@ export function ColHeader({
 
 export function StickyLeftHeader({
   children,
-  offset,
   borderRight,
 }: {
   children: React.ReactNode;
-  offset: number;
   borderRight?: boolean;
 }) {
   return (
     <th
-      className={`bg-surface-primary text-muted sticky z-20 px-1.5 py-1.5 text-right font-medium ${borderRight ? "border-strong border-r" : ""}`}
-      style={{ left: offset * STICKY_COL_W }}
+      className={`${YEAR_COLUMN} text-muted z-20 px-1.5 py-1.5 text-right font-medium ${borderRight ? "border-strong border-r" : ""}`}
     >
       {children}
     </th>
@@ -195,23 +193,20 @@ export function StickyLeftHeader({
 
 export function StickyLeftCell({
   children,
-  offset,
   bold,
   borderRight,
   className: extraClass,
 }: {
   children: React.ReactNode;
-  offset: number;
   bold?: boolean;
   borderRight?: boolean;
   className?: string;
 }) {
   return (
     <td
-      className={`bg-surface-primary sticky z-10 px-1.5 py-1.5 text-right ${
+      className={`${YEAR_COLUMN} z-10 px-1.5 py-1.5 text-right ${
         bold ? "font-semibold" : ""
       } ${borderRight ? "border-strong border-r" : ""} ${extraClass ?? ""}`}
-      style={{ left: offset * STICKY_COL_W }}
     >
       {children}
     </td>
@@ -321,39 +316,31 @@ export function PerfEndBalanceCell({
   perfLastUpdated: string;
   snapshotDate: string;
 }) {
-  const [showTip, setShowTip] = useState(false);
   const fmtDate = (iso: string) => formatDate(iso, "medium");
 
   return (
     <td className="px-1.5 py-1.5 text-right">
       <span className="inline-flex items-center gap-0.5">
         <span>{value !== null ? formatCurrency(value) : "\u2014"}</span>
-        <span
-          className="text-micro inline-block h-3 w-3 cursor-help rounded-full bg-blue-100 text-center leading-3 font-bold text-blue-600"
-          onMouseEnter={() => setShowTip(true)}
-          onMouseLeave={() => setShowTip(false)}
+        <Tooltip
+          maxWidth={260}
+          content={
+            <>
+              <span className="mb-0.5 block font-semibold">
+                End Bal uses latest snapshot
+              </span>
+              This value comes from the portfolio snapshot (
+              {fmtDate(snapshotDate)}) which is more current than the
+              performance data (last updated {fmtDate(perfLastUpdated)}). Other
+              fields (contributions, match, gain/loss) reflect the last update,
+              so they won&apos;t sum to this total.
+            </>
+          }
         >
-          ?
-        </span>
-        {showTip && (
-          <span
-            className="text-caption pointer-events-none fixed z-[100] w-[260px] rounded bg-slate-900 px-2.5 py-1.5 leading-relaxed whitespace-normal text-slate-100 shadow-lg"
-            style={{
-              transform: "translate(-100%, -100%)",
-              marginLeft: "-8px",
-              marginTop: "-4px",
-            }}
-          >
-            <span className="mb-0.5 block font-semibold">
-              End Bal uses latest snapshot
-            </span>
-            This value comes from the portfolio snapshot (
-            {fmtDate(snapshotDate)}) which is more current than the performance
-            data (last updated {fmtDate(perfLastUpdated)}). Other fields
-            (contributions, match, gain/loss) reflect the last update, so they
-            won&apos;t sum to this total.
+          <span className="text-micro tap-area relative inline-block h-3 w-3 cursor-help rounded-full bg-blue-100 text-center leading-3 font-bold text-blue-600">
+            ?
           </span>
-        )}
+        </Tooltip>
       </span>
     </td>
   );

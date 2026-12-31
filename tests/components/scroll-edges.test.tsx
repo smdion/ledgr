@@ -44,6 +44,15 @@ describe("ScrollEdges", () => {
     expect(fade!.className).toContain("right-0");
   });
 
+  it("can keep the fade to phones and tablets", () => {
+    const { container } = render(
+      <ScrollEdges fadeBelowLg>
+        <table />
+      </ScrollEdges>,
+    );
+    expect(fades(container)[0]!.parentElement).toHaveClass("lg:hidden");
+  });
+
   it("marks the frame once scrolled, for the fixed column's shadow", () => {
     const { container } = render(
       <ScrollEdges>

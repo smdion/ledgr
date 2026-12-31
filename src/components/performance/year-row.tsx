@@ -29,6 +29,12 @@ import { UncountedNote } from "./uncounted-note";
 import { ReturnFigure } from "./return-figure";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
+import { Tooltip } from "@/components/ui/tooltip";
+import {
+  FixedColumnNote,
+  TABLE_FIXED_CARD,
+  TABLE_FIXED_CELL,
+} from "@/components/ui/table-frame";
 import { gainLossTextColor } from "@/lib/utils/colors";
 import type { AccountRow, YearRowProps } from "./types";
 
@@ -115,11 +121,11 @@ export function YearRow({
   return (
     <>
       <tr
-        className={`border-subtle hover:bg-surface-sunken border-b ${showAccounts && accounts.length > 0 ? "cursor-pointer" : ""}`}
+        className={`border-subtle hover:bg-surface-sunken border-b max-md:align-top ${showAccounts && accounts.length > 0 ? "cursor-pointer" : ""}`}
         onClick={showAccounts && accounts.length > 0 ? onToggle : undefined}
       >
-        <td className="px-3 py-2 font-medium">
-          <span className="flex items-center gap-2">
+        <td className={`px-3 py-2 font-medium ${TABLE_FIXED_CARD}`}>
+          <span className="flex items-center gap-2 max-md:flex-wrap">
             {showAccounts && accounts.length > 0 && (
               <svg
                 className={`text-faint h-3 w-3 transition-transform ${isExpanded ? "rotate-90" : ""}`}
@@ -143,13 +149,13 @@ export function YearRow({
               </Badge>
             )}
             {!onlyBasis && toCheck > 0 && (
-              <Badge
-                color="amber"
-                className="rounded-full"
-                title="Figures that don't fit together — expand the year and hover the ⚠ on an account"
-              >
-                {toCheck} to check
-              </Badge>
+              <Tooltip content="Figures that don't fit together — expand the year and hover the ⚠ on an account">
+                <span className="cursor-help">
+                  <Badge color="amber" className="rounded-full">
+                    {toCheck} to check
+                  </Badge>
+                </span>
+              </Tooltip>
             )}
             {!onlyBasis && <UncountedNote row={row} />}
             {!onlyBasis && row.holdsHistory && !row.uncountedByAccounts && (
@@ -162,7 +168,11 @@ export function YearRow({
               </Badge>
             )}
           </span>
-          {comparesGain && <GainsBehindLine accounts={accounts} />}
+          {comparesGain && (
+            <FixedColumnNote>
+              <GainsBehindLine accounts={accounts} />
+            </FixedColumnNote>
+          )}
         </td>
         {!onlyBasis && (
           <>
@@ -413,15 +423,20 @@ export function YearRow({
                     }
                     className="text-caption text-faint px-8 py-1 font-medium tracking-wide uppercase"
                   >
-                    Historical Accounts
+                    <span className="max-md:sticky max-md:left-4 max-md:inline-block">
+                      Historical Accounts
+                    </span>
                   </td>
                 </tr>
               )}
               <tr
-                className={`group border-subtle border-b ${isHistoricalDivider || (activeAccountCount !== undefined && index >= activeAccountCount) ? "bg-surface-sunken/80 opacity-70" : "bg-surface-sunken/50"}`}
+                // The fixed cell must be solid below `md`, and so must its row: no tint, no opacity.
+                className={`group border-subtle max-md:bg-surface-sunken border-b max-md:align-top ${isHistoricalDivider || (activeAccountCount !== undefined && index >= activeAccountCount) ? "bg-surface-sunken/80 opacity-70 max-md:opacity-100" : "bg-surface-sunken/50"}`}
               >
-                <td className="text-muted px-3 py-1.5 pl-10">
-                  <span className="flex items-center gap-2">
+                <td
+                  className={`text-muted max-md:bg-surface-sunken px-3 py-1.5 pl-10 max-md:z-10 max-md:pl-4 ${TABLE_FIXED_CELL}`}
+                >
+                  <span className="flex items-center gap-2 max-md:block max-md:space-x-2">
                     <span>{accountName}</span>
                     {!onlyBasis && (
                       <CheckBadge
@@ -432,7 +447,11 @@ export function YearRow({
                       />
                     )}
                   </span>
-                  {comparesGain && <AccountDifference account={a} />}
+                  {comparesGain && (
+                    <FixedColumnNote>
+                      <AccountDifference account={a} />
+                    </FixedColumnNote>
+                  )}
                 </td>
                 {!onlyBasis && (
                   <>

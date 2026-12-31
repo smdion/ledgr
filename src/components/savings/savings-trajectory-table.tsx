@@ -2,6 +2,11 @@
 
 import React, { useMemo } from "react";
 import { Button } from "@/components/ui/button";
+import { ScrollEdges } from "@/components/ui/scroll-edges";
+import {
+  TABLE_FIXED_CARD,
+  TABLE_FIXED_CELL,
+} from "@/components/ui/table-frame";
 import { formatCurrency, MONTH_NAMES_SHORT } from "@/lib/utils/format";
 import { FUND_COLORS } from "@/lib/utils/colors";
 import type { GoalProjection } from "./types";
@@ -162,7 +167,7 @@ export function SavingsTrajectoryTable({
         ) : (
           <span />
         )}
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2 max-md:shrink max-md:flex-wrap">
           <select
             aria-label="History range"
             value={String(historyWindow)}
@@ -200,11 +205,16 @@ export function SavingsTrajectoryTable({
           )}
         </div>
       </div>
-      <div className="max-h-[480px] overflow-auto rounded-lg border">
-        <table className="w-full table-fixed border-separate border-spacing-0 text-sm max-md:w-max max-md:table-auto">
+      <ScrollEdges
+        fadeBelowLg
+        className="max-h-[480px] overflow-y-auto rounded-lg border"
+      >
+        <table className="w-full table-fixed border-separate border-spacing-0 text-sm max-md:w-max max-md:min-w-full max-md:table-auto">
           <thead>
             <tr className="bg-surface-sunken border-b">
-              <th className="bg-surface-sunken text-muted sticky top-0 left-0 z-20 border-r px-3 py-2 text-left text-xs font-medium whitespace-nowrap md:w-48">
+              <th
+                className={`bg-surface-sunken text-muted sticky top-0 left-0 z-20 border-r px-3 py-2 text-left text-xs font-medium whitespace-nowrap md:w-48 ${TABLE_FIXED_CELL}`}
+              >
                 Month
               </th>
               {visibleProjections.map((gp) => {
@@ -262,7 +272,9 @@ export function SavingsTrajectoryTable({
                   key={`hist-${key}`}
                   className="bg-surface-elevated/20 border-b"
                 >
-                  <td className="bg-surface-elevated/20 text-faint sticky left-0 z-10 border-r px-3 py-1.5 text-xs whitespace-nowrap">
+                  <td
+                    className={`bg-surface-elevated/20 text-faint sticky left-0 z-10 border-r px-3 py-1.5 text-xs whitespace-nowrap ${TABLE_FIXED_CARD}`}
+                  >
                     {monthLabel(displayDate)}
                     <span className="text-micro text-faint/60 ml-1.5 tracking-wide uppercase">
                       actual
@@ -341,7 +353,9 @@ export function SavingsTrajectoryTable({
                   <tr
                     className={`hover:bg-surface-elevated/40 border-b transition-colors ${anyNegative ? "bg-red-500/5" : ""}`}
                   >
-                    <td className="bg-surface-primary text-muted sticky left-0 z-10 border-r px-3 py-1.5 text-xs whitespace-nowrap">
+                    <td
+                      className={`bg-surface-primary text-muted sticky left-0 z-10 border-r px-3 py-1.5 text-xs whitespace-nowrap ${TABLE_FIXED_CELL}`}
+                    >
                       {monthLabel(date)}
                     </td>
                     {visibleProjections.map((gp) => {
@@ -462,7 +476,7 @@ export function SavingsTrajectoryTable({
                   {showAllocations && rowEvents.length > 0 && (
                     <tr className="bg-surface-elevated/20 border-b">
                       <td
-                        className="bg-surface-elevated/20 sticky left-0 z-10 border-r py-1"
+                        className={`bg-surface-elevated/20 sticky left-0 z-10 border-r py-1 ${TABLE_FIXED_CARD}`}
                         style={{ borderLeft: "3px solid #22c55e66" }}
                       >
                         <span className="text-micro text-faint/50 pl-3">└</span>
@@ -497,7 +511,7 @@ export function SavingsTrajectoryTable({
                           className="bg-surface-elevated/20 border-b last:border-0"
                         >
                           <td
-                            className="bg-surface-elevated/20 sticky left-0 z-10 overflow-hidden border-r py-1"
+                            className={`bg-surface-elevated/20 sticky left-0 z-10 overflow-hidden border-r py-1 max-md:pl-6 max-md:-indent-6 ${TABLE_FIXED_CARD}`}
                             style={{
                               borderLeft: "3px solid rgba(120,120,120,0.35)",
                             }}
@@ -506,7 +520,7 @@ export function SavingsTrajectoryTable({
                               └
                             </span>
                             <span
-                              className="text-micro text-faint/70 truncate pl-1"
+                              className="text-micro text-faint/70 truncate pl-1 max-md:break-words max-md:whitespace-normal"
                               title={ev.description}
                             >
                               {ev.description}
@@ -542,7 +556,7 @@ export function SavingsTrajectoryTable({
             })}
           </tbody>
         </table>
-      </div>
+      </ScrollEdges>
     </div>
   );
 }

@@ -79,10 +79,13 @@ export function EdgeFades({
  */
 export function ScrollEdges({
   surface = "card",
+  fadeBelowLg = false,
   className = "",
   children,
 }: {
   surface?: EdgeSurface;
+  /** Draw the fade on phones and tablets only. */
+  fadeBelowLg?: boolean;
   className?: string;
   children: ReactNode;
 }) {
@@ -95,7 +98,9 @@ export function ScrollEdges({
       <div ref={ref} className={`overflow-x-auto ${className}`}>
         {children}
       </div>
-      <EdgeFades start={false} end={end} surface={surface} />
+      <div className={fadeBelowLg ? "lg:hidden" : undefined}>
+        <EdgeFades start={false} end={end} surface={surface} />
+      </div>
     </div>
   );
 }

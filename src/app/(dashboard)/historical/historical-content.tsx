@@ -27,6 +27,7 @@ import {
   HISTORICAL_COLUMN_GROUPS as COLUMN_GROUPS,
   HISTORICAL_TIPS,
 } from "@/lib/config/display-labels/historical";
+import { ScrollEdges } from "@/components/ui/scroll-edges";
 import { Tooltip } from "@/components/ui/tooltip";
 // JobsSettings renders salary trend charts so it carries the recharts payload;
 // loads on historical page mount instead of bundling into the page chunk.
@@ -47,6 +48,7 @@ import {
   ColHeader,
   StickyLeftHeader,
   StickyLeftCell,
+  YEAR_COLUMN,
   NumCell,
   NoteableValue,
   ReadOnlyLineItemCell,
@@ -371,12 +373,14 @@ function HistoricalTable({
     : null;
 
   return (
-    <div className="overflow-x-auto">
+    <ScrollEdges fadeBelowLg>
       <table className="w-full border-collapse text-xs whitespace-nowrap">
         <thead>
           {/* Group headers — sticky Year, then scrollable groups */}
           <tr className="border-strong border-b">
-            <th className="bg-surface-primary border-strong sticky left-0 z-20 border-r px-1 py-1" />
+            <th
+              className={`${YEAR_COLUMN} border-strong z-20 border-r px-1 py-1`}
+            />
             {showNW && (
               <th
                 className="text-faint border-l px-1 py-1 text-center font-medium"
@@ -491,9 +495,7 @@ function HistoricalTable({
           </tr>
           {/* Column headers — sticky Year, then scrollable */}
           <tr className="border-b">
-            <StickyLeftHeader offset={0} borderRight>
-              Year
-            </StickyLeftHeader>
+            <StickyLeftHeader borderRight>Year</StickyLeftHeader>
             {showNW && (
               <>
                 <ColHeader border>Net Worth</ColHeader>
@@ -568,7 +570,7 @@ function HistoricalTable({
                   row.isCurrent ? "bg-blue-50/30" : ""
                 }`}
               >
-                <StickyLeftCell offset={0} borderRight>
+                <StickyLeftCell borderRight>
                   <span className="font-medium">{row.year}</span>
                   <YearBadge {...row} />
                 </StickyLeftCell>
@@ -874,6 +876,6 @@ function HistoricalTable({
           })}
         </tbody>
       </table>
-    </div>
+    </ScrollEdges>
   );
 }
