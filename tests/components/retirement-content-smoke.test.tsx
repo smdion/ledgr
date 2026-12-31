@@ -218,6 +218,18 @@ describe("RetirementContent smoke", () => {
     expect(screen.queryByTestId("skeleton")).toBeNull();
   });
 
+  it("the comparison tab says what it is doing while it runs", async () => {
+    setQuery(COMPARISON, undefined);
+    setQueryState(COMPARISON, { isLoading: true, isPending: true });
+    const { RetirementContent } =
+      await import("@/app/(dashboard)/retirement/retirement-content");
+    renderWithApp(<RetirementContent />, { role: "admin" });
+    fireEvent.click(screen.getByRole("tab", { name: "Strategy Comparison" }));
+    expect(
+      screen.getByText(/^Running the Simulation for each strategy\./),
+    ).toBeInTheDocument();
+  });
+
   it("the comparison tab says a run that was cut off failed, and offers Retry", async () => {
     setQuery(COMPARISON, undefined);
     setQueryState(COMPARISON, {

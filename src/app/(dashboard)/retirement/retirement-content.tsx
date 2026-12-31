@@ -56,6 +56,7 @@ import { PlanExclusions } from "@/components/retirement/plan-exclusions";
 import { ProfileGrowthChips } from "@/components/growth/profile-growth-chips";
 import { SK_RETIREMENT_COMPARISON_EXPANDED } from "@/lib/constants/settings-keys";
 import { UNREADABLE_SNAPSHOT_NOTE } from "@/lib/config/display-labels/retirement-projection";
+import { STRATEGY_COMPARISON_RUNNING } from "@/lib/config/display-labels/strategy-comparison";
 
 /** The note for a saved snapshot pick that isn't an id: the run reads the latest. */
 function UnreadableSnapshotNote({ shown }: { shown: boolean }) {
@@ -297,6 +298,9 @@ export function RetirementContent() {
               what="the strategy comparison"
               fallback={
                 <div className="space-y-2">
+                  <p role="status" className="text-muted text-sm">
+                    {STRATEGY_COMPARISON_RUNNING}
+                  </p>
                   <Skeleton className="h-4 w-2/3" />
                   <Skeleton className="h-4 w-1/2" />
                   <Skeleton className="h-4 w-3/4" />

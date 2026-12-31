@@ -6,6 +6,10 @@
 export const STRATEGY_COMPARISON_HELD_EQUAL =
   "Every strategy runs the same plan on the same returns. Only the withdrawal strategy changes: yours keeps your settings, the others use their defaults and your Social Security choice.";
 
+/** The page's words while the comparison runs: a Simulation per strategy, kept once it has run. */
+export const STRATEGY_COMPARISON_RUNNING =
+  "Running the Simulation for each strategy. The first time can take a few minutes.";
+
 /** Why a strategy falls short, as the comparison's Falls Short hover writes it. */
 export const FALLS_SHORT_REASONS = {
   depleted: "Retirement money runs out",
