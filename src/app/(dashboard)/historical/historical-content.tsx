@@ -83,6 +83,7 @@ const EDITABLE_FIELDS = new Set([
   "propertyTaxes",
   "otherLiabilities",
 ]);
+const NOT_EDITABLE = new Set<string>();
 
 export function HistoricalContent() {
   const [showJobHistory, setShowJobHistory] = useState(false);
@@ -305,6 +306,7 @@ type HistoricalRow = {
   effectiveTaxRate: number | null;
   taxesPaid: number | null;
   propertyTaxes: number | null;
+  propertyTaxFromHouse: boolean;
   salaryDetails: Record<string, { base: number; bonus: number; total: number }>;
 };
 
@@ -849,7 +851,12 @@ function HistoricalTable({
                       red
                       notes={notes}
                       onUpsertNote={onUpsertNote}
-                      editableFields={EDITABLE_FIELDS}
+                      // An edit here would show nowhere: House's figure for the year is the one read.
+                      editableFields={
+                        row.propertyTaxFromHouse
+                          ? NOT_EDITABLE
+                          : EDITABLE_FIELDS
+                      }
                     />
                   </>
                 )}

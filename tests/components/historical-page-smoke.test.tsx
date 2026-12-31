@@ -9,7 +9,7 @@
 import "../routers/setup-mocks";
 import "../baseline/mocks";
 import { beforeEach, describe, it, expect, vi } from "vitest";
-import { fireEvent, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import * as schema from "@/lib/db/schema-sqlite";
 import { clearSharedBuilds } from "@/server/services/shared-builds";
 import { seededPage } from "../baseline/screen-mount";
@@ -103,6 +103,31 @@ describe("Historical page", () => {
     expect(row.getAllByText("$1,600.00").length).toBeGreaterThan(0);
     expect(row.queryAllByTitle(/Double-click to edit/)).toEqual([]);
     expect(screen.getAllByText("Not closed yet")).toHaveLength(1);
+  });
+
+  it("a year's property tax is edited here only while House has none for it", async () => {
+    finalize2025();
+    const { caller, db } = page.household();
+    db.update(schema.netWorthAnnual).set({ propertyTaxes: "3210" }).run();
+    clearSharedBuilds();
+    page.fresh();
+    const taxCell = (text: string) => screen.getByText(text).closest("td")!;
+    await page.mount();
+    expect(taxCell("$3,210.00").title).toBe("Double-click to edit");
+    cleanup();
+    await caller.assets.upsertPropertyTax({
+      year: 2025,
+      replace: true,
+      taxAmount: 4321,
+    });
+    clearSharedBuilds();
+    page.fresh();
+    await page.mount();
+    expect(taxCell("$4,321.00").title).toBe("");
+    db.delete(schema.propertyTaxes).run();
+    db.update(schema.netWorthAnnual).set({ propertyTaxes: null }).run();
+    clearSharedBuilds();
+    page.fresh();
   });
 
   it("saves a past year's edited cell", async () => {
