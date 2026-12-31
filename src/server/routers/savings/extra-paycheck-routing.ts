@@ -30,7 +30,7 @@ async function writeJobExtraPaycheckRouting(
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
       message:
-        "No Salary Profile is active — activate one before configuring extra-paycheck routing.",
+        "No Salary Profile is active. Make one active before you choose where the extra paycheck goes.",
     });
   }
   // Read under the profile's lock: a concurrent edit or job delete isn't overwritten.

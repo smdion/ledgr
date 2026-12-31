@@ -227,12 +227,12 @@ describe("ContributionProfileManager smoke", () => {
   it("offers no switch while the entries are loading", () => {
     setQueryState("contributionProfile.getComparisonData", { isLoading: true });
     renderManager();
-    expect(screen.queryByRole("button", { name: /activate/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /make active/i })).toBeNull();
   });
 
   it("manager: activating another profile makes it active", async () => {
     renderManager();
-    fireEvent.click(screen.getByRole("button", { name: "activate" }));
+    fireEvent.click(screen.getByRole("button", { name: "make active" }));
     await vi.waitFor(() =>
       expect(mutationCalls("contributionProfile.setActive")).toEqual([
         { id: 2 },
@@ -281,7 +281,9 @@ describe("ContributionProfileManager smoke", () => {
       asked().mockClear().mockResolvedValueOnce(false);
       renderManager();
       if (viewIt) fireEvent.click(screen.getByText("Max Everything"));
-      for (const button of screen.getAllByRole("button", { name: /activate/i }))
+      for (const button of screen.getAllByRole("button", {
+        name: /make active/i,
+      }))
         fireEvent.click(button);
       await vi.waitFor(() => expect(asked()).toHaveBeenCalled());
       expect(asked().mock.calls[0]).toEqual([
@@ -293,7 +295,7 @@ describe("ContributionProfileManager smoke", () => {
     it("keeps the active profile when the answer is no", async () => {
       asked().mockClear().mockResolvedValueOnce(false);
       renderManager();
-      fireEvent.click(screen.getByRole("button", { name: "activate" }));
+      fireEvent.click(screen.getByRole("button", { name: "make active" }));
       await vi.waitFor(() => expect(asked()).toHaveBeenCalled());
       await Promise.resolve();
       expect(mutationCalls("contributionProfile.setActive")).toEqual([]);

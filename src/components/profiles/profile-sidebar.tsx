@@ -109,7 +109,7 @@ export function ProfileListRow({
           >
             {onActivate && !isActive && (
               <TextAction tone="muted" onClick={onActivate}>
-                activate
+                make active
               </TextAction>
             )}
             {onDuplicate && (

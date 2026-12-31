@@ -111,7 +111,7 @@ describe("RetirementProfileManager", () => {
     expect(
       screen.queryByText("Only an admin can add Retirement Profiles."),
     ).toBeNull();
-    for (const name of ["+ New", "duplicate", "activate", "Activate"])
+    for (const name of ["+ New", "duplicate", /make active/i])
       expect(screen.queryByRole("button", { name })).toBeNull();
     expect(screen.queryByRole("combobox")).toBeNull();
   });

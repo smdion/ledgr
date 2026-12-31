@@ -1,7 +1,7 @@
 /**
  * Every profile tab has the same shell: a "Profiles" header with a "?" tip and
  * a "+ New" action, a bar and a heading that name the profile on view, and
- * "activate" on every other row. On the tabs in TABS, "+ New" opens a panel.
+ * "make active" on every other row. On the tabs in TABS, "+ New" opens a panel.
  *
  * Invented profiles on each tab: "Today" (active) and "Later".
  */
@@ -136,7 +136,7 @@ describe.each([
   it("names the active profile over the detail", () => {
     renderTab(tab);
     expect(screen.getByRole("heading", { name: "Today" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "activate" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "make active" })).toBeVisible();
   });
 });
 
@@ -269,17 +269,17 @@ describe("Savings, by role", () => {
     ]);
   });
 
-  it("offers a viewer no create and no activate", () => {
+  it("offers a viewer no create and no make active", () => {
     renderAs("viewer", savingsTab({ canEdit: false, viewingProfileId: 2 }));
     expect(screen.getByRole("heading", { name: "Later" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "+ New" })).toBeNull();
-    expect(screen.queryByRole("button", { name: /activate/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /make active/i })).toBeNull();
   });
 
   it("in What-If, marks the viewed profile and offers neither", () => {
     renderAs("admin", savingsTab({ viewingProfileId: 2, sandbox: true }));
     expect(screen.getByText("VIEWING")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "+ New" })).toBeNull();
-    expect(screen.queryByRole("button", { name: /activate/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /make active/i })).toBeNull();
   });
 });

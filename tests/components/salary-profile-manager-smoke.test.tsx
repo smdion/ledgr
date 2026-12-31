@@ -220,7 +220,7 @@ describe("SalaryProfileManager smoke", () => {
     renderManager();
     selectRow("Both Working");
     fireEvent.click(
-      screen.getAllByRole("button", { name: /activate/i }).at(-1)!,
+      screen.getAllByRole("button", { name: /make active/i }).at(-1)!,
     );
     await waitFor(() =>
       expect(mutationCalls("salaryProfile.setActive")).toEqual([{ id: 8 }]),

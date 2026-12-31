@@ -129,7 +129,7 @@ describe("Profiles page", () => {
     page.fresh();
     const root = await open("savings");
     expect(root.textContent).toMatch(/Live pool \(Standard\): -?\$[\d,.]+\/mo/);
-    fireEvent.click(screen.getByRole("button", { name: "activate" }));
+    fireEvent.click(screen.getByRole("button", { name: "make active" }));
     expect(mutationCalls("budget.setActiveProfile")).toEqual([
       { id: created.id },
     ]);

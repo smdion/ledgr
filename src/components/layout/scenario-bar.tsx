@@ -117,7 +117,7 @@ export function ScenarioBar() {
   });
 
   // Warn before a swap silently drops an account's active value, as the
-  // contribution profile manager's Activate does.
+  // contribution profile manager's "Make active" does.
   const handleActivateContribution = async (id: number) => {
     const outgoing = contributionCompareData?.profiles.find(
       (p) => p.id === activeIds.contribution,
