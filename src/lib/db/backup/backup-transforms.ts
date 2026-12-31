@@ -11,6 +11,7 @@ import {
   primaryPersonId,
 } from "../migrate/v0112-retirement-one-source";
 import { asBool, isRow, jsonObject } from "../migrate/converter-rows";
+import { BackupRefusal } from "./backup-refusal";
 import { fillCountsAs } from "./restore-counts-as";
 import { restoreLinks } from "./restore-links";
 import { convertRestoredBackup } from "./restore-conversions";
@@ -926,11 +927,8 @@ export function transformBackupToCurrentSchema(
   const current = label === currentVersion;
   const schemaVersion = current ? TAGS_SINCE_V09.at(-1)! : label;
   if (!KNOWN_SCHEMA_VERSIONS.includes(schemaVersion as KnownSchemaVersion)) {
-    throw new Error(
-      `Unknown schema version: "${schemaVersion}". ` +
-        `This backup may be from a newer version of Ledgr. ` +
-        `Current schema: "${currentVersion}". ` +
-        `Known importable versions: ${KNOWN_SCHEMA_VERSIONS.join(", ")}`,
+    throw new BackupRefusal(
+      `This Ledgr doesn't know this backup's version (${schemaVersion}). A newer Ledgr probably made it: import it with that version. Nothing has been changed.`,
     );
   }
 

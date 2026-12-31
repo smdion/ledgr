@@ -535,7 +535,7 @@ export function installState(
       `This database's migration record is incomplete, so this release can't tell which Ledgr last migrated it. To repair it, ${VIA_LINE_TIP}`,
     );
   throw new UpgradePathError(
-    `This database records ${unknown} migration(s) this release doesn't know. If a newer Ledgr last used it, run that version. Otherwise, ${VIA_LINE_TIP}`,
+    "This Ledgr doesn't know the version that last used this database. If it was a newer Ledgr, start that version again. To go back to this one, restore the backup made before the upgrade. Only if the database is from before v0.11.3: start Ledgr v0.11.3 once, then this version. Nothing has been changed.",
   );
 }
 

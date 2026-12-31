@@ -858,7 +858,7 @@ export function squashCases(db: SquashDatabase): void {
     it("a record with an edited migration", async () => {
       await install([...lineHashes.slice(0, -1), "an-edited-migration"]);
       await expectRefused(
-        /records 1 migration\(s\) this release doesn't know\. If a newer Ledgr last used it, run that version\. Otherwise, start Ledgr v0\.11\.3 once/,
+        /doesn't know the version that last used this database\. If it was a newer Ledgr, start that version again\..*Only if the database is from before v0\.11\.3: start Ledgr v0\.11\.3 once/,
       );
     });
 

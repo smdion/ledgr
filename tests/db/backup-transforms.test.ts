@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { withSettledMarker } from "./filing-status-cases";
+import { BackupRefusal } from "@/lib/db/backup/backup-refusal";
 import {
   transformBackupToCurrentSchema,
   KNOWN_SCHEMA_VERSIONS,
@@ -58,24 +59,18 @@ describe("transformBackupToCurrentSchema — current version", () => {
 // ---------------------------------------------------------------------------
 
 describe("transformBackupToCurrentSchema — unknown version", () => {
-  it("throws for an unknown schema version", () => {
-    expect(() =>
+  // A BackupRefusal's words reach the Versions page; any other error's stay in the log.
+  it("refuses an unknown version, saying what to do", () => {
+    const run = () =>
       transformBackupToCurrentSchema(
         makeBackup(),
         "9999_future_version",
         CURRENT_VERSION,
-      ),
-    ).toThrow(/Unknown schema version/);
-  });
-
-  it("error message includes the unknown version", () => {
-    expect(() =>
-      transformBackupToCurrentSchema(
-        makeBackup(),
-        "9999_future_version",
-        CURRENT_VERSION,
-      ),
-    ).toThrow("9999_future_version");
+      );
+    expect(run).toThrow(BackupRefusal);
+    expect(run).toThrow(
+      "This Ledgr doesn't know this backup's version (9999_future_version). A newer Ledgr probably made it: import it with that version. Nothing has been changed.",
+    );
   });
 });
 
@@ -928,7 +923,7 @@ describe("schema-version registry tracks the drizzle journals", () => {
     // The v0.7 line ran 0000 + 0001-0039 (PG) / 0001-0038 (SQLite), with
     // several dialect-divergent names in 0001-0006 and 0025-0031. The
     // registry must still carry them all — a v0.7.x backup names one of
-    // these and must not fall through to "Unknown schema version".
+    // these and must not be refused as unknown.
     const v07ish = known.filter((t) => /^00[0-3]\d_/.test(t));
     expect(v07ish.length).toBeGreaterThanOrEqual(50);
   });
