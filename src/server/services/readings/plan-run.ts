@@ -66,11 +66,7 @@ async function runBaseline(
     result,
     settings: projectionSettings(payload),
     perPersonSettings: payload.perPersonSettings,
-    returnRates: returnRateSummary(
-      payload.relevantReturnRates,
-      payload.age,
-      payload.planWithdrawalsStartAge,
-    ),
+    returnRates: returnRateSummary(payload),
   };
 }
 

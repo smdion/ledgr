@@ -8,7 +8,10 @@ const summary = {
   currentAge: 40,
   currentRate: 0.08,
   retirementRate: 0.08,
-  postRetirementRate: 0.08,
+  postRetirementRates: [
+    { fromAge: 61, toAge: 64, rate: 0.083 },
+    { fromAge: 65, toAge: 92, rate: 0.056 },
+  ],
   avgAccumulation: 0.08,
 };
 
@@ -24,6 +27,7 @@ describe("the Growth rate bar", () => {
     expect(screen.getByText("40")).toBeInTheDocument();
     expect(screen.getByText("92")).toBeInTheDocument();
     expect(screen.getByTitle("Ages 40–92: 8.0%")).toBeInTheDocument();
+    expect(screen.getByText("8.3%, then 5.6% from 65")).toBeInTheDocument();
   });
 
   it("gives a rate that lasts 25 years more room than one that lasts 5", () => {

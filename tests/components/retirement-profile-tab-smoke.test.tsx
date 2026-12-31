@@ -82,7 +82,7 @@ const mockProjectionData = {
     currentAge: 40,
     currentRate: null,
     retirementRate: null,
-    postRetirementRate: null,
+    postRetirementRates: [],
     avgAccumulation: 0.07,
     schedule: [],
   },

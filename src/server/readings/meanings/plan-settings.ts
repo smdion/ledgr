@@ -82,7 +82,7 @@ export const PLAN_SETTINGS_MEANINGS = {
   returnAfterStart: {
     label: "Return rate in retirement",
     means:
-      "The fixed-return plan's yearly return, nominal: what the profile's growth choice grows at, at the primary person's age the year after withdrawals start.",
+      "The fixed-return plan's yearly return, nominal: what the profile's growth choice grows at from the year after withdrawals start, or from today once that is past, to the plan's end. One rate when it holds; when it changes, the first and the last, with the primary person's ages.",
     calculation: "ENG-06",
   },
   returnTableRow: {

@@ -6,6 +6,7 @@ import { planStartOf } from "@/lib/pure/household/household-timeline";
 import { jobYearsNote } from "@/lib/pure/household/profiles";
 import {
   accumulationAverageRate,
+  rateStretches,
   returnRateAtAge,
 } from "@/lib/pure/simulation/return-rate-breakpoints";
 import { toNumber } from "@/lib/utils/numbers";
@@ -106,10 +107,17 @@ export function projectionSettings(payload: Payload) {
 
 /** The return-rate schedule by age, and its rates at and around retirement. */
 export function returnRateSummary(
-  relevantReturnRates: Payload["relevantReturnRates"],
-  currentAge: number,
-  planWithdrawalsStartAge: number,
+  payload: Pick<
+    Payload,
+    "relevantReturnRates" | "age" | "planWithdrawalsStartAge" | "planEndAge"
+  >,
 ) {
+  const {
+    relevantReturnRates,
+    age: currentAge,
+    planWithdrawalsStartAge,
+    planEndAge,
+  } = payload;
   const schedule = relevantReturnRates.map((r) => {
     const ageMatch = r.label.match(/(\d+)/);
     return { age: ageMatch ? Number(ageMatch[1]) : 0, rate: r.rate };
@@ -120,7 +128,13 @@ export function returnRateSummary(
     currentAge,
     currentRate: schedule[0]?.rate ?? null,
     retirementRate: returnRateAtAge(rows, planWithdrawalsStartAge),
-    postRetirementRate: returnRateAtAge(rows, planWithdrawalsStartAge + 1),
+    /** From the year after withdrawals start, or today's once that is past, to the plan's end:
+     *  empty with no rate. */
+    postRetirementRates: rateStretches(
+      rows,
+      Math.max(currentAge, planWithdrawalsStartAge + 1),
+      planEndAge,
+    ),
     /** Null with no rate before retirement: missing, never a made-up rate. */
     avgAccumulation: accumulationAverageRate(
       relevantReturnRates,
@@ -138,8 +152,6 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
     primaryPerson,
     people,
     today,
-    age,
-    planWithdrawalsStartAge,
     totalCompensation,
     portfolioByTaxType,
     portfolioByTaxTypeByParentCat,
@@ -152,7 +164,6 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
     budgetOverrideRows,
     perPersonSettings,
     budgetProfileSummaries,
-    relevantReturnRates,
     displayContribRate,
     accumulationExpenses,
     accumulationTyped,
@@ -205,11 +216,7 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
       name: p.name,
       birthYear: calendarYear(p.dateOfBirth),
     })),
-    returnRateSummary: returnRateSummary(
-      relevantReturnRates,
-      age,
-      planWithdrawalsStartAge,
-    ),
+    returnRateSummary: returnRateSummary(payload),
     /** DB-stored overrides for salary/budget CRUD in the UI */
     dbSalaryOverrides: salaryOverrideRows.map((o) => ({
       id: o.id,

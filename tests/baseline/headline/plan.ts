@@ -149,7 +149,8 @@ export function planFigures(read: Read) {
     "Household pay": plan?.combinedSalary,
     "Starting balance by tax type": plan?.portfolioByTaxType,
     "Growth rate now": plan?.returnRateSummary?.currentRate,
-    "Growth rate in retirement": plan?.returnRateSummary?.postRetirementRate,
+    "Growth rate in retirement":
+      plan?.returnRateSummary?.postRetirementRates?.[0]?.rate,
     "Social Security a month from the start age, own": by(
       plan?.perPersonSettings,
       (person) => person.name,

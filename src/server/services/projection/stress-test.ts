@@ -57,10 +57,6 @@ export async function stressTestRun(
       notes: setupNotes([resolved], []),
     },
     // The schedule the Retirement page's projection response carries.
-    schedule: returnRateSummary(
-      payload.relevantReturnRates,
-      payload.age,
-      payload.planWithdrawalsStartAge,
-    ).schedule,
+    schedule: returnRateSummary(payload).schedule,
   };
 }

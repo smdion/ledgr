@@ -61,7 +61,10 @@ const baseline = {
   perPersonSettings: people,
   returnRates: {
     currentRate: 0.07,
-    postRetirementRate: 0.05,
+    postRetirementRates: [
+      { fromAge: 66, toAge: 69, rate: 0.05 },
+      { fromAge: 70, toAge: 90, rate: 0.04 },
+    ],
     schedule: [
       { age: 60, rate: 0.07 },
       { age: 66, rate: 0.05 },
@@ -135,6 +138,9 @@ describe("plan_settings meets the reading contract", () => {
     ]);
     expect(k["planSettings.spendingRaise"]?.[0]?.display).toBe(
       "follows inflation",
+    );
+    expect(k["planSettings.returnInRetirement"]?.[0]?.display).toBe(
+      "5.0%, then 4.0% from 70",
     );
     expect(k["planSettings.returnTableRow"]).toMatchObject([
       { display: "7.00%", row: "Age 60", shownOn: { page: "Profiles" } },

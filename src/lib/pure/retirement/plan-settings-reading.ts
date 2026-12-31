@@ -16,6 +16,7 @@ import type {
   ProjectionNotConfigured,
   SimulationNotConfigured,
 } from "@/lib/pure/simulation/not-configured";
+import type { RateStretch } from "@/lib/pure/simulation/return-rate-breakpoints";
 import { roundToCents } from "@/lib/utils/math";
 import { toNumberOrNull } from "@/lib/utils/numbers";
 import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
@@ -58,7 +59,7 @@ export type PlanSettingsBaseline = {
       perPersonSettings: readonly Person[];
       returnRates: {
         currentRate: number | null;
-        postRetirementRate: number | null;
+        postRetirementRates: readonly RateStretch[];
         schedule: readonly { age: number; rate: number }[];
       };
     }
@@ -215,7 +216,7 @@ export function planSettingsReadingOf(
           ? ("inflation" as const)
           : clampPostRetirementRaise(raise),
       returnNow: returnRates.currentRate,
-      returnInRetirement: returnRates.postRetirementRate,
+      returnInRetirement: returnRates.postRetirementRates,
       returnTable: returnRates.schedule,
       firstYearRate: yearOneRate(result),
       strategy: {

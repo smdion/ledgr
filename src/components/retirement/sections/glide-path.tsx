@@ -5,6 +5,7 @@
 "use client";
 
 import { HelpTip } from "@/components/ui/help-tip";
+import { retirementRatesText } from "@/lib/config/display-labels/growth-choice";
 import { GLIDE_PATH_TIP } from "@/lib/config/display-labels/retirement-help";
 import { RunBadge } from "../run-badge";
 import { formatPercent } from "@/lib/utils/format";
@@ -58,9 +59,7 @@ export function GlidePathSection({ returnRateSummary, settings }: Props) {
         <div>
           <span className="text-muted">Post-Retirement</span>
           <div className="font-medium text-blue-600">
-            {returnRateSummary.postRetirementRate != null
-              ? formatPercent(returnRateSummary.postRetirementRate, 1)
-              : "—"}
+            {retirementRatesText(returnRateSummary.postRetirementRates) ?? "—"}
           </div>
         </div>
         <div>
