@@ -8,6 +8,7 @@ import {
   getDisplayConfig,
   type AccountCategory,
 } from "@/lib/config/account-types";
+import { formatList } from "@/lib/utils/format-list";
 import { formatPercent } from "@/lib/utils/percent";
 import { MEDICARE_SURCHARGE } from "./plain-names";
 
@@ -18,6 +19,23 @@ const splitPercent = (share: number) =>
   formatPercent(share, Number.isInteger(+(share * 100).toFixed(6)) ? 0 : 2);
 const accountLabel = (category: AccountCategory) =>
   getDisplayConfig(category).displayLabel.toUpperCase();
+
+/** What the year's splits add up to and how it reads them, naming any counted as 0%. */
+function splitsText({
+  sum,
+  belowZero,
+}: Extract<ProjectionReason, { kind: "withdrawal-splits-off" }>): string {
+  const names = formatList(
+    belowZero.map((category) => getDisplayConfig(category).displayLabel),
+  );
+  const why = `${belowZero.length === 1 ? "its split is" : "their splits are"} below 0%`;
+  if (sum === 1)
+    return `100% only with ${names} counted as 0%, because ${why}.`;
+  const counted = names && `, with ${names} counted as 0% because ${why}`;
+  return sum === 0
+    ? `0%${counted}: this year is drawn from every account in proportion to what each can give.`
+    : `${splitPercent(sum)}, not 100%${counted}: each account gives its part of that total, so the year still draws what it needs.`;
+}
 
 function projectionReasonText(reason: ProjectionReason): string {
   switch (reason.kind) {
@@ -49,12 +67,8 @@ function projectionReasonText(reason: ProjectionReason): string {
       return `${reason.category} withdrawal capped at ${dollars(reason.cap)} — ${dollars(reason.remaining)} shifts to next account`;
     case "past-bracket-target":
       return `${wholeDollars(reason.amount)} went past your bracket target, because the other accounts couldn't cover the year's spending.`;
-    case "withdrawal-splits-below-zero":
-      return `Withdrawal split below 0% for ${reason.of.join(", ")} counts as 0%.`;
-    case "withdrawal-splits-all-zero":
-      return "Withdrawal splits sum to 0%: this year is drawn from every account in proportion to what each can give.";
-    case "withdrawal-splits-off-100":
-      return `Withdrawal splits sum to ${splitPercent(reason.sum)}, not 100%: each account gives its split's part of the total, so the year draws its need.`;
+    case "withdrawal-splits-off":
+      return `Withdrawal splits add up to ${splitsText(reason)}`;
     case "draw-unallocated": {
       const side = { roth: " Roth", traditional: " traditional" };
       return `Individual-account shortfall: $${reason.amount.toFixed(2)} of ${reason.category}${reason.side ? side[reason.side] : ""} withdrawal could not be allocated to any tracked account`;

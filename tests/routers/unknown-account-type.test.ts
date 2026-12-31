@@ -602,7 +602,7 @@ describe("saved settings naming an account type this version doesn't know", () =
     expect(retiredYears.length).toBeGreaterThan(0);
     for (const y of retiredYears)
       expect(y.warnings).toContainEqual(
-        expect.stringContaining("Withdrawal splits sum to 70%, not 100%"),
+        expect.stringContaining("Withdrawal splits add up to 70%, not 100%"),
       );
   });
 });

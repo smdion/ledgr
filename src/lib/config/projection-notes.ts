@@ -43,10 +43,13 @@ export type ProjectionReason =
     }
   /** Drawn past the bracket target, because the other accounts couldn't cover the year. */
   | { kind: "past-bracket-target"; amount: number }
-  /** Percentage splits a year can't read as they stand: below 0%, all 0%, or off 100%. */
-  | { kind: "withdrawal-splits-below-zero"; of: AccountCategory[] }
-  | { kind: "withdrawal-splits-all-zero" }
-  | { kind: "withdrawal-splits-off-100"; sum: number }
+  /** Percentage splits a year can't read as they stand: off 100% (`sum`, 1 only when some are
+   *  below 0%), with those `belowZero` counted as 0%. */
+  | {
+      kind: "withdrawal-splits-off";
+      sum: number;
+      belowZero: AccountCategory[];
+    }
   /** A draw no account could give (no side: the account type has one). */
   | {
       kind: "draw-unallocated";

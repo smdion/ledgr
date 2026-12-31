@@ -203,24 +203,30 @@ describe("a retired year's withdrawal notes", () => {
   it.each([
     [
       { "401k": 0.7, ira: -0.2, hsa: -0.1, brokerage: 0.5 },
-      [
-        "Withdrawal split below 0% for ira, hsa counts as 0%.",
-        "Withdrawal splits sum to 120%, not 100%: each account gives its split's part of the total, so the year draws its need.",
-      ],
+      "Withdrawal splits add up to 120%, not 100%, with IRA and HSA counted as 0% because their splits are below 0%: each account gives its part of that total, so the year still draws what it needs.",
     ],
     [
       { "401k": 0.8765 },
-      [
-        "Withdrawal splits sum to 87.65%, not 100%: each account gives its split's part of the total, so the year draws its need.",
-      ],
+      "Withdrawal splits add up to 87.65%, not 100%: each account gives its part of that total, so the year still draws what it needs.",
     ],
     [
       {},
-      [
-        "Withdrawal splits sum to 0%: this year is drawn from every account in proportion to what each can give.",
-      ],
+      "Withdrawal splits add up to 0%: this year is drawn from every account in proportion to what each can give.",
     ],
-  ])("withdrawal splits of %j", (splits, sentences) => {
+    [
+      { ira: -0.2 },
+      "Withdrawal splits add up to 0%, with IRA counted as 0% because its split is below 0%: this year is drawn from every account in proportion to what each can give.",
+    ],
+    [
+      { "401k": 0.6, ira: -0.2, hsa: -0.1, brokerage: 0.4 },
+      "Withdrawal splits add up to 100% only with IRA and HSA counted as 0%, because their splits are below 0%.",
+    ],
+    [
+      { "401k": 0.6, ira: -0.2, brokerage: 0.4 },
+      "Withdrawal splits add up to 100% only with IRA counted as 0%, because its split is below 0%.",
+    ],
+    [{ "401k": 0.6, brokerage: 0.4 + 1e-7 }, null],
+  ])("withdrawal splits of %j", (splits, sentence) => {
     const { warnings } = routeWithdrawalsPercentage(
       1_000,
       makeDecumulationConfig({
@@ -228,7 +234,7 @@ describe("a retired year's withdrawal notes", () => {
       }),
       makeAccountBalances(),
     );
-    expect(noteTexts(warnings)).toEqual(sentences);
+    expect(noteTexts(warnings)).toEqual(sentence === null ? [] : [sentence]);
   });
 
   it.each([

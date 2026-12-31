@@ -152,7 +152,11 @@ describe("waterfall routing", () => {
     expect(withoutUnmetWarning([...warnings, other])).toEqual([other]);
     // The later pass's own unmet note stays, as does its note on another
     // account's cap; a note on the splits, the same in both, is said once.
-    const splits = { kind: "withdrawal-splits-all-zero" } as const;
+    const splits = {
+      kind: "withdrawal-splits-off" as const,
+      sum: 0,
+      belowZero: [],
+    };
     const hsaCap = { ...other, category: "hsa" } as const;
     expect(
       warningsAcrossPasses(
