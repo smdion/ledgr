@@ -111,6 +111,10 @@ import {
   SOCIAL_SECURITY_IN_AMOUNT_CONVERTER,
 } from "./v0128-social-security-in-amount";
 import { UNREAD_VALUES_CONVERTER } from "./v0128-unread-values";
+import {
+  CHANGES_BY_PROFILE_CONVERTER,
+  CHANGES_BY_PROFILE_TAG,
+} from "./v0128-changes-by-profile";
 /** A table's rows as read: snake_case keys, JSON as object or text. */
 export type ConverterTables = Record<string, readonly unknown[] | undefined>;
 
@@ -193,6 +197,7 @@ export const MIGRATION_CONVERTERS: Readonly<Record<string, TagConverters>> = {
     LINK_DIRECTIONS_CONVERTER,
     ONE_OWNER_CONVERTER,
   ],
+  [CHANGES_BY_PROFILE_TAG]: CHANGES_BY_PROFILE_CONVERTER,
 };
 
 type Phase = DataConverter["runs"];

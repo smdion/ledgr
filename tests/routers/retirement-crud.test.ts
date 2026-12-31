@@ -497,6 +497,7 @@ describe("retirement.retirementSalaryOverrides", () => {
   let db: Awaited<ReturnType<typeof createTestCaller>>["db"];
   let cleanup: () => void;
   let personId: number;
+  let profileId: number;
 
   beforeAll(async () => {
     const ctx = await createTestCaller(adminSession);
@@ -504,6 +505,7 @@ describe("retirement.retirementSalaryOverrides", () => {
     db = ctx.db;
     cleanup = ctx.cleanup;
     personId = await seedPerson(db);
+    profileId = await seedRetirementProfile(db);
   });
 
   afterAll(() => cleanup());
@@ -518,6 +520,7 @@ describe("retirement.retirementSalaryOverrides", () => {
 
     it("creates a salary override", async () => {
       const created = await caller.retirement.retirementSalaryOverrides.create({
+        profileId,
         personId,
         projectionYear: 2030,
         overrideSalary: "150000",
@@ -532,6 +535,7 @@ describe("retirement.retirementSalaryOverrides", () => {
 
     it("creates a second override for a different year", async () => {
       await caller.retirement.retirementSalaryOverrides.create({
+        profileId,
         personId,
         projectionYear: 2035,
         overrideSalary: "180000",

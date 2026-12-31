@@ -107,6 +107,10 @@ export function planProfileOf(
       (profile) => profile.id === settings.profileId,
     ),
     settings,
+    /** The profile's salary changes by year. */
+    salaryOverrideRows: data.salaryOverrideRows.filter(
+      (row) => row.profileId === activeProfileId,
+    ),
     profileRows,
     profileStatus,
     thisYearFiling,

@@ -103,7 +103,7 @@ async function buildProjectionRun(
 }
 
 // Accumulation/decumulation override schemas ("Changes by year") for every
-// projection input. Omitted = the household's saved rows (resolveProjectionOverrides);
+// projection input. Omitted = the profile's saved rows (resolveProjectionOverrides);
 // only an editor with unsaved changes sends its own.
 export const accumulationOverrideArraySchema = z.array(
   z.object({
@@ -135,9 +135,11 @@ export const brokerageWithdrawalsSchema = z
 
 /** The "Changes by year" every projection runs with (relocation and the
  *  strategy comparison too), as engine types: what the caller sent, else
- *  the household's saved sets (`savedOverrides`, its notes in `notes`). */
+ *  the saved sets of the plan's Retirement Profile (`savedOverrides`, its
+ *  notes in `notes`). */
 export async function resolveProjectionOverrides(
   { scope }: { scope: RequestScope },
+  { retirementProfileId }: { retirementProfileId: number | null },
   input: {
     accumulationOverrides?: z.infer<typeof accumulationOverrideArraySchema>;
     decumulationOverrides?: z.infer<typeof decumulationOverrideArraySchema>;
@@ -154,7 +156,10 @@ export async function resolveProjectionOverrides(
   const rows =
     input.accumulationOverrides && input.decumulationOverrides
       ? []
-      : await scope.load(loadSavedOverrideRows);
+      : (await scope.load(loadSavedOverrideRows)).filter(
+          (row) =>
+            row.profileId !== null && row.profileId === retirementProfileId,
+        );
   const accumulationOverrides =
     input.accumulationOverrides ??
     savedOverrides(
@@ -306,20 +311,21 @@ export function setupNotes(
 
 /**
  * The payload's base input with the resolved decumulation defaults and the
- * "Changes by year" (omitted = the household's saved rows), in that order;
+ * "Changes by year" (omitted = the profile's saved rows), in that order;
  * the input warnings name each saved account type they drop.
  */
 export async function prepareEngineInput<Base extends object>(
   ctx: { scope: RequestScope },
   payload: {
     plan: {
+      retirementProfileId: number | null;
       settings: DecumulationSettings;
       fiRate: number;
       distributionTaxRates: DecumulationDefaults["distributionTaxRates"];
     };
     baseEngineInput: Base;
   },
-  input: Parameters<typeof resolveProjectionOverrides>[1] & {
+  input: Parameters<typeof resolveProjectionOverrides>[2] & {
     brokerageWithdrawals?: z.infer<typeof brokerageWithdrawalsSchema>;
   },
 ) {
@@ -330,7 +336,12 @@ export async function prepareEngineInput<Base extends object>(
     distributionTaxRates,
     notes,
   );
-  const overrides = await resolveProjectionOverrides(ctx, input, notes);
+  const overrides = await resolveProjectionOverrides(
+    ctx,
+    payload.plan,
+    input,
+    notes,
+  );
   return {
     ...payload.baseEngineInput,
     ...inputWarningsWith(payload.baseEngineInput, notes),

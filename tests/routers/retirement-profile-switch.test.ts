@@ -177,6 +177,7 @@ describe("retirement profile-switch salary injection", () => {
     for (const personId of [alexId, blakeId, caseyId, drewId]) {
       db.insert(schema.retirementSalaryOverrides)
         .values({
+          profileId,
           personId,
           projectionYear: SWITCH_YEAR,
           overrideSalary: "0",

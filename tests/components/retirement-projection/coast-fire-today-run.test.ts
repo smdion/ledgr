@@ -38,7 +38,7 @@ async function renderPage() {
     await import("@/components/retirement-projection/use-projection-queries");
   return renderHookWithApp(
     () => {
-      const form = useProjectionFormState();
+      const form = useProjectionFormState(null);
       useProjectionQueries(form, { dollarMode: "real" });
       return form;
     },

@@ -117,6 +117,7 @@ export interface SeededIds {
   budgetProfile: number;
   salaryProfile: number;
   contributionProfile: number;
+  retirementProfile: number;
   mortgage: number | null;
 }
 
@@ -386,6 +387,7 @@ export async function seedHousehold(
     budgetProfile: budget.id,
     salaryProfile,
     contributionProfile,
+    retirementProfile: profileId,
     mortgage,
   };
 }

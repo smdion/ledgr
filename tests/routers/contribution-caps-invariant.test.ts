@@ -54,6 +54,7 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
   let personId: number;
   let perfAcctId: number;
   let profileId: number;
+  let retirementProfileId: number;
   let accountId: number;
   let jobId: number;
 
@@ -107,7 +108,7 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
         filingStatus: "MFJ",
       })
       .run();
-    seedFirstProfileWithRaise(t.db, null, {
+    retirementProfileId = seedFirstProfileWithRaise(t.db, null, {
       retirementAge: 65,
       endAge: 95,
       socialSecurityPia: "2500",
@@ -501,6 +502,7 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
       t.db
         .insert(schema.retirementSalaryOverrides)
         .values({
+          profileId: retirementProfileId,
           personId,
           projectionYear: 2030,
           overrideSalary: "120000",
@@ -534,6 +536,7 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
         .insert(schema.retirementSalaryOverrides)
         .values(
           [2025, 2045].map((projectionYear) => ({
+            profileId: retirementProfileId,
             personId,
             projectionYear,
             overrideSalary: "120000",
@@ -564,6 +567,7 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
       t.db
         .insert(schema.retirementSalaryOverrides)
         .values({
+          profileId: retirementProfileId,
           personId,
           projectionYear: 2030,
           overrideSalary: "120000",

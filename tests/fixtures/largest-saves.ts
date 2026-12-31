@@ -47,6 +47,7 @@ export const LARGEST_SAVES: Readonly<Record<string, unknown>> = {
   // 80 years of withdrawals by year, five lump sums in each.
   "retirement.projectionOverrides.save": {
     overrideType: "decumulation",
+    profileId: 10_000,
     overrides: times(80, (i) => ({
       year: 2026 + i,
       withdrawalTaxTypeCaps: { traditional: 123_456.78, roth: 123_456.78 },

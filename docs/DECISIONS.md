@@ -12,7 +12,7 @@ Settled product and architecture choices. A changed decision replaces its entry;
 ## Words and screens
 
 - **One term per meaning.** A Plan is a saved set of four profiles. The Projection is the retirement forecast. The Simulation is never "Monte Carlo". (11-02)
-- **Each profile is its own world.** None is a default. Its changes by year are not its own yet. (10-19)
+- **Each profile is its own world.** None is a default. Its changes by year are its own. (10-19)
 - **Plan dates show the year,** with ages on hover. (10-31)
 - **One reading per headline,** for pages, the report and the chat. (12-12)
 - **Design changes how something is shown.** Removing content needs a decision. (11-02)
@@ -136,7 +136,6 @@ All 12-27 unless dated.
 - The plan's notes say what the plan did.
 - Income tax comes from the rate table. A linked mortgage payment stays flat.
 - Social Security is one amount, at full retirement age.
-- "Changes by year" belongs to the profile.
 
 **Limits and pay**
 

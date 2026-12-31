@@ -24,10 +24,6 @@ export async function strategyComparisonPlan(
   ctx: { db: Db; scope: RequestScope },
   input: StrategyScope | undefined,
 ) {
-  // The household's saved "Changes by year" apply to every strategy:
-  // a comparison without them describes a different plan.
-  const settingNotes: string[] = [];
-  const saved = await resolveProjectionOverrides(ctx, {}, settingNotes);
   const { data, payload } = await prepareProjectionRun(ctx, {
     selection: input?.selection,
     snapshotId: input?.snapshotId,
@@ -38,6 +34,10 @@ export async function strategyComparisonPlan(
     return { ready: false as const, notConfigured: payload.notConfigured };
   const { baseEngineInput, household, plan } = payload;
   const { settings, distributionTaxRates, growthModel } = plan;
+  // The plan's saved "Changes by year" apply to every strategy:
+  // a comparison without them describes a different plan.
+  const settingNotes: string[] = [];
+  const saved = await resolveProjectionOverrides(ctx, plan, {}, settingNotes);
   const simulation = simulationInputsOf(growthModel);
   const { preset, notConfigured } = simulation;
   const glidePath = simulation.mcGlidePath;

@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0024_v0128_one_value`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0025_v0128_changes_by_profile`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                              | PostgreSQL | SQLite |
 | ---- | --------------------------------- | ---------- | ------ |
@@ -35,6 +35,7 @@
 | 0022 | v0128_drop_stored_totals          | yes        | yes    |
 | 0023 | v0128_drop_unread                 | yes        | yes    |
 | 0024 | v0128_one_value                   | yes        | yes    |
+| 0025 | v0128_changes_by_profile          | yes        | yes    |
 
 ## Relations
 
@@ -538,7 +539,8 @@ erDiagram
   }
   projection_overrides {
     serial id PK
-    text override_type UK
+    integer profile_id FK
+    text override_type
     jsonb overrides
     text created_by
     text updated_by
@@ -601,6 +603,7 @@ erDiagram
   }
   retirement_salary_overrides {
     serial id PK
+    integer profile_id FK
     integer person_id FK
     integer projection_year
     numeric_14_2 override_salary
@@ -946,12 +949,14 @@ erDiagram
   portfolio_accounts }o--|| portfolio_snapshots : "snapshot_id"
   portfolio_accounts }o--o| people : "owner_person_id"
   portfolio_accounts }o--o| performance_accounts : "performance_account_id"
+  projection_overrides }o--o| retirement_profiles : "profile_id"
   retirement_budget_changes }o--|| retirement_profiles : "profile_id"
   retirement_profile_glide_paths }o--|| retirement_profiles : "profile_id"
   retirement_profile_glide_paths }o--|| asset_class_params : "asset_class_id"
   retirement_profile_people }o--|| retirement_profiles : "profile_id"
   retirement_profile_people }o--|| people : "person_id"
   retirement_profiles }o--o| budget_profiles : "retirement_budget_profile_id"
+  retirement_salary_overrides }o--o| retirement_profiles : "profile_id"
   retirement_salary_overrides }o--|| people : "person_id"
   retirement_salary_overrides }o--o| contribution_profiles : "contribution_profile_id"
   retirement_salary_overrides }o--o| salary_profiles : "salary_profile_id"
@@ -1683,14 +1688,17 @@ erDiagram
 
 ### projection_overrides
 
-| Column        | Type   | Not null | Default | Notes       |
-| ------------- | ------ | -------- | ------- | ----------- |
-| id            | serial | yes      |         | PK          |
-| override_type | text   | yes      |         | unique      |
-| overrides     | jsonb  | yes      |         | shape below |
-| created_by    | text   |          |         |             |
-| updated_by    | text   |          |         |             |
+| Column        | Type    | Not null | Default | Notes                                           |
+| ------------- | ------- | -------- | ------- | ----------------------------------------------- |
+| id            | serial  | yes      |         | PK                                              |
+| profile_id    | integer |          |         | FK → retirement_profiles.id (on delete cascade) |
+| override_type | text    | yes      |         |                                                 |
+| overrides     | jsonb   | yes      |         | shape below                                     |
+| created_by    | text    |          |         |                                                 |
+| updated_by    | text    |          |         |                                                 |
 
+- Unique: (override_type) where profile_id IS NULL
+- Unique: (profile_id, override_type)
 - `overrides`: type `Record<string, unknown>[]`; read through `resolveProjectionOverrides` (server/services/projection/projection-run.ts); parsed by override_type; a set that fails is dropped, logged once
 
 ### property_taxes
@@ -1780,6 +1788,7 @@ erDiagram
 | Column                  | Type           | Not null | Default | Notes                                              |
 | ----------------------- | -------------- | -------- | ------- | -------------------------------------------------- |
 | id                      | serial         | yes      |         | PK                                                 |
+| profile_id              | integer        |          |         | FK → retirement_profiles.id (on delete cascade)    |
 | person_id               | integer        | yes      |         | FK → people.id (on delete restrict)                |
 | projection_year         | integer        | yes      |         |                                                    |
 | override_salary         | numeric(14, 2) | yes      |         |                                                    |
@@ -1789,7 +1798,7 @@ erDiagram
 | created_by              | text           |          |         |                                                    |
 | updated_by              | text           |          |         |                                                    |
 
-- Unique: (person_id, projection_year)
+- Unique: (profile_id, person_id, projection_year)
 
 ### retirement_settings
 

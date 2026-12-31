@@ -91,6 +91,12 @@ const DELETE_ROWS: Record<
       .delete(schema.retirementBudgetChanges)
       .where(eq(schema.retirementBudgetChanges.profileId, id));
     await tx
+      .delete(schema.retirementSalaryOverrides)
+      .where(eq(schema.retirementSalaryOverrides.profileId, id));
+    await tx
+      .delete(schema.projectionOverrides)
+      .where(eq(schema.projectionOverrides.profileId, id));
+    await tx
       .delete(schema.retirementProfileGlidePaths)
       .where(eq(schema.retirementProfileGlidePaths.profileId, id));
     await tx

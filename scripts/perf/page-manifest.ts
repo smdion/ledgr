@@ -76,6 +76,14 @@ const growthModel = ({ retirementProfile }: PageIds) =>
     ? { retirementProfileId: retirementProfile }
     : undefined;
 
+/** The active Retirement Profile's saved Changes by year of one kind. */
+const changesByYear =
+  (overrideType: "accumulation" | "decumulation") =>
+  ({ retirementProfile }: PageIds) => ({
+    overrideType,
+    profileId: retirementProfile,
+  });
+
 const call = (path: string, input?: ManifestCall["input"]): ManifestCall =>
   input ? { path, input } : { path };
 
@@ -228,12 +236,8 @@ export const PAGES: ManifestPage[] = [
     calls: [
       call("netWorth.listSnapshotTotals"),
       call("projection.getProjectionMetadata", selection),
-      call("retirement.projectionOverrides.get", () => ({
-        overrideType: "accumulation",
-      })),
-      call("retirement.projectionOverrides.get", () => ({
-        overrideType: "decumulation",
-      })),
+      call("retirement.projectionOverrides.get", changesByYear("accumulation")),
+      call("retirement.projectionOverrides.get", changesByYear("decumulation")),
       call("projection.readings.getCoastFire", selection),
       call("projection.computeWithdrawalBracketOptimizer", selection),
       call("projection.computeProjection", selection),

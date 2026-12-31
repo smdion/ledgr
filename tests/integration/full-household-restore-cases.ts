@@ -218,6 +218,7 @@ async function seedFullHousehold(db: FenceDb["db"]) {
     .insert(s.mortgageExtraPayments)
     .values({ loanId, amount: "1000", paymentDate: "2025-11-01" });
   await db.insert(s.retirementSalaryOverrides).values({
+    profileId: retirementProfileId,
     personId,
     projectionYear: 2030,
     overrideSalary: "90000",
@@ -228,6 +229,7 @@ async function seedFullHousehold(db: FenceDb["db"]) {
     overrideMonthlyBudget: "4000",
   });
   await db.insert(s.projectionOverrides).values({
+    profileId: retirementProfileId,
     overrideType: "accumulation",
     overrides: [{ year: 2030, contributionRate: 0.1 }],
   });

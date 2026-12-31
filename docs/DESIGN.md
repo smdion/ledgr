@@ -357,7 +357,7 @@ The active Salary, Contribution and Retirement profile ids are app settings (`sr
 - the Roth conversion bracket;
 - account routing, for withdrawals.
 
-They are stored in three tables: `projection_overrides`, `retirement_salary_overrides` and `retirement_budget_changes`. In the engine, `override-resolution.ts` turns contribution and withdrawal changes into a year's settings. Salary, Contribution Profile and Retirement budget changes are read in `projection-year-handlers/context.ts`, and lump sums in `lump-sum-targets.ts`.
+They belong to a Retirement Profile, and are copied with it. They are stored in three tables: `projection_overrides`, `retirement_salary_overrides` and `retirement_budget_changes`. The first also holds the household's one `brokerage` row: the Brokerage page's planned events, which the Retirement page's plan doesn't read. In the engine, `override-resolution.ts` turns contribution and withdrawal changes into a year's settings. Salary, Contribution Profile and Retirement budget changes are read in `projection-year-handlers/context.ts`, and lump sums in `lump-sum-targets.ts`.
 
 **What-If** is the Profiles page's sandbox. Its edits live in the browser only and are sent with each query. `applyActiveSalary` and `applyContribActiveFields` lay them over the active profiles.
 
@@ -366,7 +366,6 @@ They are stored in three tables: `projection_overrides`, `retirement_salary_over
 **Odd today.**
 
 - `retirement_settings` has one row per person per profile, but most of its columns are household-wide. The copies can disagree, so the code picks the primary person's row.
-- Two of the three Changes by year tables are household-wide. A lump sum added while looking at one Plan is in every Plan. A Retirement budget change is not.
 - The engine's resolver accepts more by-year fields than any screen can set.
 - The active profile ids and the JSON maps have no foreign keys. Deletes clean them up in code.
 - With no Retirement budget chosen, the plan uses the active Budget profile. If there is none, or it adds up to $0, there is no Projection and no verdict: the page asks for a Retirement budget. The amount can be typed with no Budget profile. A typed $0 counts as an answer.
@@ -598,7 +597,7 @@ Each of these settles one figure that could reasonably have gone another way.
 - A Contribution Profile never changes a job. Whether a contribution is also taken from bonus checks is set per account (`takesFromBonusCheck`).
 - A match is figured on base salary. The bonus counts only when that account's match group is taken from bonus checks.
 - The levers depend on each other one way: Contributions, then Budget, then Savings. An earlier one changes the later ones' numbers, never the reverse.
-- Changes by year stay in force until the next change, except a lump sum, which happens once. Two of their three tables are household-wide. **Changes.**
+- Changes by year stay in force until the next change, except a lump sum, which happens once. They belong to a Retirement Profile.
 
 ### Where a setting lives and how pages link
 
@@ -696,7 +695,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 **Levers**
 
 - The Simulation's headline and the strategy comparison share one run.
-- Changes by year belong to the profile.
 - A Milestones card shows Money Guy's five levels of wealth. The tests Money Guy does not publish are named on the card as Ledgr's own.
 - The Projection's notes say what the plan did. Notes about unreadable stored values go at the stop.
 

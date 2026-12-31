@@ -1,5 +1,6 @@
 // Part of the Drizzle schema (PostgreSQL) — see schema-pg.ts.
 
+import { sql } from "drizzle-orm";
 import {
   pgTable,
   serial,
@@ -230,10 +231,18 @@ export const retirementSettings = pgTable(
   ],
 );
 
+/**
+ * A Retirement Profile's salary changes by year, a row per person and year.
+ */
 export const retirementSalaryOverrides = pgTable(
   "retirement_salary_overrides",
   {
     id: serial("id").primaryKey(),
+    /** The Retirement Profile it belongs to. Nullable only because SQLite can't SET NOT NULL
+     *  without a table recreate: every write sets it. */
+    profileId: integer("profile_id").references(() => retirementProfiles.id, {
+      onDelete: "cascade",
+    }),
     personId: integer("person_id")
       .notNull()
       .references(() => people.id, { onDelete: "restrict" }),
@@ -259,7 +268,8 @@ export const retirementSalaryOverrides = pgTable(
     updatedBy: text("updated_by"),
   },
   (table) => [
-    uniqueIndex("retirement_salary_overrides_person_year_idx").on(
+    uniqueIndex("retirement_salary_overrides_profile_person_year_idx").on(
+      table.profileId,
       table.personId,
       table.projectionYear,
     ),
@@ -273,16 +283,32 @@ export const retirementSalaryOverrides = pgTable(
   ],
 );
 
+/**
+ * A Retirement Profile's contribution (`accumulation`) and withdrawal (`decumulation`) changes by
+ * year, a row per kind; and the household's one `brokerage` row, the Brokerage page's planned
+ * events, which no plan reads and no profile owns.
+ */
 export const projectionOverrides = pgTable(
   "projection_overrides",
   {
     id: serial("id").primaryKey(),
+    /** The Retirement Profile whose changes these are; null on the `brokerage` row. */
+    profileId: integer("profile_id").references(() => retirementProfiles.id, {
+      onDelete: "cascade",
+    }),
     overrideType: text("override_type").notNull(),
     overrides: jsonb("overrides").$type<Record<string, unknown>[]>().notNull(),
     createdBy: text("created_by"),
     updatedBy: text("updated_by"),
   },
   (table) => [
-    uniqueIndex("projection_overrides_type_idx").on(table.overrideType),
+    uniqueIndex("projection_overrides_profile_type_idx").on(
+      table.profileId,
+      table.overrideType,
+    ),
+    // NULLs are never equal in a unique index: this holds the household's one row per kind.
+    uniqueIndex("projection_overrides_household_type_idx")
+      .on(table.overrideType)
+      .where(sql`${table.profileId} IS NULL`),
   ],
 );

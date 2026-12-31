@@ -10,7 +10,7 @@ import {
   cannedSimulation,
 } from "./projection-coverage-mocks";
 import { describe, it, expect } from "vitest";
-import { viewerSession } from "./setup";
+import { firstRetirementProfileId, viewerSession } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
@@ -156,6 +156,7 @@ describe("projection router — computeSimulation cache", () => {
       const year = new Date().getFullYear() + 2;
       await caller.retirement.projectionOverrides.save({
         overrideType: "accumulation",
+        profileId: firstRetirementProfileId(db),
         overrides: [{ year, contributionRate: 0 }],
       });
       const withSaved = await caller.projection.computeSimulation(page);

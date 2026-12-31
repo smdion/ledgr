@@ -1,5 +1,6 @@
-/** The Changes by year rows that set a salary, each able to switch to a Contribution and a
- *  Salary Profile: their saves, and the refusal to delete a profile one of them uses. */
+/** The Changes by year rows that set a salary, each on its Retirement Profile and able to switch
+ *  to a Contribution and a Salary Profile: their saves, and the refusal to delete a profile one
+ *  of them uses. */
 import { asc, eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
@@ -37,7 +38,7 @@ async function lockPicks(tx: DbOrTx, change: SalaryChange) {
 
 export function createSalaryChange(
   db: Db,
-  change: SalaryChange,
+  change: SalaryChange & { profileId: number },
   createdBy: string,
 ) {
   return db.transaction(async (tx) => {
@@ -82,11 +83,19 @@ export async function assertNoYearUses(
   profileId: number,
 ): Promise<void> {
   const rows = await db
-    .select({ year: TABLE.projectionYear, person: schema.people.name })
+    .select({
+      retirementProfile: schema.retirementProfiles.name,
+      year: TABLE.projectionYear,
+      person: schema.people.name,
+    })
     .from(TABLE)
+    .innerJoin(
+      schema.retirementProfiles,
+      eq(schema.retirementProfiles.id, TABLE.profileId),
+    )
     .leftJoin(schema.people, eq(schema.people.id, TABLE.personId))
     .where(eq(PROFILE_COLUMN[kind], profileId))
-    .orderBy(asc(TABLE.projectionYear), asc(TABLE.id));
+    .orderBy(asc(TABLE.profileId), asc(TABLE.projectionYear), asc(TABLE.id));
   if (rows.length === 0) return;
   throw new TRPCError({
     code: "BAD_REQUEST",

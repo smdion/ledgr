@@ -198,7 +198,6 @@ the lenient readers and converters. Each item leaves this list in the change tha
 - **A tax year is whole.** A year added by hand in an earlier version can still lack a tax table until the bridge
   release.
 - **Store what was typed.** A closed year's Net Worth row keeps copies of totals. Home value is stored on a loan.
-- **Every profile is its own world.** Lump sums, routing and salary changes by year are still household-wide.
 - **Security.** Demo copies that an older version made inside a household's PostgreSQL database stay there, unread,
   until a migration or the bridge removes them. A demo-only server on SQLite serves the one database it is given.
 - **Code standards.** Budget columns are known by position, and the active profile by a loose id. Some work that

@@ -10,7 +10,12 @@ import {
   cannedSimulation,
 } from "./projection-coverage-mocks";
 import { vi, describe, it, expect, assert } from "vitest";
-import { seedSnapshot, seedActiveContributions, adminSession } from "./setup";
+import {
+  seedSnapshot,
+  seedActiveContributions,
+  adminSession,
+  firstRetirementProfileId,
+} from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
@@ -195,6 +200,7 @@ describe("projection router — computeStrategyComparison", () => {
       const before = await fixedEnd();
       await caller.retirement.projectionOverrides.save({
         overrideType: "accumulation",
+        profileId: firstRetirementProfileId(db),
         overrides: [
           { year: new Date().getFullYear() + 2, contributionRate: 0 },
         ],

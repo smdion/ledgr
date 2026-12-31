@@ -6,6 +6,7 @@ import "../../../../routers/setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import {
   createTestCallerFor,
+  firstRetirementProfileId,
   seedContributionProfile,
   seedFirstProfileWithRaise,
   seedJob,
@@ -110,6 +111,7 @@ describe("the split retirement year's parts", () => {
     if (switchYear !== undefined)
       db.insert(schema.retirementSalaryOverrides)
         .values({
+          profileId: firstRetirementProfileId(db),
           personId: ids[0]!,
           projectionYear: switchYear,
           overrideSalary: "90000",

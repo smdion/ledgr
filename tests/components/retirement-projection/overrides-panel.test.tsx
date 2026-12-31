@@ -67,8 +67,8 @@ function baseMockState(overrides: Record<string, unknown> = {}): any {
     engineSettings: {
       retirementAge: RETIREMENT_AGE,
       withdrawalStrategy: "fixed",
-      profileId: 3,
     },
+    retirementProfileId: 3,
     result: {
       projectionByYear: [{ age: CURRENT_AGE }],
     },
@@ -429,6 +429,7 @@ describe("OverridesPanel", () => {
     fireEvent.click(screen.getByText("Save"));
 
     expect(createSalaryOverride.mutate).toHaveBeenCalledWith({
+      profileId: 3,
       personId: 1,
       projectionYear: RET_YEAR - 5,
       overrideSalary: "95000",

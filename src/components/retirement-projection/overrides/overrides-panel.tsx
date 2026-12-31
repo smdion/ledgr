@@ -193,7 +193,9 @@ export function OverridesPanel({
             initialValue={editingOverride?.initialValue}
             onSubmit={(change) => {
               if (!state.salaryOverridePersonId) return;
+              if (state.retirementProfileId === null) return;
               state.createSalaryOverride.mutate({
+                profileId: state.retirementProfileId,
                 personId: state.salaryOverridePersonId,
                 projectionYear: year,
                 overrideSalary: String(change.salary),
@@ -213,9 +215,9 @@ export function OverridesPanel({
             budgetProfiles={state.budgetProfileSummaries ?? []}
             initialValue={editingOverride?.initialValue}
             onSubmit={(annualBudget, notes) => {
-              if (state.engineSettings?.profileId == null) return;
+              if (state.retirementProfileId === null) return;
               state.createBudgetOverride.mutate({
-                profileId: state.engineSettings.profileId,
+                profileId: state.retirementProfileId,
                 projectionYear: year,
                 overrideMonthlyBudget: String(
                   Math.round((annualBudget / 12) * 100) / 100,

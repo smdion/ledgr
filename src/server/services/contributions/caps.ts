@@ -184,6 +184,7 @@ export async function switchProfileLimitWarning(
   const [switchRows, profiles, withdrawalsStartYear] = await Promise.all([
     db
       .select({
+        retirementProfileId: schema.retirementSalaryOverrides.profileId,
         year: schema.retirementSalaryOverrides.projectionYear,
         profileId: schema.retirementSalaryOverrides.contributionProfileId,
       })
@@ -203,8 +204,15 @@ export async function switchProfileLimitWarning(
   const years = new Set<number>();
   for (const row of contribSwitches) {
     if (row.profileId !== check.profileId) continue;
+    // In effect until its own Retirement Profile's next switch.
     const next = Math.min(
-      ...contribSwitches.filter((o) => o.year > row.year).map((o) => o.year),
+      ...contribSwitches
+        .filter(
+          (o) =>
+            o.retirementProfileId === row.retirementProfileId &&
+            o.year > row.year,
+        )
+        .map((o) => o.year),
     );
     for (
       let y = Math.max(row.year, thisYear);

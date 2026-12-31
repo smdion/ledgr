@@ -146,6 +146,12 @@ export function useProjectionQueries(
   // Saved overrides are read server-side by every projection procedure, so a
   // save invalidates all of them, not just computeProjection.
   const invalidateEngine = () => utils.projection.invalidate();
+  // The saved sets too: the page reads them again when it shows this profile next.
+  const invalidateSavedSets = () =>
+    Promise.all([
+      invalidateEngine(),
+      utils.retirement.projectionOverrides.get.invalidate(),
+    ]);
   const createSalaryOverride =
     trpc.retirement.retirementSalaryOverrides.create.useMutation({
       onSuccess: invalidateEngine,
@@ -164,11 +170,11 @@ export function useProjectionQueries(
     });
   const saveProjectionOverrides =
     trpc.retirement.projectionOverrides.save.useMutation({
-      onSuccess: invalidateEngine,
+      onSuccess: invalidateSavedSets,
     });
   const clearProjectionOverrides =
     trpc.retirement.projectionOverrides.clear.useMutation({
-      onSuccess: invalidateEngine,
+      onSuccess: invalidateSavedSets,
     });
 
   // --- Explicit re-run actions ---

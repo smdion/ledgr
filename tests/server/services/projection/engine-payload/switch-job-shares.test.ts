@@ -6,6 +6,7 @@ import "../../../../routers/setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import {
   createTestCallerFor,
+  firstRetirementProfileId,
   seedContributionProfile,
   seedFirstProfileWithRaise,
   seedJob,
@@ -134,6 +135,7 @@ describe("a Contribution Profile switch counts each job's part of the year", () 
     });
     db.insert(schema.retirementSalaryOverrides)
       .values({
+        profileId: firstRetirementProfileId(db),
         personId,
         projectionYear: switchYear,
         overrideSalary: "90000",

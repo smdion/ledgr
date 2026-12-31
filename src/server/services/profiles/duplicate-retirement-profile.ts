@@ -125,28 +125,32 @@ export function duplicateRetirementProfile(
     const primaryPersonId = getPrimaryPerson(people)?.id;
     for (const p of people)
       await addPersonToRetirementProfile(tx, target, p.id, primaryPersonId);
-    const changes = await tx
-      .select()
-      .from(schema.retirementBudgetChanges)
-      .where(eq(schema.retirementBudgetChanges.profileId, source.id));
-    if (changes.length > 0)
-      await tx.insert(schema.retirementBudgetChanges).values(
-        changes.map(({ id: _, ...c }) => ({
-          ...c,
-          profileId: newProfile.id,
-        })),
-      );
+    /** The source's rows of a table, as the copy's own. */
+    const asCopy = <R extends { id: number }>(rows: readonly R[]) =>
+      rows.map(({ id: _, ...row }) => ({ ...row, profileId: newProfile.id }));
+    // Its changes by year.
+    const b = schema.retirementBudgetChanges;
+    const budgets = asCopy(
+      await tx.select().from(b).where(eq(b.profileId, source.id)),
+    );
+    if (budgets.length > 0) await tx.insert(b).values(budgets);
+    const s = schema.retirementSalaryOverrides;
+    const salaries = asCopy(
+      await tx.select().from(s).where(eq(s.profileId, source.id)),
+    );
+    if (salaries.length > 0) await tx.insert(s).values(salaries);
+    const o = schema.projectionOverrides;
+    const sets = asCopy(
+      await tx.select().from(o).where(eq(o.profileId, source.id)),
+    );
+    if (sets.length > 0) await tx.insert(o).values(sets);
     // The copy keeps the source's growth choice, or its open question (the column), and its own
     // copy of the Custom rows.
     const g = schema.retirementProfileGlidePaths;
-    const custom = await tx.select().from(g).where(eq(g.profileId, source.id));
-    if (custom.length > 0)
-      await tx.insert(g).values(
-        custom.map(({ id: _, ...row }) => ({
-          ...row,
-          profileId: newProfile.id,
-        })),
-      );
+    const custom = asCopy(
+      await tx.select().from(g).where(eq(g.profileId, source.id)),
+    );
+    if (custom.length > 0) await tx.insert(g).values(custom);
     return newProfile;
   });
 }

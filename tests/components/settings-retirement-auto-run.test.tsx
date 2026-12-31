@@ -70,7 +70,7 @@ describe("Settings → Retirement, Run automatically", () => {
 
 /** What the Retirement page runs on its own, as its queries read it. */
 function RetirementPageRuns() {
-  const page = useProjectionQueries(useProjectionFormState(), {
+  const page = useProjectionQueries(useProjectionFormState(null), {
     dollarMode: "real",
   });
   const runs = [

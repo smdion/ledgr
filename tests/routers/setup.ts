@@ -255,6 +255,20 @@ export async function seedRetirementProfile(
   return profile.id;
 }
 
+/** The household's first Retirement Profile, whose plan a test's changes by year belong to. */
+export function firstRetirementProfileId(
+  db: BetterSQLite3Database<typeof sqliteSchema>,
+): number {
+  const { id } = sqliteSchema.retirementProfiles;
+  const first = db
+    .select({ id })
+    .from(sqliteSchema.retirementProfiles)
+    .orderBy(id)
+    .get();
+  if (!first) throw new Error("no Retirement Profile is seeded");
+  return first.id;
+}
+
 /** A person's own retirement values, as their per-person row holds them. */
 export type SeededPersonValues = {
   retirementAge: number;

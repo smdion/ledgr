@@ -3,12 +3,13 @@
  * engine-input assembly the projection procedures share. Guards the
  * cross-path rule: every procedure runs the payload's
  * base with `buildDecumulationDefaults` and the "Changes by year" a caller
- * sent, or the household's saved rows when it sent none, in that key order.
+ * sent, or the Retirement Profile's saved rows when it sent none, in that key
+ * order.
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
-import { createTestCallerFor } from "./setup";
+import { createTestCallerFor, seedRetirementProfile } from "./setup";
 import { shippedTaxTables } from "../helpers/tax-data";
 import {
   buildDecumulationDefaults,
@@ -23,9 +24,16 @@ import {
 } from "@/server/data/request-scope";
 import type { Db } from "@/lib/db";
 
-const createTestCaller = createTestCallerFor({
+const createCaller = createTestCallerFor({
   retirement: retirementRouter,
 });
+
+/** A household with one Retirement Profile, whose plan `plan` names. */
+async function createTestCaller() {
+  const ctx = await createCaller();
+  const retirementProfileId = await seedRetirementProfile(ctx.db);
+  return { ...ctx, plan: { retirementProfileId } };
+}
 
 /** A call's db and scope, as a procedure gets them (no memo: every read runs). */
 const requestCtx = (db: Db, memo?: ReadMemo) => ({
@@ -50,19 +58,33 @@ const SAVED = [{ year: 2031, contributionRate: 0 }];
 
 describe("prepareEngineInput", () => {
   let ctx: Awaited<ReturnType<typeof createTestCaller>>;
-  const payload = {
-    plan: PLAN,
+  const payloadOf = (retirementProfileId: number) => ({
+    plan: { ...PLAN, retirementProfileId },
     baseEngineInput: { currentAge: 40, profileSwitches: undefined },
-  };
+  });
+  let payload: ReturnType<typeof payloadOf>;
 
   beforeAll(async () => {
     ctx = await createTestCaller();
+    const profileId = ctx.plan.retirementProfileId;
+    payload = payloadOf(profileId);
     await ctx.caller.retirement.projectionOverrides.save({
       overrideType: "accumulation",
+      profileId,
       overrides: SAVED,
     });
   });
   afterAll(() => ctx.cleanup());
+
+  it("another Retirement Profile's plan doesn't read this one's saved rows", async () => {
+    const other = await seedRetirementProfile(ctx.db, "Other");
+    const out = await prepareEngineInput(
+      requestCtx(ctx.rawDb),
+      payloadOf(other),
+      {},
+    );
+    expect(out.accumulationOverrides).toEqual([]);
+  });
 
   it("spreads the base, then the resolved defaults, then both override lists", async () => {
     const out = await prepareEngineInput(requestCtx(ctx.rawDb), payload, {});
@@ -150,18 +172,21 @@ describe('the saved "Changes by year" with per-category fields', () => {
           withdrawalAccountCaps: { "401k": 40000 },
         },
       ];
+      const profileId = ctx.plan.retirementProfileId;
       await ctx.caller.retirement.projectionOverrides.save({
         overrideType: "accumulation",
+        profileId,
         overrides: accumulation,
       });
       await ctx.caller.retirement.projectionOverrides.save({
         overrideType: "decumulation",
+        profileId,
         overrides: decumulation,
       });
       const out = await prepareEngineInput(
         requestCtx(ctx.rawDb),
         {
-          plan: PLAN,
+          plan: { ...PLAN, ...ctx.plan },
           baseEngineInput: {},
         },
         {},
@@ -183,16 +208,20 @@ describe("resolveProjectionOverrides", () => {
       ctx.db
         .insert(schema.projectionOverrides)
         .values({
+          profileId: ctx.plan.retirementProfileId,
           overrideType: "decumulation",
           overrides: [{ year: "2040", withdrawalRoutingMode: "waterfall" }],
         })
         .run();
       await ctx.caller.retirement.projectionOverrides.save({
         overrideType: "accumulation",
+        profileId: ctx.plan.retirementProfileId,
         overrides: SAVED,
       });
-      const first = await resolveProjectionOverrides(requestCtx(ctx.rawDb), {});
-      await resolveProjectionOverrides(requestCtx(ctx.rawDb), {});
+      const read = () =>
+        resolveProjectionOverrides(requestCtx(ctx.rawDb), ctx.plan, {});
+      const first = await read();
+      await read();
       expect(first).toEqual({
         accumulationOverrides: SAVED,
         decumulationOverrides: [],
@@ -240,6 +269,7 @@ describe("resolveProjectionOverrides, one refused part of a saved set", () => {
       ctx.db
         .insert(schema.projectionOverrides)
         .values({
+          profileId: ctx.plan.retirementProfileId,
           overrideType: "decumulation",
           // The column's type holds rows only; this set is as stored.
           overrides: JSON.parse(JSON.stringify(stored)),
@@ -248,6 +278,7 @@ describe("resolveProjectionOverrides, one refused part of a saved set", () => {
       const notes: string[] = [];
       const read = await resolveProjectionOverrides(
         requestCtx(ctx.rawDb),
+        ctx.plan,
         {},
         notes,
       );
@@ -281,6 +312,7 @@ describe("resolveProjectionOverrides, one refused part of a saved accumulation s
       ctx.db
         .insert(schema.projectionOverrides)
         .values({
+          profileId: ctx.plan.retirementProfileId,
           overrideType: "accumulation",
           overrides: [
             { year: 2031, contributionRate: "x", taxSplits: { "401k": 1 } },
@@ -293,6 +325,7 @@ describe("resolveProjectionOverrides, one refused part of a saved accumulation s
       const notes: string[] = [];
       const read = await resolveProjectionOverrides(
         requestCtx(ctx.rawDb),
+        ctx.plan,
         {},
         notes,
       );
@@ -317,12 +350,13 @@ describe("resolveProjectionOverrides, one request", () => {
     try {
       await ctx.caller.retirement.projectionOverrides.save({
         overrideType: "accumulation",
+        profileId: ctx.plan.retirementProfileId,
         overrides: SAVED,
       });
       const request = requestCtx(ctx.rawDb, createReadMemo());
       const select = vi.spyOn(ctx.rawDb, "select");
-      const first = await resolveProjectionOverrides(request, {});
-      const second = await resolveProjectionOverrides(request, {});
+      const first = await resolveProjectionOverrides(request, ctx.plan, {});
+      const second = await resolveProjectionOverrides(request, ctx.plan, {});
       // One read for both kinds, not one per kind and call.
       expect(select).toHaveBeenCalledTimes(1);
       expect(second).toEqual(first);
@@ -339,9 +373,11 @@ describe("projectionOverrides.save", () => {
     const ctx = await createTestCaller();
     try {
       const save = ctx.caller.retirement.projectionOverrides.save;
+      const profileId = ctx.plan.retirementProfileId;
       await expect(
         save({
           overrideType: "decumulation",
+          profileId,
           overrides: [{ year: "2040", withdrawalRoutingMode: "waterfall" }],
         }),
       ).rejects.toMatchObject({ code: "BAD_REQUEST" });
@@ -355,10 +391,11 @@ describe("projectionOverrides.save", () => {
       const sent = [
         { year: 2030, personName: "Invented", contributionRate: 0.1 },
       ];
-      await save({ overrideType: "accumulation", overrides: sent });
+      await save({ overrideType: "accumulation", profileId, overrides: sent });
       expect(
         await ctx.caller.retirement.projectionOverrides.get({
           overrideType: "accumulation",
+          profileId,
         }),
       ).toEqual(sent);
       const events = [

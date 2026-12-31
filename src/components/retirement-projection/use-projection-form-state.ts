@@ -1,69 +1,24 @@
 /** Form and UI state for the projection card — override forms, view toggles, and MC settings. Overrides are loaded from DB on mount. */
-import { useRef, useState } from "react";
-import { trpc } from "@/lib/trpc";
+import { useState } from "react";
 import type { AccumOverride, DecumOverride } from "./types";
+import { useSavedChanges } from "./use-saved-changes";
 import type { ProjectionView } from "./simulation-line-view";
 import { usePersistedToggle } from "@/lib/hooks/use-persisted-setting";
 import { SK_DIAG_MODE } from "@/lib/constants/settings-keys";
 import { RETIREMENT_PAGE_BAND } from "@/lib/config/retirement-page-view";
 
-export function useProjectionFormState() {
-  // --- Overrides (persisted to DB, loaded on mount) ---
-  const accumQuery = trpc.retirement.projectionOverrides.get.useQuery({
-    overrideType: "accumulation",
-  });
-  const decumQuery = trpc.retirement.projectionOverrides.get.useQuery({
-    overrideType: "decumulation",
-  });
-  // Track whether local state has been touched (add/delete) — once touched, local state wins over DB
-  const [accumTouched, setAccumTouched] = useState(false);
-  const [decumTouched, setDecumTouched] = useState(false);
-  const [accumOverridesLocal, setAccumOverridesRaw] = useState<AccumOverride[]>(
-    [],
-  );
-  const [decumOverridesLocal, setDecumOverridesRaw] = useState<DecumOverride[]>(
-    [],
-  );
-  // Use DB data until local state is touched
-  const accumOverrides = accumTouched
-    ? accumOverridesLocal
-    : accumQuery.data && accumQuery.data.length > 0
-      ? (accumQuery.data as AccumOverride[])
-      : accumOverridesLocal;
-  const decumOverrides = decumTouched
-    ? decumOverridesLocal
-    : decumQuery.data && decumQuery.data.length > 0
-      ? (decumQuery.data as DecumOverride[])
-      : decumOverridesLocal;
-  // The first edit starts from the saved rows the section shows, not the
-  // empty local list. The refs flip at once, so two edits in one tick don't
-  // both start from the DB.
-  const accumTouchedRef = useRef(false);
-  const decumTouchedRef = useRef(false);
-  const setAccumOverrides: React.Dispatch<
-    React.SetStateAction<AccumOverride[]>
-  > = (updater) => {
-    const wasTouched = accumTouchedRef.current;
-    accumTouchedRef.current = true;
-    const saved = (accumQuery.data as AccumOverride[] | undefined) ?? [];
-    setAccumTouched(true);
-    setAccumOverridesRaw((local) => {
-      const prev = wasTouched ? local : saved;
-      return typeof updater === "function" ? updater(prev) : updater;
-    });
-  };
-  const setDecumOverrides: React.Dispatch<
-    React.SetStateAction<DecumOverride[]>
-  > = (updater) => {
-    const wasTouched = decumTouchedRef.current;
-    decumTouchedRef.current = true;
-    const saved = (decumQuery.data as DecumOverride[] | undefined) ?? [];
-    setDecumTouched(true);
-    setDecumOverridesRaw((local) => {
-      const prev = wasTouched ? local : saved;
-      return typeof updater === "function" ? updater(prev) : updater;
-    });
-  };
+/** `retirementProfileId`: the Retirement Profile the page shows, whose Changes by year these are. */
+export function useProjectionFormState(retirementProfileId: number | null) {
+  const {
+    rows: accumOverrides,
+    isEdited: accumOverridesTouched,
+    setRows: setAccumOverrides,
+  } = useSavedChanges<AccumOverride>("accumulation", retirementProfileId);
+  const {
+    rows: decumOverrides,
+    isEdited: decumOverridesTouched,
+    setRows: setDecumOverrides,
+  } = useSavedChanges<DecumOverride>("decumulation", retirementProfileId);
 
   // --- View state ---
   const [projectionMode, setProjectionMode] = useState<
@@ -121,8 +76,8 @@ export function useProjectionFormState() {
 
   return {
     accumOverrides,
-    accumOverridesTouched: accumTouched,
-    decumOverridesTouched: decumTouched,
+    accumOverridesTouched,
+    decumOverridesTouched,
     setAccumOverrides,
     decumOverrides,
     setDecumOverrides,

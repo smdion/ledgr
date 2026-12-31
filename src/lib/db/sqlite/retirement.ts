@@ -8,6 +8,7 @@ import {
   uniqueIndex,
   index,
 } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
 import { decimalText } from "../sqlite-decimal";
 
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
@@ -174,10 +175,18 @@ export const retirementSettings = sqliteTable(
   ],
 );
 
+/**
+ * A Retirement Profile's salary changes by year, a row per person and year.
+ */
 export const retirementSalaryOverrides = sqliteTable(
   "retirement_salary_overrides",
   {
     id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+    /** The Retirement Profile it belongs to. Nullable only because SQLite can't SET NOT NULL
+     *  without a table recreate: every write sets it. */
+    profileId: integer("profile_id").references(() => retirementProfiles.id, {
+      onDelete: "cascade",
+    }),
     personId: integer("person_id")
       .notNull()
       .references(() => people.id, { onDelete: "restrict" }),
@@ -200,7 +209,8 @@ export const retirementSalaryOverrides = sqliteTable(
     updatedBy: text("updated_by"),
   },
   (table) => [
-    uniqueIndex("retirement_salary_overrides_person_year_idx").on(
+    uniqueIndex("retirement_salary_overrides_profile_person_year_idx").on(
+      table.profileId,
       table.personId,
       table.projectionYear,
     ),
@@ -214,10 +224,19 @@ export const retirementSalaryOverrides = sqliteTable(
   ],
 );
 
+/**
+ * A Retirement Profile's contribution (`accumulation`) and withdrawal (`decumulation`) changes by
+ * year, a row per kind; and the household's one `brokerage` row, the Brokerage page's planned
+ * events, which no plan reads and no profile owns.
+ */
 export const projectionOverrides = sqliteTable(
   "projection_overrides",
   {
     id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+    /** The Retirement Profile whose changes these are; null on the `brokerage` row. */
+    profileId: integer("profile_id").references(() => retirementProfiles.id, {
+      onDelete: "cascade",
+    }),
     overrideType: text("override_type").notNull(),
     overrides: text("overrides", { mode: "json" })
       .$type<Record<string, unknown>[]>()
@@ -226,6 +245,13 @@ export const projectionOverrides = sqliteTable(
     updatedBy: text("updated_by"),
   },
   (table) => [
-    uniqueIndex("projection_overrides_type_idx").on(table.overrideType),
+    uniqueIndex("projection_overrides_profile_type_idx").on(
+      table.profileId,
+      table.overrideType,
+    ),
+    // NULLs are never equal in a unique index: this holds the household's one row per kind.
+    uniqueIndex("projection_overrides_household_type_idx")
+      .on(table.overrideType)
+      .where(sql`${table.profileId} IS NULL`),
   ],
 );

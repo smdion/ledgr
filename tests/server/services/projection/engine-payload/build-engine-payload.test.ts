@@ -6,6 +6,7 @@
 import "../../../../routers/setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import {
+  firstRetirementProfileId,
   seedAppSetting,
   seedPerson,
   seedJob,
@@ -468,16 +469,25 @@ describe("buildEnginePayload — the one earner isn't the primary person", () =>
 
   afterAll(() => cleanup());
 
-  it("grows that pay at the earner's own raise, and keeps their overrides", async () => {
+  it("grows that pay at the earner's own raise, and keeps their overrides, not another profile's", async () => {
     const schema = await getSchema();
+    const { id: other } = db
+      .insert(sqliteSchema.retirementProfiles)
+      .values({ name: "Other", growthChoice: "default" })
+      .returning({ id: sqliteSchema.retirementProfiles.id })
+      .get();
+    const change = { personId: spouseId, projectionYear: 2040 };
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
     (db as any)
       .insert(schema.retirementSalaryOverrides)
-      .values({
-        personId: spouseId,
-        projectionYear: 2040,
-        overrideSalary: "150000",
-      })
+      .values([
+        {
+          ...change,
+          profileId: firstRetirementProfileId(db),
+          overrideSalary: "150000",
+        },
+        { ...change, profileId: other, overrideSalary: "90000" },
+      ])
       .run();
     const data = await fetchRetirementData(appDb, { contributionProfileId });
     const payload = await buildEnginePayload(appDb, data, {

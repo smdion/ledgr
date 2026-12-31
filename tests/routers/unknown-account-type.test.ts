@@ -108,7 +108,7 @@ function seedHousehold(db: BetterSQLite3Database<typeof schema>) {
       filingStatus: "MFJ",
     })
     .run();
-  return ids;
+  return { ...ids, profileId };
 }
 
 /** A performance account of a type this version doesn't know. */
@@ -447,7 +447,9 @@ describe("saved settings naming an account type this version doesn't know", () =
 
   beforeAll(async () => {
     ctx = await createTestCaller();
-    personId = seedHousehold(ctx.db).personId;
+    const household = seedHousehold(ctx.db);
+    personId = household.personId;
+    const { profileId } = household;
     ctx.db
       .update(schema.retirementSettings)
       .set({
@@ -461,6 +463,7 @@ describe("saved settings naming an account type this version doesn't know", () =
       .insert(schema.projectionOverrides)
       .values([
         {
+          profileId,
           overrideType: "accumulation",
           overrides: [
             {
@@ -476,6 +479,7 @@ describe("saved settings naming an account type this version doesn't know", () =
           ],
         },
         {
+          profileId,
           overrideType: "decumulation",
           overrides: [
             {
@@ -612,11 +616,12 @@ describe("a saved lump sum to a parent category this version doesn't know", () =
 
   beforeAll(async () => {
     ctx = await createTestCaller();
-    seedHousehold(ctx.db);
+    const { profileId } = seedHousehold(ctx.db);
     // Written outside the app (the save path refuses this set).
     ctx.db
       .insert(schema.projectionOverrides)
       .values({
+        profileId,
         overrideType: "accumulation",
         overrides: [
           {
@@ -692,19 +697,28 @@ describe("the saved sets the editors read and save, naming an account type this 
       .from(schema.projectionOverrides)
       .all()
       .find((r) => r.overrideType === overrideType)?.overrides;
-  const store = (overrideType: string, overrides: Record<string, unknown>[]) =>
+  /** Its Changes by year of one kind. */
+  const changes = <K extends "accumulation" | "decumulation">(
+    overrideType: K,
+  ) => ({ overrideType, profileId });
+  const store = (
+    overrideType: "accumulation" | "decumulation" | "brokerage",
+    overrides: Record<string, unknown>[],
+  ) => {
+    const t = schema.projectionOverrides;
+    ctx.db.delete(t).where(eq(t.overrideType, overrideType)).run();
+    const set =
+      overrideType === "brokerage" ? { overrideType } : changes(overrideType);
     ctx.db
-      .insert(schema.projectionOverrides)
-      .values({ overrideType, overrides })
-      .onConflictDoUpdate({
-        target: schema.projectionOverrides.overrideType,
-        set: { overrides },
-      })
+      .insert(t)
+      .values({ ...set, overrides })
       .run();
+  };
+  let profileId: number;
 
   beforeAll(async () => {
     ctx = await createTestCaller();
-    seedHousehold(ctx.db);
+    ({ profileId } = seedHousehold(ctx.db));
   });
   afterAll(() => ctx.cleanup());
 
@@ -713,7 +727,7 @@ describe("the saved sets the editors read and save, naming an account type this 
     store("brokerage", [unknownEvent, event("b", "brokerage")]);
     const { get, listUnknownTypeNotes } =
       ctx.caller.retirement.projectionOverrides;
-    const rows = await get({ overrideType: "accumulation" });
+    const rows = await get(changes("accumulation"));
     expect(rows).toEqual([
       {
         year: 2030,
@@ -722,9 +736,7 @@ describe("the saved sets the editors read and save, naming an account type this 
       },
       known2035,
     ]);
-    expect(
-      await listUnknownTypeNotes({ overrideType: "accumulation" }),
-    ).toEqual([
+    expect(await listUnknownTypeNotes(changes("accumulation"))).toEqual([
       'Account type "future_type", which this version doesn\'t know, is left out of Changes by year for 2030. Update Ledgr or change that setting.',
       'A lump sum of $5,000 in Changes by year for 2030 goes to account type "future_type", which this version doesn\'t know, so the projection leaves it out. Update Ledgr or change that lump sum.',
     ]);
@@ -754,7 +766,7 @@ describe("the saved sets the editors read and save, naming an account type this 
       { year: 2035, contributionRate: 0.2 },
     ];
     const saved = await ctx.caller.retirement.projectionOverrides.save({
-      overrideType: "accumulation",
+      ...changes("accumulation"),
       overrides: edited,
     });
     // The stored row, as before, with the notes beside it.
@@ -779,7 +791,7 @@ describe("the saved sets the editors read and save, naming an account type this 
   it("deleting their row drops them, and the save names what went", async () => {
     store("accumulation", [newerRow, known2035]);
     const saved = await ctx.caller.retirement.projectionOverrides.save({
-      overrideType: "accumulation",
+      ...changes("accumulation"),
       overrides: [known2035],
     });
     expect(saved).toMatchObject({
@@ -814,9 +826,9 @@ describe("the saved sets the editors read and save, naming an account type this 
     store("decumulation", [
       { year: 2060, withdrawalOrder: ["future_type", "401k"] },
     ]);
-    const cleared = await ctx.caller.retirement.projectionOverrides.clear({
-      overrideType: "decumulation",
-    });
+    const cleared = await ctx.caller.retirement.projectionOverrides.clear(
+      changes("decumulation"),
+    );
     expect(cleared.unknownTypeNotes).toEqual([
       'Deleting Changes by year for 2060 also deleted what it set for account type "future_type", which this version doesn\'t know.',
     ]);
@@ -829,7 +841,7 @@ describe("the saved sets the editors read and save, naming an account type this 
       { year: 2061, withdrawalOrder: ["401k"] },
     ]);
     const saved = await ctx.caller.retirement.projectionOverrides.save({
-      overrideType: "decumulation",
+      ...changes("decumulation"),
       overrides: [],
     });
     expect(saved).toMatchObject({

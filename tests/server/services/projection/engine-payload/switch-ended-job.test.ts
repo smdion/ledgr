@@ -6,6 +6,7 @@ import "../../../../routers/setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import {
   createTestCallerFor,
+  firstRetirementProfileId,
   seedContributionAccount,
   seedContributionProfile,
   seedFirstProfileWithRaise,
@@ -99,6 +100,7 @@ async function switched(
     for (const projectionYear of switchYears)
       db.insert(schema.retirementSalaryOverrides)
         .values({
+          profileId: firstRetirementProfileId(db),
           personId,
           projectionYear,
           overrideSalary: "90000",

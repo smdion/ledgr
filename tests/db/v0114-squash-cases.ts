@@ -67,6 +67,12 @@ import {
   asText as unreadAsText,
   shown as unreadShown,
 } from "./unread-values-cases";
+import {
+  AFTER_IN_ORDER as CHANGES_AFTER,
+  BEFORE as CHANGES_BEFORE,
+  shown as changesShown,
+  TAG as CHANGES_TAG,
+} from "./changes-by-profile-cases";
 import { COUNTS_AS_TAG } from "@/lib/db/backup/restore-counts-as";
 import { DROP_UNREAD_TAG } from "@/lib/db/migrate/v0128-drops";
 import { ONE_VALUE_TAG } from "@/lib/db/migrate/v0128-social-security-in-amount";
@@ -507,6 +513,19 @@ export function squashCases(db: SquashDatabase): void {
           totalsShown(after.tables["annual_performance_before_bridge"]),
         ).toEqual(totalsShown(HISTORY_BEFORE["annual_performance"]));
         expect(after.tables).not.toHaveProperty("annual_performance");
+        await db.migrate();
+        expect(await dump()).toEqual(after);
+      },
+    );
+
+    it.each(startsBefore(CHANGES_TAG))(
+      "%s: each household-wide change by year becomes every Retirement Profile's own, and a second start changes none",
+      async (_from, start) => {
+        await start();
+        await addRows(CHANGES_BEFORE);
+        await db.migrate();
+        const after = await dump();
+        expect(changesShown(after.tables)).toEqual(CHANGES_AFTER);
         await db.migrate();
         expect(await dump()).toEqual(after);
       },

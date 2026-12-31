@@ -166,8 +166,10 @@ portfolio_snapshots: unique index portfolio_snapshots_snapshot_date_unique (snap
 projection_cache: index projection_cache_expires_at_idx (expires_at)
 projection_cache: primary key (id)
 projection_cache: unique index projection_cache_hash_version_idx (input_hash, engine_version)
+projection_overrides: foreign key (profile_id) references retirement_profiles(id) on delete cascade on update no action
 projection_overrides: primary key (id)
-projection_overrides: unique index projection_overrides_type_idx (override_type)
+projection_overrides: unique index projection_overrides_household_type_idx (override_type) partial
+projection_overrides: unique index projection_overrides_profile_type_idx (profile_id, override_type)
 property_taxes: primary key (id)
 property_taxes: unique index property_taxes_year_idx (year)
 relocation_scenarios: primary key (id)
@@ -193,12 +195,13 @@ retirement_profiles: primary key (id)
 retirement_profiles: unique index retirement_profiles_name_unique (name)
 retirement_salary_overrides: foreign key (contribution_profile_id) references contribution_profiles(id) on delete set null on update no action
 retirement_salary_overrides: foreign key (person_id) references people(id) on delete restrict on update no action
+retirement_salary_overrides: foreign key (profile_id) references retirement_profiles(id) on delete cascade on update no action
 retirement_salary_overrides: foreign key (salary_profile_id) references salary_profiles(id) on delete set null on update no action
 retirement_salary_overrides: index retirement_salary_overrides_contribution_profile_id_idx (contribution_profile_id)
 retirement_salary_overrides: index retirement_salary_overrides_person_id_idx (person_id)
 retirement_salary_overrides: index retirement_salary_overrides_salary_profile_id_idx (salary_profile_id)
 retirement_salary_overrides: primary key (id)
-retirement_salary_overrides: unique index retirement_salary_overrides_person_year_idx (person_id, projection_year)
+retirement_salary_overrides: unique index retirement_salary_overrides_profile_person_year_idx (profile_id, person_id, projection_year)
 retirement_settings: foreign key (person_id) references people(id) on delete restrict on update no action
 retirement_settings: foreign key (profile_id) references retirement_profiles(id) on delete cascade on update no action
 retirement_settings: foreign key (rmd_excess_target_performance_account_id) references performance_accounts(id) on delete set null on update no action

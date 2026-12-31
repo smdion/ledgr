@@ -66,13 +66,6 @@ export async function computeRelocationFiProjection(
     fetchRetirementData(ctx.db, relocProfiles, ctx.scope),
   ]);
 
-  // The Retirement page's saved overrides, so the current scenario matches its projection.
-  const settingNotes: string[] = [];
-  const {
-    accumulationOverrides: dbAccumulationOverrides,
-    decumulationOverrides: dbDecumulationOverrides,
-  } = await resolveProjectionOverrides(ctx, {}, settingNotes);
-
   const currentProfile = currentData.allBudgetProfiles.find(
     (p) => p.id === input.currentProfileId,
   );
@@ -93,6 +86,19 @@ export async function computeRelocationFiProjection(
   // Not set up: a state the card words, not an engine throw.
   if (currentPayload.notConfigured)
     return { notConfigured: currentPayload.notConfigured };
+
+  // The Retirement page's saved overrides, so the current scenario matches its projection. Both
+  // scenarios run the one active Retirement Profile.
+  const settingNotes: string[] = [];
+  const {
+    accumulationOverrides: dbAccumulationOverrides,
+    decumulationOverrides: dbDecumulationOverrides,
+  } = await resolveProjectionOverrides(
+    ctx,
+    currentPayload.plan,
+    {},
+    settingNotes,
+  );
 
   const relocPayload = await buildEnginePayload(ctx.db, relocData, {
     asOf: ctx.scope.asOf,
