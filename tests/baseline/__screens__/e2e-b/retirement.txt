@@ -79,7 +79,7 @@ Example runs?
 On
 Off
 $Balance Projection
-Traditional Roth HSA Sim. median Middle 50% of runsSS StartRequired withdrawals (RMD) start
+Traditional Roth HSA Sim. median Middle 50% of runsSS StartRequired withdrawals (RMD) start▲at cap
 Simulation— what was run
 Custom mix?Returns: Market history (1961–2026)Tax-aware?Your figures?10 trials?last run just now
 Clear Cache
