@@ -23,10 +23,14 @@ export async function coastFireRunBase(
 ): Promise<
   { base: MonteCarloInput } | { notConfigured: SimulationNotConfigured }
 > {
-  const { growthModel } = payload;
+  const { growthModel } = payload.plan;
   if (growthModel.notConfigured)
     return { notConfigured: growthModel.notConfigured };
-  const { numTrials, engineInput } = simulationRun(data, payload, planInput);
+  const { numTrials, engineInput } = simulationRun(
+    data,
+    payload.accounts,
+    planInput,
+  );
   // VPW sizes by the stock share of the glide path the trials use.
   const stockShareByAge = await simulationStockShareByAge(
     db,

@@ -222,12 +222,16 @@ export async function analyzeStrategy(
       diagnosis: null as string | null,
       strategyLabel: "",
     };
-  const { growthModel } = payload;
-  const run = { data, simpleTaxMode: payload.simpleTaxMode };
-  const { settings, distributionTaxRates, baseEngineInput, perPersonSettings } =
-    payload;
-  const onSimulationReturns = (plan: typeof payload) =>
-    simulationEngineInput(ctx.db, plan.baseEngineInput, plan.growthModel.mix);
+  const { baseEngineInput, plan } = payload;
+  const { settings, distributionTaxRates, growthModel } = plan;
+  const { perPersonSettings } = payload.household;
+  const run = { data, simpleTaxMode: payload.accounts.simpleTaxMode };
+  const onSimulationReturns = (built: typeof payload) =>
+    simulationEngineInput(
+      ctx.db,
+      built.baseEngineInput,
+      built.plan.growthModel.mix,
+    );
 
   const notConfigured = payload.notConfigured ?? growthModel.notConfigured;
   if (notConfigured)
@@ -250,7 +254,7 @@ export async function analyzeStrategy(
     // buildDecumulationDefaults already resolves the active strategy and its
     // params, so no override is needed (unlike computeStrategyComparison).
     decumulationDefaults: buildDecumulationDefaults(
-      { ...settings, fiRate: payload.fiRate },
+      { ...settings, fiRate: plan.fiRate },
       distributionTaxRates,
     ),
   };
@@ -423,7 +427,7 @@ export async function analyzeStrategy(
           retirementAgeDelta: rounded - lever.currentValue,
         });
         if (!shifted) continue;
-        runsOn = shifted.growthModel;
+        runsOn = shifted.plan.growthModel;
         variantInput = {
           ...variantInput,
           ...(await onSimulationReturns(shifted)),
@@ -438,7 +442,7 @@ export async function analyzeStrategy(
           ...variantInput,
           socialSecurityEntries: buildSocialSecurityEntries(
             perPersonSettings,
-            payload.filingStatus,
+            plan.filingStatus,
             rounded - ssStartAgeBaseline,
           ),
         };

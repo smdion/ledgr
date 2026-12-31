@@ -156,7 +156,7 @@ describe("a Contribution Profile switch counts each job's part of the year", () 
       contributionProfileId,
     });
     const payload = (await buildEnginePayload(ctx.rawDb, data, { asOf: NOW }))!;
-    const { settings, fiRate, distributionTaxRates } = payload;
+    const { settings, fiRate, distributionTaxRates } = payload.plan;
     return {
       ...payload.baseEngineInput,
       decumulationDefaults: buildDecumulationDefaults(

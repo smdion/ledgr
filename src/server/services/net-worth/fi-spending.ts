@@ -24,14 +24,16 @@ export function fiSpendingFromPayload(
   payload: Awaited<ReturnType<typeof buildEnginePayload>>,
 ): FiSpending {
   if (mode === "todays_budget") return TODAYS_BUDGET_SPENDING;
-  if (!payload || payload.noRetirementBudget)
+  if (!payload || payload.plan.noRetirementBudget)
     return { mode: "todays_budget", noProjection: true };
+  const { perPersonSettings } = payload.household;
+  const { decumulationExpenses, filingStatus, retirementBudget } = payload.plan;
   const spending = retirementBudgetSpending(
-    payload.decumulationExpenses,
-    buildSocialSecurityEntries(payload.perPersonSettings, payload.filingStatus),
+    decumulationExpenses,
+    buildSocialSecurityEntries(perPersonSettings, filingStatus),
   );
-  const { issues } = payload.retirementBudget;
-  const mark = socialSecurityMark(payload.perPersonSettings);
+  const { issues } = retirementBudget;
+  const mark = socialSecurityMark(perPersonSettings);
   return {
     ...spending,
     ...(issues.length > 0 && { budgetIssues: issues }),

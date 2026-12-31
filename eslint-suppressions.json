@@ -3560,7 +3560,7 @@
   },
   "src/server/services/projection/projection-metadata.ts": {
     "ratchet/no-abbreviation": {
-      "count": 6
+      "count": 3
     }
   },
   "src/server/services/projection/relocation-analysis.ts": {

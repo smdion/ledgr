@@ -87,12 +87,12 @@ describe("buildEnginePayload — single-person household", () => {
     // Age is derived from dateOfBirth at fetch time — assert it's in the
     // right ballpark rather than hardcoding an exact age that drifts with
     // "today"'s date.
-    expect(payload!.age).toBeGreaterThanOrEqual(39);
-    expect(payload!.age).toBeLessThanOrEqual(41);
-    expect(payload!.planWithdrawalsStartAge).toBe(65);
+    expect(payload!.household.age).toBeGreaterThanOrEqual(39);
+    expect(payload!.household.age).toBeLessThanOrEqual(41);
+    expect(payload!.household.planWithdrawalsStartAge).toBe(65);
     expect(
       Object.keys(payload!.baseEngineInput.salaryGrowthRateByPerson),
-    ).toEqual([String(payload!.primaryPerson.id)]);
+    ).toEqual([String(payload!.household.primaryPerson.id)]);
   });
 
   it("a retirement-age what-if moves the whole timeline, not just the year", async () => {
@@ -107,12 +107,12 @@ describe("buildEnginePayload — single-person household", () => {
     expect(later!.baseEngineInput.withdrawalsStartYear).toBe(
       base!.baseEngineInput.withdrawalsStartYear + 2,
     );
-    expect(later!.planWithdrawalsStartAge).toBe(
-      base!.planWithdrawalsStartAge + 2,
+    expect(later!.household.planWithdrawalsStartAge).toBe(
+      base!.household.planWithdrawalsStartAge + 2,
     );
     // The saved settings are untouched.
-    expect(later!.householdPerson.retirementAge).toBe(
-      base!.householdPerson.retirementAge,
+    expect(later!.household.householdPerson.retirementAge).toBe(
+      base!.household.householdPerson.retirementAge,
     );
   });
 
@@ -122,7 +122,7 @@ describe("buildEnginePayload — single-person household", () => {
       asOf: new Date(),
     });
 
-    expect(payload!.portfolioTotal).toBe(250000);
+    expect(payload!.accounts.portfolioTotal).toBe(250000);
     expect(
       openingTotals(payload!.baseEngineInput.individualAccounts).balances
         .preTax,
@@ -212,9 +212,9 @@ describe("buildEnginePayload — two-person household wiring", () => {
       asOf: new Date(),
     });
 
-    expect(payload!.perPersonSettings.length).toBe(2);
+    expect(payload!.household.perPersonSettings.length).toBe(2);
     // The plan runs from each person's own dates, never their average.
-    const own = payload!.perPersonSettings.map(
+    const own = payload!.household.perPersonSettings.map(
       (p) => p.birthYear + p.retirementAge,
     );
     expect(payload!.baseEngineInput.withdrawalsStartYear).toBe(
@@ -223,7 +223,7 @@ describe("buildEnginePayload — two-person household wiring", () => {
     // Each person's own raise rate reaches the engine; none typed stays blank, never 0.
     expect(payload!.baseEngineInput.salaryGrowthRateByPerson).toEqual(
       Object.fromEntries(
-        payload!.perPersonSettings.map((p) => [
+        payload!.household.perPersonSettings.map((p) => [
           p.personId,
           p.salaryAnnualIncrease === null
             ? null
@@ -282,7 +282,7 @@ describe("buildEnginePayload — two-person household wiring", () => {
       asOf: new Date(),
     });
 
-    expect(payload!.portfolioTotal).toBe(650000);
+    expect(payload!.accounts.portfolioTotal).toBe(650000);
   });
 });
 
@@ -331,7 +331,7 @@ describe("buildEnginePayload — an employer match saved below 0", () => {
     const payload = await buildEnginePayload(appDb, data, {
       asOf: new Date(),
     });
-    expect(payload!.employerMatchByCategory["401k"]).toBe(0);
+    expect(payload!.accounts.employerMatchByCategory["401k"]).toBe(0);
     const notes = (payload!.baseEngineInput.inputWarnings ?? []).filter((w) =>
       w.includes("is below 0, which no employer pays"),
     );

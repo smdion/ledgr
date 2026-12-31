@@ -115,8 +115,8 @@ it("the plan drops by what the question said, and the mortgage payment stays fla
       const run = calculateProjection({
         ...payload.baseEngineInput,
         decumulationDefaults: buildDecumulationDefaults(
-          { ...payload.settings, fiRate: payload.fiRate },
-          payload.distributionTaxRates,
+          { ...payload.plan.settings, fiRate: payload.plan.fiRate },
+          payload.plan.distributionTaxRates,
         ),
         accumulationOverrides: [],
         decumulationOverrides: [],

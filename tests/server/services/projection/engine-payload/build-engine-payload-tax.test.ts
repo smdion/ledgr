@@ -48,7 +48,7 @@ describe("buildEnginePayload — irmaa_brackets wiring", () => {
   it("surfaces the seeded irmaa_brackets rows on distributionTaxRates", async () => {
     const data = await fetchRetirementData(appDb, {});
     const payload = await buildEnginePayload(appDb, data, { asOf: new Date() });
-    const irmaa = payload!.distributionTaxRates.irmaaBrackets;
+    const irmaa = payload!.plan.distributionTaxRates.irmaaBrackets;
     expect(irmaa).toBeDefined();
     // Seed Single tier 1 threshold (CMS 2027, the newest stored year).
     expect(irmaa!.Single?.[0]?.magiThreshold).toBe(112000);
@@ -84,7 +84,7 @@ describe("buildEnginePayload — irmaa_brackets wiring", () => {
 
     const data = await fetchRetirementData(appDb, {});
     const payload = await buildEnginePayload(appDb, data, { asOf: new Date() });
-    const irmaa = payload!.distributionTaxRates.irmaaBrackets;
+    const irmaa = payload!.plan.distributionTaxRates.irmaaBrackets;
     expect(irmaa!.Single?.[0]?.magiThreshold).toBe(999000);
     expect(irmaa!.Single?.[0]?.annualSurcharge).toBe(4321);
   });
@@ -99,7 +99,7 @@ describe("buildEnginePayload — irmaa_brackets wiring", () => {
 
     const data = await fetchRetirementData(appDb, {});
     const payload = await buildEnginePayload(appDb, data, { asOf: new Date() });
-    expect(payload!.distributionTaxRates.taxBrackets).toEqual(
+    expect(payload!.plan.distributionTaxRates.taxBrackets).toEqual(
       shippedRateTable("Single", 2027),
     );
   });
@@ -146,8 +146,8 @@ describe("buildEnginePayload — tax_params_year profile pin", () => {
   it("NULL pin => resolved year is the newest seeded year (2027)", async () => {
     const data = await fetchRetirementData(appDb, {});
     const payload = await buildEnginePayload(appDb, data, { asOf: new Date() });
-    expect(payload!.distributionTaxRates.taxDataYear).toBe(2027);
-    expect(payload!.distributionTaxRates.standardDeduction).toBe(33200);
+    expect(payload!.plan.distributionTaxRates.taxDataYear).toBe(2027);
+    expect(payload!.plan.distributionTaxRates.standardDeduction).toBe(33200);
   });
 
   it("pinning the active profile to 2025 re-prices under 2025 data", async () => {
@@ -162,15 +162,15 @@ describe("buildEnginePayload — tax_params_year profile pin", () => {
 
     const data = await fetchRetirementData(appDb, {});
     const payload = await buildEnginePayload(appDb, data, { asOf: new Date() });
-    expect(payload!.distributionTaxRates.taxDataYear).toBe(2025);
+    expect(payload!.plan.distributionTaxRates.taxDataYear).toBe(2025);
     // 2025 MFJ standard deduction is 31500 (OBBBA); 2027 is 33200.
-    expect(payload!.distributionTaxRates.standardDeduction).toBe(31500);
+    expect(payload!.plan.distributionTaxRates.standardDeduction).toBe(31500);
   });
 
   it("each tax table carries its own year (pinned 2025; the seed has every 2025 table)", async () => {
     const data = await fetchRetirementData(appDb, {});
     const payload = await buildEnginePayload(appDb, data, { asOf: new Date() });
-    const r = payload!.distributionTaxRates;
+    const r = payload!.plan.distributionTaxRates;
     expect(r.taxBracketsYear).toBe(2025);
     expect(r.ltcgBracketsYear).toBe(2025);
     // 2025's own IRMAA table (the fallback to the oldest complete year is
@@ -218,8 +218,8 @@ describe("buildEnginePayload — tax_params_year profile pin", () => {
 
     const data = await fetchRetirementData(appDb, {});
     const payload = await buildEnginePayload(appDb, data, { asOf: new Date() });
-    expect(payload!.distributionTaxRates.taxDataYear).toBe(2027);
-    expect(payload!.distributionTaxRates.standardDeduction).toBe(33200);
+    expect(payload!.plan.distributionTaxRates.taxDataYear).toBe(2027);
+    expect(payload!.plan.distributionTaxRates.standardDeduction).toBe(33200);
 
     // Clean up so later tests in this describe block aren't affected by
     // vitest's shared beforeAll DB (none currently follow, but be defensive).

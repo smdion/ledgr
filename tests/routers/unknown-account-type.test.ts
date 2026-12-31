@@ -230,7 +230,7 @@ describe("a snapshot row of an account type this version doesn't know", () => {
     const payload = await buildEnginePayload(ctx.rawDb, data, {
       asOf: new Date(),
     });
-    expect(payload!.portfolioTotal).toBe(100000);
+    expect(payload!.accounts.portfolioTotal).toBe(100000);
     const { balances } = openingTotals(
       payload!.baseEngineInput.individualAccounts,
     );

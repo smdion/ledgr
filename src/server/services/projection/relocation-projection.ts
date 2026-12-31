@@ -101,17 +101,19 @@ export async function computeRelocationFiProjection(
     accumulationExpenseOverride: typed.relocation,
   });
   if (!relocPayload) return null;
-  const currentAnnualExpenses = currentPayload.accumulationExpenses;
-  const relocationAnnualExpenses = relocPayload.accumulationExpenses;
+  const { plan: currentPlan } = currentPayload;
+  const { plan: relocationPlan } = relocPayload;
+  const currentAnnualExpenses = currentPlan.accumulationExpenses;
+  const relocationAnnualExpenses = relocationPlan.accumulationExpenses;
 
   const currentDecumulationDefaults = buildDecumulationDefaults(
-    { ...currentPayload.settings, fiRate: currentPayload.fiRate },
-    currentPayload.distributionTaxRates,
+    { ...currentPlan.settings, fiRate: currentPlan.fiRate },
+    currentPlan.distributionTaxRates,
     settingNotes,
   );
   const relocDecumulationDefaults = buildDecumulationDefaults(
-    { ...relocPayload.settings, fiRate: relocPayload.fiRate },
-    relocPayload.distributionTaxRates,
+    { ...relocationPlan.settings, fiRate: relocationPlan.fiRate },
+    relocationPlan.distributionTaxRates,
     settingNotes,
   );
 
@@ -119,7 +121,7 @@ export async function computeRelocationFiProjection(
   const purchasePrecomp = precomputePurchases(typed.largePurchases);
   const relocBase = relocPayload.baseEngineInput;
   const cash = purchaseCash(typed.largePurchases, relocBase);
-  const currentAge = currentPayload.age;
+  const currentAge = currentPayload.household.age;
   // The engine's year 0: the snapshot's year (relocationExpenseSchedule).
   const engineBaseYear = relocPayload.baseEngineInput.asOfDate.getFullYear();
   const resolved = await scenarioYearAdjustments(ctx, relocData, input);
@@ -127,7 +129,7 @@ export async function computeRelocationFiProjection(
     relocBase,
     {
       annual: relocationAnnualExpenses,
-      inflationRate: toNumber(relocPayload.settings.annualInflation),
+      inflationRate: toNumber(relocationPlan.settings.annualInflation),
     },
     resolved.adjustments,
     purchasePrecomp,
@@ -159,7 +161,7 @@ export async function computeRelocationFiProjection(
           (ps) => ps.year < moveYear,
         ),
         // The relocation profile capped by the move year's ages (its latest age step), never the current profile's.
-        ageStepAt(relocPayload.activeAgeSteps, moveYear),
+        ageStepAt(relocPayload.accounts.activeAgeSteps, moveYear),
         ...(relocBase.profileSwitches ?? []).filter((ps) => ps.year > moveYear),
       ],
       // The one Retirement budget, whichever side: a household that moves while retired spends it
@@ -207,12 +209,12 @@ export async function computeRelocationFiProjection(
   const fiTargetsFor = (ongoingMonthly: number) => {
     const relocation = relocationAnnualExpenses + ongoingMonthly * 12;
     const spending = { current: currentAnnualExpenses, relocation };
-    return relocationFiTargets(spending, fiSpending, relocPayload.fiRate);
+    return relocationFiTargets(spending, fiSpending, relocationPlan.fiRate);
   };
   // Every figure the page shows is in today's dollars, converted at these prices.
   const prices = {
     planStart: planStartOf(relocBase.asOfDate),
-    annualInflation: toNumber(currentPayload.settings.annualInflation),
+    annualInflation: toNumber(currentPlan.settings.annualInflation),
   };
 
   const isViableNow = moveWorks(engineBaseYear);
@@ -228,19 +230,19 @@ export async function computeRelocationFiProjection(
     {
       currentBase,
       relocBase,
-      relocationAgeSteps: relocPayload.activeAgeSteps,
+      relocationAgeSteps: relocPayload.accounts.activeAgeSteps,
       currentDecumulationDefaults,
       relocDecumulationDefaults,
       dbAccumulationOverrides,
       dbDecumulationOverrides,
       relocationAnnualExpenses,
-      relocationInflation: relocPayload.settings.annualInflation,
+      relocationInflation: relocationPlan.settings.annualInflation,
       adjustments: resolved.adjustments,
       largePurchases: typed.largePurchases,
       prices,
       isViableNow,
       currentAge,
-      portfolioTotal: currentPayload.portfolioTotal,
+      portfolioTotal: currentPayload.accounts.portfolioTotal,
     },
     () =>
       earliestSafeMove(
@@ -248,7 +250,7 @@ export async function computeRelocationFiProjection(
         currentAccRows,
         engineBaseYear,
         currentAge,
-        currentPayload,
+        currentPayload.accounts,
         runDeflator(prices),
       ),
   );
@@ -276,7 +278,7 @@ export async function computeRelocationFiProjection(
     recommendedPortfolioToRelocate,
     ...move,
     /** Whose ages a plan year names. */
-    people: currentPayload.perPersonSettings.map((p) => ({
+    people: currentPayload.household.perPersonSettings.map((p) => ({
       name: p.name,
       birthYear: p.birthYear,
     })),

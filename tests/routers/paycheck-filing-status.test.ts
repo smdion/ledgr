@@ -175,8 +175,8 @@ describe("a Retirement Profile's filing status: Auto, saves, the ask", () => {
       .get()?.f;
   const engineStatus = async () => {
     const data = await fetchRetirementData(ctx.rawDb, {});
-    return (await buildEnginePayload(ctx.rawDb, data, { asOf: TEST_NOW }))
-      ?.filingStatus;
+    return (await buildEnginePayload(ctx.rawDb, data, { asOf: TEST_NOW }))?.plan
+      .filingStatus;
   };
 
   beforeAll(async () => {

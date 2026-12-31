@@ -107,7 +107,7 @@ describe("who the plan is for", () => {
     return {
       retires: input.withdrawalsStartYear,
       ends: input.projectionEndYear,
-      people: payload.perPersonSettings.map((p) => p.name),
+      people: payload.household.perPersonSettings.map((p) => p.name),
     };
   };
   const couple = ["Example 1", "Example 2"];

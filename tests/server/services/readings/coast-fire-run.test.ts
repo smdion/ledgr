@@ -20,7 +20,7 @@ vi.mock(
           data: {},
           payload: {
             notConfigured: "no_retirement_budget",
-            growthModel: { growthChoice: "aggressive" },
+            plan: { growthModel: { growthChoice: "aggressive" } },
           },
         }) as never,
     ),

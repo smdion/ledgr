@@ -69,7 +69,7 @@ describe("buildEnginePayload — pay but no contribution accounts", () => {
     expect(input.accumulationDefaults.contributionRate).toBe(0);
     // A move in year 0 reads the same step, retirement slice included.
     const year0 = input.asOfDate.getFullYear();
-    const step = ageStepAt(payload.activeAgeSteps, year0);
+    const step = ageStepAt(payload.accounts.activeAgeSteps, year0);
     expect(step).toMatchObject({ year: year0, contributionRate: 0 });
     expect(step.retirementOnly).toBeDefined();
     // Step 0 is year 0 itself: never sent to the engine as a switch.

@@ -87,7 +87,7 @@ async function runProjection(
   if (!payload) return null;
   if (payload.notConfigured) return payload.notConfigured;
 
-  const { distributionTaxRates } = payload;
+  const { distributionTaxRates } = payload.plan;
   const resolved = await prepareEngineInput(ctx, payload, input);
   const engineInput = {
     ...resolved,

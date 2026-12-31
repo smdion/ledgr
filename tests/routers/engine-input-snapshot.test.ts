@@ -260,8 +260,8 @@ describe("engine input snapshot guard", () => {
     // `undefined` (accessed at wrong path) — removed to avoid locking
     // a meaningless shape.
     expect({
-      planWithdrawalsStartAge: payload.planWithdrawalsStartAge,
-      planEndAge: payload.planEndAge,
+      planWithdrawalsStartAge: payload.household.planWithdrawalsStartAge,
+      planEndAge: payload.household.planEndAge,
     }).toEqual({ planWithdrawalsStartAge: 65, planEndAge: 95 });
   });
 
@@ -284,9 +284,9 @@ describe("engine input snapshot guard", () => {
     // salaryAnnualIncrease: "0.03" → the one earner's raise
     expect(bei.salaryGrowthRateByPerson).toEqual({ 1: 0.03 });
     // retirementAge: 65
-    expect(payload.planWithdrawalsStartAge).toBe(65);
+    expect(payload.household.planWithdrawalsStartAge).toBe(65);
     // endAge: 95
-    expect(payload.planEndAge).toBe(95);
+    expect(payload.household.planEndAge).toBe(95);
     // annualSalary: "120000", no salary-change rows → that person's pay
     expect(bei.salaryByPerson).toEqual({ 1: 120000 });
 

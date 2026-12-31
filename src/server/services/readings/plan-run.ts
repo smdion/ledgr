@@ -58,15 +58,16 @@ async function runBaseline(
       }
     : saved;
   const result = await projectionResultFor(ctx, engineInput);
-  const mark = socialSecurityMark(payload.perPersonSettings);
+  const { household, plan, accounts } = payload;
+  const mark = socialSecurityMark(household.perPersonSettings);
   return {
     // Every reading of the plan carries the mark, not only those that send the warnings.
     notes: mark === null ? notes : [...notes, mark],
-    warnings: projectionWarnings(payload, result.warnings),
+    warnings: projectionWarnings(accounts, result.warnings),
     result,
     settings: projectionSettings(payload),
-    perPersonSettings: payload.perPersonSettings,
-    returnRates: returnRateSummary(payload),
+    perPersonSettings: household.perPersonSettings,
+    returnRates: returnRateSummary(plan.relevantReturnRates, household),
   };
 }
 

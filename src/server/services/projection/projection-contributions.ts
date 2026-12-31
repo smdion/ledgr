@@ -26,16 +26,14 @@ export function projectionContributionSpecs(
   payload: Payload,
   nameMap: Map<number, string>,
 ) {
+  const { baseEngineInput } = payload;
+  const { people, activeJobs, jobSalaries } = payload.household;
   const {
     activeContribs: activeContributions,
-    people,
-    activeJobs,
-    jobSalaries,
     perfAccountMap: accountById,
     accountBreakdownByCategory,
-    baseEngineInput,
     limits,
-  } = payload;
+  } = payload.accounts;
   const owners = specOwners(
     baseEngineInput.individualAccounts,
     baseEngineInput,
@@ -136,9 +134,9 @@ export function projectionContributions(
   return {
     contributionSpecs,
     accountsWithoutContributions: accountsWithoutContributions(
-      payload.perfAccountMap.values(),
+      payload.accounts.perfAccountMap.values(),
       contributionSpecs,
-      payload.accountBreakdownByCategory,
+      payload.accounts.accountBreakdownByCategory,
       nameMap,
     ),
   };

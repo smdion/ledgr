@@ -186,20 +186,16 @@ describe("projection router — computeSocialSecurityClaimingSweep, MFJ two-pers
         asOf: new Date(),
       });
       if (!payload) throw new Error("expected a payload for seeded data");
-      const {
-        settings,
-        distributionTaxRates,
-        baseEngineInput,
-        perPersonSettings,
-      } = payload;
+      const { baseEngineInput, household, plan } = payload;
+      const { perPersonSettings } = household;
       const worker = perPersonSettings.find((p) => p.personId === workerId);
       if (!worker)
         throw new Error("expected the seeded worker in perPersonSettings");
       const engineInput = {
         ...baseEngineInput,
         decumulationDefaults: buildDecumulationDefaults(
-          { ...settings, fiRate: payload.fiRate },
-          distributionTaxRates,
+          { ...plan.settings, fiRate: plan.fiRate },
+          plan.distributionTaxRates,
         ),
         accumulationOverrides: [] as AccumulationOverride[],
         decumulationOverrides: [] as DecumulationOverride[],
@@ -216,7 +212,7 @@ describe("projection router — computeSocialSecurityClaimingSweep, MFJ two-pers
           ...engineInput,
           socialSecurityEntries: buildSocialSecurityEntries(
             perPersonSettings,
-            settings.filingStatus,
+            plan.settings.filingStatus,
             0,
             new Map([[workerId, { pia: 48000, startAge: claimingAge }]]),
           ),
@@ -344,20 +340,16 @@ describe("projection router — computeSocialSecurityClaimingSweep", () => {
         asOf: new Date(),
       });
       if (!payload) throw new Error("expected a payload for seeded data");
-      const {
-        settings,
-        distributionTaxRates,
-        baseEngineInput,
-        perPersonSettings,
-      } = payload;
+      const { baseEngineInput, household, plan } = payload;
+      const { perPersonSettings } = household;
       const person = perPersonSettings.find((p) => p.personId === personId);
       if (!person)
         throw new Error("expected the seeded person in perPersonSettings");
       const engineInput = {
         ...baseEngineInput,
         decumulationDefaults: buildDecumulationDefaults(
-          { ...settings, fiRate: payload.fiRate },
-          distributionTaxRates,
+          { ...plan.settings, fiRate: plan.fiRate },
+          plan.distributionTaxRates,
         ),
         accumulationOverrides: [] as AccumulationOverride[],
         decumulationOverrides: [] as DecumulationOverride[],

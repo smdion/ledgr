@@ -323,9 +323,11 @@ export function setupNotes(
 export async function prepareEngineInput<Base extends object>(
   ctx: { scope: RequestScope },
   payload: {
-    settings: DecumulationSettings;
-    fiRate: number;
-    distributionTaxRates: DecumulationDefaults["distributionTaxRates"];
+    plan: {
+      settings: DecumulationSettings;
+      fiRate: number;
+      distributionTaxRates: DecumulationDefaults["distributionTaxRates"];
+    };
     baseEngineInput: Base;
   },
   input: Parameters<typeof resolveProjectionOverrides>[1] & {
@@ -333,9 +335,10 @@ export async function prepareEngineInput<Base extends object>(
   },
 ) {
   const notes: string[] = [];
+  const { settings, fiRate, distributionTaxRates } = payload.plan;
   const decumulationDefaults = buildDecumulationDefaults(
-    { ...payload.settings, fiRate: payload.fiRate },
-    payload.distributionTaxRates,
+    { ...settings, fiRate },
+    distributionTaxRates,
     notes,
   );
   const overrides = await resolveProjectionOverrides(ctx, input, notes);

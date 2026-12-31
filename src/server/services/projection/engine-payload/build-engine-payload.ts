@@ -321,38 +321,75 @@ export async function buildEnginePayload(
     profileOpts,
   );
   return {
-    primaryPerson,
-    activeAgeSteps,
-    settings,
-    filingStatus,
-    people,
-    /** The day the plan's jobs are read against. */
-    today: opts.asOf,
-    activeJobs,
-    activeContribs: capped.activeContribs,
-    jobSalaries,
-    limits: capped.limitsMap,
-    age,
-    planWithdrawalsStartAge: household.planWithdrawalsStartAge,
-    planEndAge: household.planEndAge,
-    totalCompensation,
-    portfolioByTaxType,
-    portfolioByTaxTypeByParentCat,
-    portfolioByAccount,
-    portfolioTotal,
-    accountBreakdownByCategory,
-    contribByCategory,
-    employerMatchByCategory: capped.employerMatchByCategory,
-    salaryByPerson: household.salaryByPerson,
-    salaryOverrideRows: data.salaryOverrideRows,
-    budgetOverrideRows: typed.budgetChanges,
-    perPersonSettings,
-    householdPerson: household.householdPerson,
-    budgetProfileSummaries,
-    rothConversionPresets: [0, ...bracketData.map((b) => b.rate)]
-      .filter((v, i, a) => a.indexOf(v) === i)
-      .sort((a, b) => a - b),
-    relevantReturnRates: growth.rates,
+    baseEngineInput,
+    /** The people, their jobs and pay, and the plan's ages. */
+    household: {
+      primaryPerson,
+      people,
+      /** The day the plan's jobs are read against. */
+      today: opts.asOf,
+      activeJobs,
+      jobSalaries,
+      totalCompensation,
+      salaryByPerson: household.salaryByPerson,
+      salaryOverrideRows: data.salaryOverrideRows,
+      perPersonSettings,
+      householdPerson: household.householdPerson,
+      age,
+      planWithdrawalsStartAge: household.planWithdrawalsStartAge,
+      planEndAge: household.planEndAge,
+    },
+    /** The Retirement Profile: its settings, growth and tax rates, and what each phase spends. */
+    plan: {
+      settings,
+      filingStatus,
+      fiRate: profileFiRate(viewedProfile).rate,
+      growthModel,
+      relevantReturnRates: growth.rates,
+      distributionTaxRates,
+      rothConversionPresets: [0, ...bracketData.map((b) => b.rate)]
+        .filter((v, i, a) => a.indexOf(v) === i)
+        .sort((a, b) => a - b),
+      noRetirementBudget,
+      retirementBudget,
+      accumulationExpenses,
+      accumulationTyped,
+      decumulationExpenses,
+      accProfile,
+      accCol,
+      decProfile,
+      decCol,
+      budgetProfileSummaries,
+      budgetOverrideRows: typed.budgetChanges,
+    },
+    /** Balances and contributions, by account and by category. */
+    accounts: {
+      portfolioByTaxType,
+      portfolioByTaxTypeByParentCat,
+      portfolioByAccount,
+      portfolioTotal,
+      accountBreakdownByCategory,
+      /** Each performance account by id, for contribution display names. */
+      perfAccountMap: new Map(
+        perfAccounts.map((account) => [account.id, account]),
+      ),
+      activeContribs: capped.activeContribs,
+      limits: capped.limitsMap,
+      contribByCategory,
+      employerMatchByCategory: capped.employerMatchByCategory,
+      noContribData:
+        sumBy(Object.values(contribByCategory), (c) => c.annual) <= 0,
+      // Retirement contribution rate on total compensation (bonus included),
+      // retirement contributions only: the engine's rate ceiling leaves Portfolio
+      // savings alone, so the rate it caps against must not count them either.
+      displayContribRate: safeDivide(
+        retirementContributions(contributionSpecs),
+        totalCompensation,
+        0,
+      ),
+      activeAgeSteps,
+      simpleTaxMode,
+    },
     /** Why projections can't run: the profile's growth choice gives no rates, no Retirement
      *  budget says what to spend, or no filing status says how the household files. */
     notConfigured:
@@ -362,33 +399,5 @@ export async function buildEnginePayload(
         : filingStatus === null
           ? ("no_filing_status" as const)
           : null),
-    noRetirementBudget,
-    growthModel,
-    // Retirement contribution rate on total compensation (bonus included),
-    // retirement contributions only: the engine's rate ceiling leaves Portfolio
-    // savings alone, so the rate it caps against must not count them either.
-    displayContribRate: safeDivide(
-      retirementContributions(contributionSpecs),
-      totalCompensation,
-      0,
-    ),
-    noContribData:
-      sumBy(Object.values(contribByCategory), (c) => c.annual) <= 0,
-    simpleTaxMode,
-    distributionTaxRates,
-    accumulationExpenses,
-    accumulationTyped,
-    decumulationExpenses,
-    accProfile,
-    accCol,
-    decProfile,
-    decCol,
-    retirementBudget,
-    fiRate: profileFiRate(viewedProfile).rate,
-    /** Each performance account by id, for contribution display names. */
-    perfAccountMap: new Map(
-      perfAccounts.map((account) => [account.id, account]),
-    ),
-    baseEngineInput,
   };
 }

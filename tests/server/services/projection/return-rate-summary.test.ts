@@ -15,12 +15,10 @@ const summaryOf = (
   planWithdrawalsStartAge: number,
   planEndAge = 92,
 ) =>
-  returnRateSummary({
-    relevantReturnRates: rows.map(([a, rate]) => ({ label: `Age ${a}`, rate })),
-    age,
-    planWithdrawalsStartAge,
-    planEndAge,
-  });
+  returnRateSummary(
+    rows.map(([a, rate]) => ({ label: `Age ${a}`, rate })),
+    { age, planWithdrawalsStartAge, planEndAge },
+  );
 
 describe("returnRateSummary", () => {
   it("averages the rate in effect in each working year", () => {

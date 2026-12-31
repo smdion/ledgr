@@ -84,11 +84,11 @@ The Retirement page calls `projection.computeProjection`. The path is:
 1. `computeProjection` (`src/server/services/projection/compute-projection.ts`).
 2. `prepareProjectionRun` (`projection-run.ts`), which builds one run per request and shares it.
 3. `fetchRetirementData` (`engine-payload/load.ts`): every table the Projection reads, in one batch.
-4. `buildEnginePayload` (`engine-payload/build-engine-payload.ts`): most of the engine's input. It starts with `applyProfiles` (`load.ts`), which lays the Salary Profile, then the Contribution Profile, over the jobs and accounts.
+4. `buildEnginePayload` (`engine-payload/build-engine-payload.ts`): most of the engine's input. It reads the Retirement Profile (`plan-profile.ts`), then `applyProfiles` (`load.ts`) lays the Salary Profile, then the Contribution Profile, over the jobs and accounts. From those it works out the people and their pay (`people-and-pay.ts`) and what they put in (`plan-contributions.ts`). It returns `baseEngineInput`, which the engine reads, and `household`, `plan` and `accounts`, which the pages read.
 5. `prepareEngineInput` (`projection-run.ts`): adds the withdrawal settings, the contribution and withdrawal Changes by year, and planned brokerage withdrawals.
 6. `projectionResultFor`: the cached run, or a new one.
 
-`buildEnginePayload` is one long function with its helpers beside it in `engine-payload/`. It settles these things (not in this order):
+`buildEnginePayload` calls those steps and its other helpers, all beside it in `engine-payload/`. It settles these things (not in this order):
 
 - **The profile.** The Retirement Profile and its settings row ([Profiles and Plans](#profiles-and-plans)).
 - **The start date.** The plan starts on the date of the snapshot it reads: the selected one, else the latest. A snapshot is a dated set of account balances. With no snapshot, the plan starts today.
@@ -174,7 +174,6 @@ The Dashboard and the chat call the same query, so they show the same number.
 
 A typed salary crosses many files and changes shape many times before it reaches the tile. These are the places a reader gets lost. Most have an entry in [Not true yet](#not-true-yet).
 
-- **The payload builder.** `buildEnginePayload` does three jobs in one function: it picks the profile, builds the engine's input, and builds extra fields the pages read. Nothing separates the engine's fields from the page's until near the end.
 - **Many engine inputs.** `ProjectionInput` (`engine/types/projection-result.ts`) has dozens of fields, most optional. A person's age has several copies.
 - **Two contribution paths.** One `if` in `contribution-slots.ts` picks. The first year reads the paycheck's totals. Later years read the specs, so a household with none entered saves nothing: a Retirement Contribution Cap only holds saving down.
 - **Limits applied in three places.** On the pages (`capForRequest`), in the payload for each later year that differs (`profileYearSteps`), and in the engine every year (`capSpecs`). The rule itself is shared.
@@ -703,8 +702,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 - One input per person: a household is a list of people.
 - One path for a year's contributions.
 - Whole years with one part year, counted in months.
-- Named inputs for the working year's stages.
-- `buildEnginePayload` returns two things: the engine's input and the page's extras.
 
 **Performance totals are worked out, not stored**
 

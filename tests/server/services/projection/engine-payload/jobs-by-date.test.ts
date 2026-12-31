@@ -77,7 +77,7 @@ async function plan(jobs: Job[], snapshot = "2026-01-01") {
     const payload = (await buildEnginePayload(ctx.rawDb, data, {
       asOf: TODAY,
     }))!;
-    const { settings, fiRate, distributionTaxRates } = payload;
+    const { settings, fiRate, distributionTaxRates } = payload.plan;
     const years = calculateProjection({
       ...payload.baseEngineInput,
       decumulationDefaults: buildDecumulationDefaults(

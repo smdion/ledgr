@@ -341,8 +341,9 @@ describe("answer key: stored accounts as the projection's starting money (ENG-34
   });
 
   it("payload/ENG-34-by-parent [ENG-34] the opening money by parent: Retirement 90,346.02, Portfolio 18,500.50, nothing else", () => {
-    const retirement = payload.portfolioByTaxTypeByParentCat.Retirement!;
-    const portfolio = payload.portfolioByTaxTypeByParentCat.Portfolio!;
+    const retirement =
+      payload.accounts.portfolioByTaxTypeByParentCat.Retirement!;
+    const portfolio = payload.accounts.portfolioByTaxTypeByParentCat.Portfolio!;
     cents(
       {
         retirementPreTax: retirement.preTax,
@@ -356,7 +357,7 @@ describe("answer key: stored accounts as the projection's starting money (ENG-34
         portfolioAfterTax: portfolio.afterTax,
         // 9,000 + 500 + 1,000
         portfolioBasis: portfolio.afterTaxBasis ?? 0,
-        total: payload.portfolioTotal,
+        total: payload.accounts.portfolioTotal,
         heldParts: parts.length,
       },
       {
@@ -373,9 +374,8 @@ describe("answer key: stored accounts as the projection's starting money (ENG-34
         heldParts: 8,
       },
     );
-    expect(Object.keys(payload.portfolioByTaxTypeByParentCat).sort()).toEqual([
-      "Portfolio",
-      "Retirement",
-    ]);
+    expect(
+      Object.keys(payload.accounts.portfolioByTaxTypeByParentCat).sort(),
+    ).toEqual(["Portfolio", "Retirement"]);
   });
 });

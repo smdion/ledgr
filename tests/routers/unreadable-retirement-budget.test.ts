@@ -69,7 +69,7 @@ describe("a Retirement budget saved in a form the run can't read", () => {
     );
     const response = await ctx.caller.projection.computeProjection({});
     return {
-      expenses: payload!.decumulationExpenses,
+      expenses: payload!.plan.decumulationExpenses,
       warnings: response.result!.warnings ?? [],
     };
   }

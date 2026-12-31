@@ -50,7 +50,8 @@ export const socialSecurityRouter = createTRPCRouter({
       if (payload.notConfigured)
         return { result: null, notConfigured: payload.notConfigured };
 
-      const person = payload.perPersonSettings.find(
+      const { perPersonSettings } = payload.household;
+      const person = perPersonSettings.find(
         (p) => p.personId === input.personId,
       );
       if (!person) {
@@ -60,7 +61,6 @@ export const socialSecurityRouter = createTRPCRouter({
         });
       }
 
-      const { perPersonSettings } = payload;
       const engineInput = await prepareEngineInput(ctx, payload, input);
 
       // Everyone's entries are rebuilt for each candidate: a spouse's top-up depends on this
@@ -73,7 +73,7 @@ export const socialSecurityRouter = createTRPCRouter({
           ...engineInput,
           socialSecurityEntries: buildSocialSecurityEntries(
             perPersonSettings,
-            payload.filingStatus,
+            payload.plan.filingStatus,
             0,
             overrides,
           ),

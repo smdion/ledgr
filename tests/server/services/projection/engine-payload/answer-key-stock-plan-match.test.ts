@@ -165,8 +165,8 @@ const moneyIn = (plainPaidFrom: "bank" | "paycheck", jobEnds?: string) =>
     const { projectionByYear } = calculateProjection({
       ...payload.baseEngineInput,
       decumulationDefaults: buildDecumulationDefaults(
-        { ...payload.settings, fiRate: payload.fiRate },
-        payload.distributionTaxRates,
+        { ...payload.plan.settings, fiRate: payload.plan.fiRate },
+        payload.plan.distributionTaxRates,
       ),
       accumulationOverrides: [],
       decumulationOverrides: [],

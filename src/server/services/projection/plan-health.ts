@@ -9,17 +9,17 @@ type Run = Awaited<ReturnType<typeof prepareProjectionRun>>;
 type Payload = NonNullable<Run["payload"]>;
 
 export function planHealthOf(data: Run["data"], payload: Payload) {
-  const { settings, growthModel, baseEngineInput } = payload;
+  const { household, plan, baseEngineInput } = payload;
   const facts = {
-    currentAge: payload.age,
+    currentAge: household.age,
     currentStockAllocationPercent: computeCurrentStockAllocationPercent(
-      { mix: growthModel.mix, classBucketRows: data.classBucketRows },
-      payload.age,
+      { mix: plan.growthModel.mix, classBucketRows: data.classBucketRows },
+      household.age,
     ),
     growingPay: growingPay(
       baseEngineInput,
-      payload.salaryByPerson,
-      payload.perPersonSettings,
+      household.salaryByPerson,
+      household.perPersonSettings,
     ),
   };
   return {
@@ -27,7 +27,7 @@ export function planHealthOf(data: Run["data"], payload: Payload) {
     /** In the card's order. */
     callouts: planHealthCallouts({
       ...facts,
-      inflationRate: parseFloat(settings.annualInflation),
+      inflationRate: parseFloat(plan.settings.annualInflation),
     }),
   };
 }

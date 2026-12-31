@@ -221,8 +221,8 @@ async function project() {
   return calculateProjection({
     ...payload.baseEngineInput,
     decumulationDefaults: buildDecumulationDefaults(
-      { ...payload.settings, fiRate: payload.fiRate },
-      payload.distributionTaxRates,
+      { ...payload.plan.settings, fiRate: payload.plan.fiRate },
+      payload.plan.distributionTaxRates,
     ),
     accumulationOverrides: [],
     decumulationOverrides: [],
