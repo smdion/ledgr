@@ -265,33 +265,6 @@ describe("extra paychecks sent to savings", () => {
       }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
-
-  it("read an earlier version's saved rows only where they are settled", async () => {
-    const { goalId } = await household();
-    const row = (transactionDate: string) => ({
-      goalId,
-      transactionDate,
-      amount: "1234.56",
-      description: "Alex",
-      source: "rule",
-    });
-    const rows = ctx.db
-      .insert(schema.savingsPlannedTransactions)
-      .values([row("2026-01-01"), row("2026-07-01"), row("2027-01-01")])
-      .returning()
-      .all();
-    ctx.db
-      .insert(schema.savingsPlannedTxSettlements)
-      .values({ plannedTxId: rows[1]!.id, occurrenceMonth: "2026-07-01" })
-      .run();
-    const read = await deposits();
-    expect(read.filter((t) => t.amount === 1234.56).map((t) => t.id)).toEqual([
-      rows[1]!.id,
-    ]);
-    const months = read.map((t) => t.transactionDate);
-    expect(months.slice(0, 2)).toEqual(["2026-07-01", "2027-01-01"]);
-    expect(new Set(months).size).toBe(months.length);
-  });
 });
 
 describe("extra paychecks the budget keeps", () => {
@@ -301,11 +274,6 @@ describe("extra paychecks the budget keeps", () => {
       jobId,
       enabled: false,
     });
-    // An earlier version's saved amount: not read.
-    ctx.db
-      .insert(schema.budgetIncomeAdjustments)
-      .values({ jobId, monthDate: "2026-06-01", amount: "999.00" })
-      .run();
     // What the What-If tab does with the routing list.
     const thisMonth = async () =>
       keptExtraPaychecks(

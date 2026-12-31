@@ -104,21 +104,6 @@ export const irmaaBrackets = pgTable(
   ],
 );
 
-// ── ACA Federal Poverty Level ──────────────────────────────────
-// One row per ACA coverage year (HHS publishes a year earlier; 26 CFR §1.36B-1(h)).
-// `amounts` maps household size "1".."8" to the annual FPL dollar figure.
-
-export const fplByHousehold = pgTable(
-  "fpl_by_household",
-  {
-    id: serial("id").primaryKey(),
-    taxYear: integer("tax_year").notNull(),
-    amounts: jsonb("amounts").$type<Record<string, number>>().notNull(),
-    ...referenceOriginColumns,
-  },
-  (table) => [uniqueIndex("fpl_by_household_year_idx").on(table.taxYear)],
-);
-
 // ── Tax-parameter vintage rows ─────────────────────────────────
 // Per-year vintage markers, no figures: `resolveTaxParams` maps a year to a resolved year
 // here, then reads the value tables. With no rows it uses their MAX(tax_year).

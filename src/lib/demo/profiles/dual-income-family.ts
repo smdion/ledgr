@@ -458,7 +458,6 @@ export const dualIncomeFamilyProfile: DemoProfile = {
     personName: "Jordan",
     retirementAge: 58,
     endAge: 92,
-    returnAfterRetirement: "0.05",
     annualInflation: "0.03",
     salaryAnnualIncrease: "0.03",
     fiRate: "0.038",

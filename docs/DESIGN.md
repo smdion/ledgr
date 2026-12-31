@@ -461,9 +461,9 @@ A migration that rewrites data runs a **converter**: a function in `src/lib/db/m
 
 ## Tax data by year
 
-**Data.** `tax-data/us-federal/<year>.json` holds one year's figures: contribution limits, the income tax rate table, capital gains brackets, Medicare surcharge tiers and the poverty line. Each figure names its source. `tax-data/us-federal/index.json` holds a data version. [`tax-data/README.md`](../tax-data/README.md) says how to add a year.
+**Data.** `tax-data/us-federal/<year>.json` holds one year's figures: contribution limits, the income tax rate table, capital gains brackets, Medicare surcharge tiers and the poverty line, which nothing reads. Each figure names its source. `tax-data/us-federal/index.json` holds a data version. [`tax-data/README.md`](../tax-data/README.md) says how to add a year.
 
-At every start, `reconcileSteps` (`src/lib/db/migrate/reference-reconcile-core.ts`) loads the files into the database: `contribution_limits`, `tax_brackets`, `ltcg_brackets`, `irmaa_brackets`, `fpl_by_household` and `tax_params`. A shipped row older than the files' data version is updated. A row an admin edited is marked as the user's and is skipped. A stored year the files don't have gets each limit it lacks from the nearest shipped year, marked as carried forward.
+At every start, `reconcileSteps` (`src/lib/db/migrate/reference-reconcile-core.ts`) loads the files into the database: `contribution_limits`, `tax_brackets`, `ltcg_brackets`, `irmaa_brackets` and `tax_params`. A shipped row older than the files' data version is updated. A row an admin edited is marked as the user's and is skipped. A stored year the files don't have gets each limit it lacks from the nearest shipped year, marked as carried forward.
 
 **A year is whole.** `missingFigures` (`src/lib/pure/tax/whole-tax-year.ts`) names the figures a year lacks: every limit Ledgr knows, and each filing status's withholding, capital gains and Medicare surcharge tables. In Settings, "+ Year" copies every figure, a figure is edited in place, and a year is deleted whole. A save that would leave a year without a figure is refused and names it. So calculations don't handle a missing limit.
 
@@ -557,7 +557,6 @@ Figures are worked out when read, with these exceptions:
 - **`year_close_records`.** What the plan and pay said on the day of a close. It is never rebuilt.
 - **`performance_history`.** Money and returns no account's record holds. Nothing else can give them back.
 - **`annual_performance_before_bridge`.** The yearly totals older versions stored, as the upgrade read them, kept to repair a fault in the conversion. Only the converter reads it, to see that it has run. **Changes.**
-- **An earlier version's extra-paycheck take-home.** Nothing reads it: a Salary Profile entry's saved net pay and schedule, `budget_income_adjustments`, and the unsettled `rule` rows of `savings_planned_transactions`. The bridge release drops it. **Changes.**
 - **A utility's monthly cost filled from the budget app** (`utility_reading`). The budget app's transactions do not reach back far enough to rebuild it.
 - **An account's label.** The server builds it from the owner, type and institution, and stores it.
 

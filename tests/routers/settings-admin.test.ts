@@ -785,14 +785,13 @@ describe("settings.rbacGroups.save", () => {
 
   it("is the only writer: the generic setting write refuses the keys", () =>
     signedIn("local", async (ctx) => {
-      for (const key of ["rbac_admin_group", "rbac_group_budget"]) {
-        await expect(
-          ctx.caller.settings.appSettings.upsert({ key, value: "typo" }),
-        ).rejects.toThrow(/Access Control → Roles/);
-        await expect(
-          ctx.caller.settings.appSettings.delete({ key }),
-        ).rejects.toThrow(/Access Control → Roles/);
-      }
+      const key = "rbac_admin_group";
+      await expect(
+        ctx.caller.settings.appSettings.upsert({ key, value: "typo" }),
+      ).rejects.toThrow(/Access Control → Roles/);
+      await expect(
+        ctx.caller.settings.appSettings.delete({ key }),
+      ).rejects.toThrow(/Access Control → Roles/);
     }));
 
   it("refuses someone who isn't an admin", async () => {
@@ -812,7 +811,6 @@ describe("settings.appSettings non-admin filtering", () => {
   it("non-admin users do not see RBAC settings", async () => {
     await withCaller(createTestCaller, async (ctx) => {
       seedAppSetting(ctx.db, "rbac_admin_group", "custom-admin");
-      seedAppSetting(ctx.db, "rbac_group_scenario", "custom-scenario");
       await ctx.caller.settings.appSettings.upsert({
         key: "normal_setting",
         value: "visible",
@@ -824,9 +822,6 @@ describe("settings.appSettings non-admin filtering", () => {
         adminRows.find((r: { key: string }) => r.key === "rbac_admin_group"),
       ).toBeDefined();
       expect(
-        adminRows.find((r: { key: string }) => r.key === "rbac_group_scenario"),
-      ).toBeDefined();
-      expect(
         adminRows.find((r: { key: string }) => r.key === "normal_setting"),
       ).toBeDefined();
     });
@@ -834,7 +829,6 @@ describe("settings.appSettings non-admin filtering", () => {
     // A viewer, over the same settings, gets no rbac_* keys.
     await withCaller(asViewer, async (viewer) => {
       seedAppSetting(viewer.db, "rbac_admin_group", "custom-admin");
-      seedAppSetting(viewer.db, "rbac_group_scenario", "custom-scenario");
       seedAppSetting(viewer.db, "normal_setting", "visible");
       const keys = (await viewer.caller.settings.appSettings.list()).map(
         (r: { key: string }) => r.key,
@@ -863,14 +857,10 @@ describe("settings.appSettings non-admin filtering", () => {
   it("viewer session filters out RBAC settings", async () => {
     await withCaller(asViewer, async (ctx) => {
       seedAppSetting(ctx.db, "rbac_admin_group", "admin-group");
-      seedAppSetting(ctx.db, "rbac_group_budget", "budget-group");
       seedAppSetting(ctx.db, "normal_key", "normal_value");
       const rows = await ctx.caller.settings.appSettings.list();
       expect(
         rows.find((r: { key: string }) => r.key === "rbac_admin_group"),
-      ).toBeUndefined();
-      expect(
-        rows.find((r: { key: string }) => r.key === "rbac_group_budget"),
       ).toBeUndefined();
       expect(
         rows.find((r: { key: string }) => r.key === "normal_key"),
@@ -891,13 +881,11 @@ describe("settings.appSettings.list viewer filtering", () => {
   it("admin sees RBAC settings", async () => {
     await withCaller(createTestCaller, async (ctx) => {
       seedAppSetting(ctx.db, "rbac_admin_group", "my-admin-group");
-      seedAppSetting(ctx.db, "rbac_group_scenario", "scenario-editors");
       seedAppSetting(ctx.db, "normal_setting", "visible");
 
       const rows = await ctx.caller.settings.appSettings.list();
       const keys = rows.map((r: { key: string }) => r.key);
       expect(keys).toContain("rbac_admin_group");
-      expect(keys).toContain("rbac_group_scenario");
       expect(keys).toContain("normal_setting");
     });
   });
@@ -905,13 +893,11 @@ describe("settings.appSettings.list viewer filtering", () => {
   it("viewer does not see RBAC settings", async () => {
     await withCaller(asViewer, async (ctx) => {
       seedAppSetting(ctx.db, "rbac_admin_group", "my-admin-group");
-      seedAppSetting(ctx.db, "rbac_group_scenario", "scenario-editors");
       seedAppSetting(ctx.db, "normal_setting", "visible");
 
       const rows = await ctx.caller.settings.appSettings.list();
       const keys = rows.map((r: { key: string }) => r.key);
       expect(keys).not.toContain("rbac_admin_group");
-      expect(keys).not.toContain("rbac_group_scenario");
       expect(keys).toContain("normal_setting");
     });
   });

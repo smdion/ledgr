@@ -263,7 +263,6 @@ export const debtPayoffProfile: DemoProfile = {
     personName: "Casey",
     retirementAge: 65,
     endAge: 90,
-    returnAfterRetirement: "0.05",
     annualInflation: "0.03",
     salaryAnnualIncrease: "0.025",
     fiRate: "0.04",

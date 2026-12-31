@@ -158,7 +158,6 @@ export type DemoProfile = {
     personName: string;
     retirementAge: number;
     endAge: number;
-    returnAfterRetirement: string;
     annualInflation: string;
     salaryAnnualIncrease: string;
     /** The demo's Retirement Profile's FI rate. */

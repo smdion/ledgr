@@ -102,6 +102,8 @@ describe("the migrator bundle", () => {
         "src/lib/constants.ts",
         "src/lib/utils/numbers.ts",
         "src/lib/utils/assert-never.ts",
+        "src/lib/db/migrate/v0128-drops.ts",
+        "src/lib/db/migrate/v0128-unread-values.ts",
         "src/lib/utils/calendar-date.ts",
         "src/lib/db/migrate/v0114-converters.ts",
         "src/lib/db/migrate/v0113-fi-rate.ts",

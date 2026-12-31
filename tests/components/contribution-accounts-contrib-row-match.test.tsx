@@ -66,7 +66,6 @@ const account: ContribRow = {
   ownership: "individual",
   performanceAccountId: null,
   targetAnnual: null,
-  allocationPriority: 0,
   notes: null,
   isPayrollDeducted: null,
   priorYearContribAmount: "0",

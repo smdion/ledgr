@@ -19,6 +19,7 @@ import {
 } from "@/lib/db/migrate/converter-refusal";
 import { isRow, parsedJson } from "@/lib/db/migrate/converter-rows";
 import { convertBackup } from "@/lib/db/migrate/migration-converters";
+import { withoutUnreadRouting } from "./unread-values-cases";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
 import { salaryEntrySchema } from "@/lib/db/shapes/json-schemas";
 import { pgJournal } from "../helpers/release-journals";
@@ -86,7 +87,9 @@ describe("the stored-JSON tag's Salary Profile entries", () => {
       "postgres",
       undefined,
     );
-    expect(salariesOf(tables)).toEqual(PROFILES.map((c) => c.after));
+    expect(salariesOf(tables)).toEqual(
+      PROFILES.map((c) => withoutUnreadRouting(c.after)),
+    );
   });
 
   it("a PostgreSQL source's string scalar no converter rewrites comes back as its string", () => {
@@ -133,7 +136,9 @@ describe("the stored-JSON tag's Salary Profile entries", () => {
       undefined,
     );
     expect(unnamed.tables).toEqual(named.tables);
-    expect(salariesOf(unnamed.tables)).toEqual(PROFILES.map((c) => c.after));
+    expect(salariesOf(unnamed.tables)).toEqual(
+      PROFILES.map((c) => withoutUnreadRouting(c.after)),
+    );
   });
 
   it("a PostgreSQL export's object and null roots convert the same", () => {
@@ -230,7 +235,9 @@ describe("the stored-JSON tag's Salary Profile entries", () => {
       BEFORE,
       CURRENT,
     );
-    expect(salariesOf(tables)).toEqual(PROFILES.map((c) => c.after));
+    expect(salariesOf(tables)).toEqual(
+      PROFILES.map((c) => withoutUnreadRouting(c.after)),
+    );
     expect(() =>
       transformBackupToCurrentSchema(backup(REFUSED), BEFORE, CURRENT),
     ).toThrow(MigrationRefusal);

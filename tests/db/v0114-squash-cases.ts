@@ -58,7 +58,13 @@ import {
   TAG as HISTORY_TAG,
   totalsShown,
 } from "./performance-history-cases";
+import {
+  AFTER as UNREAD_AFTER,
+  asText as unreadAsText,
+  shown as unreadShown,
+} from "./unread-values-cases";
 import { COUNTS_AS_TAG } from "@/lib/db/backup/restore-counts-as";
+import { DROP_UNREAD_TAG } from "@/lib/db/migrate/v0128-drops";
 
 type Row = Record<string, unknown>;
 type Entry = { idx: number; tag: string; when: number };
@@ -506,6 +512,16 @@ export function squashCases(db: SquashDatabase): void {
       const before = await dump();
       await expect(db.migrate()).rejects.toThrow(REFUSED);
       expect(await dump()).toEqual(before);
+    });
+
+    it("what nothing reads goes from stored rows, and a second start changes none", async () => {
+      await installThrough(placeOf(DROP_UNREAD_TAG));
+      await addRows(unreadAsText());
+      await db.migrate();
+      const after = await dump();
+      expect(unreadShown(after.tables)).toEqual(UNREAD_AFTER);
+      await db.migrate();
+      expect(await dump()).toEqual(after);
     });
 
     /** One budget line per category, and Settings' stored mapping. */

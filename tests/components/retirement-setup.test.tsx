@@ -92,7 +92,6 @@ describe("Profiles Retirement tab with no retirement settings", () => {
         personId: 2,
         retirementAge: 62,
         endAge: 93,
-        returnAfterRetirement: "0.07",
         annualInflation: "0.03",
       },
     ]);

@@ -295,7 +295,6 @@ export const singleIncomeProfile: DemoProfile = {
     personName: "Alex",
     retirementAge: 62,
     endAge: 90,
-    returnAfterRetirement: "0.05",
     annualInflation: "0.03",
     salaryAnnualIncrease: "0.03",
     fiRate: "0.04",

@@ -277,16 +277,12 @@ describe("projection router — computeProjection edge cases (continued)", () =>
       db.insert(schema.retirementSettings)
         .values({
           personId,
-          returnAfterRetirement: "0.05",
           annualInflation: "0.03",
           taxMultiplier: "1.0",
-          grossUpForTaxes: true,
           withdrawalStrategy: "fixed",
           gkSkipInflationAfterLoss: true,
           enableRothConversions: false,
           enableIrmaaAwareness: false,
-          enableAcaAwareness: false,
-          householdSize: 2,
           filingStatus: "MFJ",
         })
         .run();
@@ -315,7 +311,6 @@ describe("projection router — computeProjection edge cases (continued)", () =>
           {
             year: 2030,
             contributionRate: 0.15,
-            routingMode: "waterfall",
             notes: "Cap savings",
           },
         ],
@@ -446,16 +441,12 @@ describe("projection router — computeProjection edge cases", () => {
       db.insert(schema.retirementSettings)
         .values({
           personId: person1Id,
-          returnAfterRetirement: "0.05",
           annualInflation: "0.03",
           taxMultiplier: "1.0",
-          grossUpForTaxes: true,
           withdrawalStrategy: "fixed",
           gkSkipInflationAfterLoss: true,
           enableRothConversions: false,
           enableIrmaaAwareness: false,
-          enableAcaAwareness: false,
-          householdSize: 2,
           filingStatus: "MFJ",
         })
         .run();

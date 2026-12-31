@@ -117,8 +117,6 @@ export const mortgageExtraPayments = pgTable(
     startDate: date("start_date"),
     endDate: date("end_date"),
     amount: decimal("amount", { precision: 14, scale: 2 }).notNull(),
-    // Unused: nothing reads or writes it. Dropped at the bridge release.
-    isActual: boolean("is_actual").notNull().default(false),
     notes: text("notes"),
   },
   (table) => [

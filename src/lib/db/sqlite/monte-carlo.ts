@@ -8,7 +8,6 @@ import {
   uniqueIndex,
   index,
 } from "drizzle-orm/sqlite-core";
-import { sql } from "drizzle-orm";
 import { decimalText } from "../sqlite-decimal";
 
 import { retirementProfiles } from "./retirement-profiles";
@@ -81,22 +80,6 @@ export const assetClassCorrelations = sqliteTable(
   ],
 );
 
-export const glidePathAllocations = sqliteTable(
-  "glide_path_allocations",
-  {
-    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
-    age: integer("age").notNull(),
-    assetClassId: integer("asset_class_id")
-      .notNull()
-      .references(() => assetClassParams.id, { onDelete: "cascade" }),
-    allocation: decimalText("allocation").notNull(),
-  },
-  (table) => [
-    uniqueIndex("glide_path_age_class_idx").on(table.age, table.assetClassId),
-    index("glide_path_asset_class_idx").on(table.assetClassId),
-  ],
-);
-
 /**
  * A Retirement Profile's own Custom glide path (`retirement_profiles.growth_choice = 'custom'`).
  * The rows are the mix by age; deleting the profile or an asset class deletes them.
@@ -162,23 +145,3 @@ export const simulationPresetGlidePaths = sqliteTable(
     index("mc_preset_gp_asset_class_idx").on(table.assetClassId),
   ],
 );
-
-// --- Monte Carlo: User-created simulation presets ---
-
-export const simulationUserPresets = sqliteTable("mc_user_presets", {
-  id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
-  name: text("name").notNull(),
-  simulations: integer("simulations").notNull().default(1000),
-  returnMean: decimalText("return_mean").notNull(),
-  returnStdDev: decimalText("return_std_dev").notNull(),
-  inflationMean: decimalText("inflation_mean").notNull(),
-  inflationStdDev: decimalText("inflation_std_dev").notNull(),
-  createdAt: integer("created_at", { mode: "timestamp" })
-    .notNull()
-    .default(sql`(unixepoch())`),
-  updatedAt: integer("updated_at", { mode: "timestamp" })
-    .notNull()
-    .default(sql`(unixepoch())`),
-});
-
-// --- Contribution profiles (what-if contribution overrides) ---

@@ -43,13 +43,11 @@ export function budgetLines(
  *  conversions. */
 export function ledgerSettings(
   filingStatus: "Single" | "MFJ",
-  returnAfterRetirement: string,
   annualInflation: string,
   salaryAnnualIncrease: string,
   withdrawalOrder: Category[],
 ): Settings {
   return {
-    returnAfterRetirement,
     annualInflation,
     salaryAnnualIncrease,
     filingStatus,
@@ -67,11 +65,9 @@ export function plainSettings(
   filingStatus: "Single" | "MFJ" | "HOH",
   withdrawalStrategy: NonNullable<Settings["withdrawalStrategy"]>,
   rates: {
-    returnAfterRetirement: string;
     annualInflation: string;
     salaryAnnualIncrease: string;
   } = {
-    returnAfterRetirement: "0.05",
     annualInflation: "0.03",
     salaryAnnualIncrease: "0.03",
   },

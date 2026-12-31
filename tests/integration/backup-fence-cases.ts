@@ -164,8 +164,8 @@ async function linkTargets(db: Db) {
   }));
 }
 
-/** Who can sign in (one local admin, and Authentik group names, one of them an older
- *  version's), plus a household and a chat setting, for one household. */
+/** Who can sign in (one local admin, and the Authentik group), plus a household and a chat
+ *  setting, for one household. */
 async function signIns(db: Db, label: string) {
   const { schema } = await app();
   await db.delete(schema.localAdmins);
@@ -176,7 +176,6 @@ async function signIns(db: Db, label: string) {
   });
   for (const [key, value] of [
     ["rbac_admin_group", `${label}-admins`],
-    ["rbac_group_budget", `${label}-budget`],
     ["chat_enabled", label === "theirs"],
     ["access_test_household_note", label],
   ] as const) {
@@ -193,7 +192,6 @@ async function now(db: Db) {
   return {
     admins: admins.map((a) => a.email).sort(),
     adminGroup: value("rbac_admin_group"),
-    olderGroup: value("rbac_group_budget"),
     chatOn: value("chat_enabled"),
     householdNote: value("access_test_household_note"),
   };
@@ -203,7 +201,6 @@ async function now(db: Db) {
 const OURS_WITH_THEIR_DATA = {
   admins: ["ours@example.test"],
   adminGroup: "ours-admins",
-  olderGroup: "ours-budget",
   chatOn: true,
   householdNote: "theirs",
 };
@@ -298,7 +295,6 @@ export function backupFenceCases(fresh: () => Promise<FenceDb>) {
       await importBackup(db, backup, admin);
       expect(await now(db)).toMatchObject({
         adminGroup: "ours-admins",
-        olderGroup: "ours-budget",
       });
     }));
 

@@ -284,7 +284,6 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
       const settings = {
         retirementAge: 65,
         endAge: 95,
-        returnAfterRetirement: "0.04",
         annualInflation: "0.03",
       };
       await expect(

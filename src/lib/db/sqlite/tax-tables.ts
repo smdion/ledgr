@@ -107,23 +107,6 @@ export const irmaaBrackets = sqliteTable(
   ],
 );
 
-// ── ACA Federal Poverty Level ──────────────────────────────────
-// One row per ACA coverage year (HHS publishes a year earlier; 26 CFR §1.36B-1(h)).
-// `amounts` maps household size "1".."8" to the annual FPL dollar figure.
-
-export const fplByHousehold = sqliteTable(
-  "fpl_by_household",
-  {
-    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
-    taxYear: integer("tax_year").notNull(),
-    amounts: text("amounts", { mode: "json" })
-      .$type<Record<string, number>>()
-      .notNull(),
-    ...referenceOriginColumns,
-  },
-  (table) => [uniqueIndex("fpl_by_household_year_idx").on(table.taxYear)],
-);
-
 // ── Tax-parameter vintage rows ─────────────────────────────────
 // Per-year vintage markers, no figures: `resolveTaxParams` maps a year to a resolved year
 // here, then reads the value tables. With no rows it uses their MAX(tax_year).

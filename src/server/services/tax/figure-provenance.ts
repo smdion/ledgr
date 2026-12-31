@@ -33,7 +33,6 @@ export const SHIPPED_KEY = {
     value: "brackets",
     json: true,
   },
-  fpl_by_household: { cols: ["taxYear"], value: "amounts", json: true },
 } as const;
 
 export const keyText = (vals: unknown[]) =>

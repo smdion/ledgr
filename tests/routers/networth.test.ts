@@ -58,11 +58,9 @@ async function seedFullData(
       personId,
       retirementAge: 65,
       endAge: 90,
-      returnAfterRetirement: "0.05",
       annualInflation: "0.03",
       salaryAnnualIncrease: "0.02",
       taxMultiplier: "1.0",
-      grossUpForTaxes: true,
       filingStatus: "MFJ",
     })
     .run();

@@ -48,7 +48,6 @@ const TAX_TABLES = [
   "tax_brackets",
   "ltcg_brackets",
   "irmaa_brackets",
-  "fpl_by_household",
   "tax_params",
 ];
 
@@ -100,7 +99,6 @@ const answers = {
     settings: {
       retirementAge: 65,
       endAge: 95,
-      returnAfterRetirement: "0.05",
       annualInflation: "0.025",
     },
   },

@@ -62,16 +62,19 @@ async function seedHousehold(db: TestCtx["db"]) {
   db.update(sqliteSchema.performanceAccounts)
     .set({ contributionScaling: "fixed_amount" })
     .run();
-  const second = await seedPerson(db, "Second Person", "1992-03-01");
-  // A stored spouse pair (tag 0024): each row points at the other, so the
-  // restore's insert holds a self-reference to a row later in the batch.
-  db.update(sqliteSchema.people)
-    .set({ spousePersonId: second })
-    .where(eq(sqliteSchema.people.id, first))
-    .run();
-  db.update(sqliteSchema.people)
-    .set({ spousePersonId: first })
-    .where(eq(sqliteSchema.people.id, second))
+  await seedPerson(db, "Second Person", "1992-03-01");
+  // A goal inside one stored after it, so the restore's insert holds a
+  // self-reference to a row later in the batch.
+  const goal = (name: string) =>
+    db
+      .insert(sqliteSchema.savingsGoals)
+      .values({ name, targetMode: "ongoing" })
+      .returning()
+      .get().id;
+  const inner = goal("Inner goal");
+  db.update(sqliteSchema.savingsGoals)
+    .set({ parentGoalId: goal("Outer goal") })
+    .where(eq(sqliteSchema.savingsGoals.id, inner))
     .run();
   // A Retirement profile with its settings row and per-person row, as the
   // writers store them (the FI rate copied from its first settings row):
@@ -89,9 +92,7 @@ async function seedHousehold(db: TestCtx["db"]) {
     .values({
       profileId: retirementProfile,
       personId: first,
-      returnAfterRetirement: "0.05",
       annualInflation: "0.03",
-      rothBracketOverlay: true,
     })
     .run();
   db.insert(sqliteSchema.retirementProfilePeople)

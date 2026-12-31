@@ -36,9 +36,7 @@ export function describeTaxDataChanges(
   file: TaxDataFile,
 ): TaxDataChangeRow[] {
   const sectionLabel = (table: string) =>
-    table === "fpl_by_household"
-      ? "Poverty levels (not used)"
-      : (TAX_DATA_SECTIONS.find((s) => s.table === table)?.label ?? table);
+    TAX_DATA_SECTIONS.find((s) => s.table === table)?.label ?? table;
   return changes.map((c) => {
     const parts = c.key.split("|");
     const year = Number(parts[0]);
@@ -60,17 +58,13 @@ export function describeTaxDataChanges(
     const figure =
       c.table === "tax_brackets"
         ? `Withholding, ${status}${parts[2] === "1" ? " (Step 2 checkbox)" : ""}`
-        : c.table === "fpl_by_household"
-          ? "Poverty levels by household size"
-          : `Brackets, ${status}`;
+        : `Brackets, ${status}`;
     const source =
       c.table === "tax_brackets"
         ? y?.withholding.source
         : c.table === "ltcg_brackets"
           ? y?.ltcg?.source
-          : c.table === "irmaa_brackets"
-            ? y?.irmaa?.source
-            : y?.fpl?.source;
+          : y?.irmaa?.source;
     return {
       ...base,
       figure,

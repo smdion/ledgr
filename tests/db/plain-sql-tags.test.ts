@@ -2,8 +2,7 @@
  * The tags with no converter, as the restore step sees them: a backup from
  * before each tag passes through as saved, for the restore's insert to leave
  * a new column to its default; a backup holding the tag's columns keeps them.
- * Spouse link (0024), limit value (0025, a wider column), Part D (0032) and
- * FI target spending (0046).
+ * Limit value (0025, a wider column), Part D (0032) and FI target spending (0046).
  */
 import { describe, it, expect } from "vitest";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
@@ -24,7 +23,7 @@ function restoreFromBefore(tag: string, tables: Tables) {
   );
 }
 
-/** Invented adults: two spouses and a third adult. */
+/** Invented adults. */
 const PEOPLE = [
   { id: 71, name: "Invented Ann", date_of_birth: "1960-05-01" },
   { id: 72, name: "Invented Ben", date_of_birth: "1962-08-15" },
@@ -51,16 +50,6 @@ const YEARS = [{ id: 81, year_end_date: "2024-12-31", cash: "1200.00" }];
 /** Each tag: its rows from before it, and (where it adds columns) the same
  *  rows holding them. */
 const CASES: { tag: string; before: Tables; holding?: Tables }[] = [
-  {
-    tag: "0024_v0111_spouse_link",
-    before: { people: PEOPLE },
-    holding: {
-      people: PEOPLE.map((p) => ({
-        ...p,
-        spouse_person_id: p.id === 71 ? 72 : p.id === 72 ? 71 : null,
-      })),
-    },
-  },
   // $1,000,000 included: an older SQLite install could hold it.
   { tag: "0025_v0112_limit_value", before: { contribution_limits: LIMITS } },
   {

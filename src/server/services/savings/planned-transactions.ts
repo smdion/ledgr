@@ -56,14 +56,11 @@ export async function loadPlannedTransactions(scope: RequestScope) {
     settledById.set(s.plannedTxId, months);
   }
 
-  // An unsettled `rule` row is an earlier version's saved copy: the deposits replace it.
-  const stored = rows
-    .filter((t) => t.source !== "rule" || settledById.has(t.id))
-    .map((t) => ({
-      ...t,
-      amount: toNumber(t.amount),
-      settledOccurrences: settledById.get(t.id) ?? [],
-    }));
+  const stored = rows.map((t) => ({
+    ...t,
+    amount: toNumber(t.amount),
+    settledOccurrences: settledById.get(t.id) ?? [],
+  }));
   const settledSlots = new Set(
     stored.filter((t) => t.source === "rule").map(depositId),
   );

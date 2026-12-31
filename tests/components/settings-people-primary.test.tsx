@@ -34,7 +34,6 @@ const person = (id: number, name: string, isPrimaryUser: boolean) => ({
   isPrimaryUser,
   medicarePartD: true,
   medicareStart: null,
-  spousePersonId: null,
 });
 /** Stores the list as people.list returns it, with its `alsoMarkedPrimary` marks. */
 const setPeople = (people: ReturnType<typeof person>[]) =>

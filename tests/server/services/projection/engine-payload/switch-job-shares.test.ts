@@ -77,7 +77,6 @@ describe("a Contribution Profile switch counts each job's part of the year", () 
     db.insert(schema.retirementSettings)
       .values({
         personId,
-        returnAfterRetirement: "0.04",
         annualInflation: "0.03",
         filingStatus: "Single",
       })

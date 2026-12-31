@@ -74,7 +74,6 @@ const UNION_TYPED: Record<UnionTypedColumn, "checked" | "not versioned"> = {
   "portfolioAccounts.taxType": "checked",
   "retirementProfiles.growthChoice": "checked",
   "retirementProfiles.glidePath": "checked",
-  "retirementProfiles.growth": "checked",
   "retirementProfiles.returnSource": "checked",
   "retirementSettings.filingStatus": "checked",
   "retirementProfiles.fiSpending": "checked",
@@ -86,7 +85,6 @@ const UNION_TYPED: Record<UnionTypedColumn, "checked" | "not versioned"> = {
   "ltcgBrackets.origin": "checked",
   "irmaaBrackets.filingStatus": "checked",
   "irmaaBrackets.origin": "checked",
-  "fplByHousehold.origin": "checked",
 };
 
 /** Stored as plain text, but writers take only a config set. */
@@ -143,7 +141,6 @@ describe("the closed-set table", () => {
       "retirement_settings.withdrawal_strategy=fixed",
       "retirement_settings.withdrawal_routing_mode=bracket_filling",
       "retirement_profiles.glide_path=default",
-      "retirement_profiles.growth=table",
       "retirement_profiles.return_source=history",
       "savings_goals.target_mode=fixed",
       "contribution_accounts.parent_category=Retirement",
@@ -152,7 +149,6 @@ describe("the closed-set table", () => {
       "ltcg_brackets.origin=user",
       "irmaa_brackets.origin=user",
       "contribution_limits.origin=user",
-      "fpl_by_household.origin=user",
       "budget_items.api_sync_direction=pull",
     ]);
     for (const c of defaulted) expect(c.values).toContain(c.takesDefault);
@@ -244,7 +240,7 @@ describe("checkImportedValues and checkRestoredValues", () => {
   });
 
   it("keeps a profile on the Money Guy mix", () => {
-    const rows = [{ id: 1, glide_path: "moneyGuy", growth: "table" }];
+    const rows = [{ id: 1, glide_path: "moneyGuy" }];
     const out = checkImportedValues({ retirement_profiles: rows });
     expect(out.tables.retirement_profiles).toBe(rows);
     expect(out.valueNotes).toEqual([]);
@@ -308,7 +304,6 @@ describe("the follow-up defaults and refusals", () => {
 
   it.each([
     ["tax_brackets", "origin", "verified", "user"],
-    ["fpl_by_household", "origin", "Seed", "user"],
     ["budget_items", "api_sync_direction", "sideways", "pull"],
   ])(
     "%s.%s takes its default for %s, with a note",

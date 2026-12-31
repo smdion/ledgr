@@ -378,8 +378,6 @@ describe("profile lifecycle rows", () => {
           extraPaycheckRouting: {
             rules: [{ from: "2026-01", to: null, splits: [] }],
             overrides: [],
-            baseNetPayPerCheck: 2400.5,
-            baseYear: 2026,
             yearlyGrowth: {},
           },
         }),
@@ -486,7 +484,6 @@ describe("profile lifecycle rows", () => {
         personId: alex,
         retirementAge: 62,
         endAge: 95,
-        returnAfterRetirement: "0.05",
         annualInflation: "0.025",
       });
       await caller.retirement.retirementSettings.upsertPersonRaiseRate({

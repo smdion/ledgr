@@ -27,7 +27,6 @@ import {
   MIN_POST_RETIREMENT_RAISE,
 } from "@/lib/constants";
 import { formatPercent } from "@/lib/utils/percent";
-import { formatList } from "@/lib/utils/format-list";
 import { resolveRetirementProfileId } from "@/server/data/retirement-profiles";
 import { adoptFirstRetirementProfile } from "@/server/services/profiles/first-retirement-profile";
 import {
@@ -42,7 +41,6 @@ import { isRecord } from "@/lib/utils/is-record";
 import { withStoredUnknownEntries } from "@/server/services/projection/saved-override-rows";
 import {
   DEFAULT_IRMAA_ON_TOP_OF_BUDGET,
-  REMOVED_SETTINGS,
   type RetirementSettingsInsert,
 } from "@/server/services/profiles/retirement-settings-row";
 
@@ -69,9 +67,8 @@ export const retirementSettingsInput = z.object({
   retirementAge: zRetirementAge.optional(),
   endAge: zPlanEndAge.optional(),
   socialSecurityPia: zNonNegativeDecimal.optional(),
-  /** These two are sent only when edited, so a stored value outside its range
-   *  can't refuse another field's save. A new row must send them. */
-  returnAfterRetirement: zDecimal.optional(),
+  /** Sent only when edited, so a stored value outside its range can't refuse
+   *  another field's save. A new row must send it. */
   annualInflation: rateWithin(
     MIN_INFLATION_RATE,
     MAX_INFLATION_RATE,
@@ -155,23 +152,14 @@ const refuseUnknownPerson = (
     "this retirement settings row",
   );
 
-/** A save that starts a row sends every field its row needs; an edit can
- *  leave any of them out. */
-function newRowFields(sent: z.output<typeof retirementSettingsInput>) {
-  const { returnAfterRetirement, annualInflation } = sent;
-  if (returnAfterRetirement !== undefined && annualInflation !== undefined)
-    return { returnAfterRetirement, annualInflation };
-  const missing = (
-    [
-      [returnAfterRetirement, "return after retirement"],
-      [annualInflation, "inflation rate"],
-    ] as const
-  )
-    .filter(([value]) => value === undefined)
-    .map(([, label]) => label);
+/** A save that starts a row sends its inflation rate; an edit can leave it out. */
+function newRowFields({
+  annualInflation,
+}: z.output<typeof retirementSettingsInput>) {
+  if (annualInflation !== undefined) return { annualInflation };
   throw new TRPCError({
     code: "BAD_REQUEST",
-    message: `A new retirement settings row needs its ${formatList(missing)}`,
+    message: "A new retirement settings row needs its inflation rate",
   });
 }
 
@@ -284,7 +272,6 @@ export async function upsertRetirementSettings(
             .values({
               ...resolvedInput,
               ...newRowFields(input),
-              ...REMOVED_SETTINGS,
               irmaaOnTopOfBudget:
                 resolvedInput.irmaaOnTopOfBudget ??
                 DEFAULT_IRMAA_ON_TOP_OF_BUDGET,

@@ -89,7 +89,6 @@ beforeEach(() => {
       ownership: "individual",
       performanceAccountId: 5,
       targetAnnual: null,
-      allocationPriority: 0,
       notes: null,
       isPayrollDeducted: false,
     },

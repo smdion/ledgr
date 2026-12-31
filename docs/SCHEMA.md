@@ -2,11 +2,11 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts` (`scripts/gen-schema-docs.ts`) from drizzle's own table config of `src/lib/db/schema-pg.ts`. Do not edit by hand. Run `pnpm docs:update` to regenerate.
 
-**85 tables.** The PostgreSQL schema; the SQLite schema is generated from it (`scripts/gen-sqlite-schema.ts`). A jsonb column's shapes are listed in `scripts/schema-jsonb-shapes.ts`.
+**80 tables.** The PostgreSQL schema; the SQLite schema is generated from it (`scripts/gen-sqlite-schema.ts`). A jsonb column's shapes are listed in `scripts/schema-jsonb-shapes.ts`.
 
 ## Schema version
 
-**Schema version: `0022_v0128_drop_stored_totals`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0023_v0128_drop_unread`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                              | PostgreSQL | SQLite |
 | ---- | --------------------------------- | ---------- | ------ |
@@ -33,6 +33,7 @@
 | 0020 | v0126_portfolio_brokerage_only    | yes        | yes    |
 | 0021 | v0128_performance_history         | yes        | yes    |
 | 0022 | v0128_drop_stored_totals          | yes        | yes    |
+| 0023 | v0128_drop_unread                 | yes        | yes    |
 
 ## Relations
 
@@ -141,15 +142,6 @@ erDiagram
     text notes
     timestamptz created_at
   }
-  brokerage_planned_transactions {
-    serial id PK
-    integer goal_id FK
-    date transaction_date
-    numeric_14_2 amount
-    text description
-    boolean is_recurring
-    integer recurrence_months
-  }
   budget_api_cache {
     serial id PK
     text service
@@ -157,13 +149,6 @@ erDiagram
     jsonb data
     integer server_knowledge
     timestamptz fetched_at
-  }
-  budget_income_adjustments {
-    serial id PK
-    integer job_id FK
-    date month_date
-    numeric_12_2 amount
-    text source
   }
   budget_item_category_links {
     serial id PK
@@ -229,7 +214,6 @@ erDiagram
     text ownership
     integer performance_account_id FK
     numeric_14_2 target_annual
-    integer allocation_priority
     text notes
     boolean is_payroll_deducted
     numeric_14_2 prior_year_contrib_amount
@@ -270,20 +254,6 @@ erDiagram
     integer term_months
     numeric_14_2 api_balance
     date api_balance_date
-  }
-  fpl_by_household {
-    serial id PK
-    integer tax_year UK
-    jsonb amounts
-    text origin
-    integer source_version
-    timestamptz confirmed_at
-  }
-  glide_path_allocations {
-    serial id PK
-    integer age
-    integer asset_class_id FK
-    numeric_12_6 allocation
   }
   historical_notes {
     serial id PK
@@ -409,17 +379,6 @@ erDiagram
     integer sort_order
     boolean is_active
   }
-  mc_user_presets {
-    serial id PK
-    text name
-    integer simulations
-    numeric_12_6 return_mean
-    numeric_12_6 return_std_dev
-    numeric_12_6 inflation_mean
-    numeric_12_6 inflation_std_dev
-    timestamptz created_at
-    timestamptz updated_at
-  }
   mortgage_extra_payments {
     serial id PK
     integer loan_id FK
@@ -427,7 +386,6 @@ erDiagram
     date start_date
     date end_date
     numeric_14_2 amount
-    boolean is_actual
     text notes
   }
   mortgage_loans {
@@ -509,7 +467,6 @@ erDiagram
     text name
     date date_of_birth
     boolean is_primary_user
-    integer spouse_person_id FK
     boolean medicare_part_d
     text medicare_start
   }
@@ -527,7 +484,6 @@ erDiagram
     text contribution_scaling
     numeric_14_2 cost_basis
     date separation_date
-    boolean allow_penalized_withdrawals
     text parent_category
     boolean is_active
     integer display_order
@@ -573,7 +529,6 @@ erDiagram
   projection_cache {
     serial id PK
     text input_hash
-    integer seed
     jsonb result
     timestamptz computed_at
     timestamptz expires_at
@@ -639,7 +594,6 @@ erDiagram
     varchar_20 growth_choice
     varchar_20 glide_path
     varchar_10 return_source
-    varchar_10 growth
     numeric_8_6 fi_rate
     text fi_spending
     timestamptz created_at
@@ -658,18 +612,14 @@ erDiagram
   retirement_settings {
     serial id PK
     integer person_id FK
-    numeric_8_6 return_after_retirement
     numeric_8_6 annual_inflation
     numeric_8_6 post_retirement_inflation
     numeric_14_2 salary_cap
     numeric_8_6 tax_multiplier
-    boolean gross_up_for_taxes
     numeric_8_6 roth_bracket_target
-    boolean roth_bracket_overlay
     boolean enable_roth_conversions
     numeric_8_6 roth_conversion_target
     varchar_30 withdrawal_strategy
-    varchar_20 discretionary_withdrawal_order
     varchar_20 withdrawal_routing_mode
     jsonb withdrawal_order
     jsonb withdrawal_splits
@@ -697,20 +647,13 @@ erDiagram
     boolean vpw_ss_in_amount
     varchar_20 rmd_excess_handling
     integer rmd_excess_target_performance_account_id FK
-    boolean qcd_maximize
-    boolean rmd_smoothing_enabled
-    numeric_8_6 rmd_smoothing_max_bracket_target
     boolean enable_irmaa_awareness
     boolean gap_year_stop_saving
-    boolean gap_year_draws
     boolean irmaa_on_top_of_budget
-    boolean enable_aca_awareness
-    integer household_size
     text filing_status
     integer profile_id FK
     numeric_8_6 distribution_tax_rate_traditional
     numeric_8_6 distribution_tax_rate_roth
-    numeric_8_6 distribution_tax_rate_hsa
     numeric_8_6 distribution_tax_rate_brokerage
   }
   return_rate_table {
@@ -974,8 +917,6 @@ erDiagram
   asset_class_buckets }o--|| asset_class_params : "asset_class_id"
   asset_class_correlations }o--|| asset_class_params : "class_a_id"
   asset_class_correlations }o--|| asset_class_params : "class_b_id"
-  brokerage_planned_transactions }o--|| brokerage_goals : "goal_id"
-  budget_income_adjustments }o--|| jobs : "job_id"
   budget_item_category_links }o--|| budget_items : "budget_item_id"
   budget_items }o--|| budget_profiles : "profile_id"
   budget_items }o--o| contribution_accounts : "contribution_account_id"
@@ -984,7 +925,6 @@ erDiagram
   contribution_accounts }o--o| people : "person_id"
   contribution_accounts }o--o| performance_accounts : "performance_account_id"
   debts }o--o| people : "owner_person_id"
-  glide_path_allocations }o--|| asset_class_params : "asset_class_id"
   historical_salaries }o--|| people : "person_id"
   holding_observations }o--|| simplefin_accounts : "simplefin_account_id"
   holding_observations }o--|| securities : "security_id"
@@ -1000,7 +940,6 @@ erDiagram
   mortgage_what_if_scenarios }o--o| mortgage_loans : "loan_id"
   paycheck_deductions }o--|| jobs : "job_id"
   paycheck_earnings }o--|| jobs : "job_id"
-  people }o--o| people : "spouse_person_id"
   performance_accounts }o--o| people : "owner_person_id"
   portfolio_accounts }o--|| portfolio_snapshots : "snapshot_id"
   portfolio_accounts }o--o| people : "owner_person_id"
@@ -1183,18 +1122,6 @@ erDiagram
 | notes         | text                     |          |         |       |
 | created_at    | timestamp with time zone | yes      | `now()` |       |
 
-### brokerage_planned_transactions
-
-| Column            | Type           | Not null | Default | Notes                                       |
-| ----------------- | -------------- | -------- | ------- | ------------------------------------------- |
-| id                | serial         | yes      |         | PK                                          |
-| goal_id           | integer        | yes      |         | FK → brokerage_goals.id (on delete cascade) |
-| transaction_date  | date           | yes      |         |                                             |
-| amount            | numeric(14, 2) | yes      |         |                                             |
-| description       | text           | yes      |         |                                             |
-| is_recurring      | boolean        | yes      | `false` |                                             |
-| recurrence_months | integer        |          |         |                                             |
-
 ### budget_api_cache
 
 | Column           | Type                     | Not null | Default | Notes       |
@@ -1208,18 +1135,6 @@ erDiagram
 
 - Unique: (service, cache_key)
 - `data`: type `unknown`; read through `readCachedMonthBalances` (lib/budget-api/cached-month.ts); cache, loose by design
-
-### budget_income_adjustments
-
-| Column     | Type           | Not null | Default  | Notes                            |
-| ---------- | -------------- | -------- | -------- | -------------------------------- |
-| id         | serial         | yes      |          | PK                               |
-| job_id     | integer        | yes      |          | FK → jobs.id (on delete cascade) |
-| month_date | date           | yes      |          |                                  |
-| amount     | numeric(12, 2) | yes      |          |                                  |
-| source     | text           | yes      | `'rule'` |                                  |
-
-- Unique: (job_id, month_date)
 
 ### budget_item_category_links
 
@@ -1312,7 +1227,6 @@ erDiagram
 | ownership                    | text           | yes      | `'individual'` |                                                   |
 | performance_account_id       | integer        |          |                | FK → performance_accounts.id (on delete set null) |
 | target_annual                | numeric(14, 2) |          |                |                                                   |
-| allocation_priority          | integer        | yes      | `0`            |                                                   |
 | notes                        | text           |          |                |                                                   |
 | is_payroll_deducted          | boolean        |          |                |                                                   |
 | prior_year_contrib_amount    | numeric(14, 2) | yes      | `'0'`          |                                                   |
@@ -1369,30 +1283,6 @@ erDiagram
 | term_months      | integer        |          |         |                                     |
 | api_balance      | numeric(14, 2) |          |         |                                     |
 | api_balance_date | date           |          |         |                                     |
-
-### fpl_by_household
-
-| Column         | Type                     | Not null | Default  | Notes       |
-| -------------- | ------------------------ | -------- | -------- | ----------- |
-| id             | serial                   | yes      |          | PK          |
-| tax_year       | integer                  | yes      |          | unique      |
-| amounts        | jsonb                    | yes      |          | shape below |
-| origin         | text                     | yes      | `'user'` |             |
-| source_version | integer                  |          |          |             |
-| confirmed_at   | timestamp with time zone |          |          |             |
-
-- `amounts`: type `Record<string, number>`; shape `fplByHouseholdAmountsSchema` (lib/db/shapes/json-schemas.ts), parsed on write
-
-### glide_path_allocations
-
-| Column         | Type           | Not null | Default | Notes                                          |
-| -------------- | -------------- | -------- | ------- | ---------------------------------------------- |
-| id             | serial         | yes      |         | PK                                             |
-| age            | integer        | yes      |         |                                                |
-| asset_class_id | integer        | yes      |         | FK → asset_class_params.id (on delete cascade) |
-| allocation     | numeric(12, 6) | yes      |         |                                                |
-
-- Unique: (age, asset_class_id)
 
 ### historical_notes
 
@@ -1583,20 +1473,6 @@ erDiagram
 | sort_order | integer | yes      | `0`     |        |
 | is_active  | boolean | yes      | `true`  |        |
 
-### mc_user_presets
-
-| Column            | Type                     | Not null | Default | Notes |
-| ----------------- | ------------------------ | -------- | ------- | ----- |
-| id                | serial                   | yes      |         | PK    |
-| name              | text                     | yes      |         |       |
-| simulations       | integer                  | yes      | `1000`  |       |
-| return_mean       | numeric(12, 6)           | yes      |         |       |
-| return_std_dev    | numeric(12, 6)           | yes      |         |       |
-| inflation_mean    | numeric(12, 6)           | yes      |         |       |
-| inflation_std_dev | numeric(12, 6)           | yes      |         |       |
-| created_at        | timestamp with time zone | yes      | `now()` |       |
-| updated_at        | timestamp with time zone | yes      | `now()` |       |
-
 ### mortgage_extra_payments
 
 | Column       | Type           | Not null | Default | Notes                                      |
@@ -1607,7 +1483,6 @@ erDiagram
 | start_date   | date           |          |         |                                            |
 | end_date     | date           |          |         |                                            |
 | amount       | numeric(14, 2) | yes      |         |                                            |
-| is_actual    | boolean        | yes      | `false` |                                            |
 | notes        | text           |          |         |                                            |
 
 ### mortgage_loans
@@ -1708,38 +1583,36 @@ erDiagram
 
 ### people
 
-| Column           | Type    | Not null | Default | Notes                               |
-| ---------------- | ------- | -------- | ------- | ----------------------------------- |
-| id               | serial  | yes      |         | PK                                  |
-| name             | text    | yes      |         |                                     |
-| date_of_birth    | date    | yes      |         |                                     |
-| is_primary_user  | boolean | yes      | `false` |                                     |
-| spouse_person_id | integer |          |         | FK → people.id (on delete set null) |
-| medicare_part_d  | boolean | yes      | `true`  |                                     |
-| medicare_start   | text    |          |         |                                     |
+| Column          | Type    | Not null | Default | Notes |
+| --------------- | ------- | -------- | ------- | ----- |
+| id              | serial  | yes      |         | PK    |
+| name            | text    | yes      |         |       |
+| date_of_birth   | date    | yes      |         |       |
+| is_primary_user | boolean | yes      | `false` |       |
+| medicare_part_d | boolean | yes      | `true`  |       |
+| medicare_start  | text    |          |         |       |
 
 ### performance_accounts
 
-| Column                      | Type                     | Not null | Default                       | Notes                               |
-| --------------------------- | ------------------------ | -------- | ----------------------------- | ----------------------------------- |
-| id                          | serial                   | yes      |                               | PK                                  |
-| institution                 | text                     | yes      |                               |                                     |
-| account_type                | text                     | yes      |                               |                                     |
-| sub_type                    | text                     |          |                               |                                     |
-| label                       | text                     |          |                               |                                     |
-| account_label               | text                     | yes      |                               |                                     |
-| display_name                | text                     |          |                               |                                     |
-| owner_person_id             | integer                  |          |                               | FK → people.id (on delete restrict) |
-| ownership_type              | text                     | yes      |                               |                                     |
-| retirement_behavior         | text                     | yes      | `'stops_at_owner_retirement'` |                                     |
-| contribution_scaling        | text                     | yes      | `'scales_with_salary'`        |                                     |
-| cost_basis                  | numeric(14, 2)           | yes      | `'0'`                         |                                     |
-| separation_date             | date                     |          |                               |                                     |
-| allow_penalized_withdrawals | boolean                  | yes      | `false`                       |                                     |
-| parent_category             | text                     | yes      |                               |                                     |
-| is_active                   | boolean                  | yes      | `true`                        |                                     |
-| display_order               | integer                  | yes      | `0`                           |                                     |
-| created_at                  | timestamp with time zone | yes      | `now()`                       |                                     |
+| Column               | Type                     | Not null | Default                       | Notes                               |
+| -------------------- | ------------------------ | -------- | ----------------------------- | ----------------------------------- |
+| id                   | serial                   | yes      |                               | PK                                  |
+| institution          | text                     | yes      |                               |                                     |
+| account_type         | text                     | yes      |                               |                                     |
+| sub_type             | text                     |          |                               |                                     |
+| label                | text                     |          |                               |                                     |
+| account_label        | text                     | yes      |                               |                                     |
+| display_name         | text                     |          |                               |                                     |
+| owner_person_id      | integer                  |          |                               | FK → people.id (on delete restrict) |
+| ownership_type       | text                     | yes      |                               |                                     |
+| retirement_behavior  | text                     | yes      | `'stops_at_owner_retirement'` |                                     |
+| contribution_scaling | text                     | yes      | `'scales_with_salary'`        |                                     |
+| cost_basis           | numeric(14, 2)           | yes      | `'0'`                         |                                     |
+| separation_date      | date                     |          |                               |                                     |
+| parent_category      | text                     | yes      |                               |                                     |
+| is_active            | boolean                  | yes      | `true`                        |                                     |
+| display_order        | integer                  | yes      | `0`                           |                                     |
+| created_at           | timestamp with time zone | yes      | `now()`                       |                                     |
 
 - Unique: (institution, account_type, sub_type, label, owner_person_id)
 
@@ -1797,7 +1670,6 @@ erDiagram
 | -------------- | ------------------------ | -------- | ------- | ----------- |
 | id             | serial                   | yes      |         | PK          |
 | input_hash     | text                     | yes      |         |             |
-| seed           | integer                  |          |         |             |
 | result         | jsonb                    | yes      |         | shape below |
 | computed_at    | timestamp with time zone | yes      | `now()` |             |
 | expires_at     | timestamp with time zone | yes      |         |             |
@@ -1897,7 +1769,6 @@ erDiagram
 | growth_choice                | varchar(20)              |          |                   |                                              |
 | glide_path                   | varchar(20)              | yes      | `'default'`       |                                              |
 | return_source                | varchar(10)              | yes      | `'history'`       |                                              |
-| growth                       | varchar(10)              | yes      | `'table'`         |                                              |
 | fi_rate                      | numeric(8, 6)            |          |                   |                                              |
 | fi_spending                  | text                     | yes      | `'todays_budget'` |                                              |
 | created_at                   | timestamp with time zone | yes      | `now()`           |                                              |
@@ -1924,18 +1795,14 @@ erDiagram
 | ---------------------------------------- | -------------- | -------- | ------------------- | ------------------------------------------------- |
 | id                                       | serial         | yes      |                     | PK                                                |
 | person_id                                | integer        | yes      |                     | FK → people.id (on delete restrict)               |
-| return_after_retirement                  | numeric(8, 6)  | yes      |                     |                                                   |
 | annual_inflation                         | numeric(8, 6)  | yes      |                     |                                                   |
 | post_retirement_inflation                | numeric(8, 6)  |          |                     |                                                   |
 | salary_cap                               | numeric(14, 2) |          |                     |                                                   |
 | tax_multiplier                           | numeric(8, 6)  | yes      | `'1.0'`             |                                                   |
-| gross_up_for_taxes                       | boolean        | yes      | `true`              |                                                   |
 | roth_bracket_target                      | numeric(8, 6)  |          | `'0.12'`            |                                                   |
-| roth_bracket_overlay                     | boolean        |          |                     |                                                   |
 | enable_roth_conversions                  | boolean        | yes      | `false`             |                                                   |
 | roth_conversion_target                   | numeric(8, 6)  |          |                     |                                                   |
 | withdrawal_strategy                      | varchar(30)    | yes      | `'fixed'`           |                                                   |
-| discretionary_withdrawal_order           | varchar(20)    | yes      | `'roth_first'`      |                                                   |
 | withdrawal_routing_mode                  | varchar(20)    | yes      | `'bracket_filling'` |                                                   |
 | withdrawal_order                         | jsonb          |          |                     | shape below                                       |
 | withdrawal_splits                        | jsonb          |          |                     | shape below                                       |
@@ -1963,20 +1830,13 @@ erDiagram
 | vpw_ss_in_amount                         | boolean        |          |                     |                                                   |
 | rmd_excess_handling                      | varchar(20)    | yes      | `'reinvest'`        |                                                   |
 | rmd_excess_target_performance_account_id | integer        |          |                     | FK → performance_accounts.id (on delete set null) |
-| qcd_maximize                             | boolean        | yes      | `false`             |                                                   |
-| rmd_smoothing_enabled                    | boolean        | yes      | `false`             |                                                   |
-| rmd_smoothing_max_bracket_target         | numeric(8, 6)  |          |                     |                                                   |
 | enable_irmaa_awareness                   | boolean        | yes      | `false`             |                                                   |
 | gap_year_stop_saving                     | boolean        | yes      | `false`             |                                                   |
-| gap_year_draws                           | boolean        | yes      | `true`              |                                                   |
 | irmaa_on_top_of_budget                   | boolean        | yes      | `false`             |                                                   |
-| enable_aca_awareness                     | boolean        | yes      | `false`             |                                                   |
-| household_size                           | integer        | yes      | `2`                 |                                                   |
 | filing_status                            | text           |          |                     |                                                   |
 | profile_id                               | integer        |          |                     | FK → retirement_profiles.id (on delete cascade)   |
 | distribution_tax_rate_traditional        | numeric(8, 6)  |          |                     |                                                   |
 | distribution_tax_rate_roth               | numeric(8, 6)  |          |                     |                                                   |
-| distribution_tax_rate_hsa                | numeric(8, 6)  |          |                     |                                                   |
 | distribution_tax_rate_brokerage          | numeric(8, 6)  |          |                     |                                                   |
 
 - Unique: (profile_id, person_id)

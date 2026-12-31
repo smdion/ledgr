@@ -47,17 +47,13 @@ function seedRetirementSettings(
   db.insert(schema.retirementSettings)
     .values({
       personId,
-      returnAfterRetirement: "0.05",
       annualInflation: "0.03",
       spendingRaise: "0.025",
       taxMultiplier: "1.0",
-      grossUpForTaxes: true,
       withdrawalStrategy: "fixed",
       gkSkipInflationAfterLoss: true,
       enableRothConversions: false,
       enableIrmaaAwareness: false,
-      enableAcaAwareness: false,
-      householdSize: 2,
       filingStatus: "MFJ",
     })
     .run();

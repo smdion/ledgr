@@ -61,7 +61,6 @@ describe("retirement.retirementSettings", () => {
     personId: personId,
     retirementAge: 65,
     endAge: 95,
-    returnAfterRetirement: "0.04",
     annualInflation: "0.03",
   });
 
@@ -189,25 +188,10 @@ describe("retirement.retirementSettings", () => {
         taxMultiplier: "1.3",
       });
       expect(saved).toMatchObject({
-        returnAfterRetirement: "0.04",
         annualInflation: "0.5",
         taxMultiplier: "1.3",
       });
       await caller.retirement.retirementSettings.upsert(baseSettings());
-    });
-
-    it("a new row names every field it needs and is refused without them", async () => {
-      const otherPersonId = await seedPerson(db, "Sam");
-      await expect(
-        caller.retirement.retirementSettings.upsert({
-          personId: otherPersonId,
-          annualInflation: "0.03",
-        }),
-      ).rejects.toThrow(/needs its return after retirement$/);
-      // Other tests count this person's rows: none was written.
-      await db
-        .delete(sqliteSchema.people)
-        .where(eq(sqliteSchema.people.id, otherPersonId));
     });
   });
 
@@ -730,14 +714,12 @@ describe("retirement.retirementProfiles", () => {
       personId: personA,
       retirementAge: 65,
       endAge: 95,
-      returnAfterRetirement: "0.06",
       annualInflation: "0.03",
     });
     await caller.retirement.retirementSettings.upsert({
       personId: personB,
       retirementAge: 62,
       endAge: 90,
-      returnAfterRetirement: "0.06",
       annualInflation: "0.03",
       taxMultiplier: "1.1",
     });
@@ -842,7 +824,6 @@ describe("retirement.retirementProfiles", () => {
       await caller.retirement.retirementSettings.upsert({
         personId: personA,
         profileId: firstProfileId,
-        returnAfterRetirement: firstRow.returnAfterRetirement,
         annualInflation: "0.05",
       });
 

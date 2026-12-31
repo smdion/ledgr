@@ -12,7 +12,6 @@ export const DEMO_DATA_TABLES: readonly string[] = [
   "tax_brackets",
   "ltcg_brackets",
   "irmaa_brackets",
-  "fpl_by_household",
   "tax_params",
   "asset_class_params",
   "asset_class_correlations",
@@ -28,7 +27,6 @@ export const DEMO_DATA_TABLES: readonly string[] = [
   "historical_notes",
   "budget_profiles",
   "budget_items",
-  "budget_income_adjustments",
   "savings_goals",
   "savings_monthly",
   "savings_goal_profile_allocations",
@@ -45,7 +43,6 @@ export const DEMO_DATA_TABLES: readonly string[] = [
   "account_performance",
   "account_basis",
   "brokerage_goals",
-  "brokerage_planned_transactions",
   "retirement_settings",
   "retirement_profiles",
   "retirement_profile_people",
@@ -53,7 +50,6 @@ export const DEMO_DATA_TABLES: readonly string[] = [
   "retirement_budget_changes",
   "projection_overrides",
   "retirement_profile_glide_paths",
-  "mc_user_presets",
   "scenarios",
   "relocation_scenarios",
   "securities",
@@ -100,8 +96,6 @@ export const DEMO_EMPTY_TABLES: Readonly<Record<string, string>> = {
     "a household's own version of a built-in mix; a demo runs the published ones",
   return_rate_table:
     "retired: a profile grows at its growth choice; rates typed in an older version stay stored, and nothing writes one",
-  glide_path_allocations:
-    "retired: the upgrade moves its rows to the profiles' glide paths, and nothing reads or writes it",
 };
 
 export const ALL = Object.keys(DEMO_PROFILES);
@@ -165,9 +159,7 @@ export const ON_PURPOSE: Record<
 export const GAPS: Record<string, string[]> = {
   account_basis: ALL,
   brokerage_goals: ALL,
-  brokerage_planned_transactions: ALL,
   "brokerage: brokerage.listGoals": ALL,
-  budget_income_adjustments: ALL,
   debts: NEEDS_DEBTS,
   "liabilities: debts.list": NEEDS_DEBTS,
   retirement_profile_glide_paths: ALL,
@@ -176,7 +168,6 @@ export const GAPS: Record<string, string[]> = {
   securities: ALL,
   holding_periods: ALL,
   holding_period_weights: ALL,
-  mc_user_presets: ALL,
   mortgage_extra_payments: ALL,
   mortgage_what_if_scenarios: ALL,
   paycheck_deductions: WORKING,

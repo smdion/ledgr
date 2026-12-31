@@ -34,7 +34,6 @@ export const REFERENCE_TABLES = [
   "tax_brackets",
   "ltcg_brackets",
   "irmaa_brackets",
-  "fpl_by_household",
   "tax_params",
 ] as const;
 export type ReferenceTable = (typeof REFERENCE_TABLES)[number];

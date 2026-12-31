@@ -719,16 +719,14 @@ describe("transformBackupToCurrentSchema — v0.7_final / v0.8.0 baseline", () =
           id: 1,
           person_id: 1,
           profile_id: 1,
+          roth_bracket_target: "0.12",
           distribution_tax_rate_traditional: null,
           distribution_tax_rate_roth: null,
           distribution_tax_rate_brokerage: null,
-          distribution_tax_rate_hsa: null,
           cp_ss_in_amount: true,
           en_ss_in_amount: true,
           vd_ss_in_amount: true,
           rmd_ss_in_amount: true,
-          // Tag 0022's switch: set, as every writer since sets it.
-          roth_bracket_overlay: false,
         },
       ],
       scenarios: [{ id: 1, name: "Base", retirement_profile_id: null }],
@@ -737,7 +735,6 @@ describe("transformBackupToCurrentSchema — v0.7_final / v0.8.0 baseline", () =
         { id: 1, key: "theme", value: '"dark"' },
         { id: 2, key: "active_retirement_profile_id", value: 1 },
       ],
-      fpl_by_household: [{ id: 1, tax_year: 2026, amounts: {} }],
       tax_params: [{ id: 1, tax_year: 2026, version: 1 }],
       savings_planned_tx_settlements: [{ id: 1, planned_tx_id: 1 }],
       budget_item_category_links: [
@@ -839,7 +836,7 @@ describe("edge cases", () => {
     expect(result.transformed).toBe(true);
     // v0.4 transform adds missing tables as empty arrays
     expect(result.tables["projection_overrides"]).toEqual([]);
-    expect(result.tables["mc_user_presets"]).toEqual([]);
+    expect(result.tables["tax_params"]).toEqual([]);
   });
 
   it("handles tables with empty arrays", () => {

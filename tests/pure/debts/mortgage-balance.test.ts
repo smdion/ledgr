@@ -49,7 +49,6 @@ function makeExtraPaymentRow(overrides: Record<string, unknown> = {}) {
     startDate: null,
     endDate: null,
     amount: "500",
-    isActual: false,
     notes: null,
     ...overrides,
   };

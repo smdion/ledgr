@@ -15,7 +15,6 @@ import {
 import { decimal } from "../pg-decimal";
 import type { BudgetApiService } from "@/lib/config/budget-apps";
 import { budgetProfiles } from "./budget";
-import { jobs } from "./people";
 
 // ────────────────────────────────────────────────────────────────────────────
 // 4. Savings (sinking funds)
@@ -114,8 +113,7 @@ export const savingsPlannedTransactions = pgTable(
     isRecurring: boolean("is_recurring").notNull().default(false),
     recurrenceMonths: integer("recurrence_months"), // if recurring, repeat every N months
     transferPairId: text("transfer_pair_id"), // non-null + shared between two rows = a transfer pair
-    // 'manual' | 'rule': a settled extra paycheck. An unsettled 'rule' row is an earlier version's
-    // saved copy, which nothing reads.
+    // 'manual' | 'rule': a settled extra paycheck.
     source: text("source").notNull().default("manual"),
   },
   (table) => [
@@ -164,27 +162,6 @@ export const savingsAllocationOverrides = pgTable(
   (table) => [
     uniqueIndex("savings_alloc_override_goal_month_idx").on(
       table.goalId,
-      table.monthDate,
-    ),
-  ],
-);
-
-// An earlier version's saved extra-paycheck amounts for jobs in Budget mode. Nothing reads or
-// writes them: active-summary.ts works them out. The table stays until the bridge release.
-export const budgetIncomeAdjustments = pgTable(
-  "budget_income_adjustments",
-  {
-    id: serial("id").primaryKey(),
-    jobId: integer("job_id")
-      .notNull()
-      .references(() => jobs.id, { onDelete: "cascade" }),
-    monthDate: date("month_date").notNull(), // "YYYY-MM-01"
-    amount: decimal("amount", { precision: 12, scale: 2 }).notNull(),
-    source: text("source").notNull().default("rule"),
-  },
-  (table) => [
-    uniqueIndex("budget_income_adjustments_job_month_idx").on(
-      table.jobId,
       table.monthDate,
     ),
   ],

@@ -10,6 +10,7 @@ import {
   JSON_COLUMNS_AT_TAG,
   SQLITE_JSON_QUOTE_CONVERTER,
 } from "@/lib/db/migrate/v0113-sqlite-json-quote";
+import { DROPPED_UNREAD_TABLES } from "@/lib/db/migrate/v0128-drops";
 import { schemaColumnsOfType } from "@/lib/db/backup/schema-columns";
 import { transformFromSource } from "@/lib/db/backup/restore-source";
 import { installBackupDialect } from "@/lib/db/backup/backup-dialect";
@@ -57,10 +58,9 @@ describe("the JSON-quote tag", () => {
       delete live[table];
     }
     const frozen = Object.fromEntries(
-      Object.entries(JSON_COLUMNS_AT_TAG).map(([table, columns]) => [
-        table,
-        [...columns].sort(),
-      ]),
+      Object.entries(JSON_COLUMNS_AT_TAG)
+        .filter(([table]) => !DROPPED_UNREAD_TABLES.includes(table))
+        .map(([table, columns]) => [table, [...columns].sort()]),
     );
     expect(frozen).toEqual(live);
   });

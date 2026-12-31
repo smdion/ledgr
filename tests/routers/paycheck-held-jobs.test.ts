@@ -67,7 +67,6 @@ async function summary(
       personId: ids[0]!,
       retirementAge: 65,
       endAge: 95,
-      returnAfterRetirement: "0.06",
       annualInflation: "0.03",
       filingStatus: status,
     });

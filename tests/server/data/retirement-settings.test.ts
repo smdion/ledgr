@@ -36,20 +36,15 @@ describe("loadActiveRetirementSettings", () => {
         .get().id;
     firstProfile = profile("First");
     secondProfile = profile("Second");
-    // Each row's return after retirement tells it apart.
+    // Each row's inflation rate tells it apart.
     const row = (
       personId: number,
       profileId: number,
-      returnAfterRetirement: string,
+      annualInflation: string,
     ) =>
       ctx.db
         .insert(schema.retirementSettings)
-        .values({
-          personId,
-          profileId,
-          returnAfterRetirement,
-          annualInflation: "0.03",
-        })
+        .values({ personId, profileId, annualInflation })
         .run();
     // The spouse's row first: array order must not pick it.
     row(spouseId, firstProfile, "0.01");
@@ -70,7 +65,7 @@ describe("loadActiveRetirementSettings", () => {
       setting(secondProfile),
       primaryId,
     );
-    expect(row?.returnAfterRetirement).toBe("0.04");
+    expect(row?.annualInflation).toBe("0.04");
   });
 
   it("falls back to the lowest profile id when the setting is unset or stale", async () => {
@@ -80,7 +75,7 @@ describe("loadActiveRetirementSettings", () => {
         appSettings,
         primaryId,
       );
-      expect(row?.returnAfterRetirement).toBe("0.02");
+      expect(row?.annualInflation).toBe("0.02");
     }
   });
 });

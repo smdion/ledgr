@@ -1,7 +1,7 @@
 /**
  * The household's tax is worked out for one or two adults on one return. Two earners at $95,000
  * and $70,000 who aren't married get no figure and the reason; as a married couple they get their
- * tax, whatever spouse link an older version stored.
+ * tax.
  */
 import "./setup-mocks";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -18,7 +18,6 @@ const createTestCaller = createTestCallerFor({
 
 describe("paycheck: a household that doesn't fit on one return", () => {
   let ctx: Awaited<ReturnType<typeof createTestCaller>>;
-  let first: number;
 
   beforeAll(async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -29,7 +28,6 @@ describe("paycheck: a household that doesn't fit on one return", () => {
       ["Example Second", "70000"],
     ] as const) {
       const id = await seedPerson(ctx.db, name, "1986-06-15");
-      first ??= id;
       seedJob(ctx.db, id, {
         employerName: "Example Co",
         annualSalary: salary,
@@ -70,17 +68,13 @@ describe("paycheck: a household that doesn't fit on one return", () => {
       });
   });
 
-  it("the same two married: 18,640, with or without a stored spouse link", async () => {
+  it("the same two married: 18,640", async () => {
     // 2026 MFJ: 165,000 − 32,200 = 132,800. Rev. Proc. 2025-32 Table 1: 10% × 24,800 = 2,480
     // + 12% × 76,000 = 9,120 + 22% × 32,000 = 7,040 → 18,640.
-    const married = { tax: 18_640, returnNotCovered: null };
-    expect(await taxFiling("MFJ")).toEqual(married);
-    ctx.db
-      .update(schema.people)
-      .set({ spousePersonId: first })
-      .where(eq(schema.people.id, first + 1))
-      .run();
-    expect(await taxFiling("MFJ")).toEqual(married);
+    expect(await taxFiling("MFJ")).toEqual({
+      tax: 18_640,
+      returnNotCovered: null,
+    });
   });
 
   it("a child or a parent without pay changes nothing; a parent with pay, no tax and why", async () => {

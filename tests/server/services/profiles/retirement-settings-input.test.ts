@@ -16,23 +16,12 @@ import {
   MIN_POST_RETIREMENT_RAISE,
 } from "@/lib/constants";
 
-/** Columns the upsert doesn't take: the row id, the distribution tax
- *  rates, which only a copied or restored row carries, and the removed
- *  settings, which nothing reads (the columns stay until the bridge release). */
+/** Columns the upsert doesn't take: the row id and the distribution tax
+ *  rates, which only a copied or restored row carries. */
 const NOT_UPSERTED = [
   "id",
-  "rothBracketOverlay",
-  "grossUpForTaxes",
-  "discretionaryWithdrawalOrder",
-  "rmdSmoothingEnabled",
-  "rmdSmoothingMaxBracketTarget",
-  "gapYearDraws",
-  "enableAcaAwareness",
-  "householdSize",
-  "qcdMaximize",
   "distributionTaxRateTraditional",
   "distributionTaxRateRoth",
-  "distributionTaxRateHsa",
   "distributionTaxRateBrokerage",
 ];
 

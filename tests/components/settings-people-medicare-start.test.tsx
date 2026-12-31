@@ -17,7 +17,6 @@ const person = (id: number, name: string, medicareStart: string | null) => ({
   name,
   dateOfBirth: "1961-06-10",
   isPrimaryUser: id === 1,
-  spousePersonId: null,
   medicarePartD: true,
   medicareStart,
 });

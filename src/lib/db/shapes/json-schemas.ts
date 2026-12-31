@@ -117,9 +117,7 @@ export const irmaaBracketsSchema = z
     },
   );
 
-// ── fpl_by_household ────────────────────────────────────────────
-
-/** fpl_by_household.amounts: poverty-level (FPL) dollars by household size, all 8 as published. */
+/** A tax-data file's `fpl.amounts`: poverty-level dollars by household size, all 8 as published. */
 export const fplByHouseholdAmountsSchema = z.object({
   "1": z.number(),
   "2": z.number(),
@@ -182,11 +180,7 @@ export const extraPaycheckRoutingSchema = z
   .object({
     rules: z.array(extraPaycheckRuleSchema),
     overrides: z.array(extraPaycheckOverrideSchema).optional(),
-    baseNetPayPerCheck: z.number().optional(),
-    baseYear: z.number().optional(),
     yearlyGrowth: z.record(z.string(), yearlyGrowthEntrySchema).optional(),
-    payPeriod: payPeriodSchema.optional(),
-    anchorPayDate: z.string().nullable().optional(),
     enabled: z.boolean().optional(),
   })
   .strict();

@@ -33,7 +33,6 @@ const existing = vi.hoisted(() => ({
   isActive: true,
   ownership: "individual",
   targetAnnual: null,
-  allocationPriority: 0,
   notes: null,
   isPayrollDeducted: null,
 }));

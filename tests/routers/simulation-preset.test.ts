@@ -60,12 +60,6 @@ describe("glide paths by key", () => {
         { presetId: def, age: 60, assetClassId: bonds, allocation: "0.4" },
       ])
       .run();
-    db.insert(sqlite.glidePathAllocations)
-      .values([
-        { age: 60, assetClassId: stocks, allocation: "0.3" },
-        { age: 60, assetClassId: bonds, allocation: "0.7" },
-      ])
-      .run();
   });
   afterAll(() => ctx.cleanup());
 

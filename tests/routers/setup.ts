@@ -349,7 +349,6 @@ export async function seedProfilePlan(
     .values({
       profileId,
       personId,
-      returnAfterRetirement: "0.05",
       annualInflation,
       spendingRaise: "0.025",
       withdrawalStrategy: "fixed",

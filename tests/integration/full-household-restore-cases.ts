@@ -17,11 +17,6 @@ import {
   sortedRows,
 } from "./same-version-restore-cases";
 
-/** Backed-up tables nothing writes: the growth-model tag empties
- *  `glide_path_allocations` on every restore (each profile's glide path
- *  lives in `retirement_profile_glide_paths`). */
-const RETIRED_TABLES: readonly string[] = ["glide_path_allocations"];
-
 /** A closed year's record with a recorded part, a missing one, a null and fractions. */
 const YEAR_CLOSE_RECORD = {
   year: 2025,
@@ -128,16 +123,9 @@ async function seedFullHousehold(db: FenceDb["db"]) {
     salaryProfileId,
     retirementProfileId,
   });
-  const [brokerageGoal] = await db
+  await db
     .insert(s.brokerageGoals)
-    .values({ name: "Invented car", targetAmount: "30000", targetYear: 2030 })
-    .returning();
-  await db.insert(s.brokeragePlannedTransactions).values({
-    goalId: brokerageGoal!.id,
-    transactionDate: "2029-06-01",
-    amount: "5000",
-    description: "Invented deposit",
-  });
+    .values({ name: "Invented car", targetAmount: "30000", targetYear: 2030 });
   await db
     .insert(s.historicalNotes)
     .values({ year: 2025, field: "grossIncome", note: "Invented note" });
@@ -177,13 +165,6 @@ async function seedFullHousehold(db: FenceDb["db"]) {
       relocationContributionProfileId: null,
       moveYear: 2030,
     },
-  });
-  await db.insert(s.simulationUserPresets).values({
-    name: "Invented preset",
-    returnMean: "0.06",
-    returnStdDev: "0.12",
-    inflationMean: "0.03",
-    inflationStdDev: "0.01",
   });
   const [service] = await db
     .insert(s.utilityService)
@@ -268,9 +249,6 @@ async function seedFullHousehold(db: FenceDb["db"]) {
     .insert(s.paycheckEarnings)
     .values({ jobId, earningName: "Invented stipend" });
   await db
-    .insert(s.budgetIncomeAdjustments)
-    .values({ jobId, monthDate: "2026-02-01", amount: "150" });
-  await db
     .insert(s.accountBasis)
     .values({ performanceAccountId, ownerPersonId: personId, year: 2025 });
   await db.insert(s.savingsGoalCategoryLinks).values(
@@ -341,7 +319,7 @@ export function fullHouseholdRestoreCases(fresh: () => Promise<FenceDb>) {
     const empty = VERSION_TABLE_NAMES.filter(
       (t) => (backup.tables[t] ?? []).length === 0,
     );
-    expect(empty).toEqual(RETIRED_TABLES);
+    expect(empty).toEqual([]);
 
     const second = await fresh();
     try {

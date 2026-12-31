@@ -199,7 +199,7 @@ export async function computeStrategyComparison(
     retirementAge: plan.retirementAge,
     run: plan.compared.run,
   };
-  await writeProjectionCache(ctx.db, inputHash, result, null);
+  await writeProjectionCache(ctx.db, inputHash, result);
   return { ...result, ...uncached };
 }
 

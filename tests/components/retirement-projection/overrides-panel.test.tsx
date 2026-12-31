@@ -332,28 +332,9 @@ describe("OverridesPanel", () => {
     expect(screen.queryByText(/Account Routing/)).not.toBeInTheDocument();
   });
 
-  it("a working-year routing row an older version saved says it does nothing, and can only be deleted", () => {
-    const setAccumOverrides = vi.fn();
-    const saved = [
-      { year: RET_YEAR - 5, routingMode: "waterfall" as const, notes: "Old" },
-    ];
-    const s = baseMockState({ setAccumOverrides, accumOverrides: saved });
-    render(<OverridesPanel state={s} />);
-    expect(screen.getByText("Account Routing")).toBeInTheDocument();
-    expect(
-      screen.getByText("No longer does anything. It can be deleted. · (Old)"),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/active/)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Edit")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByLabelText("Delete"));
-    expect(setAccumOverrides.mock.calls[0]![0](saved)).toEqual([]);
-  });
-
-  it("a cap saved in one row with old routing shows and edits as the cap", () => {
+  it("a saved cap shows and edits as the cap", () => {
     const s = baseMockState({
-      accumOverrides: [
-        { year: 2030, contributionRate: 0.2, routingMode: "waterfall" },
-      ],
+      accumOverrides: [{ year: 2030, contributionRate: 0.2 }],
     });
     render(<OverridesPanel state={s} />);
     expect(screen.getByText("Contribution cap: 20.0%")).toBeInTheDocument();

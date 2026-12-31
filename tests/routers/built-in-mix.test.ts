@@ -33,7 +33,6 @@ async function seedPlan(
     .values({
       personId: ids[0]!,
       profileId,
-      returnAfterRetirement: "0.04",
       annualInflation: "0.03",
     })
     .run();

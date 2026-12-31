@@ -229,7 +229,6 @@ const BLANK_ROW: AccountRow = {
   ownership: "individual",
   performanceAccountId: null,
   targetAnnual: null,
-  allocationPriority: 0,
   notes: null,
   isPayrollDeducted: null,
   priorYearContribAmount: "0",

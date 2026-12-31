@@ -99,10 +99,8 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
       .insert(schema.retirementSettings)
       .values({
         personId,
-        returnAfterRetirement: "0.06",
         annualInflation: "0.03",
         taxMultiplier: "1.0",
-        grossUpForTaxes: true,
         enableRothConversions: false,
         withdrawalStrategy: "fixed",
         gkSkipInflationAfterLoss: true,

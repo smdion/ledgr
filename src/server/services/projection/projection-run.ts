@@ -109,20 +109,9 @@ export const accumulationOverrideArraySchema = z.array(
   z.object({
     year: z.number().int(),
     contributionRate: z.number().min(0).max(1).optional(),
-    routingMode: z.enum(["waterfall", "percentage"]).optional(),
-    accountOrder: z.array(z.enum(accountCategoryEnum())).optional(),
-    // Per-category fields set only some categories (the engine's Partial).
-    accountSplits: z
-      .partialRecord(z.enum(accountCategoryEnum()), z.number())
-      .optional(),
+    // Sets only some categories (the engine's Partial).
     taxSplits: z
       .partialRecord(z.enum(accountCategoryEnum()), z.number().min(0).max(1))
-      .optional(),
-    taxTypeCaps: z
-      .object({
-        traditional: z.number().optional(),
-        roth: z.number().optional(),
-      })
       .optional(),
     lumpSums: lumpSumSchema,
     reset: z.boolean().optional(),

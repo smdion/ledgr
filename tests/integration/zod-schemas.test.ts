@@ -196,11 +196,7 @@ describe("extraPaycheckRoutingSchema", () => {
         },
       ],
       overrides: [{ month: "2026-06", splits: [{ goalId: 1, pct: 100 }] }],
-      baseNetPayPerCheck: 1000,
-      baseYear: 2026,
       yearlyGrowth: { "2027": { type: "pct", value: 3 } },
-      payPeriod: "biweekly",
-      anchorPayDate: "2026-01-02",
       enabled: true,
     });
     expect(result.success).toBe(true);

@@ -47,7 +47,6 @@ function settingsRow(
 ): typeof schema.retirementSettings.$inferInsert {
   return {
     personId,
-    returnAfterRetirement: "0.05",
     annualInflation: "0.03",
     filingStatus: "Single",
   };

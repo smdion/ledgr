@@ -21,7 +21,6 @@ type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 
 const household = {
   endAge: 95,
-  returnAfterRetirement: "0.05",
   annualInflation: "0.025",
 };
 

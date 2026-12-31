@@ -66,17 +66,13 @@ describe("projection router — retirementProfileId (view a non-active Retiremen
     db.insert(schema.retirementSettings)
       .values({
         personId,
-        returnAfterRetirement: "0.05",
         annualInflation: "0.03",
         spendingRaise: "0.025",
         taxMultiplier: "1.0",
-        grossUpForTaxes: true,
         withdrawalStrategy: "fixed",
         gkSkipInflationAfterLoss: true,
         enableRothConversions: false,
         enableIrmaaAwareness: false,
-        enableAcaAwareness: false,
-        householdSize: 2,
         filingStatus: "MFJ",
       })
       .run();
@@ -115,7 +111,6 @@ describe("projection router — retirementProfileId (view a non-active Retiremen
       profileId: secondProfileId,
       retirementAge: 55,
       endAge: 90,
-      returnAfterRetirement: "0.05",
       annualInflation: "0.03",
     });
     await caller.retirement.retirementProfilePeople.upsertPerson({

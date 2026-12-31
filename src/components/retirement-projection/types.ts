@@ -136,13 +136,7 @@ export type AccumOverride = {
   year: number;
   personName?: string; // when set, override applies to this person only
   contributionRate?: number;
-  /** The working-year routing a saved row can still hold, with accountOrder, accountSplits
-   *  and taxTypeCaps. The Projection reads none of them; the bridge release drops them. */
-  routingMode?: "waterfall" | "percentage";
-  accountOrder?: AccountCategory[];
-  accountSplits?: Partial<Record<AccountCategory, number>>;
   taxSplits?: Record<string, number>;
-  taxTypeCaps?: Partial<Record<"traditional" | "roth", number>>;
   lumpSums?: Array<{
     id: string;
     amount: number;

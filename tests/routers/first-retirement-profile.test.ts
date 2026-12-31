@@ -31,7 +31,6 @@ type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 const anchor = {
   retirementAge: 65,
   endAge: 95,
-  returnAfterRetirement: "0.05",
   annualInflation: "0.025",
 };
 
@@ -110,7 +109,6 @@ describe("first Retirement profile", () => {
       personId: primary,
       retirementAge: 62,
       endAge: 93,
-      returnAfterRetirement: "0.07",
       annualInflation: "0.03",
     });
     const after = await ctx.caller.projection.getProjectionMetadata({});

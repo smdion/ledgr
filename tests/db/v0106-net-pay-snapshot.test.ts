@@ -15,6 +15,7 @@ import { convertBackup } from "@/lib/db/migrate/migration-converters";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
 import { pgJournal } from "../helpers/release-journals";
 import { expectRestoreReplaySafe } from "./converter-replay";
+import { withoutUnreadRouting } from "./unread-values-cases";
 import {
   JOBS,
   PROFILES,
@@ -142,7 +143,9 @@ describe("the money tag's extra-paycheck snapshots", () => {
       BEFORE,
       CURRENT,
     );
-    expect(salariesOf(tables)).toEqual(PROFILES.map((c) => c.after));
+    expect(salariesOf(tables)).toEqual(
+      PROFILES.map((c) => withoutUnreadRouting(c.after)),
+    );
     expect(() =>
       transformBackupToCurrentSchema(backup(REFUSED), BEFORE, CURRENT),
     ).toThrow(MigrationRefusal);

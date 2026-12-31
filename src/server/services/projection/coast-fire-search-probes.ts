@@ -52,9 +52,8 @@ export function coastFireProbes(
   });
   /** Keeps a run that went through every trial, so a later call at its age reads it. */
   const keep = async (coastAge: number, result: MonteCarloResult) => {
-    const input = probeInput(coastAge);
-    const hash = hashEngineInput("coastFireProbe", input);
-    await writeProjectionCache(context.db, hash, result, input.seed);
+    const hash = hashEngineInput("coastFireProbe", probeInput(coastAge));
+    await writeProjectionCache(context.db, hash, result);
     const run = { result, computedAt: writeStamp() };
     runs.set(coastAge, Promise.resolve(run));
     return run;

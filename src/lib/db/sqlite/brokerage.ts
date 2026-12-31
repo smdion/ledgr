@@ -25,21 +25,3 @@ export const brokerageGoals = sqliteTable(
   },
   (table) => [index("brokerage_goals_is_active_idx").on(table.isActive)],
 );
-
-export const brokeragePlannedTransactions = sqliteTable(
-  "brokerage_planned_transactions",
-  {
-    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
-    goalId: integer("goal_id")
-      .notNull()
-      .references(() => brokerageGoals.id, { onDelete: "cascade" }),
-    transactionDate: text("transaction_date").notNull(),
-    amount: decimalText("amount").notNull(), // positive = deposit, negative = withdrawal
-    description: text("description").notNull(),
-    isRecurring: integer("is_recurring", { mode: "boolean" })
-      .notNull()
-      .default(false),
-    recurrenceMonths: integer("recurrence_months"), // if recurring, repeat every N months
-  },
-  (table) => [index("brokerage_planned_tx_goal_id_idx").on(table.goalId)],
-);

@@ -56,11 +56,6 @@ export const performanceAccounts = pgTable(
      *  for Rule of 55 eligibility. Null = not separated / not applicable / not entered; the UI
      *  suggests one from linked jobs but never writes it. */
     separationDate: date("separation_date"),
-    /** Nothing reads or writes it: locked money is drawn last on every account. The column goes
-     *  in the bridge release. */
-    allowPenalizedWithdrawals: boolean("allow_penalized_withdrawals")
-      .notNull()
-      .default(false),
     parentCategory: text("parent_category").notNull(),
     isActive: boolean("is_active").notNull().default(true),
     displayOrder: integer("display_order").notNull().default(0),

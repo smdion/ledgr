@@ -506,7 +506,6 @@ describe("projection router — computeStrategyAnalysis", () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db, {
         filingStatus: "Single",
-        householdSize: 1,
         salaryAnnualIncrease: "0",
       });
       // More than the plan can pay: the claim-later lever is tried only on a plan that falls short.

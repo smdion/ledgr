@@ -71,7 +71,6 @@ const basePerfAccount: PerfAccount = {
   contributionScaling: "scales_with_salary",
   costBasis: "0",
   separationDate: null,
-  allowPenalizedWithdrawals: false,
   createdAt: "2026-01-01T00:00:00.000Z",
   partsOwner: "Alex",
 };
@@ -98,7 +97,6 @@ const baseContrib: Contrib = {
   ownership: "individual",
   performanceAccountId: 1,
   targetAnnual: null,
-  allocationPriority: 0,
   notes: null,
   isPayrollDeducted: null,
 };

@@ -93,8 +93,6 @@ describe("salaryEntryWriteSchema", () => {
         salaryEntry({ extraPaycheckRouting: routing(r) as never }),
       ).success;
     expect(write({})).toBe(true);
-    expect(write({ baseYear: 1800 })).toBe(false);
-    expect(write({ baseNetPayPerCheck: 1e15 })).toBe(false);
     expect(
       write({
         rules: [

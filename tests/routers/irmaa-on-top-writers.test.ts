@@ -25,7 +25,6 @@ const settings = (personId: number) => ({
   personId,
   retirementAge: 62,
   endAge: 95,
-  returnAfterRetirement: "0.05",
   annualInflation: "0.025",
 });
 

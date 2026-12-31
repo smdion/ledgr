@@ -60,7 +60,6 @@ const mockExtraPayments = [
     startDate: null,
     endDate: null,
     amount: "5000",
-    isActual: true,
     notes: "Bonus",
   },
 ];

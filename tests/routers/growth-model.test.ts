@@ -81,12 +81,6 @@ describe("growth model", () => {
     aggressive = preset("aggressive");
     systemMix(moderate, 0.6);
     systemMix(aggressive, 0.9);
-    db.insert(sqlite.glidePathAllocations)
-      .values([
-        { age: 40, assetClassId: stocks, allocation: "0.1" },
-        { age: 40, assetClassId: bonds, allocation: "0.9" },
-      ])
-      .run();
     onModerate = profile("GM Moderate", "default");
     onCustom = profile("GM Custom", "custom");
     otherCustom = profile("GM Other custom", "custom");

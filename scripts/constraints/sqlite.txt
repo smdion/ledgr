@@ -34,14 +34,8 @@ asset_class_params: primary key (id)
 asset_class_params: unique index asset_class_params_name_unique (name)
 brokerage_goals: index brokerage_goals_is_active_idx (is_active)
 brokerage_goals: primary key (id)
-brokerage_planned_transactions: foreign key (goal_id) references brokerage_goals(id) on delete cascade on update no action
-brokerage_planned_transactions: index brokerage_planned_tx_goal_id_idx (goal_id)
-brokerage_planned_transactions: primary key (id)
 budget_api_cache: primary key (id)
 budget_api_cache: unique index budget_api_cache_service_key_idx (service, cache_key)
-budget_income_adjustments: foreign key (job_id) references jobs(id) on delete cascade on update no action
-budget_income_adjustments: primary key (id)
-budget_income_adjustments: unique index budget_income_adjustments_job_month_idx (job_id, month_date)
 budget_item_category_links: foreign key (budget_item_id) references budget_items(id) on delete cascade on update no action
 budget_item_category_links: index budget_item_category_links_budget_item_id_idx (budget_item_id)
 budget_item_category_links: primary key (id)
@@ -80,12 +74,6 @@ contribution_profiles: unique index contribution_profiles_name_unique (name)
 debts: foreign key (owner_person_id) references people(id) on delete restrict on update no action
 debts: index debts_owner_person_id_idx (owner_person_id)
 debts: primary key (id)
-fpl_by_household: primary key (id)
-fpl_by_household: unique index fpl_by_household_year_idx (tax_year)
-glide_path_allocations: foreign key (asset_class_id) references asset_class_params(id) on delete cascade on update no action
-glide_path_allocations: index glide_path_asset_class_idx (asset_class_id)
-glide_path_allocations: primary key (id)
-glide_path_allocations: unique index glide_path_age_class_idx (age, asset_class_id)
 historical_notes: primary key (id)
 historical_notes: unique index historical_notes_year_field_idx (year, field)
 historical_salaries: foreign key (person_id) references people(id) on delete cascade on update no action
@@ -132,7 +120,6 @@ mc_preset_glide_paths: unique index mc_preset_gp_idx (preset_id, age, asset_clas
 mc_presets: index mc_presets_is_active_idx (is_active)
 mc_presets: primary key (id)
 mc_presets: unique index mc_presets_key_unique (key)
-mc_user_presets: primary key (id)
 mortgage_extra_payments: foreign key (loan_id) references mortgage_loans(id) on delete cascade on update no action
 mortgage_extra_payments: index mortgage_extra_payments_loan_id_idx (loan_id)
 mortgage_extra_payments: primary key (id)
@@ -153,8 +140,6 @@ paycheck_deductions: primary key (id)
 paycheck_earnings: foreign key (job_id) references jobs(id) on delete cascade on update no action
 paycheck_earnings: index paycheck_earnings_job_id_idx (job_id)
 paycheck_earnings: primary key (id)
-people: foreign key (spouse_person_id) references people(id) on delete set null on update no action
-people: index people_spouse_person_id_idx (spouse_person_id)
 people: primary key (id)
 performance_accounts: foreign key (owner_person_id) references people(id) on delete restrict on update no action
 performance_accounts: index idx_perf_accounts_inst_label (institution, account_label)

@@ -335,8 +335,8 @@ describe("people.create fans out to every existing retirement profile", () => {
       personId: personA,
       retirementAge: 63,
       endAge: 92,
-      returnAfterRetirement: "0.06",
       annualInflation: "0.03",
+      taxMultiplier: "1.2",
     });
     profileId = await seedRetirementProfile(db, "Current Plan");
     await seedRetirementProfilePerson(db, profileId, personA, {
@@ -392,7 +392,7 @@ describe("people.create fans out to every existing retirement profile", () => {
     expect(bRow).toBeDefined();
     expect(bRow!.profileId).toBe(profileId);
     // Cloned from A's household-grain values.
-    expect(bRow!.returnAfterRetirement).toBe("0.06");
+    expect(bRow!.taxMultiplier).toBe("1.2");
   });
 
   it("gives the new person a retirement_profile_people row too", async () => {
@@ -452,7 +452,7 @@ describe("people.create fans out to every existing retirement profile", () => {
       .all()
       .find((r) => r.personId === personA)!;
     db.insert(schema.retirementSettings)
-      .values({ ...aSettings, personId: f, returnAfterRetirement: "0.05" })
+      .values({ ...aSettings, personId: f, taxMultiplier: "1.1" })
       .run();
     const copy = await caller.retirement.retirementProfiles.duplicate({
       sourceProfileId: profileId,
@@ -461,7 +461,7 @@ describe("people.create fans out to every existing retirement profile", () => {
     const settings = (await caller.retirement.retirementSettings.list()).find(
       (s) => s.profileId === copy.id && s.personId === f,
     );
-    expect(settings!.returnAfterRetirement).toBe("0.05");
+    expect(settings!.taxMultiplier).toBe("1.1");
     const row = (await caller.retirement.retirementProfilePeople.list()).find(
       (p) => p.profileId === copy.id && p.personId === f,
     );

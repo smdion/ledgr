@@ -60,7 +60,6 @@ export function hashEngineInput(
 
 interface ProjectionCacheHit<TResult> {
   result: TResult;
-  seed: number | null;
   computedAt: Date;
 }
 
@@ -99,18 +98,15 @@ export async function readProjectionCache<TResult = unknown>(
 
   return {
     result: row.result as TResult,
-    seed: row.seed,
     computedAt: row.computedAt,
   };
 }
 
-/** Writes the row, with the seed a Simulation drew on (null for a result with no draws), and
- *  opportunistically evicts. */
+/** Writes the row and opportunistically evicts. */
 export async function writeProjectionCache(
   db: Db,
   inputHash: string,
   result: unknown,
-  seed: number | null,
 ): Promise<void> {
   const now = writeStamp();
   const expiresAt = new Date(now.getTime() + TTL_MS);
@@ -118,7 +114,6 @@ export async function writeProjectionCache(
     .insert(schema.projectionCache)
     .values({
       inputHash,
-      seed,
       result,
       computedAt: now,
       expiresAt,
@@ -130,7 +125,7 @@ export async function writeProjectionCache(
         schema.projectionCache.inputHash,
         schema.projectionCache.engineVersion,
       ],
-      set: { seed, result, computedAt: now, expiresAt, lastReadAt: now },
+      set: { result, computedAt: now, expiresAt, lastReadAt: now },
     });
 
   // Fire-and-forget: eviction is housekeeping, so it must not add DB round

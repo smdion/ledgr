@@ -35,7 +35,6 @@ describe("buildEnginePayload — pay but no contribution accounts", () => {
       .insert(schema.retirementSettings)
       .values({
         personId,
-        returnAfterRetirement: "0.04",
         annualInflation: "0.03",
         filingStatus: "Single",
       })

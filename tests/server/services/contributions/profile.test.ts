@@ -32,7 +32,6 @@ describe("applyContribActiveFields", () => {
     isPayrollDeducted: true,
     performanceAccountId: null,
     targetAnnual: null,
-    allocationPriority: null,
     displayOrder: 0,
     createdAt: "2025-01-01",
     updatedAt: "2025-01-01",

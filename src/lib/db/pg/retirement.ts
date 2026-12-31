@@ -31,10 +31,6 @@ export const retirementSettings = pgTable(
     personId: integer("person_id")
       .notNull()
       .references(() => people.id, { onDelete: "restrict" }),
-    returnAfterRetirement: decimal("return_after_retirement", {
-      precision: 8,
-      scale: 6,
-    }).notNull(),
     annualInflation: decimal("annual_inflation", {
       precision: 8,
       scale: 6,
@@ -47,15 +43,11 @@ export const retirementSettings = pgTable(
     taxMultiplier: decimal("tax_multiplier", { precision: 8, scale: 6 })
       .notNull()
       .default("1.0"),
-    /** Read by nothing; the bridge drops it. */
-    grossUpForTaxes: boolean("gross_up_for_taxes").notNull().default(true),
     /** Target marginal rate for Roth optimization (e.g. 0.12 = stay in 12% bracket); writers keep it set. */
     rothBracketTarget: decimal("roth_bracket_target", {
       precision: 8,
       scale: 6,
     }).default("0.12"),
-    /** Read by nothing (`REMOVED_SETTINGS`); the bridge drops it. */
-    rothBracketOverlay: boolean("roth_bracket_overlay"),
     /** Enable automatic Roth conversions during decumulation (fills target bracket). */
     enableRothConversions: boolean("enable_roth_conversions")
       .notNull()
@@ -69,12 +61,6 @@ export const retirementSettings = pgTable(
     withdrawalStrategy: varchar("withdrawal_strategy", { length: 30 })
       .notNull()
       .default("fixed"),
-    /** Read by nothing; the bridge drops it. */
-    discretionaryWithdrawalOrder: varchar("discretionary_withdrawal_order", {
-      length: 20,
-    })
-      .notNull()
-      .default("roth_first"),
     /** The household's `withdrawalRoutingMode` (WHICH accounts fund a year; `withdrawalStrategy`
      *  is HOW MUCH), read by `buildDecumulationDefaults`. An enum in zod
      *  (`retirementSettingsInput`), not a CHECK (that forces SQLite's table recreate). */
@@ -184,43 +170,21 @@ export const retirementSettings = pgTable(
     rmdExcessTargetPerformanceAccountId: integer(
       "rmd_excess_target_performance_account_id",
     ).references(() => performanceAccounts.id, { onDelete: "set null" }),
-    /** The removed "Maximize QCD" switch: nothing reads it, and the bridge release drops it. */
-    qcdMaximize: boolean("qcd_maximize").notNull().default(false),
-    /** Read by nothing; the bridge drops it. */
-    rmdSmoothingEnabled: boolean("rmd_smoothing_enabled")
-      .notNull()
-      .default(false),
-    /** Read by nothing; the bridge drops it. */
-    rmdSmoothingMaxBracketTarget: decimal("rmd_smoothing_max_bracket_target", {
-      precision: 8,
-      scale: 6,
-    }),
     /** Enable IRMAA awareness — constrain Roth conversions/withdrawals near Medicare surcharge cliffs (65+). */
     enableIrmaaAwareness: boolean("enable_irmaa_awareness")
       .notNull()
       .default(false),
     /** Years someone with a job has stopped: stop saving altogether. */
     gapYearStopSaving: boolean("gap_year_stop_saving").notNull().default(false),
-    /** Those years, draw what pay doesn't cover; off, spending is cut to it. */
-    gapYearDraws: boolean("gap_year_draws").notNull().default(true),
     /** IRMAA surcharges are paid on top of the retirement budget, not inside
      *  it. The surcharge only: base Part B and D premiums aren't modeled. */
     irmaaOnTopOfBudget: boolean("irmaa_on_top_of_budget")
       .notNull()
       .default(false),
-    /** The removed marketplace (ACA) check's switch: nothing reads it, and the bridge release drops it. */
-    enableAcaAwareness: boolean("enable_aca_awareness")
-      .notNull()
-      .default(false),
-    /** The same check's household size: nothing reads it, and the bridge release drops it. */
-    householdSize: integer("household_size").notNull().default(2),
     /** Filing status for retirement projections. Null = "Auto": follow
      *  this year's filing status (lib/pure/tax/filing-status.ts — the household
      *  setting). Resolved by resolveRetirementFilingStatus. */
     filingStatus: text("filing_status").$type<ReturnFilingStatus>(),
-
-    // --- Retirement Profiles migration, step A (expand) ---------------------
-    // Added additively; nothing reads them yet (step B switches the reads).
 
     /** The profile this row belongs to; with person_id, the row's key (unique index below).
      *  Nullable only because SQLite can't SET NOT NULL without a table recreate: every write
@@ -240,11 +204,6 @@ export const retirementSettings = pgTable(
       },
     ),
     distributionTaxRateRoth: decimal("distribution_tax_rate_roth", {
-      precision: 8,
-      scale: 6,
-    }),
-    /** A flat extra rate on HSA draws: nothing reads it, and the bridge release drops it. */
-    distributionTaxRateHsa: decimal("distribution_tax_rate_hsa", {
       precision: 8,
       scale: 6,
     }),

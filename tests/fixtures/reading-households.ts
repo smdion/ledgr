@@ -153,7 +153,6 @@ function plan(
   db.insert(schema.retirementSettings)
     .values({
       personId,
-      returnAfterRetirement: String(RETURN_LATER),
       annualInflation: String(INFLATION),
       spendingRaise: String(SPENDING_RAISE),
       ...settings,

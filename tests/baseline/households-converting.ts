@@ -27,7 +27,6 @@ export function conversionVariant(base: Household): Household {
     returnRates: [[0, "0.06"]],
     settings: {
       ...base.settings,
-      returnAfterRetirement: "0.05",
       enableRothConversions: true,
     },
   };

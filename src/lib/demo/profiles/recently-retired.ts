@@ -611,7 +611,6 @@ export const recentlyRetiredProfile: DemoProfile = {
     personName: "James",
     retirementAge: 65,
     endAge: 95,
-    returnAfterRetirement: "0.05",
     annualInflation: "0.025",
     salaryAnnualIncrease: "0",
     fiRate: "0.035",

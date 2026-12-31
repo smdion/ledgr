@@ -24,7 +24,6 @@ export async function seedRetirementSettings(
   const personId = personIdByName.get(rs.personName)!;
   await db.insert(schema.retirementSettings).values({
     personId,
-    returnAfterRetirement: rs.returnAfterRetirement,
     annualInflation: rs.annualInflation,
     withdrawalStrategy: rs.withdrawalStrategy,
     ...NEW_HOUSEHOLD_ROW,
@@ -43,7 +42,6 @@ export async function seedRetirementSettings(
       if (prsPersonId && prsPersonId !== personId) {
         await db.insert(schema.retirementSettings).values({
           personId: prsPersonId,
-          returnAfterRetirement: rs.returnAfterRetirement,
           annualInflation: rs.annualInflation,
           withdrawalStrategy: rs.withdrawalStrategy,
           ...NEW_HOUSEHOLD_ROW,

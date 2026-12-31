@@ -200,8 +200,7 @@ the lenient readers and converters. Each item leaves this list in the change tha
 - **Store what was typed.** A closed year's Net Worth row keeps copies of totals. Home value is stored on a loan.
 - **Every profile is its own world.** Lump sums, routing and salary changes by year are still household-wide.
 - **Security.** Demo copies that an older version made inside a household's PostgreSQL database stay there, unread,
-  until a migration or the bridge removes them. So do the group names older versions saved for each permission. A
-  demo-only server on SQLite serves the one database it is given.
+  until a migration or the bridge removes them. A demo-only server on SQLite serves the one database it is given.
 - **Code standards.** Budget columns are known by position, and the active profile by a loose id. Some work that
   needs the database still lives in router procedures.
 - **Smaller known limits.** "Money left each month" misses a contribution paid from the bank with no budget line.

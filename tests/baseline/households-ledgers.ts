@@ -158,11 +158,7 @@ export const LEDGER_HOUSEHOLDS: Household[] = [
         ssStartAge: 67,
       },
     },
-    settings: ledgerSettings("MFJ", "0.06", "0.03", "0.03", [
-      "401k",
-      "ira",
-      "hsa",
-    ]),
+    settings: ledgerSettings("MFJ", "0.03", "0.03", ["401k", "ira", "hsa"]),
     returnRates: [[0, "0.06"]],
   },
   {
@@ -279,7 +275,7 @@ export const LEDGER_HOUSEHOLDS: Household[] = [
         ssStartAge: 67,
       },
     },
-    settings: ledgerSettings("MFJ", "0.05", "0.03", "0.03", ["403b", "401k"]),
+    settings: ledgerSettings("MFJ", "0.03", "0.03", ["403b", "401k"]),
     returnRates: [[0, "0.05"]],
   },
   {
@@ -363,7 +359,7 @@ export const LEDGER_HOUSEHOLDS: Household[] = [
         ssStartAge: 62,
       },
     },
-    settings: ledgerSettings("MFJ", "0.05", "0.03", "0", ["401k", "ira"]),
+    settings: ledgerSettings("MFJ", "0.03", "0", ["401k", "ira"]),
     returnRates: [[0, "0.05"]],
   },
   {
@@ -427,10 +423,7 @@ export const LEDGER_HOUSEHOLDS: Household[] = [
         ssStartAge: 67,
       },
     },
-    settings: ledgerSettings("Single", "0.05", "0.03", "0", [
-      "brokerage",
-      "ira",
-    ]),
+    settings: ledgerSettings("Single", "0.03", "0", ["brokerage", "ira"]),
     returnRates: [[0, "0.05"]],
   },
   {
@@ -535,10 +528,7 @@ export const LEDGER_HOUSEHOLDS: Household[] = [
         ssStartAge: 67,
       },
     },
-    settings: ledgerSettings("Single", "0.05", "0.03", "0.03", [
-      "401k",
-      "brokerage",
-    ]),
+    settings: ledgerSettings("Single", "0.03", "0.03", ["401k", "brokerage"]),
     returnRates: [
       [0, "0.07"],
       [60, "0.05"],
@@ -583,7 +573,7 @@ export const LEDGER_HOUSEHOLDS: Household[] = [
     retirement: {
       A: { retirementAge: 49, endAge: 77, ssMonthly: "0.00", ssStartAge: 67 },
     },
-    settings: ledgerSettings("Single", "0.06", "0.03", "0", ["ira"]),
+    settings: ledgerSettings("Single", "0.03", "0", ["ira"]),
     returnRates: [[0, "0.06"]],
   },
   {
@@ -630,7 +620,7 @@ export const LEDGER_HOUSEHOLDS: Household[] = [
         ssStartAge: 67,
       },
     },
-    settings: ledgerSettings("Single", "0.05", "0.03", "0", ["ira"]),
+    settings: ledgerSettings("Single", "0.03", "0", ["ira"]),
     returnRates: [[0, "0.05"]],
   },
 ];

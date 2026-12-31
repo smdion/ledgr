@@ -49,7 +49,7 @@ describe("the Roth-overlay tag", () => {
     expect(r.updates.map((u) => u.id)).toEqual(WRITTEN);
   });
 
-  it("a backup from before the tag, with no switch column, converts the same", () => {
+  it("a backup with no switch column restores to the target it read, and the unread switch goes", () => {
     const before = TAGS[TAGS.indexOf(ROTH_OVERLAY_TAG) - 1]!;
     const { tables } = transformBackupToCurrentSchema(
       backup(true),
@@ -57,7 +57,10 @@ describe("the Roth-overlay tag", () => {
       TAGS.at(-1)!,
     );
     expect(settingsOf(tables)).toEqual(
-      ROWS.filter((c) => c.overlay === undefined).map((c) => c.after),
+      ROWS.filter((c) => c.overlay === undefined).map((c) => ({
+        target: c.after.target,
+        overlay: undefined,
+      })),
     );
   });
 });

@@ -274,7 +274,7 @@ describe("resolveProjectionOverrides, one refused part of a saved set", () => {
 });
 
 describe("resolveProjectionOverrides, one refused part of a saved accumulation set", () => {
-  it("leaves out a refused mode beside valid splits, and the whole row of a refused reset", async () => {
+  it("leaves out a refused cap beside valid splits, and the whole row of a refused reset", async () => {
     const ctx = await createTestCaller();
     vi.spyOn(console, "log").mockImplementation(() => {});
     try {
@@ -283,7 +283,7 @@ describe("resolveProjectionOverrides, one refused part of a saved accumulation s
         .values({
           overrideType: "accumulation",
           overrides: [
-            { year: 2031, routingMode: "x", accountSplits: { "401k": 1 } },
+            { year: 2031, contributionRate: "x", taxSplits: { "401k": 1 } },
             // A reset row reverts and ignores the rest: never half of it.
             { year: 2032, reset: "yes", contributionRate: 0.1 },
             { year: 2033, contributionRate: 0.2 },
@@ -297,11 +297,11 @@ describe("resolveProjectionOverrides, one refused part of a saved accumulation s
         notes,
       );
       expect(read.accumulationOverrides).toEqual([
-        { year: 2031, accountSplits: { "401k": 1 } },
+        { year: 2031, taxSplits: { "401k": 1 } },
         { year: 2033, contributionRate: 0.2 },
       ]);
       expect(notes).toEqual([
-        expect.stringMatching(/2031.*routing mode.*"x"/),
+        expect.stringMatching(/2031.*contribution rate.*"x"/),
         expect.stringMatching(/"reset":"yes".*its year, or its reset/),
       ]);
     } finally {

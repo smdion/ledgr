@@ -104,7 +104,6 @@ function seedHousehold(db: BetterSQLite3Database<typeof schema>) {
     .values({
       profileId,
       personId: ids.personId,
-      returnAfterRetirement: "0.05",
       annualInflation: "0.03",
       filingStatus: "MFJ",
     })
@@ -466,8 +465,7 @@ describe("saved settings naming an account type this version doesn't know", () =
           overrides: [
             {
               year: 2040,
-              accountOrder: ["future_type", "401k"],
-              accountSplits: { future_type: 0.5, "401k": 0.5 },
+              taxSplits: { future_type: 0.5, "401k": 0.5 },
               // Two equal lump sums to it: both are counted in the note.
               lumpSums: [
                 { amount: 5000, targetAccount: "future_type" },
@@ -514,8 +512,7 @@ describe("saved settings naming an account type this version doesn't know", () =
     expect(input.accumulationOverrides).toEqual([
       {
         year: 2040,
-        accountOrder: ["401k"],
-        accountSplits: { "401k": 0.5 },
+        taxSplits: { "401k": 0.5 },
         lumpSums: [{ amount: 3000, targetAccount: "401k" }],
       },
     ]);
@@ -624,7 +621,7 @@ describe("a saved lump sum to a parent category this version doesn't know", () =
         overrides: [
           {
             year: 2040,
-            accountOrder: ["401k"],
+            taxSplits: { "401k": 0.5 },
             lumpSums: [
               {
                 amount: 4000,
@@ -649,7 +646,7 @@ describe("a saved lump sum to a parent category this version doesn't know", () =
     expect(input.accumulationOverrides).toEqual([
       {
         year: 2040,
-        accountOrder: ["401k"],
+        taxSplits: { "401k": 0.5 },
         lumpSums: [{ amount: 3000, targetAccount: "401k" }],
       },
     ]);
@@ -663,45 +660,13 @@ describe("a saved lump sum to a parent category this version doesn't know", () =
   });
 });
 
-describe("a saved savings order naming only an account type this version doesn't know", () => {
-  /** The household's projection by year, with `overrides` saved first. */
-  async function projectionByYear(overrides?: Record<string, unknown>[]) {
-    const ctx = await createTestCaller();
-    try {
-      seedHousehold(ctx.db);
-      if (overrides)
-        ctx.db
-          .insert(schema.projectionOverrides)
-          .values({ overrideType: "accumulation", overrides })
-          .run();
-      const { result } = await ctx.caller.projection.computeProjection({});
-      return result!;
-    } finally {
-      ctx.cleanup();
-    }
-  }
-
-  it("routes contributions as with no row, and says so", async () => {
-    // No contribution accounts: the savings order routes each year's saving.
-    const without = await projectionByYear();
-    const withRow = await projectionByYear([
-      { year: 2030, accountOrder: ["future_type"] },
-    ]);
-    expect(withRow.projectionByYear).toEqual(without.projectionByYear);
-    expect(withRow.warnings).toContain(
-      `Account type "future_type", which this version doesn't know, is left out of Changes by year for 2030. Update Ledgr or change that setting.`,
-    );
-  });
-});
-
 describe("the saved sets the editors read and save, naming an account type this version doesn't know", () => {
   let ctx: Ctx;
-  // A newer Ledgr's row (the save path refuses it): an order entry, a split
-  // and a lump sum for a type this version doesn't know, beside known ones.
+  // A newer Ledgr's row (the save path refuses it): a split and a
+  // lump sum for a type this version doesn't know, beside known ones.
   const newerRow = {
     year: 2030,
-    accountOrder: ["future_type", "401k"],
-    accountSplits: { future_type: 0.5, "401k": 0.5 },
+    taxSplits: { future_type: 0.5, "401k": 0.5 },
     lumpSums: [
       { amount: 5000, targetAccount: "future_type" },
       { amount: 3000, targetAccount: "401k" },
@@ -752,8 +717,7 @@ describe("the saved sets the editors read and save, naming an account type this 
     expect(rows).toEqual([
       {
         year: 2030,
-        accountOrder: ["401k"],
-        accountSplits: { "401k": 0.5 },
+        taxSplits: { "401k": 0.5 },
         lumpSums: [{ amount: 3000, targetAccount: "401k" }],
       },
       known2035,
@@ -784,8 +748,7 @@ describe("the saved sets the editors read and save, naming an account type this 
     const edited = [
       {
         year: 2030,
-        accountOrder: ["401k"],
-        accountSplits: { "401k": 0.5 },
+        taxSplits: { "401k": 0.5 },
         lumpSums: [{ amount: 3000, targetAccount: "401k" }],
       },
       { year: 2035, contributionRate: 0.2 },

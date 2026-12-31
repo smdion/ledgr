@@ -141,7 +141,6 @@ function person(
     .values({
       profileId,
       personId: id,
-      returnAfterRetirement: "0.04",
       annualInflation: "0.03",
       filingStatus: "Single",
     })

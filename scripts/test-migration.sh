@@ -234,7 +234,7 @@ fi
 # app_settings gains the upgrade-backup flag; a pending migration's
 # converters or plain SQL may grow, shrink or drop the tables they declare. Every other table
 # is unchanged (scripts/row-count-changes.awk).
-REFERENCE_TABLES="contribution_limits tax_brackets ltcg_brackets irmaa_brackets fpl_by_household tax_params"
+REFERENCE_TABLES="contribution_limits tax_brackets ltcg_brackets irmaa_brackets tax_params"
 if [[ "$DIALECT" == postgresql ]]; then
   TABLES_SQL="SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' AND table_name <> 'app_settings'"
   MIGRATIONS_TABLE="drizzle.__drizzle_migrations"

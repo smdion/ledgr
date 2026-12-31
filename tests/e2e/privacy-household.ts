@@ -176,7 +176,6 @@ function seed(db: Db): void {
     .values({
       personId: person.id,
       profileId: profile.id,
-      returnAfterRetirement: "0.05",
       annualInflation: "0.03",
       filingStatus: "Single",
     })

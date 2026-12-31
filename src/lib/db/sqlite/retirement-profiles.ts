@@ -14,7 +14,6 @@ import { decimalText } from "../sqlite-decimal";
 import { people } from "./people";
 import { budgetProfiles } from "./budget";
 import type { SimulationPresetKey } from "@/lib/constants";
-import type { GrowthChoice } from "@/lib/constants/growth-choice";
 import type { ReturnSource } from "@/lib/constants/return-source";
 import {
   FI_SPENDING_DEFAULT,
@@ -64,9 +63,6 @@ export const retirementProfiles = sqliteTable(
       .notNull()
       .default("history")
       .$type<ReturnSource>(),
-    /** Stored, never read: no figure takes a per-profile growth choice. Closed set:
-     *  GROWTH_CHOICES. */
-    growth: text("growth").notNull().default("table").$type<GrowthChoice>(),
     /** The FI rate: the FI target is yearly spending over it. No withdrawal strategy reads it.
      *  Null (a profile with no settings rows at the upgrade) reads the default 4%. */
     fiRate: decimalText("fi_rate"),

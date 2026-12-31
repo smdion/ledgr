@@ -229,7 +229,6 @@ describe("PersonPaycheck", () => {
       autoMaximize: false,
       isActive: true,
       targetAnnual: null,
-      allocationPriority: 0,
       notes: null,
       performanceAccountId: id,
     });

@@ -113,6 +113,6 @@ export async function sharedSimulation(
   if (runId !== undefined) shared.runIds.add(runId);
   const run = await wait(key, shared, ctx.signal);
   // Each caller writes through its own db: a demo request's db ends with that request.
-  await writeProjectionCache(ctx.db, key, run.result, input.seed);
+  await writeProjectionCache(ctx.db, key, run.result);
   return run;
 }

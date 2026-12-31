@@ -127,8 +127,6 @@ export function OverridesPanel({
     return items.sort((a, b) => a.year - b.year);
   }, [state, canEdit]);
 
-  const activeCount = allOverrides.filter((item) => !item.doesNothing).length;
-
   const resetWizard = () => {
     setShowWizard(false);
     setWizardStep("year");
@@ -307,7 +305,7 @@ export function OverridesPanel({
       <OverridesHeader
         onToggle={canEdit ? toggleWizard : undefined}
         showWizard={showWizard}
-        activeCount={activeCount}
+        activeCount={allOverrides.length}
       />
 
       {showWizard && (

@@ -53,7 +53,6 @@ const createTestCaller = createTestCallerFor({
 /** A single person's household with no raise rate stored. */
 const SINGLE_NO_RAISE_STORED: ProjectionHousehold = {
   filingStatus: "Single",
-  householdSize: 1,
   salaryAnnualIncrease: null,
 };
 
@@ -80,34 +79,26 @@ async function seedMfjPiaHousehold(
   db.insert(schema.retirementSettings)
     .values({
       personId: workerId,
-      returnAfterRetirement: "0.05",
       annualInflation: "0.03",
       spendingRaise: "0.025",
       taxMultiplier: "1.0",
-      grossUpForTaxes: true,
       withdrawalStrategy: "fixed",
       gkSkipInflationAfterLoss: true,
       enableRothConversions: false,
       enableIrmaaAwareness: false,
-      enableAcaAwareness: false,
-      householdSize: 2,
       filingStatus: "MFJ",
     })
     .run();
   db.insert(schema.retirementSettings)
     .values({
       personId: spouseId,
-      returnAfterRetirement: "0.05",
       annualInflation: "0.03",
       spendingRaise: "0.025",
       taxMultiplier: "1.0",
-      grossUpForTaxes: true,
       withdrawalStrategy: "fixed",
       gkSkipInflationAfterLoss: true,
       enableRothConversions: false,
       enableIrmaaAwareness: false,
-      enableAcaAwareness: false,
-      householdSize: 2,
       filingStatus: "MFJ",
     })
     .run();

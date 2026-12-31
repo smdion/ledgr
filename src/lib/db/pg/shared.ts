@@ -1,7 +1,5 @@
 // Part of the Drizzle schema (PostgreSQL) — types shared by the tables; see schema-pg.ts.
 
-import type { PayPeriod } from "@/lib/config/enum-values";
-
 /** One date-ranged rule directing an extra paycheck to one or more savings goals. */
 export type ExtraPaycheckRule = {
   /** "YYYY-MM" — first month this rule applies (inclusive). */
@@ -27,14 +25,6 @@ export type YearlyGrowthEntry = { type: "pct" | "dollar"; value: number };
 export type ExtraPaycheckRoutingData = {
   rules: ExtraPaycheckRule[];
   overrides?: ExtraPaycheckOverride[];
-  /**
-   * An earlier version's saved copy of the job's net pay and schedule. Nothing reads these four:
-   * both are worked out on each read. They stay in stored entries until the bridge release.
-   */
-  baseNetPayPerCheck?: number;
-  baseYear?: number;
-  payPeriod?: PayPeriod;
-  anchorPayDate?: string | null;
   /**
    * Per-year growth keyed by year ("2027"): pct = % increase (3 = 3%); dollar = a one-time
    * bump compounding into later years. Missing years grow 0%.

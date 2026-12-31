@@ -72,7 +72,6 @@ export async function seedRetirementSettings(
     .insert(schema.retirementSettings)
     .values({
       personId,
-      returnAfterRetirement: "0.04",
       annualInflation: "0.03",
       filingStatus: "MFJ",
       ...overrides,

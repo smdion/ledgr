@@ -21,7 +21,6 @@ export const VERSION_TABLES: VersionTableEntry[] = [
   { name: "tax_brackets", tier: 0 },
   { name: "ltcg_brackets", tier: 0 },
   { name: "irmaa_brackets", tier: 0 },
-  { name: "fpl_by_household", tier: 0 },
   { name: "tax_params", tier: 0 },
   { name: "api_connections", tier: 0 },
   { name: "app_settings", tier: 0 },
@@ -43,7 +42,6 @@ export const VERSION_TABLES: VersionTableEntry[] = [
   { name: "other_asset_items", tier: 0 },
   { name: "historical_notes", tier: 0 },
   { name: "relocation_scenarios", tier: 0 },
-  { name: "mc_user_presets", tier: 0 },
   { name: "utility_service", tier: 0 },
   { name: "simplefin_balance_snapshots", tier: 0 },
   { name: "securities", tier: 0 },
@@ -69,10 +67,8 @@ export const VERSION_TABLES: VersionTableEntry[] = [
   { name: "projection_overrides", tier: 1 },
   { name: "asset_class_correlations", tier: 1 },
   { name: "asset_class_buckets", tier: 1 }, // FK into asset_class_params
-  { name: "glide_path_allocations", tier: 1 },
   // FKs retirement_profiles (tier 0) and asset_class_params (tier 0).
   { name: "retirement_profile_glide_paths", tier: 1 },
-  { name: "brokerage_planned_transactions", tier: 1 },
   { name: "property_taxes", tier: 1 },
   { name: "utility_reading", tier: 1 },
 
@@ -84,7 +80,6 @@ export const VERSION_TABLES: VersionTableEntry[] = [
   { name: "account_performance", tier: 2 },
   { name: "mc_preset_glide_paths", tier: 2 },
   { name: "savings_planned_tx_settlements", tier: 2 },
-  { name: "budget_income_adjustments", tier: 2 },
   { name: "account_basis", tier: 2 }, // FKs into performance_accounts (tier 1) + people (tier 0)
   { name: "savings_goal_category_links", tier: 2 }, // FK into savings_goals (tier 0)
   { name: "simplefin_accounts", tier: 2 }, // FKs into performance_accounts (tier 1) + mortgage_loans

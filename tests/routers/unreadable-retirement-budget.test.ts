@@ -38,7 +38,6 @@ describe("a Retirement budget saved in a form the run can't read", () => {
       .insert(schema.retirementSettings)
       .values({
         personId: ids.personId,
-        returnAfterRetirement: "0.05",
         annualInflation: "0.03",
         filingStatus: "MFJ",
       })

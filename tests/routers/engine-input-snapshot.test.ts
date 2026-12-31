@@ -121,10 +121,8 @@ describe("engine input snapshot guard", () => {
     db.insert(schema.retirementSettings)
       .values({
         personId: 1,
-        returnAfterRetirement: "0.06",
         annualInflation: "0.03",
         taxMultiplier: "1.0",
-        grossUpForTaxes: true,
         enableRothConversions: false,
         withdrawalStrategy: "fixed",
         gkSkipInflationAfterLoss: true,

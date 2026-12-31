@@ -169,7 +169,7 @@ export const STORED_TABLES: readonly HouseholdTable[] = [
   stored(
     schema.mortgageExtraPayments,
     "mortgage_extra_payments",
-    "is_actual = 1 was paid; 0 is planned.",
+    "Extra payments, once or monthly over a range of dates.",
   ),
   stored(schema.propertyTaxes, "property_taxes", "One row a year."),
   stored(schema.utilityService, "utility_service", "Each metered utility."),

@@ -46,13 +46,18 @@ const salaryRows = (): Fixture => ({
   })),
 });
 
-/** The active fields' cases it converts, over their accounts. */
+/** The active fields' cases it converts, over their accounts. The journal head's
+ *  accounts hold no overflow priority, so no entry repeats one. */
 const activeFieldsRows = (): Fixture => ({
-  contribution_accounts: ACCOUNTS.map((a) => ({ ...a })),
+  contribution_accounts: ACCOUNTS.map(
+    ({ allocation_priority: _dropped, ...a }) => a,
+  ),
   contribution_profiles: CONTRIBUTION_PROFILES.map((c) => ({
     id: c.id,
     name: `Invented ${c.id}`,
-    contribution_active_fields: JSON.stringify(c.before),
+    contribution_active_fields: JSON.stringify(c.before, (key, value) =>
+      key === "allocationPriority" ? undefined : value,
+    ),
   })),
 });
 

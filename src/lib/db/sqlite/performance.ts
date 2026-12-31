@@ -50,13 +50,6 @@ export const performanceAccounts = sqliteTable(
      *  for Rule of 55 eligibility. Null = not separated / not applicable / not entered; the UI
      *  suggests one from linked jobs but never writes it. */
     separationDate: text("separation_date"),
-    /** Nothing reads or writes it: locked money is drawn last on every account. The column goes
-     *  in the bridge release. */
-    allowPenalizedWithdrawals: integer("allow_penalized_withdrawals", {
-      mode: "boolean",
-    })
-      .notNull()
-      .default(false),
     parentCategory: text("parent_category").notNull(),
     isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
     displayOrder: integer("display_order").notNull().default(0),

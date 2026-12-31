@@ -45,7 +45,6 @@ const retirementRows = (): Fixture => ({
       ...s
     }) => ({
       ...s,
-      return_after_retirement: "0.05",
       annual_inflation: "0.03",
     }),
   ),

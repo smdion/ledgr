@@ -50,7 +50,6 @@ async function householdWith(stored: Settings) {
   db.insert(schema.retirementSettings)
     .values({
       personId: ids.personId,
-      returnAfterRetirement: "0.05",
       annualInflation: "0.03",
       filingStatus: "MFJ",
     })
@@ -184,11 +183,9 @@ describe("a stored Retirement Profile filing status this version doesn't know", 
   it("the stored status is kept, also by a save of another field", async () => {
     await ctx.caller.retirement.retirementSettings.upsert({
       personId,
-      returnAfterRetirement: "0.06",
       annualInflation: "0.03",
     });
     expect(storedRow(ctx, personId)).toMatchObject({
-      returnAfterRetirement: "0.06",
       filingStatus: "MFS",
     });
   });
