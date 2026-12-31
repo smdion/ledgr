@@ -31,7 +31,6 @@ export function projectionContributionSpecs(
     people,
     activeJobs,
     jobSalaries,
-    perfCategoryMap: parentByAccountId,
     perfAccountMap: accountById,
     accountBreakdownByCategory,
     baseEngineInput,
@@ -66,11 +65,11 @@ export function projectionContributionSpecs(
       coverageRows,
       spouses,
     );
+    const linkedAccount = contribution?.performanceAccountId
+      ? accountById.get(contribution.performanceAccountId)
+      : undefined;
     const parentCategory =
-      contribution?.parentCategory ??
-      (contribution?.performanceAccountId
-        ? parentByAccountId.get(contribution.performanceAccountId)
-        : undefined);
+      contribution?.parentCategory ?? linkedAccount?.parentCategory;
     // Match to portfolio account display name using same cascade as engine
     const matchTaxType =
       portfolioTaxTypeOf(rest.taxTreatment) ?? rest.taxTreatment;
@@ -98,9 +97,6 @@ export function projectionContributionSpecs(
     // Fallback: the linked performance account's display name via the shared
     // precedence rule (portfolio-labels.ts), so this row's own owner (personId)
     // wins over a joint master's ownershipType.
-    const linkedAccount = contribution?.performanceAccountId
-      ? accountById.get(contribution.performanceAccountId)
-      : undefined;
     const linkedName = linkedAccount
       ? portfolioAccountLabel(linkedAccount, linkedAccount, personId, nameMap)
       : undefined;

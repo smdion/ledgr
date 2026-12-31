@@ -135,9 +135,10 @@ describe("buildEnginePayload — single-person household", () => {
       asOf: new Date(),
     });
 
-    expect(payload!.contributionSpecs.length).toBeGreaterThan(0);
-    expect(payload!.contributionSpecs[0]?.personId).toBe(personId);
-    expect(payload!.contributionSpecs[0]?.category).toBe("401k");
+    const specs = payload!.baseEngineInput.contributionSpecs;
+    expect(specs.length).toBeGreaterThan(0);
+    expect(specs[0]?.personId).toBe(personId);
+    expect(specs[0]?.category).toBe("401k");
   });
 });
 
@@ -269,7 +270,7 @@ describe("buildEnginePayload — two-person household wiring", () => {
       asOf: new Date(),
     });
 
-    const specPersonIds = payload!.contributionSpecs
+    const specPersonIds = payload!.baseEngineInput.contributionSpecs
       .map((s) => s.personId)
       .sort();
     expect(specPersonIds).toEqual([personAId, personBId].sort());
@@ -414,7 +415,7 @@ describe("buildEnginePayload — job dates bound the years worked", () => {
     expect(Object.keys(bei.salaryByPerson).map(Number).sort()).toEqual(
       [personAId, personBId].sort(),
     );
-    expect(payload.contributionSpecs.map((s) => s.personId).sort()).toEqual(
+    expect(bei.contributionSpecs.map((s) => s.personId).sort()).toEqual(
       [personAId, personBId].sort(),
     );
   });

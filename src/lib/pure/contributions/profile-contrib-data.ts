@@ -29,9 +29,9 @@ import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 
 /** Context needed from the main buildEnginePayload for spec building. */
 type ProfileContributionContext = {
-  perfCategoryMap: Map<number, string>;
-  perfRetirementBehaviorMap: Map<number, string>;
-  perfContributionScalingMap: Map<number, string>;
+  categoryByAccountId: Map<number, string>;
+  retirementBehaviorByAccountId: Map<number, string>;
+  contributionScalingByAccountId: Map<number, string>;
   personNameById: Map<number, string>;
   splitYear?: Parameters<typeof partYearFields>[1];
   /** This year's IRS limits (the employer match's 401(a)(17)). */
@@ -235,10 +235,10 @@ export function buildProfileContribData(
       const contribOwner =
         resolveOwnerName(c.personId, ctx.personNameById) ?? undefined;
       const contribParentCat =
-        c.parentCategory ?? byAccount(ctx.perfCategoryMap, c);
+        c.parentCategory ?? byAccount(ctx.categoryByAccountId, c);
       const behavior =
-        c.retirementBehavior ?? byAccount(ctx.perfRetirementBehaviorMap, c);
-      const scaling = byAccount(ctx.perfContributionScalingMap, c);
+        c.retirementBehavior ?? byAccount(ctx.retirementBehaviorByAccountId, c);
+      const scaling = byAccount(ctx.contributionScalingByAccountId, c);
 
       return {
         category: cat,

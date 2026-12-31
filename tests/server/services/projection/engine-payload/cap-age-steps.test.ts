@@ -76,9 +76,9 @@ function steps(rows: ReturnType<typeof row>[], held: Held[], through: number) {
     },
     { from: 2030, through },
     {
-      perfCategoryMap: new Map<number, string>(),
-      perfRetirementBehaviorMap: new Map<number, string>(),
-      perfContributionScalingMap: new Map<number, string>(),
+      categoryByAccountId: new Map<number, string>(),
+      retirementBehaviorByAccountId: new Map<number, string>(),
+      contributionScalingByAccountId: new Map<number, string>(),
       personNameById: new Map([[1, "Alex"]]),
       limits,
     },

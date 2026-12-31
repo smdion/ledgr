@@ -86,7 +86,6 @@ const payload = {
   people: [{ id: 1, name: "Avery" }],
   activeJobs: [makeJob()],
   jobSalaries: [makeJobSalary()],
-  perfCategoryMap: new Map(accounts.map((a) => [a.id, a.parentCategory])),
   perfAccountMap: new Map(accounts.map((a) => [a.id, a])),
   accountBreakdownByCategory: {},
   baseEngineInput: {

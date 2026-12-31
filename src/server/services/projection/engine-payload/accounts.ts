@@ -210,7 +210,6 @@ export function startingAccounts(
     inputWarnings,
     accountNoteAt,
     addAccountNotes,
-    personNameById,
     individualAccounts,
   };
 }

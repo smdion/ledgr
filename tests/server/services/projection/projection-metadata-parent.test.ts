@@ -31,7 +31,6 @@ const payloadWith = (parentCategory?: string): Payload =>
     people: [],
     activeJobs: [],
     jobSalaries: [],
-    perfCategoryMap: new Map(),
     perfAccountMap: new Map(),
     accountBreakdownByCategory: {
       Brokerage: [

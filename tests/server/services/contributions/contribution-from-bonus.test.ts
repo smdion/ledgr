@@ -118,9 +118,9 @@ describe("contribution lines (buildContributionDisplaySpecs)", () => {
 
 describe("projection specs (buildProfileContribData — profile switches use it too)", () => {
   const ctx = {
-    perfCategoryMap: new Map<number, string>(),
-    perfRetirementBehaviorMap: new Map<number, string>(),
-    perfContributionScalingMap: new Map<number, string>(),
+    categoryByAccountId: new Map<number, string>(),
+    retirementBehaviorByAccountId: new Map<number, string>(),
+    contributionScalingByAccountId: new Map<number, string>(),
     personNameById: new Map([[1, "Alex"]]),
     accountBreakdownByCategory: {},
     limits: LIMITS,
