@@ -21,6 +21,7 @@ import { HSA_DRAW_TREATMENT } from "@/lib/config/eligibility-labels";
 import { RunBadge } from "../run-badge";
 import { Button } from "@/components/ui/button";
 import { InlineEdit } from "@/components/ui/inline-edit";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { TextAction } from "@/components/ui/text-action";
 import { formatPercent } from "@/lib/utils/format";
 import { taxTypeTextColor } from "@/lib/utils/colors";
@@ -94,9 +95,7 @@ export function TaxesSection({
   return (
     <div className="bg-surface-sunken rounded-lg p-3">
       <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-        <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
-          Taxes in Retirement
-        </h4>
+        <SectionHeading>Taxes in Retirement</SectionHeading>
         <select
           aria-label="Filing status"
           className="text-caption text-faint hover:border-border focus:border-accent cursor-pointer rounded border border-transparent bg-transparent px-1 py-0.5 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"

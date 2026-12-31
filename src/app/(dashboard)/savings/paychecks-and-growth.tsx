@@ -3,6 +3,7 @@
 /** The Goals tab's Paychecks & Growth: the pool's growth and the extra-paycheck rules. */
 
 import type { RefObject } from "react";
+import { CARD_TITLE } from "@/components/ui/card-title";
 import { ExtraPaycheckRulesEditor } from "@/components/savings/extra-paycheck-rules-editor";
 import { renderPoolGrowthLine } from "./pool-growth-line";
 
@@ -25,7 +26,7 @@ export function PaychecksAndGrowth({
       {/* Pool Growth — full-width compact bar */}
       <div className="border-subtle/40 flex items-center gap-6 rounded-lg border px-4 py-3">
         <div>
-          <h3 className="text-primary text-sm font-semibold">Pool Growth</h3>
+          <h3 className={CARD_TITLE}>Pool Growth</h3>
           <p className="text-faint mt-0.5 text-xs">
             Derived from raise rates &middot; flat budget assumed
           </p>

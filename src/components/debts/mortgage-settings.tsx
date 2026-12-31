@@ -6,6 +6,7 @@ import { useUser, isAdmin } from "@/lib/context/user-context";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { confirm } from "@/components/ui/confirm-dialog";
 import { Button } from "@/components/ui/button";
+import { CARD_TITLE } from "@/components/ui/card-title";
 import { TextAction } from "@/components/ui/text-action";
 import { Checkbox } from "@/components/ui/checkbox";
 import { FormInput, FormSelect } from "@/components/forms";
@@ -142,7 +143,7 @@ export function MortgageSettings() {
   return (
     <div>
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Mortgage Loans</h2>
+        <h2 className={CARD_TITLE}>Mortgage Loans</h2>
         {admin && (
           <Button
             size="sm"
@@ -306,7 +307,7 @@ export function MortgageSettings() {
       {/* Extra Payments section */}
       <div className="mt-8">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Extra Payments</h2>
+          <h2 className={CARD_TITLE}>Extra Payments</h2>
           {admin && (
             <Button
               size="sm"

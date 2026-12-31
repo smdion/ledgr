@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatPercent } from "@/lib/utils/format";
 import { asButton } from "./as-button";
+import { CARD_TITLE } from "./card-title";
 
 type CardProps = {
   title?: ReactNode;
@@ -97,7 +98,7 @@ export function Card({
     <>
       {title && (
         <div
-          className={`flex items-start justify-between ${isOpen ? "mb-3" : ""} ${isCollapsible ? "cursor-pointer select-none" : ""}`}
+          className={`flex items-start justify-between ${isOpen && children ? "mb-3" : ""} ${isCollapsible ? "cursor-pointer select-none" : ""}`}
           {...(isCollapsible
             ? asButton(() => setIsOpen((prev) => !prev), isOpen)
             : {})}
@@ -120,7 +121,7 @@ export function Card({
               </svg>
             )}
             <div>
-              <TitleTag className="text-muted text-sm font-medium tracking-wide">
+              <TitleTag className={CARD_TITLE}>
                 {href ? <Link href={href}>{title}</Link> : title}
               </TitleTag>
               {subtitle && (

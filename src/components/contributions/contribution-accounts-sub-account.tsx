@@ -8,6 +8,7 @@ import { taxTypeLabel } from "@/lib/config/display-labels";
 import { taxTypesHeldBy } from "@/lib/config/tax-treatment-buckets";
 import { Button } from "@/components/ui/button";
 import { LabelOptions } from "@/components/ui/label-options";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { TextAction } from "@/components/ui/text-action";
 import { useInlineNumberEdit } from "@/lib/hooks/use-inline-number-edit";
 import type { PortfolioSub } from "./contribution-accounts-types";
@@ -94,7 +95,7 @@ export function SubAccountRow({
             </>
           )}
         </span>
-        <span className="text-secondary shrink-0 font-mono">
+        <span className="text-secondary shrink-0 tabular-nums">
           {formatCurrency(parseFloat(sub.amount))}
         </span>
       </div>
@@ -231,9 +232,7 @@ export function AddSubAccountForm({
 
   return (
     <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50/30 p-3">
-      <div className="text-caption text-muted font-semibold tracking-wider uppercase">
-        New Sub-Account
-      </div>
+      <SectionHeading>New Sub-Account</SectionHeading>
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
         <div>
           <label htmlFor={`${id}-tax`} className="text-caption text-muted">

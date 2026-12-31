@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionHeading } from "@/components/ui/section-heading";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import {
   SIMULATION_PRESET_LABELS,
@@ -69,9 +70,7 @@ export function ProfileGrowthCard({
       className="space-y-3"
     >
       <div className="flex items-center gap-2">
-        <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
-          {GROWTH_CHIP_LABELS.label}
-        </h4>
+        <SectionHeading>{GROWTH_CHIP_LABELS.label}</SectionHeading>
         <RunBadge both />
         <div className="flex-1 border-t" />
       </div>

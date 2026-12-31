@@ -4,6 +4,7 @@ import React from "react";
 import { formatCurrency, MONTH_NAMES_SHORT } from "@/lib/utils/format";
 import { FUND_COLORS } from "@/lib/utils/colors";
 import { useToday } from "@/lib/hooks/use-today";
+import { CARD_TITLE } from "@/components/ui/card-title";
 import { PANEL_BOX } from "@/components/ui/panel-box";
 import { GoalProjection, PlannedTxForm } from "./types";
 import {
@@ -86,9 +87,7 @@ export function UpcomingGoals({
 
   return (
     <div className={`bg-surface-primary ${PANEL_BOX}`}>
-      <h2 className="text-primary mb-3 text-sm font-semibold">
-        What You&apos;re Saving For
-      </h2>
+      <h2 className={`${CARD_TITLE} mb-3`}>What You&apos;re Saving For</h2>
 
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
         {cards.map(({ gp, sg, color, nextExpense, progress, hasTarget }) => {

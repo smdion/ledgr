@@ -4,6 +4,7 @@
 
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { SectionHeading } from "@/components/ui/section-heading";
 import {
   ACCOUNT_TYPE_CONFIG,
   getAllCategories,
@@ -64,9 +65,7 @@ export function CreateAccountForm({
 
   return (
     <div className="space-y-3">
-      <div className="text-muted text-xs font-semibold tracking-wider uppercase">
-        New Account
-      </div>
+      <SectionHeading>New Account</SectionHeading>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <label className="block">
           <span className="text-muted text-xs">Institution</span>

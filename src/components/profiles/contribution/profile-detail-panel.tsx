@@ -3,6 +3,7 @@ import { formatCurrency } from "@/lib/utils/format";
 import { renderDetailAccountRows } from "./profile-detail-rows";
 import type { DeductionRow } from "./account-row-types";
 import { AccountFieldHeaders } from "./account-fields";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { unsetLabel } from "./missing-entries";
 
@@ -28,9 +29,7 @@ export function ProfileDetailPanel({ profileId }: { profileId: number }) {
       {/* Contributions section — salary is entirely the Salary Profiles
           tab's domain now, so it is deliberately not shown here. */}
       <div>
-        <h4 className="text-label text-muted mb-2 font-semibold tracking-wide uppercase">
-          Contribution Accounts
-        </h4>
+        <SectionHeading className="mb-2">Contribution Accounts</SectionHeading>
         <table className="w-full border-collapse text-xs">
           <thead>
             <tr className="border-strong border-b-2">
@@ -46,9 +45,7 @@ export function ProfileDetailPanel({ profileId }: { profileId: number }) {
           applyDeductionActiveFields. */}
       {deductionRows && deductionRows.length > 0 && (
         <div className="mt-5">
-          <h4 className="text-label text-muted mb-2 font-semibold tracking-wide uppercase">
-            Deductions
-          </h4>
+          <SectionHeading className="mb-2">Deductions</SectionHeading>
           <table className="w-full border-collapse text-xs">
             <thead>
               <tr className="border-strong border-b-2">
@@ -88,7 +85,7 @@ export function ProfileDetailPanel({ profileId }: { profileId: number }) {
                       {d.isPretax ? "Pretax" : "Post-tax"}
                     </td>
                     <td
-                      className={`px-3 py-1.5 text-right font-mono ${
+                      className={`px-3 py-1.5 text-right tabular-nums ${
                         activeAmount !== undefined
                           ? "font-medium text-amber-600"
                           : "text-secondary"

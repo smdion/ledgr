@@ -39,6 +39,7 @@ import { RothRouteSelect } from "@/components/contributions/roth-route-select";
 import type { RothIraRoute } from "@/lib/config/enum-values";
 import { Button } from "@/components/ui/button";
 import { LabelOptions } from "@/components/ui/label-options";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { TextAction } from "@/components/ui/text-action";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
@@ -226,9 +227,7 @@ export function ContributionRow({
       {showAdvanced && (
         <div className="px-3 py-2.5">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-caption text-muted font-semibold tracking-wider uppercase">
-              Edit Contribution
-            </span>
+            <SectionHeading>Edit Contribution</SectionHeading>
             <TextAction tone="link" onClick={() => setShowAdvanced(false)}>
               Done
             </TextAction>
@@ -502,9 +501,7 @@ export function AddContributionForm({
 
   return (
     <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50/30 p-3">
-      <div className="text-caption text-muted font-semibold tracking-wider uppercase">
-        New Contribution
-      </div>
+      <SectionHeading>New Contribution</SectionHeading>
       <p className="text-caption text-faint">
         Set the contribution amount afterward on the Paycheck page or the
         Contribution Profiles tab — accounts don&apos;t carry a value of their

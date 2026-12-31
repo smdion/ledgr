@@ -7,6 +7,7 @@ import { focusHref } from "@/lib/config/focus-topics";
 import React, { useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useFocusMatch, useFocusedState } from "@/lib/hooks/use-focus";
+import { CARD_TITLE } from "@/components/ui/card-title";
 import { useScrollToFocus } from "@/components/ui/focus-target";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
@@ -286,7 +287,7 @@ export function SavingsContent() {
       {/* ── At a Glance ── */}
       <CardBoundary title="Overview">
         <section className="space-y-4">
-          <h2 className="text-primary text-base font-semibold">Overview</h2>
+          <h2 className={CARD_TITLE}>Overview</h2>
           <SummaryCards
             savings={savings}
             efund={efund}
@@ -325,7 +326,7 @@ export function SavingsContent() {
         <CardBoundary title="Goals">
           <section
             {...tabPanelProps("savings-master", "plan")}
-            className="bg-surface-primary border-default space-y-4 rounded-lg border p-4 sm:p-5"
+            className="bg-surface-primary border-default space-y-4 rounded-lg border p-3 shadow-sm sm:p-4"
           >
             {/* Controls row */}
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -473,7 +474,7 @@ export function SavingsContent() {
         <CardBoundary title="Manage">
           <section
             {...tabPanelProps("savings-master", "manage")}
-            className="bg-surface-primary border-default space-y-3 rounded-lg border p-4 sm:p-5"
+            className="bg-surface-primary border-default space-y-3 rounded-lg border p-3 shadow-sm sm:p-4"
           >
             {canEdit && showNewFund && (
               <NewFundFormCard

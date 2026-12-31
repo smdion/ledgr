@@ -4,6 +4,7 @@
  *  label/amount rows with a total and optional percentage of total. */
 
 import type { ReactNode } from "react";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 
 export function SummaryTable({
@@ -22,10 +23,10 @@ export function SummaryTable({
 }) {
   return (
     <div>
-      <h4 className="text-muted mb-2 text-xs font-semibold tracking-wide uppercase">
+      <SectionHeading className="mb-2">
         {title}
         {tip}
-      </h4>
+      </SectionHeading>
       <div className="space-y-1">
         {rows.map((r) => (
           <div key={r.label} className="flex items-baseline justify-between">

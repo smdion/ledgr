@@ -60,7 +60,7 @@ export function TaxBucketsContent() {
       <QueryBoundary
         query={breakdown}
         frame={(body) => (
-          <div className="p-4 sm:p-6">
+          <div>
             <PageHeader title="Tax buckets & basis" />
             {body}
           </div>
@@ -79,7 +79,7 @@ export function TaxBucketsContent() {
   const kpis = { fmt, household: groups?.household, view, now: data };
 
   return (
-    <div className="space-y-6 p-4 sm:p-6">
+    <div className="space-y-6">
       <TaxBucketsHeader
         canEdit={canEdit}
         dollarMode={dollarMode}

@@ -8,6 +8,7 @@ import { useId } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { INCOME_TIPS } from "@/lib/config/display-labels/retirement-help";
 import { InlineEdit } from "@/components/ui/inline-edit";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { Tooltip } from "@/components/ui/tooltip";
 import { formatCurrency } from "@/lib/utils/format";
 import type {
@@ -69,9 +70,7 @@ export function IncomeSection({
   return (
     <div>
       <div className="mb-2 flex items-center gap-2">
-        <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
-          Income
-        </h4>
+        <SectionHeading>Income</SectionHeading>
         <div className="flex-1 border-t" />
       </div>
       <div className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm @lg:grid-cols-2">

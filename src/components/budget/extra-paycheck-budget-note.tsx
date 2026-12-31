@@ -59,7 +59,11 @@ export function ExtraPaycheckBudgetNote() {
   if (entries.length === 0) return null;
 
   return (
-    <Callout tone="info" title="Extra paychecks not routed to savings">
+    <Callout
+      tone="info"
+      title="Extra paychecks not routed to savings"
+      className="mb-4"
+    >
       {entries.map((e) => (
         <div key={e.jobId} className="mt-1 space-y-0.5">
           <p>

@@ -2,6 +2,7 @@
 
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { CARD_TITLE } from "@/components/ui/card-title";
 import { TextAction } from "@/components/ui/text-action";
 import { formatCurrency, formatDate, formatPercent } from "@/lib/utils/format";
 import { AmortizationTable } from "./amortization-table";
@@ -20,9 +21,7 @@ export function HistoricalLoans({
 }) {
   return (
     <div className="mb-6">
-      <h2 className="text-secondary mb-3 text-lg font-semibold">
-        Historical Loans
-      </h2>
+      <h2 className={`${CARD_TITLE} mb-3`}>Historical Loans</h2>
       {historicalLoans.map((loan, index) => {
         const histEntry = loanHistory.find((h) => h.loanId === loan.loanId);
         const isRefinanced = loan.wasRefinanced ?? !!histEntry?.refinancedInto;

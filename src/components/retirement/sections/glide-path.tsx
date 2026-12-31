@@ -5,6 +5,7 @@
 "use client";
 
 import { HelpTip } from "@/components/ui/help-tip";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { retirementRatesText } from "@/lib/config/display-labels/growth-choice";
 import { GLIDE_PATH_TIP } from "@/lib/config/display-labels/retirement-help";
 import { RunBadge } from "../run-badge";
@@ -31,9 +32,7 @@ export function GlidePathSection({ returnRateSummary, settings }: Props) {
   return (
     <div className="bg-surface-sunken rounded-lg p-3">
       <div className="mb-2 flex items-center gap-2">
-        <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
-          Growth rate
-        </h4>
+        <SectionHeading>Growth rate</SectionHeading>
         <span className="text-caption text-faint">by age</span>
         <HelpTip text={GLIDE_PATH_TIP} />
         <RunBadge both />

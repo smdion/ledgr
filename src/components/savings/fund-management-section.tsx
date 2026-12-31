@@ -21,6 +21,7 @@ import type {
 import type { SavingsPool } from "@/lib/pure/savings/savings-capacity";
 import { poolShareText, type GoalUpdateMulti } from "./savings-pool-edit";
 import type { TargetMode } from "@/lib/config/enum-values";
+import { CARD_TITLE } from "@/components/ui/card-title";
 import type { PushPreviewItem } from "@/components/ui/push-preview-modal";
 import { TextAction } from "@/components/ui/text-action";
 import {
@@ -449,9 +450,7 @@ export function FundManagementSection({
       {/* ── Fund Details ── */}
       <section className="space-y-4">
         <div className="flex items-center gap-3">
-          <h2 className="text-muted text-xs font-semibold tracking-wider uppercase">
-            Fund Details
-          </h2>
+          <h2 className={CARD_TITLE}>Fund Details</h2>
           <div className="border-subtle/50 flex-1 border-t" />
           {canEdit && (
             <TextAction

@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { HelpTip } from "@/components/ui/help-tip";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { asButton } from "@/components/ui/as-button";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { TextAction } from "@/components/ui/text-action";
 
 type ProfileListRowProps = {
@@ -153,9 +154,7 @@ export function ProfileSidebarHeader({
   return (
     <div className="mb-2 flex items-center justify-between">
       <div className="flex items-center">
-        <h3 className="text-label text-muted font-semibold tracking-wide uppercase">
-          {title}
-        </h3>
+        <SectionHeading as="h3">{title}</SectionHeading>
         {help && <HelpTip text={help} maxWidth={340} />}
       </div>
       {onCreate && (

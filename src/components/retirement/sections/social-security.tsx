@@ -15,6 +15,7 @@ import {
 } from "@/lib/config/display-labels/retirement-projection";
 import { RunBadge } from "../run-badge";
 import { InlineEdit } from "@/components/ui/inline-edit";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { MONTHS_PER_YEAR } from "@/lib/constants";
 import { formatCurrency } from "@/lib/utils/format";
 import { SS_CLAIMING_AGES } from "@/lib/config/social-security";
@@ -57,9 +58,7 @@ export function SocialSecuritySection({
   return (
     <div className="bg-surface-sunken rounded-lg p-3">
       <div className="mb-2 flex items-center gap-2">
-        <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
-          Social Security
-        </h4>
+        <SectionHeading>Social Security</SectionHeading>
         <RunBadge both />
         <div className="flex-1 border-t" />
       </div>

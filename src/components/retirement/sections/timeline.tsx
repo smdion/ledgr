@@ -8,6 +8,7 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { TIMELINE_TIPS } from "@/lib/config/display-labels/retirement-help";
 import { RunBadge } from "../run-badge";
 import { InlineEdit } from "@/components/ui/inline-edit";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { Toggle } from "@/components/ui/toggle";
 import { WITHDRAWALS_START_LABEL } from "@/lib/config/display-labels/withdrawal";
 import { PROFILE_PANEL_LABELS } from "@/lib/config/display-labels/retirement-projection";
@@ -62,9 +63,7 @@ export function TimelineSection({
   return (
     <div>
       <div className="mb-2 flex items-center gap-2">
-        <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
-          Timeline
-        </h4>
+        <SectionHeading>Timeline</SectionHeading>
         <RunBadge both />
         <div className="flex-1 border-t" />
       </div>

@@ -19,6 +19,7 @@ import { InflationField } from "./inflation-field";
 import { formatPercent } from "@/lib/utils/format";
 import { RetirementSetup } from "@/components/retirement/retirement-setup";
 import { HelpTip } from "@/components/ui/help-tip";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { readIrsLimitGrowthRate } from "@/lib/pure/tax/stored-tax-year";
 import { toNumber } from "@/lib/utils/numbers";
 import { SK_IRS_LIMIT_GROWTH_RATE } from "@/lib/constants/settings-keys";
@@ -228,9 +229,7 @@ export function RetirementProfileTab({
   return (
     <CardBoundary title="Projection Assumptions">
       <section>
-        <h4 className="text-label text-muted mb-2 font-semibold tracking-wide uppercase">
-          Projection Assumptions
-        </h4>
+        <SectionHeading className="mb-2">Projection Assumptions</SectionHeading>
         <div className="space-y-4 [&_select]:max-w-full">
           {/* Two-column layout: Timeline+Income (left) | Retirement budget and strategy (right) */}
           <div className="grid grid-cols-1 gap-4 @5xl:grid-cols-2">
@@ -271,9 +270,7 @@ export function RetirementProfileTab({
 
             <div className="bg-surface-sunken rounded-lg p-3">
               <div className="mb-2 flex items-center gap-2">
-                <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
-                  Retirement budget and strategy
-                </h4>
+                <SectionHeading>Retirement budget and strategy</SectionHeading>
                 <RunBadge both />
                 <div className="flex-1 border-t" />
                 <StrategyGuideButton />
@@ -313,9 +310,7 @@ export function RetirementProfileTab({
 
           <div className="bg-surface-sunken rounded-lg p-3">
             <div className="mb-2 flex items-center gap-2">
-              <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
-                Plan Assumptions
-              </h4>
+              <SectionHeading>Plan Assumptions</SectionHeading>
               <RunBadge />
               <div className="flex-1 border-t" />
             </div>
