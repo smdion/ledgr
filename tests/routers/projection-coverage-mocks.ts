@@ -6,6 +6,7 @@
  * are in place before any router module loads (as `./setup-mocks` is).
  */
 import { vi, beforeEach, afterEach } from "vitest";
+import type { ProjectionInput } from "@/lib/pure/engine/types";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
 
 vi.mock("@/lib/budget-api", () => import("../helpers/budget-api-stub"));
@@ -21,11 +22,7 @@ const mcRuns = vi.hoisted(() => ({
   count: 0,
   /** Each run's asked-for trial count, before the cap below. */
   trialCounts: [] as number[],
-  engineInputs: [] as {
-    retirementYear: number;
-    returnRates: { label: string; rate: number }[];
-    stockShareByAge?: Record<number, number>;
-  }[],
+  engineInputs: [] as ProjectionInput[],
   glidePaths: [] as {
     age: number;
     allocations: Record<number, number>;

@@ -87,7 +87,8 @@ export function decumulationYearRow(
       totalWithdrawal > 0 ? (taxCost - ssTaxCost) / totalWithdrawal : 0,
     ssTaxCost,
     ssIncome,
-    ssIncomeByPerson,
+    ssIncomeByPerson:
+      ssIncomeByPerson.length > 1 ? ssIncomeByPerson : undefined,
     ...pay.onRow,
     afterTaxNeed,
     grossUpFactor,

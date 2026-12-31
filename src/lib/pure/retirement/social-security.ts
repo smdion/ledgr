@@ -84,24 +84,15 @@ type ClaimingAgeSweepResult = {
 };
 
 type ClaimingAgeSweepOptions = {
-  /** Base projection input, read only by the default candidate builder. */
-  input: ProjectionInput;
-  /** Whose claiming age to sweep, for the default builder and the displayed
-   *  `adjustedAnnualBenefit`. */
-  personId: number;
-  /** This person's PIA (annual benefit at FRA). */
+  /** The swept person's PIA (annual benefit at FRA). */
   pia: number;
   /** Stored `YYYY-MM-DD`; the FRA table reads `fraBirthYear(dateOfBirth)`. */
   dateOfBirth: string;
   /** Claiming ages to test, in whole years. Defaults to every age 62-70. */
   ages?: number[];
-  /** Builds each candidate's input from a claiming age. Required for a multi-person household
-   *  (the default builder would freeze a spouse's top-up); the router supplies it from the
-   *  household's full `perPersonSettings`. */
-  buildCandidateInput?: (
-    claimingAge: number,
-    adjustedAnnualBenefit: number,
-  ) => ProjectionInput;
+  /** Builds each candidate's input from a claiming age, everyone's Social Security in it: a
+   *  spouse's top-up depends on the swept person's age. */
+  buildCandidateInput: (claimingAge: number) => ProjectionInput;
 };
 
 function defaultCandidateAges(): number[] {
@@ -114,28 +105,6 @@ function defaultCandidateAges(): number[] {
     ages.push(months / 12);
   }
   return ages;
-}
-
-/**
- * Default candidate builder, correct only for a single-person household (no
- * `socialSecurityEntries`); throws for a multi-person one rather than freeze a spouse's entry.
- */
-function buildDefaultCandidateInput(
-  input: ProjectionInput,
-  claimingAge: number,
-  adjustedAnnualBenefit: number,
-): ProjectionInput {
-  if (input.socialSecurityEntries) {
-    throw new Error(
-      "sweepClaimingAges: a multi-person household (socialSecurityEntries present) requires an explicit buildCandidateInput — the default builder only patches one entry and would leave a spouse's spousal top-up frozen.",
-    );
-  }
-  // Single person: the scalar path, as build-engine-payload.ts does.
-  return {
-    ...input,
-    socialSecurityAnnual: adjustedAnnualBenefit,
-    ssStartAge: claimingAge,
-  };
 }
 
 function finalNetWorth(result: ReturnType<typeof calculateProjection>): number {
@@ -185,13 +154,9 @@ export function pickClaimingAge(
 export function sweepClaimingAges(
   options: ClaimingAgeSweepOptions,
 ): ClaimingAgeSweepResult {
-  const { input, pia } = options;
+  const { pia, buildCandidateInput } = options;
   const birthCohort = fraBirthYear(options.dateOfBirth);
   const ages = options.ages ?? defaultCandidateAges();
-  const buildInput =
-    options.buildCandidateInput ??
-    ((claimingAge: number, adjustedAnnualBenefit: number) =>
-      buildDefaultCandidateInput(input, claimingAge, adjustedAnnualBenefit));
 
   const candidates = ages
     .map((claimingAge) => {
@@ -200,8 +165,7 @@ export function sweepClaimingAges(
         birthCohort,
         claimingAge * 12,
       );
-      const candidateInput = buildInput(claimingAge, adjustedAnnualBenefit);
-      const result = calculateProjection(candidateInput);
+      const result = calculateProjection(buildCandidateInput(claimingAge));
       return {
         claimingAge,
         adjustedAnnualBenefit,

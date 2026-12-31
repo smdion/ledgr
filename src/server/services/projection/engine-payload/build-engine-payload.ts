@@ -560,12 +560,6 @@ export async function buildEnginePayload(
     annualExpensesVal: accumulationExpenses,
   });
 
-  // No start-age shift: the real plan.
-  const socialSecurity = buildSocialSecurityEntries(
-    perPersonSettings,
-    filingStatus,
-  );
-
   // Base engine input (without accumulationOverrides, decumulationOverrides, decumulationDefaults)
   const baseEngineInput = {
     ...payInput,
@@ -623,15 +617,11 @@ export async function buildEnginePayload(
       ? toNumber(settings.spendingRaise)
       : undefined,
     returnRates: growth.rates,
-    // The primary person's, always in the plan; with 2+ people in it the engine reads
-    // socialSecurityEntries instead.
-    socialSecurityAnnual: socialSecurity.find(
-      (e) => e.personId === primaryPerson.id,
-    )!.annualAmount,
-    ssStartAge: householdPerson.ssStartAge,
-    // Two or more people, whoever earns: one person's SS goes through socialSecurityAnnual.
-    socialSecurityEntries:
-      perPersonSettings.length > 1 ? socialSecurity : undefined,
+    // No start-age shift: the real plan.
+    socialSecurityEntries: buildSocialSecurityEntries(
+      perPersonSettings,
+      filingStatus,
+    ),
     birthYear: calendarYear(primaryPerson.dateOfBirth),
     // Always there when the plan runs: without one the payload is not configured.
     ...(filingStatus && { filingStatus }),

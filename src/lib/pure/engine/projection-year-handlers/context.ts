@@ -145,7 +145,7 @@ function personNameLookup(
   parts: EnginePart[],
 ): ProjectionContext["personNameOf"] {
   return (personId) =>
-    input.socialSecurityEntries?.find((e) => e.personId === personId)
+    input.socialSecurityEntries.find((e) => e.personId === personId)
       ?.personName ??
     parts.find((a) => a.ownerPersonId === personId)?.ownerName;
 }

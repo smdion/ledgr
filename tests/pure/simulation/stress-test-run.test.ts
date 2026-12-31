@@ -12,7 +12,7 @@ import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../../helpers/tax-data";
 import { makeAccumulationDefaults } from "../fixtures/engine-fixtures";
 import { onePerson } from "../../fixtures/engine-people";
-import { engineInput } from "../fixtures/engine-input";
+import { engineInput, primaryBenefit } from "../fixtures/engine-input";
 
 describe("runStressTestScenarios (M2)", () => {
   const AS_OF = new Date("2026-01-01");
@@ -234,11 +234,13 @@ describe("runStressTestScenarios (M2)", () => {
     // projectionByYear[0] for the nest-egg reading instead of searching
     // for the retirement age row. Exercise that branch so it's covered.
     const base = makeBaseInput();
+    const people = onePerson(AS_OF.getFullYear() - 68);
     const { plan, scenarios } = runStressTestScenarios(
       planInput({
         ...base,
         currentAge: 68,
-        people: onePerson(AS_OF.getFullYear() - 68),
+        people,
+        socialSecurityEntries: primaryBenefit({ people }, 36000, 67),
         retirementYear: AS_OF.getFullYear() - 3,
       }),
     );

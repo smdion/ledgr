@@ -184,12 +184,8 @@ export type ProjectionInput = {
   inflationShocks?: readonly number[];
   /** The profile's growth choice as yearly rates by age, inflation included. */
   returnRates: { label: string; rate: number }[];
-  /** Social Security annual income from ssStartAge; ignored with socialSecurityEntries. */
-  socialSecurityAnnual: number;
-  /** Age Social Security income begins (default 67); ignored with socialSecurityEntries. */
-  ssStartAge: number;
-  /** Per-person entries; when provided, they override socialSecurityAnnual and ssStartAge. */
-  socialSecurityEntries?: {
+  /** Each person's Social Security, one person's too. */
+  socialSecurityEntries: {
     personId: number;
     personName: string;
     annualAmount: number;
@@ -356,7 +352,7 @@ export type EngineDecumulationYear = YearRowBase & {
   // --- Diagnostic fields (for debugging withdrawal calculations) ---
   /** Social Security income for this year (0 if not yet started). */
   ssIncome: number;
-  /** Per-person SS income breakdown (populated when socialSecurityEntries is provided). */
+  /** `ssIncome` by person, with two or more people: one person's is `ssIncome` itself. */
   ssIncomeByPerson?: { personId: number; personName: string; amount: number }[];
   /** A split year's work months' share of its year (the plan's share less `proRateFraction`). */
   workShare?: number;

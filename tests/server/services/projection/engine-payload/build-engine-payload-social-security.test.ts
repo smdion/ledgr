@@ -18,10 +18,6 @@ import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import type { Db } from "@/lib/db";
 
-// A one-person household's benefit goes through the scalar socialSecurityAnnual, never
-// socialSecurityEntries: those are also the engine's only source for per-person RMD tracking
-// (rmdStartAgeByPerson in projection-year-handlers/context.ts), so filling them for one person
-// would change their RMDs. See socialSecurityEntries in build-engine-payload.ts.
 describe("buildEnginePayload — socialSecurityPia, one-person household", () => {
   let db: BetterSQLite3Database<typeof sqliteSchema>;
   let appDb: Db;
@@ -91,49 +87,39 @@ describe("buildEnginePayload — socialSecurityPia, one-person household", () =>
       .run();
   }
 
-  it("$3,000 a month at full age, claimed at 62, pays $25,200 a year on the scalar path", async () => {
+  /** The payload's entries: the one person's. */
+  async function entries() {
+    const data = await fetchRetirementData(appDb, {});
+    const payload = await buildEnginePayload(appDb, data, { asOf: new Date() });
+    return payload!.baseEngineInput.socialSecurityEntries;
+  }
+
+  it("one person has one entry: $3,000 a month at full age, claimed at 62, pays $25,200 a year", async () => {
     await setPia("3000");
-    const data = await fetchRetirementData(appDb, {});
-    const payload = await buildEnginePayload(appDb, data, { asOf: new Date() });
-
-    expect(payload!.baseEngineInput.socialSecurityEntries).toBeUndefined();
-    expect(payload!.baseEngineInput.socialSecurityAnnual).toBeCloseTo(25200, 2);
-    expect(payload!.baseEngineInput.ssStartAge).toBe(62);
-  });
-
-  it("a one-person household's entries stay undefined, and the amount is adjusted for the start age", async () => {
-    await setPia("4000"); // PIA $4000/mo = $48000/yr at FRA
-
-    const data = await fetchRetirementData(appDb, {});
-    const payload = await buildEnginePayload(appDb, data, { asOf: new Date() });
-
-    expect(payload!.baseEngineInput.socialSecurityEntries).toBeUndefined();
     // FRA 67, claiming at 62 (60 months early) -> 0.70 multiplier (SSA's
     // own published table, same golden value tests/config/
     // social-security.test.ts checks against directly).
-    expect(payload!.baseEngineInput.socialSecurityAnnual).toBeCloseTo(
-      48000 * 0.7,
-      2,
-    );
-    expect(payload!.baseEngineInput.ssStartAge).toBe(62);
-
-    await setPia(null);
+    expect(await entries()).toEqual([
+      {
+        personId,
+        personName: "Pat",
+        annualAmount: expect.closeTo(25200, 2),
+        startAge: 62,
+        birthYear: 1963,
+      },
+    ]);
   });
 
   it("no amount stored, a blank one or $0 pays $0, never NaN", async () => {
     for (const stored of [null, "", "0"]) {
       await setPia(stored);
-      const data = await fetchRetirementData(appDb, {});
-      const payload = await buildEnginePayload(appDb, data, {
-        asOf: new Date(),
-      });
-      expect(payload!.baseEngineInput.socialSecurityAnnual).toBe(0);
+      expect((await entries()).map((e) => e.annualAmount)).toEqual([0]);
     }
   });
 
   // The claiming age the PIA is adjusted for is the one the projection
   // starts the benefit at: both read retirement_profile_people.ss_start_age.
-  it("uses retirement_profile_people's ssStartAge for BOTH the PIA adjustment and the emitted ssStartAge", async () => {
+  it("uses retirement_profile_people's ssStartAge for BOTH the PIA adjustment and the entry's startAge", async () => {
     const schema = await getSchema();
     const { eq } = await import("drizzle-orm");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -143,18 +129,11 @@ describe("buildEnginePayload — socialSecurityPia, one-person household", () =>
       .where(eq(schema.retirementProfilePeople.personId, personId))
       .run();
 
-    const data = await fetchRetirementData(appDb, {});
-    const payload = await buildEnginePayload(appDb, data, { asOf: new Date() });
-
-    // The emitted ssStartAge must be 70 (the per-person value), and the
-    // amount must be adjusted for claiming at 70 (delayed credits).
-    expect(payload!.baseEngineInput.ssStartAge).toBe(70);
     // FRA 67, claiming at 70 (36 months delayed) -> 1.24 multiplier (SSA's
     // own published table).
-    expect(payload!.baseEngineInput.socialSecurityAnnual).toBeCloseTo(
-      48000 * 1.24,
-      2,
-    );
+    expect(await entries()).toMatchObject([
+      { startAge: 70, annualAmount: expect.closeTo(48000 * 1.24, 2) },
+    ]);
     // afterEach resets the row's ssStartAge to 62 and clears PIA.
   });
 });

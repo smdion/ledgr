@@ -44,6 +44,7 @@ import type {
 } from "@/lib/pure/engine/types";
 import { projectionRouter } from "@/server/routers/projection";
 import { withCaller } from "../helpers/with-caller";
+import { sweepOnePerson } from "../pure/fixtures/claiming-sweep";
 
 const createTestCaller = createTestCallerFor({
   projection: projectionRouter,
@@ -208,8 +209,6 @@ describe("projection router — computeSocialSecurityClaimingSweep, MFJ two-pers
       // rebuild every person's entry through buildSocialSecurityEntries,
       // with only the swept worker overridden per candidate age.
       const direct = sweepClaimingAges({
-        input: engineInput,
-        personId: workerId,
         pia: 48000,
         dateOfBirth: worker.dateOfBirth,
         ages: [62, 70],
@@ -367,9 +366,7 @@ describe("projection router — computeSocialSecurityClaimingSweep", () => {
       // itself uses — not hardcoded — so this test can't be fooled by two
       // different birth years landing on the same FRA bucket (see this
       // file's own docblock for why that already happened once).
-      const direct = sweepClaimingAges({
-        input: engineInput,
-        personId,
+      const direct = sweepOnePerson(engineInput, {
         pia: 30000,
         dateOfBirth: person.dateOfBirth,
         ages: [62, 67],

@@ -90,14 +90,11 @@ function rmdOwners(
   );
 }
 
-/** Each person's Social Security this year; a benefit entered for the
- *  household, with no person entries, is the primary person's. */
+/** Each person's Social Security this year, the owners of its excess. */
 export function socialSecurityOwners(
-  ssIncomeByPerson: { personId: number; amount: number }[] | undefined,
-  primaryPersonId: number | null,
+  ssIncomeByPerson: { personId: number; amount: number }[],
 ): OwnerWeights {
-  if (ssIncomeByPerson) return byPerson(ssIncomeByPerson);
-  return new Map(primaryPersonId == null ? [] : [[primaryPersonId, 1]]);
+  return byPerson(ssIncomeByPerson);
 }
 
 /** The year's excess with its RMD part reinvested under "reinvest" ("spend"

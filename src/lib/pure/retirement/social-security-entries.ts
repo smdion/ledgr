@@ -1,8 +1,7 @@
 /**
  * What each person's Social Security pays, from `perPersonSettings`: the one place for the claiming
  * age, the MFJ spousal benefit and "worker has filed", rebuilt per sweep age for the whole
- * household. The engine reads these as `socialSecurityEntries` with two or more people, and one
- * person's as `socialSecurityAnnual`.
+ * household. The engine reads these as `socialSecurityEntries`.
  */
 import {
   computeAdjustedBenefit,

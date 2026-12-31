@@ -44,6 +44,7 @@ import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
 import { openingTotals } from "@/lib/pure/accounts/opening-totals";
 import { initRothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import { makeIndividualAccount } from "../fixtures/engine-fixtures";
+import { primaryBenefit } from "../fixtures/engine-input";
 import {
   conversionParts,
   ORDINARY_TAX_ONLY,
@@ -493,7 +494,7 @@ function torpedoYear(rothConversionTarget: number, bracketFilling = false) {
   const input: ProjectionInput = {
     ...base,
     // Claimed at 63, so 2026 has the benefit (the fixture claims at 67).
-    ssStartAge: 63,
+    socialSecurityEntries: primaryBenefit(base, 20_000, 63),
     decumulationDefaults: {
       ...base.decumulationDefaults,
       ...(bracketFilling && { withdrawalRoutingMode: "bracket_filling" }),
@@ -1010,7 +1011,7 @@ function saleYear(traditionalIra: number) {
     {
       ...base,
       // Claimed at 63, so 2026 has the benefit (the fixture claims at 67).
-      ssStartAge: 63,
+      socialSecurityEntries: primaryBenefit(base, 20_000, 63),
       decumulationDefaults: {
         ...d,
         distributionTaxRates: {

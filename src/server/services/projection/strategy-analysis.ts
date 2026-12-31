@@ -315,12 +315,8 @@ export async function analyzeStrategy(
     });
   }
 
-  // Baseline for the lever's `currentValue` and its delta below, not the possibly
-  // stale household scalar (see resolveSsStartAgeBaseline).
-  const ssStartAgeBaseline = resolveSsStartAgeBaseline(
-    perPersonSettings,
-    baseEngineInput.ssStartAge,
-  );
+  // Baseline for the lever's `currentValue` and its delta below.
+  const ssStartAgeBaseline = resolveSsStartAgeBaseline(perPersonSettings);
 
   // Universal levers
   const universalLevers: {
@@ -437,20 +433,14 @@ export async function analyzeStrategy(
         };
       } else if (lever.field === "ssStartAge") {
         // "Delay claiming by N years": shift every person's SS start age by the same
-        // delta from `ssStartAgeBaseline` (not the possibly stale scalar) and
-        // re-derive the benefit amounts.
-        const entries = buildSocialSecurityEntries(
-          perPersonSettings,
-          payload.filingStatus,
-          rounded - ssStartAgeBaseline,
-        );
-        // As the payload passes them: one person's as the household figure, more as entries.
+        // delta from `ssStartAgeBaseline` and re-derive the benefit amounts.
         variantInput = {
           ...variantInput,
-          ssStartAge: rounded,
-          ...(entries.length === 1
-            ? { socialSecurityAnnual: entries[0]!.annualAmount }
-            : { socialSecurityEntries: entries }),
+          socialSecurityEntries: buildSocialSecurityEntries(
+            perPersonSettings,
+            payload.filingStatus,
+            rounded - ssStartAgeBaseline,
+          ),
         };
       }
     }

@@ -63,31 +63,25 @@ export const socialSecurityRouter = createTRPCRouter({
       const { perPersonSettings } = payload;
       const engineInput = await prepareEngineInput(ctx, payload, input);
 
-      // Multi-person: rebuild every candidate's FULL entries array via the shared helper,
-      // since spousal top-ups depend on this person's claiming age. Single-person uses
-      // `sweepClaimingAges`'s default scalar-override builder.
-      const buildCandidateInput =
-        perPersonSettings.length > 1
-          ? (claimingAge: number): ProjectionInput => {
-              const overrides = new Map<number, SsEntryOverride>([
-                [person.personId, { pia: input.pia, startAge: claimingAge }],
-              ]);
-              return {
-                ...engineInput,
-                socialSecurityEntries: buildSocialSecurityEntries(
-                  perPersonSettings,
-                  payload.filingStatus,
-                  0,
-                  overrides,
-                ),
-              };
-            }
-          : undefined;
+      // Everyone's entries are rebuilt for each candidate: a spouse's top-up depends on this
+      // person's claiming age.
+      const buildCandidateInput = (claimingAge: number): ProjectionInput => {
+        const overrides = new Map<number, SsEntryOverride>([
+          [person.personId, { pia: input.pia, startAge: claimingAge }],
+        ]);
+        return {
+          ...engineInput,
+          socialSecurityEntries: buildSocialSecurityEntries(
+            perPersonSettings,
+            payload.filingStatus,
+            0,
+            overrides,
+          ),
+        };
+      };
 
       return {
         result: sweepClaimingAges({
-          input: engineInput,
-          personId: person.personId,
           pia: input.pia,
           dateOfBirth: person.dateOfBirth,
           ages: input.ages,

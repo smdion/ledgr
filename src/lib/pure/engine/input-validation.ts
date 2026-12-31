@@ -123,7 +123,7 @@ export function primaryPerson(
 /** A Social Security entry's person is in `people` with its birth year, and a
  *  spousal excess starts after the entry's own claim month. */
 function validateSocialSecurityEntry(
-  entry: NonNullable<ProjectionInput["socialSecurityEntries"]>[number],
+  entry: ProjectionInput["socialSecurityEntries"][number],
   people: ProjectionInput["people"],
 ): void {
   const person = people.find((p) => p.personId === entry.personId);
@@ -161,7 +161,7 @@ function unknownOwnerAccounts(input: ProjectionInput): Set<string> {
  *  `perPersonBirthYears`, when sent, holds only years of theirs. */
 function validateOneBirthYearPerPerson(input: ProjectionInput): void {
   const { people } = input;
-  for (const entry of input.socialSecurityEntries ?? [])
+  for (const entry of input.socialSecurityEntries)
     validateSocialSecurityEntry(entry, people);
   const primary = primaryPerson(input);
   const primaryAge = input.asOfDate.getFullYear() - primary.birthYear;

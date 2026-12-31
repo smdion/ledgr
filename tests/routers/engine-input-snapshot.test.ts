@@ -210,9 +210,7 @@ describe("engine input snapshot guard", () => {
         "salaryGrowthRateByPerson",
         "salaryOverrides",
         "salaryPersonId",
-        "socialSecurityAnnual",
         "socialSecurityEntries",
-        "ssStartAge",
         "stockShareByAge",
       ]
     `);

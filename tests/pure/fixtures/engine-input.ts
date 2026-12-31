@@ -9,6 +9,7 @@ import type {
   AccumulationDefaults,
   ProjectionInput,
 } from "@/lib/pure/engine/types";
+import { primaryPerson } from "@/lib/pure/engine/input-validation";
 import { syntheticOpeningParts } from "@/lib/pure/engine/opening-parts";
 import { seedBrokerageBasis } from "@/lib/pure/engine/brokerage-basis";
 import { accountIdKeyOf, isHeldPart } from "@/lib/pure/accounts/account-part";
@@ -72,12 +73,51 @@ export type FixtureDefaults = AccumulationDefaults & {
   accountSplits?: Partial<Record<AccountCategory, number>>;
 };
 
-/** An engine input as fixtures write it. */
+/** The primary person's Social Security as fixtures may write it: a year's amount and the claiming
+ *  age, instead of their entry. */
+export type OneBenefit = { socialSecurityAnnual: number; ssStartAge: number };
+
+/** An engine input as fixtures write it. With `socialSecurityEntries`, the one benefit isn't read. */
 export type FixtureInput = Omit<
   ProjectionInput,
-  "individualAccounts" | "accumulationDefaults"
+  "individualAccounts" | "accumulationDefaults" | "socialSecurityEntries"
 > &
-  StartingMoney & { accumulationDefaults: FixtureDefaults };
+  StartingMoney & {
+    accumulationDefaults: FixtureDefaults;
+    socialSecurityEntries?: SocialSecurityEntries;
+  } & Partial<OneBenefit>;
+
+type SocialSecurityEntries = ProjectionInput["socialSecurityEntries"];
+
+/** The primary person's entry, claiming `annualAmount` a year at `startAge`. */
+export function primaryBenefit(
+  input: Pick<ProjectionInput, "people" | "primaryPersonId">,
+  annualAmount: number,
+  startAge: number,
+): SocialSecurityEntries {
+  const { personId, birthYear } = primaryPerson(input);
+  const personName = `Person ${personId}`;
+  return [{ personId, personName, annualAmount, startAge, birthYear }];
+}
+
+/** A fixture's Social Security as the payload gives it: its entries, else the one benefit as the
+ *  primary person's. */
+function withSocialSecurity<T extends object>(given: T) {
+  const input: Partial<FixtureInput> = given;
+  const { socialSecurityAnnual, ssStartAge, ...rest } = input;
+  if (rest.socialSecurityEntries || !rest.people) return rest;
+  return {
+    ...rest,
+    socialSecurityEntries:
+      socialSecurityAnnual === undefined || ssStartAge === undefined
+        ? []
+        : primaryBenefit(
+            { people: rest.people, primaryPersonId: rest.primaryPersonId },
+            socialSecurityAnnual,
+            ssStartAge,
+          ),
+  };
+}
 
 /** Whose the pay is when a fixture's one salary names no one. */
 const SOLE_EARNER = 1;
@@ -153,8 +193,9 @@ function withSavingSpecs<T extends object>(
 export function engineInput(fixture: FixtureInput): ProjectionInput;
 export function engineInput<T extends StartingMoney>(
   fixture: T,
-): Omit<T, keyof StartingMoney> & {
+): Omit<T, keyof StartingMoney | keyof OneBenefit | "socialSecurityEntries"> & {
   individualAccounts: IndividualAccountInput[];
+  socialSecurityEntries: SocialSecurityEntries;
 };
 export function engineInput(fixture: StartingMoney) {
   const {
@@ -167,7 +208,11 @@ export function engineInput(fixture: StartingMoney) {
   const parts = withAccountIds(individualAccounts ?? []);
   const holds = parts.some(isHeldPart);
   const rest = withPaychecks(
-    withSavingSpecs(given, holds ? parts : null, syntheticParents),
+    withSavingSpecs(
+      withSocialSecurity(given),
+      holds ? parts : null,
+      syntheticParents,
+    ),
   );
   // Parts that are all synthetic are already the starting money (an engine
   // input passed back through a fixture builder): kept as given.

@@ -18,6 +18,7 @@ import { clearSimulationPresets } from "../helpers/db-harness";
 import { seedFullProjectionData } from "../helpers/projection-seed";
 import { withCaller } from "../helpers/with-caller";
 import { interpolateAllocations } from "@/lib/pure/simulation/random";
+import { calculateProjection } from "@/lib/pure/engine";
 import * as simpleTaxModule from "@/lib/pure/tax/simple-tax-mode";
 import {
   createTestCaller,
@@ -498,6 +499,39 @@ describe("projection router — computeStrategyAnalysis", () => {
       const { base, later } = await retireLaterRuns(caller, db, "default");
       expect(later.returnRates).toEqual(base.returnRates);
       expect(later.stockShareByAge).toEqual(base.stockShareByAge);
+    });
+  });
+
+  it("claim 3 years later, one person: nothing at 67, and 24% more from 70", async () => {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
+      seedFullProjectionData(db, {
+        filingStatus: "Single",
+        householdSize: 1,
+        salaryAnnualIncrease: "0",
+      });
+      // More than the plan can pay: the claim-later lever is tried only on a plan that falls short.
+      setRetirementBudget(db, 500_000);
+      mcRuns.engineInputs = [];
+      const response = await caller.projection.computeStrategyAnalysis();
+      expect(response.diagnosis).toBe("survival");
+      const base = mcRuns.engineInputs[0]!;
+      const later = mcRuns.engineInputs.find(
+        (i) => i.socialSecurityEntries[0]?.startAge === 70,
+      );
+      assert(later);
+      /** What a year at `age` pays, in today's dollars. */
+      const paidAt = (input: typeof base, age: number) => {
+        const year = calculateProjection(input).projectionByYear.find(
+          (y) => y.age === age,
+        );
+        assert(year?.phase === "decumulation");
+        return year.ssIncome / year.priceLevel;
+      };
+      // $2,500 a month at 67, their full retirement age; 8% more for each year waited (42 USC 402(w)).
+      expect(paidAt(base, 68)).toBeCloseTo(30_000, 0);
+      expect(paidAt(later, 68)).toBe(0);
+      expect(paidAt(base, 71)).toBeCloseTo(30_000, 0);
+      expect(paidAt(later, 71)).toBeCloseTo(37_200, 0);
     });
   });
 });
