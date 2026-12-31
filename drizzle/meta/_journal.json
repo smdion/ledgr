@@ -211,6 +211,13 @@
       "when": 1798716052847,
       "tag": "0029_v0128_held_values",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798723971354,
+      "tag": "0030_v0128_one_settings_row",
+      "breakpoints": true
     }
   ]
 }

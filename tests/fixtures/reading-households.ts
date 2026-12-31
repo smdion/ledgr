@@ -203,13 +203,14 @@ export async function couple(
 ) {
   const alex = person(db, ALEX, true);
   const job = seedJob(db, alex, { annualSalary: "120000" });
+  // Before Sam is added: the plan gives everyone in the household Alex's values.
+  const profile = plan(db, alex, settings);
   const sam = person(db, SAM, false);
   seedJob(db, sam, { annualSalary: "80000", employerName: "OtherCo" });
   filesJointly(db);
   budget(db);
   const account = accounts(db, retirementMoney, PORTFOLIO_MONEY);
   saving(db, alex, job, account);
-  const profile = plan(db, alex, settings);
   await seedRetirementProfilePerson(db, profile, sam, {
     retirementAge: SAM.retiresAt,
     endAge: 92,

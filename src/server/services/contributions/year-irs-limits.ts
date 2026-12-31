@@ -5,9 +5,7 @@ import { SK_IRS_LIMIT_GROWTH_RATE } from "@/lib/constants/settings-keys";
 import { HELD_LIMIT_KEYS } from "@/lib/config/tax-limit-keys";
 import { resolveTaxParams } from "@/lib/pure/tax/resolve-tax-params";
 import { listContributionLimits } from "@/server/data/tax-tables";
-import { getAllPeople } from "@/server/data/people";
 import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
-import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { toNumber } from "@/lib/utils/numbers";
 import {
   readIrsLimitGrowthRate,
@@ -34,11 +32,7 @@ export async function readYearsIrsLimits(
   const growthRate = settings.find((s) => s.key === SK_IRS_LIMIT_GROWTH_RATE);
   const plan =
     activePlan === undefined
-      ? await loadActiveRetirementSettings(
-          reads,
-          settings,
-          getPrimaryPerson(await reads.load(getAllPeople))?.id ?? null,
-        )
+      ? await loadActiveRetirementSettings(reads, settings)
       : activePlan;
   const { rate } = readIrsLimitGrowthRate(
     growthRate?.value,

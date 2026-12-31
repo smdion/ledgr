@@ -341,9 +341,7 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
       const profiles = await admin.retirement.retirementProfiles.list();
       expect(profiles).toHaveLength(1);
       const rows = await admin.retirement.retirementSettings.list();
-      expect(rows.map((r) => [r.personId, r.profileId])).toEqual(
-        people.map((p) => [p.id, profiles[0]!.id]),
-      );
+      expect(rows.map((r) => r.profileId)).toEqual([profiles[0]!.id]);
     },
     timeout,
   );

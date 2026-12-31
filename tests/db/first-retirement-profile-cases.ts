@@ -69,9 +69,6 @@ export const SETTINGS: readonly SettingsCase[] = [
   },
 ];
 
-/** The settings rows the profile takes. */
-export const ADOPTED = [901, 902];
-
 /** A per-person row, its decimals read as numbers (each dialect stores
  *  them its own way). */
 export type PersonRow = {
@@ -105,14 +102,15 @@ const SOURCE_ROW: Record<number, number> = {
   93: 901,
 };
 
-/** The adoption every path makes. */
+/** The adoption every path makes. The profile takes 901 and 902; tag
+ *  0025_v0128 then keeps the household row (901) of the two. */
 export const ADOPTION: Adoption = {
   profiles: [PROFILE_NAME],
   activeIsFirst: true,
-  settings: SETTINGS.map((s) => ({
-    id: s.id,
-    inProfile: ADOPTED.includes(s.id),
-  })),
+  settings: [
+    { id: 901, inProfile: true },
+    { id: 903, inProfile: false },
+  ],
   personRows: PEOPLE.map((p) => {
     const s = SETTINGS.find((r) => r.id === SOURCE_ROW[p.id])!;
     return {

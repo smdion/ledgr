@@ -54,16 +54,14 @@ export function planProfileOf(
     profiles.some((profile) => profile.id === opts.retirementProfileId)
       ? opts.retirementProfileId
       : resolveRetirementProfileIdFrom(allAppSettings, profiles);
-  // The primary person's row in the profile: each person's row has its own copy of the
-  // household columns, and the copies can disagree.
   const settings = readStoredInflation(
-    pickProfileSettingsRow(data.retSettings, activeProfileId, primaryPerson.id),
+    pickProfileSettingsRow(data.retSettings, activeProfileId),
   );
   if (!settings) return null;
   // The household person's per-person row: the ages a person with none reads.
   const profileRows = activeProfileRows(
     data.retProfilePeople.filter((row) => row.profileId === activeProfileId),
-    settings.personId,
+    primaryPerson.id,
   );
   if (!profileRows) return null;
 

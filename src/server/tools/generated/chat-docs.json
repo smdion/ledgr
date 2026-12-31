@@ -1460,10 +1460,10 @@
         "id": "ENG-35",
         "section": "Engine",
         "computes": "Household retirement year, the active Retirement Profile, and whose settings row is read",
-        "authority": "Ledgr's own rule: household-wide settings read the primary person's row",
+        "authority": "Ledgr's own rule: a profile has one settings row, whoever the primary person is",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Each person's ages and Social Security are on their per-person row only; a person with no row reads the household person's ages"
+        "gaps": "a person with no row reads the household person's ages"
       },
       {
         "id": "ENG-36",

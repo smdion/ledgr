@@ -55,14 +55,10 @@ describe("the split retirement year's parts", () => {
       // 65 in October 2050: neither is on Medicare while they still save.
       const personId = await seedPerson(db, name, "1985-10-15");
       ids.push(personId);
-      db.insert(schema.retirementSettings)
-        .values({
-          personId,
-          annualInflation: "0.03",
-          filingStatus: "MFJ",
-        })
-        .run();
     }
+    db.insert(schema.retirementSettings)
+      .values({ annualInflation: "0.03", filingStatus: "MFJ" })
+      .run();
     seedFirstProfileWithRaise(db, null, new Map(ids.map((id) => [id, PLAN])));
     seedGrowthRates(db, [{ age: 0, rate: 0.05 }]);
     const performanceAccountId = seedPerformanceAccount(db, {

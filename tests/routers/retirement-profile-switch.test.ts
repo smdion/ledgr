@@ -117,42 +117,26 @@ describe("retirement profile-switch salary injection", () => {
       .values({ name: "Current Plan", growthChoice: "default" })
       .returning({ id: schema.retirementProfiles.id })
       .get();
-    const retSettings = (personId: number, raise: string | null) => {
-      db.insert(schema.retirementProfilePeople)
-        .values({
-          profileId,
-          personId,
-          retirementAge: 65,
-          endAge: 95,
-          salaryAnnualIncrease: raise,
-        })
-        .run();
-      return {
+    db.insert(schema.retirementProfilePeople)
+      .values(
+        [
+          { personId: alexId, salaryAnnualIncrease: String(ALEX_RAISE) },
+          { personId: blakeId, salaryAnnualIncrease: String(BLAKE_RAISE) },
+          { personId: caseyId, salaryAnnualIncrease: String(ALEX_RAISE) },
+          { personId: drewId, salaryAnnualIncrease: null },
+        ].map((own) => ({ ...own, profileId, retirementAge: 65, endAge: 95 })),
+      )
+      .run();
+    db.insert(schema.retirementSettings)
+      .values({
         profileId,
-        personId,
-        retirementAge: 65,
-        endAge: 95,
         annualInflation: String(PLAN_INFLATION),
         taxMultiplier: "1.0",
-        socialSecurityPia: "2500",
-        ssStartAge: 67,
         enableRothConversions: false,
-        withdrawalStrategy: "fixed" as const,
+        withdrawalStrategy: "fixed",
         gkSkipInflationAfterLoss: true,
-        filingStatus: "MFJ" as const,
-      };
-    };
-    db.insert(schema.retirementSettings)
-      .values(retSettings(alexId, String(ALEX_RAISE)))
-      .run();
-    db.insert(schema.retirementSettings)
-      .values(retSettings(blakeId, String(BLAKE_RAISE)))
-      .run();
-    db.insert(schema.retirementSettings)
-      .values(retSettings(caseyId, String(ALEX_RAISE)))
-      .run();
-    db.insert(schema.retirementSettings)
-      .values(retSettings(drewId, null))
+        filingStatus: "MFJ",
+      })
       .run();
 
     // One Salary Profile holding everyone: Alex, Blake and Drew pinned at

@@ -364,7 +364,6 @@ They belong to a Retirement Profile, and are copied with it. They are stored in 
 
 **Odd today.**
 
-- `retirement_settings` has one row per person per profile, but most of its columns are household-wide. The copies can disagree, so the code picks the primary person's row.
 - The engine's resolver accepts more by-year fields than any screen can set.
 - The active profile ids and the JSON maps have no foreign keys. Deletes clean them up in code.
 - With no Retirement budget chosen, the plan uses the active Budget profile. If there is none, or it adds up to $0, there is no Projection and no verdict: the page asks for a Retirement budget. The amount can be typed with no Budget profile. A typed $0 counts as an answer.

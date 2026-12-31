@@ -279,7 +279,7 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
       ).resolves.toMatchObject({ personId: 98, endAge: 90 });
     }));
 
-  it("a retirement settings save refuses a person not among the people, and keeps a stored one", () =>
+  it("a retirement settings save refuses a person not among the people, and stores nothing", () =>
     withoutForeignKeys(async (caller, db) => {
       const settings = {
         retirementAge: 65,
@@ -294,34 +294,9 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
       ).rejects.toThrow(
         `${REFUSAL}, so this retirement settings row isn't saved`,
       );
-      const personId = await seedPerson(db);
-      const profileId = await seedRetirementProfile(db);
-      await caller.retirement.retirementSettings.upsert({
-        ...settings,
-        personId,
-        profileId,
-      });
-      await db
-        .delete(sqliteSchema.retirementProfilePeople)
-        .where(eq(sqliteSchema.retirementProfilePeople.personId, personId));
-      await db
-        .delete(sqliteSchema.people)
-        .where(eq(sqliteSchema.people.id, personId));
-      await expect(
-        caller.retirement.retirementSettings.upsert({
-          ...settings,
-          personId,
-          profileId,
-          retirementAge: 66,
-        }),
-      ).resolves.toMatchObject({ personId });
-      expect(
-        db
-          .select()
-          .from(sqliteSchema.retirementProfilePeople)
-          .where(eq(sqliteSchema.retirementProfilePeople.personId, personId))
-          .get()?.retirementAge,
-      ).toBe(66);
+      expect(db.select().from(sqliteSchema.retirementSettings).all()).toEqual(
+        [],
+      );
     }));
 
   it("a Brokerage saved set refuses an event's owner not among the people, and keeps a stored one", () =>

@@ -99,6 +99,7 @@ import {
 } from "./held-values-cases";
 import { COUNTS_AS_TAG } from "@/lib/db/backup/restore-counts-as";
 import { DROP_UNREAD_TAG } from "@/lib/db/migrate/v0128-drops";
+import { ONE_SETTINGS_ROW_TAG } from "@/lib/db/migrate/v0128-one-settings-row";
 import { ONE_VALUE_TAG } from "@/lib/db/migrate/v0128-social-security-in-amount";
 
 type Row = Record<string, unknown>;
@@ -687,6 +688,40 @@ export function squashCases(db: SquashDatabase): void {
       );
       await db.migrate();
       expect(await choices()).toEqual([false, false, false]);
+    });
+
+    it("a couple's profile keeps the settings its plan reads, and a second start changes none", async () => {
+      await installThrough(placeOf(ONE_SETTINGS_ROW_TAG));
+      const person = (id: number, primary: boolean) => ({
+        id,
+        name: `Example ${id}`,
+        date_of_birth: "1980-01-01",
+        is_primary_user: primary,
+      });
+      const settings = (id: number, personId: number, inflation: string) => ({
+        id,
+        person_id: personId,
+        profile_id: 901,
+        annual_inflation: inflation,
+      });
+      await addRows({
+        people: [person(901, false), person(902, true)],
+        retirement_profiles: [{ id: 901, name: "One" }],
+        retirement_settings: [
+          settings(901, 901, "0.02"),
+          settings(902, 902, "0.04"),
+        ],
+      });
+      await db.migrate();
+      const after = await dump();
+      expect(
+        (after.tables["retirement_settings"] ?? []).map((r) => [
+          r["id"],
+          Number(r["annual_inflation"]),
+        ]),
+      ).toEqual([[902, 0.04]]);
+      await db.migrate();
+      expect(await dump()).toEqual(after);
     });
 
     /** One budget line per category, and Settings' stored mapping. */

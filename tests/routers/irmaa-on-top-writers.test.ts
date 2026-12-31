@@ -1,8 +1,7 @@
 /**
  * Where a household pays IRMAA, on every path that inserts a retirement
  * settings row: a new household's first save and the demo seed start on
- * top of the budget; a saved choice is kept; a person added to the
- * profiles and a duplicated profile copy their source's choice.
+ * top of the budget; a saved choice is kept, by a duplicated profile too.
  */
 import "./setup-mocks";
 import { describe, it, expect } from "vitest";
@@ -11,11 +10,9 @@ import { seedProfile } from "@/server/services/demo/demo-seed";
 import { DEMO_PROFILES } from "@/lib/demo";
 import { createTestCallerFor, seedPerson } from "./setup";
 import { ROUTERS_ON_POSTGRES } from "./postgres-router-db";
-import { peopleProcedures } from "@/server/routers/people";
 import { retirementRouter } from "@/server/routers/retirement";
 
 const createTestCaller = createTestCallerFor({
-  ...peopleProcedures,
   retirement: retirementRouter,
 });
 
@@ -31,7 +28,6 @@ const settings = (personId: number) => ({
 const onTop = (db: Ctx["db"]) =>
   db
     .select({
-      personId: s.retirementSettings.personId,
       profileId: s.retirementSettings.profileId,
       onTop: s.retirementSettings.irmaaOnTopOfBudget,
     })
@@ -44,9 +40,8 @@ describe("IRMAA on top of the budget on every insert path", () => {
     try {
       const alex = await seedPerson(db, "Alex", "1958-03-04");
       await seedPerson(db, "Sam", "1960-11-30");
-      // First save: Alex's row, and Sam's cloned from it.
       await caller.retirement.retirementSettings.upsert(settings(alex));
-      expect(onTop(db).map((r) => r.onTop)).toEqual([true, true]);
+      expect(onTop(db).map((r) => r.onTop)).toEqual([true]);
 
       // A saved "In my budget" is kept by a later save that doesn't send it.
       await caller.retirement.retirementSettings.upsert({
@@ -54,19 +49,14 @@ describe("IRMAA on top of the budget on every insert path", () => {
         irmaaOnTopOfBudget: false,
       });
       await caller.retirement.retirementSettings.upsert(settings(alex));
-      const first = onTop(db).find((r) => r.personId === alex)!;
+      const first = onTop(db)[0]!;
       expect(first.onTop).toBe(false);
 
       await caller.retirement.retirementProfiles.duplicate({
         sourceProfileId: first.profileId!,
         name: "Copy",
       });
-      await caller.people.create({ name: "Kai", dateOfBirth: "2000-01-01" });
-      const rows = onTop(db);
-      expect(rows).toHaveLength(6);
-      expect(
-        rows.filter((r) => r.personId === alex).map((r) => r.onTop),
-      ).toEqual([false, false]);
+      expect(onTop(db).map((r) => r.onTop)).toEqual([false, false]);
     } finally {
       await cleanup();
     }

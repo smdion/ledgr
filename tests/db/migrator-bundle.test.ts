@@ -109,6 +109,7 @@ describe("the migrator bundle", () => {
         "src/lib/db/migrate/v0128-social-security-in-amount.ts",
         "src/lib/db/migrate/v0128-link-directions.ts",
         "src/lib/db/migrate/v0128-one-owner.ts",
+        "src/lib/db/migrate/v0128-one-settings-row.ts",
         "src/lib/db/migrate/v0128-changes-by-profile.ts",
         "src/lib/db/migrate/v0128-old-shapes.ts",
         "src/lib/db/migrate/v0128-lump-sum-shape.ts",

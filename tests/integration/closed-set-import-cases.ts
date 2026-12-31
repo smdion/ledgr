@@ -347,13 +347,19 @@ export function danglingReferenceCases(fresh: () => Promise<FenceDb>) {
   it("an import whose rows point at a missing person is refused, and nothing changes", async () => {
     const { db, done } = await fresh();
     try {
-      const { exportBackup, importBackup } = await app();
+      const { schema, exportBackup, importBackup } = await app();
       await household(db);
+      const [robin] = await db.select().from(schema.people);
+      await db.insert(schema.jobs).values({
+        personId: robin!.id,
+        employerName: "Acme",
+        startDate: "2020-01-01",
+      });
       const before = await stored(db);
       const backup = JSON.parse(
         JSON.stringify(await exportBackup(db)),
       ) as Backup;
-      setAll(backup, "retirement_settings", "person_id", 999999);
+      setAll(backup, "jobs", "person_id", 999999);
       await expect(importBackup(db, backup as never, admin)).rejects.toThrow();
       expect(await stored(db)).toEqual(before);
     } finally {

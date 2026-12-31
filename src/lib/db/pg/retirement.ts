@@ -27,11 +27,11 @@ export const retirementSettings = pgTable(
   "retirement_settings",
   {
     id: serial("id").primaryKey(),
-    // One row per person per profile (composite unique index below), so each retirement
-    // profile holds its own household settings.
-    personId: integer("person_id")
-      .notNull()
-      .references(() => people.id, { onDelete: "restrict" }),
+    /** The person each row belonged to when a profile kept one row per person. Unread and unwritten:
+     *  it goes once the bridge is behind. */
+    personId: integer("person_id").references(() => people.id, {
+      onDelete: "set null",
+    }),
     annualInflation: decimal("annual_inflation", {
       precision: 8,
       scale: 6,
@@ -170,7 +170,7 @@ export const retirementSettings = pgTable(
       .default("reinvest"),
     /** The Retirement brokerage reinvested RMD money goes to (never a Portfolio account). Null =
      *  spread over Retirement brokerages by balance, also the fallback (with a warning) for an
-     *  invalid account. Household-grain per profile, on the primary person's row. */
+     *  invalid account. */
     rmdExcessTargetPerformanceAccountId: integer(
       "rmd_excess_target_performance_account_id",
     ).references(() => performanceAccounts.id, { onDelete: "set null" }),
@@ -190,16 +190,14 @@ export const retirementSettings = pgTable(
      *  setting). Resolved by resolveRetirementFilingStatus. */
     filingStatus: text("filing_status").$type<ReturnFilingStatus>(),
 
-    /** The profile this row belongs to; with person_id, the row's key (unique index below).
-     *  Nullable only because SQLite can't SET NOT NULL without a table recreate: every write
-     *  sets it, and a NULL can't weaken the unique index. */
+    /** The profile whose settings these are: the row's key (unique index below). Null only inside
+     *  an install's first save, which then makes the first profile. */
     profileId: integer("profile_id").references(() => retirementProfiles.id, {
       onDelete: "cascade",
     }),
 
-    /** Distribution tax rates, household-grain (same on every person's row). Nullable on
-     *  purpose: null = never set and reads as 0 (`!= null ? rate : 0`), kept distinct from a
-     *  chosen 0%. */
+    /** Distribution tax rates. Nullable on purpose: null = never set and reads as 0
+     *  (`!= null ? rate : 0`), kept distinct from a chosen 0%. */
     distributionTaxRateTraditional: decimal(
       "distribution_tax_rate_traditional",
       {
@@ -218,16 +216,11 @@ export const retirementSettings = pgTable(
   },
   (table) => [
     index("retirement_settings_person_id_idx").on(table.personId),
-    index("retirement_settings_profile_id_idx").on(table.profileId),
     index("retirement_settings_rmd_excess_target_idx").on(
       table.rmdExcessTargetPerformanceAccountId,
     ),
-    // profile_id stays nullable (avoids SQLite's table recreate); NULLs are never equal in a
-    // unique index and every write sets one, so this holds one row per person per profile.
-    uniqueIndex("retirement_settings_profile_person_unq").on(
-      table.profileId,
-      table.personId,
-    ),
+    // One row per profile.
+    uniqueIndex("retirement_settings_profile_unq").on(table.profileId),
   ],
 );
 

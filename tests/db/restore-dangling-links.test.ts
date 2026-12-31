@@ -55,9 +55,9 @@ describe("nullDanglingLinks", () => {
   it("leaves a link alone when the backup holds no parent table, and a key that isn't SET NULL alone", () => {
     const tables = {
       retirement_settings: [
-        { id: 1, person_id: 99, rmd_excess_target_performance_account_id: 82 },
+        { id: 1, profile_id: 99, rmd_excess_target_performance_account_id: 82 },
       ],
-      people: [{ id: 1 }],
+      retirement_profiles: [{ id: 1 }],
     };
     const { tables: out, linkNotes } = nullDanglingLinks(tables, "import");
     expect(out).toEqual(tables);

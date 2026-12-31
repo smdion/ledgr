@@ -71,7 +71,6 @@ export async function computeRelocationAnalysis(
   const settings = await loadActiveRetirementSettings(
     ctx.scope,
     appSettingsRows,
-    primaryPerson.id,
   );
   // A picked Budget Profile that is gone has nothing to compare, as in the projection.
   const picked = [input.currentProfileId, input.relocationProfileId];
@@ -196,7 +195,7 @@ export async function computeRelocationAnalysis(
   );
 
   const profilePeople = await loadProfilePeople(ctx.db, settings);
-  const profileRows = activeProfileRows(profilePeople, settings.personId);
+  const profileRows = activeProfileRows(profilePeople, primaryPerson.id);
   if (!profileRows) return { scenarios: null };
 
   return {

@@ -57,6 +57,8 @@ export const salaryRaiseInput = zDecimalFor(
 ).refine((v) => Number(v) >= -1, { message: "Must be -100% or more" });
 
 export const retirementSettingsInput = z.object({
+  /** The saver: whose per-person row this save makes when they have none. The settings are the
+   *  profile's, whoever saves them. */
   personId: zId,
   /** Which retirement profile this write targets; key presence matters (see `upsertRetirementSettings`).
    *  Omitted by the UI's first save (no profile yet) and by API callers without profiles. */
@@ -138,19 +140,6 @@ function withStoredRouting(
   };
 }
 
-/** A settings save for a person not among the people is refused, unless
- *  the row it updates already names them. */
-const refuseUnknownPerson = (
-  tx: DbOrTx,
-  sent: number,
-  stored: { personId: number } | undefined,
-) =>
-  personForSave(
-    tx,
-    { sent, stored: stored?.personId },
-    "this retirement settings row",
-  );
-
 /** A save that starts a row sends its inflation rate; an edit can leave it out. */
 function newRowFields({
   annualInflation,
@@ -223,18 +212,18 @@ export async function upsertRetirementSettings(
     const existing = await tx
       .select()
       .from(schema.retirementSettings)
-      .where(
-        and(
-          eq(schema.retirementSettings.personId, input.personId),
-          profileScope,
-        ),
-      );
-    await refuseUnknownPerson(tx, input.personId, existing[0]);
+      .where(profileScope);
+    await personForSave(
+      tx,
+      { sent: input.personId },
+      "this retirement settings row",
+    );
     // filing_status: null = "Auto" (follow this year's filing status,
     // resolved when read — lib/pure/tax/filing-status.ts); not sent = keep
     // what's stored. Never defaulted here.
     const {
       profileId: _profileIdKey,
+      personId,
       retirementAge,
       endAge,
       socialSecurityPia,
@@ -257,12 +246,7 @@ export async function upsertRetirementSettings(
         ? await tx
             .update(schema.retirementSettings)
             .set(resolvedInput)
-            .where(
-              and(
-                eq(schema.retirementSettings.personId, input.personId),
-                profileScope,
-              ),
-            )
+            .where(eq(schema.retirementSettings.id, existing[0]!.id))
             .returning()
             .then(firstRow)
         : await tx
@@ -282,10 +266,10 @@ export async function upsertRetirementSettings(
     // A first save makes the first profile, the saver's per-person row from what they sent.
     const sent = { retirementAge, endAge, socialSecurityPia };
     const adopted = firstSave
-      ? await adoptFirstRetirementProfile(tx, new Map([[input.personId, sent]]))
+      ? await adoptFirstRetirementProfile(tx, new Map([[personId, sent]]))
       : null;
     const profileId = adopted ?? resolvedProfileId;
-    await syncProfilePerson(tx, { profileId, personId: input.personId }, sent);
+    await syncProfilePerson(tx, { profileId, personId }, sent);
     return adopted == null ? saved : { ...saved!, profileId: adopted };
   });
 }

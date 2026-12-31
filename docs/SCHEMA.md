@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0029_v0128_held_values`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0030_v0128_one_settings_row`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                              | PostgreSQL | SQLite |
 | ---- | --------------------------------- | ---------- | ------ |
@@ -40,6 +40,7 @@
 | 0027 | v0128_drop_loan_home_values       | yes        | yes    |
 | 0028 | v0128_old_shapes                  | yes        | yes    |
 | 0029 | v0128_held_values                 | yes        | yes    |
+| 0030 | v0128_one_settings_row            | yes        | yes    |
 
 ## Relations
 
@@ -669,7 +670,7 @@ erDiagram
     boolean gap_year_stop_saving
     boolean irmaa_on_top_of_budget
     text filing_status
-    integer profile_id FK
+    integer profile_id FK, UK
     numeric_8_6 distribution_tax_rate_traditional
     numeric_8_6 distribution_tax_rate_roth
     numeric_8_6 distribution_tax_rate_brokerage
@@ -973,7 +974,7 @@ erDiagram
   retirement_salary_overrides }o--|| people : "person_id"
   retirement_salary_overrides }o--o| contribution_profiles : "contribution_profile_id"
   retirement_salary_overrides }o--o| salary_profiles : "salary_profile_id"
-  retirement_settings }o--|| people : "person_id"
+  retirement_settings }o--o| people : "person_id"
   retirement_settings }o--o| performance_accounts : "rmd_excess_target_performance_account_id"
   retirement_settings }o--o| retirement_profiles : "profile_id"
   savings_allocation_overrides }o--|| savings_goals : "goal_id"
@@ -1830,56 +1831,55 @@ erDiagram
 
 ### retirement_settings
 
-| Column                                   | Type           | Not null | Default             | Notes                                             |
-| ---------------------------------------- | -------------- | -------- | ------------------- | ------------------------------------------------- |
-| id                                       | serial         | yes      |                     | PK                                                |
-| person_id                                | integer        | yes      |                     | FK → people.id (on delete restrict)               |
-| annual_inflation                         | numeric(8, 6)  | yes      |                     |                                                   |
-| post_retirement_inflation                | numeric(8, 6)  |          |                     |                                                   |
-| salary_cap                               | numeric(14, 2) |          |                     |                                                   |
-| tax_multiplier                           | numeric(8, 6)  | yes      | `'1.0'`             |                                                   |
-| roth_bracket_target                      | numeric(8, 6)  |          | `'0.12'`            |                                                   |
-| enable_roth_conversions                  | boolean        | yes      | `false`             |                                                   |
-| roth_conversion_target                   | numeric(8, 6)  |          |                     |                                                   |
-| withdrawal_strategy                      | varchar(30)    | yes      | `'fixed'`           |                                                   |
-| withdrawal_routing_mode                  | varchar(20)    | yes      | `'bracket_filling'` |                                                   |
-| withdrawal_order                         | jsonb          |          |                     | shape below                                       |
-| withdrawal_splits                        | jsonb          |          |                     | shape below                                       |
-| gk_upper_guardrail                       | numeric(8, 6)  |          | `'0.80'`            |                                                   |
-| gk_lower_guardrail                       | numeric(8, 6)  |          | `'1.20'`            |                                                   |
-| gk_increase_pct                          | numeric(8, 6)  |          | `'0.10'`            |                                                   |
-| gk_decrease_pct                          | numeric(8, 6)  |          | `'0.10'`            |                                                   |
-| gk_skip_inflation_after_loss             | boolean        | yes      | `true`              |                                                   |
-| sd_annual_decline_rate                   | numeric(12, 6) |          | `'0.02'`            |                                                   |
-| cp_withdrawal_percent                    | numeric(12, 6) |          | `'0.05'`            |                                                   |
-| cp_floor_percent                         | numeric(12, 6) |          | `'0.90'`            |                                                   |
-| en_withdrawal_percent                    | numeric(12, 6) |          | `'0.05'`            |                                                   |
-| en_rolling_years                         | integer        |          | `10`                |                                                   |
-| en_floor_percent                         | numeric(12, 6) |          | `'0.90'`            |                                                   |
-| vd_base_percent                          | numeric(12, 6) |          | `'0.05'`            |                                                   |
-| vd_ceiling_percent                       | numeric(12, 6) |          | `'0.05'`            |                                                   |
-| vd_floor_percent                         | numeric(12, 6) |          | `'0.025'`           |                                                   |
-| rmd_multiplier                           | numeric(12, 6) |          | `'1.0'`             |                                                   |
-| vpw_cap                                  | numeric(12, 6) |          |                     |                                                   |
-| vpw_end_age                              | integer        |          |                     |                                                   |
-| ss_in_amount                             | boolean        |          |                     |                                                   |
-| cp_ss_in_amount                          | boolean        |          |                     |                                                   |
-| en_ss_in_amount                          | boolean        |          |                     |                                                   |
-| vd_ss_in_amount                          | boolean        |          |                     |                                                   |
-| rmd_ss_in_amount                         | boolean        |          |                     |                                                   |
-| vpw_ss_in_amount                         | boolean        |          |                     |                                                   |
-| rmd_excess_handling                      | varchar(20)    | yes      | `'reinvest'`        |                                                   |
-| rmd_excess_target_performance_account_id | integer        |          |                     | FK → performance_accounts.id (on delete set null) |
-| enable_irmaa_awareness                   | boolean        | yes      | `false`             |                                                   |
-| gap_year_stop_saving                     | boolean        | yes      | `false`             |                                                   |
-| irmaa_on_top_of_budget                   | boolean        | yes      | `false`             |                                                   |
-| filing_status                            | text           |          |                     |                                                   |
-| profile_id                               | integer        |          |                     | FK → retirement_profiles.id (on delete cascade)   |
-| distribution_tax_rate_traditional        | numeric(8, 6)  |          |                     |                                                   |
-| distribution_tax_rate_roth               | numeric(8, 6)  |          |                     |                                                   |
-| distribution_tax_rate_brokerage          | numeric(8, 6)  |          |                     |                                                   |
+| Column                                   | Type           | Not null | Default             | Notes                                                   |
+| ---------------------------------------- | -------------- | -------- | ------------------- | ------------------------------------------------------- |
+| id                                       | serial         | yes      |                     | PK                                                      |
+| person_id                                | integer        |          |                     | FK → people.id (on delete set null)                     |
+| annual_inflation                         | numeric(8, 6)  | yes      |                     |                                                         |
+| post_retirement_inflation                | numeric(8, 6)  |          |                     |                                                         |
+| salary_cap                               | numeric(14, 2) |          |                     |                                                         |
+| tax_multiplier                           | numeric(8, 6)  | yes      | `'1.0'`             |                                                         |
+| roth_bracket_target                      | numeric(8, 6)  |          | `'0.12'`            |                                                         |
+| enable_roth_conversions                  | boolean        | yes      | `false`             |                                                         |
+| roth_conversion_target                   | numeric(8, 6)  |          |                     |                                                         |
+| withdrawal_strategy                      | varchar(30)    | yes      | `'fixed'`           |                                                         |
+| withdrawal_routing_mode                  | varchar(20)    | yes      | `'bracket_filling'` |                                                         |
+| withdrawal_order                         | jsonb          |          |                     | shape below                                             |
+| withdrawal_splits                        | jsonb          |          |                     | shape below                                             |
+| gk_upper_guardrail                       | numeric(8, 6)  |          | `'0.80'`            |                                                         |
+| gk_lower_guardrail                       | numeric(8, 6)  |          | `'1.20'`            |                                                         |
+| gk_increase_pct                          | numeric(8, 6)  |          | `'0.10'`            |                                                         |
+| gk_decrease_pct                          | numeric(8, 6)  |          | `'0.10'`            |                                                         |
+| gk_skip_inflation_after_loss             | boolean        | yes      | `true`              |                                                         |
+| sd_annual_decline_rate                   | numeric(12, 6) |          | `'0.02'`            |                                                         |
+| cp_withdrawal_percent                    | numeric(12, 6) |          | `'0.05'`            |                                                         |
+| cp_floor_percent                         | numeric(12, 6) |          | `'0.90'`            |                                                         |
+| en_withdrawal_percent                    | numeric(12, 6) |          | `'0.05'`            |                                                         |
+| en_rolling_years                         | integer        |          | `10`                |                                                         |
+| en_floor_percent                         | numeric(12, 6) |          | `'0.90'`            |                                                         |
+| vd_base_percent                          | numeric(12, 6) |          | `'0.05'`            |                                                         |
+| vd_ceiling_percent                       | numeric(12, 6) |          | `'0.05'`            |                                                         |
+| vd_floor_percent                         | numeric(12, 6) |          | `'0.025'`           |                                                         |
+| rmd_multiplier                           | numeric(12, 6) |          | `'1.0'`             |                                                         |
+| vpw_cap                                  | numeric(12, 6) |          |                     |                                                         |
+| vpw_end_age                              | integer        |          |                     |                                                         |
+| ss_in_amount                             | boolean        |          |                     |                                                         |
+| cp_ss_in_amount                          | boolean        |          |                     |                                                         |
+| en_ss_in_amount                          | boolean        |          |                     |                                                         |
+| vd_ss_in_amount                          | boolean        |          |                     |                                                         |
+| rmd_ss_in_amount                         | boolean        |          |                     |                                                         |
+| vpw_ss_in_amount                         | boolean        |          |                     |                                                         |
+| rmd_excess_handling                      | varchar(20)    | yes      | `'reinvest'`        |                                                         |
+| rmd_excess_target_performance_account_id | integer        |          |                     | FK → performance_accounts.id (on delete set null)       |
+| enable_irmaa_awareness                   | boolean        | yes      | `false`             |                                                         |
+| gap_year_stop_saving                     | boolean        | yes      | `false`             |                                                         |
+| irmaa_on_top_of_budget                   | boolean        | yes      | `false`             |                                                         |
+| filing_status                            | text           |          |                     |                                                         |
+| profile_id                               | integer        |          |                     | unique; FK → retirement_profiles.id (on delete cascade) |
+| distribution_tax_rate_traditional        | numeric(8, 6)  |          |                     |                                                         |
+| distribution_tax_rate_roth               | numeric(8, 6)  |          |                     |                                                         |
+| distribution_tax_rate_brokerage          | numeric(8, 6)  |          |                     |                                                         |
 
-- Unique: (profile_id, person_id)
 - `withdrawal_order`: type `string[]`; shape `storedWithdrawalOrderSchema` (lib/pure/engine/types/overrides.schema.ts), parsed on read
 - `withdrawal_splits`: type `Record<string, number>`; shape `storedWithdrawalSplitsSchema` (lib/pure/engine/types/overrides.schema.ts), parsed on read
 

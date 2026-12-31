@@ -91,6 +91,8 @@ describe("the money tag's shapes at the journal head", () => {
     migrator = openMigratorDir("ledgr-money-parity-", "shipped");
     runSQLite();
     db = new Database(process.env.SQLITE_PATH);
+    // These rows are from when each person had a settings row in a profile.
+    db.exec(`DROP INDEX "retirement_settings_profile_unq"`);
   });
   afterEach(() => {
     db.close();

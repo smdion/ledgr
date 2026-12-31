@@ -204,14 +204,13 @@ retirement_salary_overrides: index retirement_salary_overrides_person_id_idx (pe
 retirement_salary_overrides: index retirement_salary_overrides_salary_profile_id_idx (salary_profile_id)
 retirement_salary_overrides: primary key (id)
 retirement_salary_overrides: unique index retirement_salary_overrides_profile_person_year_idx (profile_id, person_id, projection_year)
-retirement_settings: foreign key (person_id) references people(id) on delete restrict on update no action
+retirement_settings: foreign key (person_id) references people(id) on delete set null on update no action
 retirement_settings: foreign key (profile_id) references retirement_profiles(id) on delete cascade on update no action
 retirement_settings: foreign key (rmd_excess_target_performance_account_id) references performance_accounts(id) on delete set null on update no action
 retirement_settings: index retirement_settings_person_id_idx (person_id)
-retirement_settings: index retirement_settings_profile_id_idx (profile_id)
 retirement_settings: index retirement_settings_rmd_excess_target_idx (rmd_excess_target_performance_account_id)
 retirement_settings: primary key (id)
-retirement_settings: unique index retirement_settings_profile_person_unq (profile_id, person_id)
+retirement_settings: unique index retirement_settings_profile_unq (profile_id)
 return_rate_table: primary key (id)
 return_rate_table: unique index return_rate_table_age_unique (age)
 salary_profiles: primary key (id)

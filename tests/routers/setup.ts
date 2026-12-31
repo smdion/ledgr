@@ -279,8 +279,8 @@ export type SeededPersonValues = {
   ssStartAge?: number | null;
 };
 
-/** After settings rows seeded with no profile: the first Retirement profile,
- *  active, holding them, and each settings row's person their own row with
+/** After a settings row seeded with no profile: the first Retirement profile,
+ *  active, holding it, and everyone in the household their own row with
  *  `values` (one set for everyone, or by person id) and the given raise rate,
  *  as an install has them after tag 0037 (those values' only copy is that row). */
 export function seedFirstProfileWithRaise(
@@ -297,13 +297,14 @@ export function seedFirstProfileWithRaise(
   db.insert(sqliteSchema.appSettings)
     .values({ key: SK_ACTIVE_RETIREMENT_PROFILE_ID, value: profileId })
     .run();
-  for (const s of db.select().from(sqliteSchema.retirementSettings).all()) {
-    const own = values instanceof Map ? values.get(s.personId) : values;
-    if (!own) throw new Error(`no values for person ${s.personId}`);
+  const people = db.select().from(sqliteSchema.people).all();
+  for (const { id: personId } of people) {
+    const own = values instanceof Map ? values.get(personId) : values;
+    if (!own) throw new Error(`no values for person ${personId}`);
     db.insert(sqliteSchema.retirementProfilePeople)
       .values({
         profileId,
-        personId: s.personId,
+        personId,
         retirementAge: own.retirementAge,
         endAge: own.endAge,
         socialSecurityPia:

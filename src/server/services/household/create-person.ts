@@ -22,7 +22,7 @@ export const personInput = z.object({
 });
 
 /**
- * Inside the caller's transaction: the person, their speculative-job peg and their rows in every
+ * Inside the caller's transaction: the person, their speculative-job peg and their row in every
  * Retirement profile (cloned from the primary person's). Marked primary, they replace the primary
  * person.
  */
@@ -46,7 +46,7 @@ export async function createPerson(
     .insert(schema.jobs)
     .values(speculativeJobValues(person.id, scope.asOf));
 
-  // Completeness invariant: every profile holds rows for every person.
+  // Completeness invariant: every profile holds a per-person row for every person.
   const existingProfiles = await tx
     .select({ id: schema.retirementProfiles.id })
     .from(schema.retirementProfiles);

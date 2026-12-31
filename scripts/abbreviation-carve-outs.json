@@ -158,7 +158,6 @@
   "retirement_salary_overrides_profile_person_year_idx",
   "retirement_salary_overrides_salary_profile_id_idx",
   "retirement_settings_person_id_idx",
-  "retirement_settings_profile_id_idx",
   "retirement_settings_rmd_excess_target_idx",
   "returnPct",
   "rothContrib",

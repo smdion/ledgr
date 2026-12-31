@@ -26,7 +26,7 @@ type ProfilePersonRow = typeof schema.retirementProfilePeople.$inferSelect;
 export type ActiveProfileRows = {
   /** The active profile's `retirement_profile_people` rows. */
   profilePeople: ProfilePersonRow[];
-  /** The household person's row: the household settings row's person (pickProfileSettingsRow). */
+  /** The household person's row: the primary person's (getPrimaryPerson). */
   household: ProfilePersonRow;
 };
 
@@ -64,8 +64,8 @@ export function settingsFor(personId: number, profile: ActiveProfileRows) {
   };
 }
 
-/** The household person's settings: the household row's person, read from
- *  their per-person row like anyone else's. */
+/** The household person's settings, read from their per-person row like
+ *  anyone else's. */
 export const householdPersonValues = (profile: ActiveProfileRows) =>
   settingsFor(profile.household.personId, profile);
 

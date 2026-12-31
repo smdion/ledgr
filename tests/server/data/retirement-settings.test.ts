@@ -2,8 +2,7 @@
  * `loadActiveRetirementSettings` (server/data/retirement-settings.ts): the
  * one read of the active profile's household row that the high-income line,
  * the caps and Relocation share. Guards profile independence (RULES): the
- * active profile's row, the lowest id when the setting is unset or stale,
- * and the primary person's row within the profile.
+ * active profile's row, the lowest id when the setting is unset or stale.
  */
 import "../../helpers/setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
@@ -14,20 +13,11 @@ import { createTestDb, type TestDbContext } from "../../helpers/db-harness";
 
 describe("loadActiveRetirementSettings", () => {
   let ctx: TestDbContext;
-  let primaryId: number;
   let firstProfile: number;
   let secondProfile: number;
 
   beforeAll(async () => {
     ctx = await createTestDb();
-    const person = (name: string, isPrimaryUser: boolean) =>
-      ctx.db
-        .insert(schema.people)
-        .values({ name, dateOfBirth: "1980-06-15", isPrimaryUser })
-        .returning({ id: schema.people.id })
-        .get().id;
-    const spouseId = person("Spouse", false);
-    primaryId = person("Primary", true);
     const profile = (name: string) =>
       ctx.db
         .insert(schema.retirementProfiles)
@@ -37,20 +27,14 @@ describe("loadActiveRetirementSettings", () => {
     firstProfile = profile("First");
     secondProfile = profile("Second");
     // Each row's inflation rate tells it apart.
-    const row = (
-      personId: number,
-      profileId: number,
-      annualInflation: string,
-    ) =>
+    const row = (profileId: number, annualInflation: string) =>
       ctx.db
         .insert(schema.retirementSettings)
-        .values({ personId, profileId, annualInflation })
+        .values({ profileId, annualInflation })
         .run();
-    // The spouse's row first: array order must not pick it.
-    row(spouseId, firstProfile, "0.01");
-    row(primaryId, firstProfile, "0.02");
-    row(spouseId, secondProfile, "0.03");
-    row(primaryId, secondProfile, "0.04");
+    // The second profile's row first: array order must not pick it.
+    row(secondProfile, "0.04");
+    row(firstProfile, "0.02");
   });
 
   afterAll(() => ctx.cleanup());
@@ -59,11 +43,10 @@ describe("loadActiveRetirementSettings", () => {
     { key: "active_retirement_profile_id", value },
   ];
 
-  it("reads the active profile's primary-person row", async () => {
+  it("reads the active profile's row", async () => {
     const row = await loadActiveRetirementSettings(
       readsOf(ctx.rawDb),
       setting(secondProfile),
-      primaryId,
     );
     expect(row?.annualInflation).toBe("0.04");
   });
@@ -73,7 +56,6 @@ describe("loadActiveRetirementSettings", () => {
       const row = await loadActiveRetirementSettings(
         readsOf(ctx.rawDb),
         appSettings,
-        primaryId,
       );
       expect(row?.annualInflation).toBe("0.02");
     }

@@ -169,7 +169,6 @@ describe("a Retirement Profile's filing status: Auto, saves, the ask", () => {
     ctx.db
       .select({ f: schema.retirementSettings.filingStatus })
       .from(schema.retirementSettings)
-      .where(eq(schema.retirementSettings.personId, personId))
       .get()?.f;
   const engineStatus = async () => {
     const data = await fetchRetirementData(ctx.rawDb, {});

@@ -1,4 +1,4 @@
-import { isNull, asc } from "drizzle-orm";
+import { eq, isNull } from "drizzle-orm";
 import { addPersonToRetirementProfile } from "@/server/services/profiles/duplicate-retirement-profile";
 import * as schema from "@/lib/db/schema";
 import { SK_ACTIVE_RETIREMENT_PROFILE_ID } from "@/lib/constants/settings-keys";
@@ -16,12 +16,13 @@ type PersonRow = typeof schema.retirementProfilePeople.$inferInsert;
 
 /**
  * Give an install with saved settings but no Retirement profile its first one, "Current Retirement"
- * (active): each settings row's person a row of their `values` (refused without ages), everyone else
- * one cloned from theirs, with the default FI rate, growing at the Balanced mix. No-op once a profile exists or with no settings.
+ * (active): each person in `values` a row of theirs (refused without ages), everyone else one
+ * cloned from it, with the default FI rate, growing at the Balanced mix. No-op once a profile exists
+ * or with no settings.
  */
 export async function adoptFirstRetirementProfile(
   db: DbOrTx,
-  values: ReadonlyMap<number, Partial<PersonRow>> = new Map(),
+  values: ReadonlyMap<number, Partial<PersonRow>>,
 ): Promise<number | null> {
   return (db as Db).transaction(async (tx) => {
     const [anyProfile] = await tx
@@ -29,12 +30,11 @@ export async function adoptFirstRetirementProfile(
       .from(schema.retirementProfiles)
       .limit(1);
     if (anyProfile) return null;
-    const settings = await tx
-      .select()
+    const [settings] = await tx
+      .select({ id: schema.retirementSettings.id })
       .from(schema.retirementSettings)
-      .where(isNull(schema.retirementSettings.profileId))
-      .orderBy(asc(schema.retirementSettings.personId));
-    if (settings.length === 0) return null;
+      .where(isNull(schema.retirementSettings.profileId));
+    if (!settings) return null;
     const people = await getAllPeople(tx);
     const primary = getPrimaryPerson(people);
     const [profile] = await tx
@@ -49,17 +49,16 @@ export async function adoptFirstRetirementProfile(
     await tx
       .update(schema.retirementSettings)
       .set({ profileId })
-      .where(isNull(schema.retirementSettings.profileId));
+      .where(eq(schema.retirementSettings.id, settings.id));
     await tx.insert(schema.retirementProfilePeople).values(
-      settings.map(({ personId }) => {
-        const { retirementAge, endAge, ...rest } = values.get(personId) ?? {};
+      [...values].map(([personId, { retirementAge, endAge, ...rest }]) => {
         if (retirementAge == null || endAge == null) throw missingAgesError();
         return { ...rest, retirementAge, endAge, profileId, personId };
       }),
     );
     const target = { profileId, sourceProfileId: profileId };
     for (const p of people)
-      if (!settings.some((s) => s.personId === p.id))
+      if (!values.has(p.id))
         await addPersonToRetirementProfile(tx, target, p.id, primary?.id);
     await upsertSetting(tx, SK_ACTIVE_RETIREMENT_PROFILE_ID, profileId);
     return profileId;

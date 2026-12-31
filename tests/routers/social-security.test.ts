@@ -89,19 +89,6 @@ async function seedMfjPiaHousehold(
       filingStatus: "MFJ",
     })
     .run();
-  db.insert(schema.retirementSettings)
-    .values({
-      personId: spouseId,
-      annualInflation: "0.03",
-      spendingRaise: "0.025",
-      taxMultiplier: "1.0",
-      withdrawalStrategy: "fixed",
-      gkSkipInflationAfterLoss: true,
-      enableRothConversions: false,
-      enableIrmaaAwareness: false,
-      filingStatus: "MFJ",
-    })
-    .run();
 
   const profileId = db
     .insert(schema.retirementProfiles)

@@ -162,7 +162,6 @@ describe("buildEnginePayload — two-person household wiring", () => {
     personBId = await seedPerson(db, "Sam", "1964-01-01");
     await markPrimary(db, personAId);
     await seedRetirementSettings(db, personAId);
-    await seedRetirementSettings(db, personBId);
     seedFirstProfileWithRaise(db, null, PERSON_VALUES);
 
     const jobAId = seedJob(db, personAId, { annualSalary: "150000" });
@@ -362,7 +361,6 @@ describe("buildEnginePayload — job dates bound the years worked", () => {
     personBId = await seedPerson(db, "Sam", "1990-01-01");
     await markPrimary(db, personAId);
     await seedRetirementSettings(db, personAId);
-    await seedRetirementSettings(db, personBId);
     seedFirstProfileWithRaise(db, null, PERSON_VALUES);
     // Alex's job ends in 2030; Sam has no job now and starts one in 2028.
     const jobAId = seedJob(db, personAId, {
@@ -438,7 +436,6 @@ describe("buildEnginePayload — the one earner isn't the primary person", () =>
     spouseId = await seedPerson(ctx.db, "Spouse", "1986-01-01");
     await markPrimary(db, primary);
     await seedRetirementSettings(db, primary);
-    await seedRetirementSettings(db, spouseId);
     // Each raise rate lives on the person's row in the profile.
     const profileId = await seedRetirementProfile(db);
     await seedRetirementProfilePerson(db, profileId, primary, {
@@ -559,7 +556,8 @@ describe("the planned retirement year reads each age as the engine does", () => 
     const schema = await getSchema();
     const alex = await seedPerson(db, "Alex", "1980-01-01");
     await markPrimary(db, alex);
-    const sam = await seedPerson(db, "Sam", "1990-01-01");
+    // Sam has no per-person row: the engine reads the household person's (Alex's) age, 62, for Sam.
+    await seedPerson(db, "Sam", "1990-01-01");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const anyDb = db as any;
     const profileId = anyDb
@@ -568,9 +566,6 @@ describe("the planned retirement year reads each age as the engine does", () => 
       .returning({ id: schema.retirementProfiles.id })
       .get().id as number;
     await seedRetirementSettings(db, alex, { profileId });
-    // Sam has a settings row but no per-person row: the engine reads the
-    // household person's (Alex's) per-person age, 62, for Sam.
-    await seedRetirementSettings(db, sam, { profileId });
     anyDb
       .insert(schema.retirementProfilePeople)
       .values({ profileId, personId: alex, retirementAge: 62, endAge: 95 })

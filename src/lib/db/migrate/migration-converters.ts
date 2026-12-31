@@ -118,6 +118,10 @@ import {
 import { HOME_CONVERTER, HOME_TAG } from "./v0128-home";
 import { OLD_SHAPES_CONVERTERS } from "./v0128-old-shapes";
 import { HELD_VALUES_CONVERTERS } from "./v0128-held-values";
+import {
+  ONE_SETTINGS_ROW_CONVERTER,
+  ONE_SETTINGS_ROW_TAG,
+} from "./v0128-one-settings-row";
 /** A table's rows as read: snake_case keys, JSON as object or text. */
 export type ConverterTables = Record<string, readonly unknown[] | undefined>;
 
@@ -204,6 +208,7 @@ export const MIGRATION_CONVERTERS: Readonly<Record<string, TagConverters>> = {
   [HOME_TAG]: HOME_CONVERTER,
   ...OLD_SHAPES_CONVERTERS,
   ...HELD_VALUES_CONVERTERS,
+  [ONE_SETTINGS_ROW_TAG]: ONE_SETTINGS_ROW_CONVERTER,
 };
 
 type Phase = DataConverter["runs"];

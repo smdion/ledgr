@@ -282,8 +282,14 @@ export function reads(
   }));
   const primary = getPrimaryPerson(people);
   const rs = t.retirement_settings.map(settingsRow);
+  // Before tag 0025_v0128 each person had a row, and the primary person's was read.
+  const byPerson = [...rs].sort(
+    (a, b) =>
+      Number(b.personId === primary!.id) - Number(a.personId === primary!.id) ||
+      a.personId - b.personId,
+  );
   return PROFILES.flatMap((profile) => {
-    const household = pickProfileSettingsRow(rs, profile.id, primary!.id);
+    const household = pickProfileSettingsRow(byPerson, profile.id);
     if (!household) return [];
     const rows: BeforeTagRows = {
       activeProfileId: profile.id,

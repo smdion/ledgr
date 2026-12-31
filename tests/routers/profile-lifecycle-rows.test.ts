@@ -494,16 +494,13 @@ describe("profile lifecycle rows", () => {
       return saved;
     });
     const [first] = idsOf(db, T);
-    // Sam's rows in the source go, as on an install where Sam joined later
+    // Sam's row in the source goes, as on an install where Sam joined later
     // and a write failed: duplicate falls back to the primary's row.
     const sam = db
       .select({ id: s.people.id })
       .from(s.people)
       .where(eq(s.people.name, "Sam"))
       .all()[0]!.id;
-    db.delete(s.retirementSettings)
-      .where(eq(s.retirementSettings.personId, sam))
-      .run();
     db.delete(s.retirementProfilePeople)
       .where(eq(s.retirementProfilePeople.personId, sam))
       .run();

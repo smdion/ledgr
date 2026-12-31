@@ -1,5 +1,5 @@
-// The demo seed's retirement settings rows: the profile's household row and
-// each other person's own, then the first Retirement profile.
+// The demo seed's retirement settings, each person's own values, and the first
+// Retirement profile holding both.
 import { eq } from "drizzle-orm";
 import type { DemoProfile } from "@/lib/demo";
 import * as schema from "@/lib/db/schema";
@@ -12,8 +12,8 @@ type PerPersonValues = NonNullable<
   DemoProfile["perPersonRetirementSettings"]
 >[number];
 
-/** A new household's rows (NEW_HOUSEHOLD_ROW), one per person the profile names,
- *  and the first Retirement profile holding them. */
+/** A new household's settings (NEW_HOUSEHOLD_ROW), and the first Retirement profile holding them
+ *  and a row of values for each person the profile names. */
 export async function seedRetirementSettings(
   db: DbOrTx,
   profile: DemoProfile,
@@ -23,12 +23,11 @@ export async function seedRetirementSettings(
   const rs = profile.retirementSettings;
   const personId = personIdByName.get(rs.personName)!;
   await db.insert(schema.retirementSettings).values({
-    personId,
     annualInflation: rs.annualInflation,
     withdrawalStrategy: rs.withdrawalStrategy,
     ...NEW_HOUSEHOLD_ROW,
   } satisfies RetirementSettingsInsert);
-  // Each settings row's person's values, for their per-person row.
+  // Each named person's values, for their per-person row.
   const own = (p: Omit<PerPersonValues, "personName">) => ({
     retirementAge: p.retirementAge ?? rs.retirementAge,
     endAge: p.endAge ?? rs.endAge,
@@ -36,19 +35,10 @@ export async function seedRetirementSettings(
     ssStartAge: p.ssStartAge,
   });
   const values = new Map([[personId, own(rs)]]);
-  if (profile.perPersonRetirementSettings) {
-    for (const prs of profile.perPersonRetirementSettings) {
-      const prsPersonId = personIdByName.get(prs.personName);
-      if (prsPersonId && prsPersonId !== personId) {
-        await db.insert(schema.retirementSettings).values({
-          personId: prsPersonId,
-          annualInflation: rs.annualInflation,
-          withdrawalStrategy: rs.withdrawalStrategy,
-          ...NEW_HOUSEHOLD_ROW,
-        } satisfies RetirementSettingsInsert);
-        values.set(prsPersonId, own(prs));
-      }
-    }
+  for (const prs of profile.perPersonRetirementSettings ?? []) {
+    const prsPersonId = personIdByName.get(prs.personName);
+    if (prsPersonId && prsPersonId !== personId)
+      values.set(prsPersonId, own(prs));
   }
   // The first Retirement profile, as a real install gets it, with the demo's FI rate;
   // every person's raise rate is the demo's one rate, on their per-person row.

@@ -74,14 +74,6 @@ function addPerson(
       ssStartAge: 67,
     })
     .run();
-  db.insert(sqliteSchema.retirementSettings)
-    .values({
-      profileId,
-      personId: id,
-      annualInflation: "0.03",
-      filingStatus: "MFJ",
-    })
-    .run();
   return id;
 }
 
@@ -114,6 +106,9 @@ beforeAll(async () => {
     .get().id;
   db.insert(sqliteSchema.appSettings)
     .values({ key: SK_ACTIVE_RETIREMENT_PROFILE_ID, value: profileId })
+    .run();
+  db.insert(sqliteSchema.retirementSettings)
+    .values({ profileId, annualInflation: "0.03", filingStatus: "MFJ" })
     .run();
   alex = addPerson(db, profileId, "Alex", "1980-05-01", true);
   sam = addPerson(db, profileId, "Sam", "1982-09-01", false);

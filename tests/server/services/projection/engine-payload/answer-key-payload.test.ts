@@ -109,11 +109,14 @@ function firstProfile(db: SqliteDb): number {
   db.insert(sqliteSchema.appSettings)
     .values({ key: SK_ACTIVE_RETIREMENT_PROFILE_ID, value: id })
     .run();
+  db.insert(sqliteSchema.retirementSettings)
+    .values({ profileId: id, annualInflation: "0.03", filingStatus: "Single" })
+    .run();
   return id;
 }
 
-/** A person with a Retirement settings row and their own row (a 3% raise)
- *  in the profile, which grows 5% a year at every age; the first is primary. */
+/** A person with their own row (a 3% raise) in the profile, which grows 5%
+ *  a year at every age; the first is primary. */
 function person(
   db: SqliteDb,
   name: string,
@@ -135,14 +138,6 @@ function person(
       socialSecurityPia: "0",
       ssStartAge: 67,
       salaryAnnualIncrease: "0.03",
-    })
-    .run();
-  db.insert(sqliteSchema.retirementSettings)
-    .values({
-      profileId,
-      personId: id,
-      annualInflation: "0.03",
-      filingStatus: "Single",
     })
     .run();
   seedGrowthRates(db, [{ age: 0, rate: 0.05 }]);
@@ -548,7 +543,6 @@ async function midYearRetirementPay(
   const id = person(db, "Alex", "1962-08-15", true);
   db.update(sqliteSchema.retirementSettings)
     .set({ annualInflation: "0" })
-    .where(eq(sqliteSchema.retirementSettings.personId, id))
     .run();
   seedGrowthRates(db, [{ age: 0, rate: 0.05 }]);
   db.update(sqliteSchema.retirementProfilePeople)

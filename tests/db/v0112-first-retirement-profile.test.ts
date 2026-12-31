@@ -5,7 +5,8 @@
  * Retirement Profiles step, backup-transforms.ts). Each person's
  * lowest-id settings row joins the profile, so a second one can't break
  * its unique key; a restore run again writes nothing more, and a backup
- * that has a profile restores as it is.
+ * that has a profile gets no other. Tag 0025_v0128 then keeps one settings
+ * row in the profile and one outside it.
  */
 import { describe, it, expect } from "vitest";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
@@ -104,11 +105,11 @@ describe("the first-retirement-profile tag", () => {
     );
   });
 
-  it("a backup that has a profile restores as it is", () => {
+  it("a backup that has a profile gets no other", () => {
     expect(adoption(restored(backup(HELD_PROFILE)))).toEqual({
       profiles: [HELD_PROFILE.name],
       activeIsFirst: false,
-      settings: SETTINGS.map((s) => ({ id: s.id, inProfile: false })),
+      settings: [{ id: 901, inProfile: false }],
       personRows: [],
     });
   });

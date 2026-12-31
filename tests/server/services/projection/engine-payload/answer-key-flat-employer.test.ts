@@ -195,15 +195,14 @@ async function household({
         salaryAnnualIncrease: "0.03",
       })
       .run();
-    db.insert(sqliteSchema.retirementSettings)
-      .values({
-        profileId,
-        personId: p.personId,
-        annualInflation: "0.03",
-        filingStatus: bo ? "MFJ" : "Single",
-      })
-      .run();
   }
+  db.insert(sqliteSchema.retirementSettings)
+    .values({
+      profileId,
+      annualInflation: "0.03",
+      filingStatus: bo ? "MFJ" : "Single",
+    })
+    .run();
   seedGrowthRates(db, [{ age: 0, rate: 0.05 }]);
   const contributionProfileId = seedContributionProfile(db, {
     contributionActiveFields: { contributionAccounts: entries, deductions: {} },

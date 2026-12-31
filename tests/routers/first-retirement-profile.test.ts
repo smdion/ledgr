@@ -62,12 +62,9 @@ const activeSetting = () =>
     .find((s) => s.key === SK_ACTIVE_RETIREMENT_PROFILE_ID)?.value;
 
 /** A pre-v0.9.9 install's rows: saved settings with no profile. */
-function seedUnprofiledSettings(personId: number) {
+function seedUnprofiledSettings() {
   const { retirementAge: _r, endAge: _e, ...row } = anchor;
-  ctx.db
-    .insert(schema.retirementSettings)
-    .values({ personId, ...row })
-    .run();
+  ctx.db.insert(schema.retirementSettings).values(row).run();
 }
 
 describe("first Retirement profile", () => {
@@ -80,14 +77,7 @@ describe("first Retirement profile", () => {
     expect(profiles()).toHaveLength(1);
     expect(profile!.name).toBe(FIRST_RETIREMENT_PROFILE_NAME);
     expect(saved!.profileId).toBe(profile!.id);
-    // Every person gets a settings row in it; the partner's is the primary's.
-    expect(settings().map((r) => [r.personId, r.profileId])).toEqual(
-      expect.arrayContaining([
-        [primary, profile!.id],
-        [partner, profile!.id],
-      ]),
-    );
-    expect(settings()).toHaveLength(2);
+    expect(settings().map((r) => r.profileId)).toEqual([profile!.id]);
     expect(activeSetting()).toBe(profile!.id);
     // The partner has no row of their own: the primary's figures.
     expect(
@@ -179,8 +169,7 @@ describe("first Retirement profile", () => {
   });
 
   it("starts on the default FI rate, stored", async () => {
-    seedUnprofiledSettings(partner);
-    seedUnprofiledSettings(primary);
+    seedUnprofiledSettings();
     const ages = { retirementAge: 65, endAge: 95 };
     await adoptFirstRetirementProfile(
       ctx.rawDb,
@@ -222,8 +211,7 @@ describe("first Retirement profile", () => {
     });
     expect(profiles()).toHaveLength(1);
     const id = profiles()[0]!.id;
-    expect(settings().every((r) => r.profileId === id)).toBe(true);
-    expect(settings()).toHaveLength(2);
+    expect(settings().map((r) => r.profileId)).toEqual([id]);
     // The first save's ages made the row; a later save sends none to it.
     expect(
       profilePeople().find((r) => r.personId === primary)?.retirementAge,
@@ -244,13 +232,12 @@ describe("first Retirement profile", () => {
     ]);
     expect(profiles()).toHaveLength(1);
     const id = profiles()[0]!.id;
-    expect(settings().map((r) => r.profileId)).toEqual([id, id]);
+    expect(settings().map((r) => r.profileId)).toEqual([id]);
     expect(profilePeople()).toHaveLength(2);
   });
 
   it("adopts settings with no profile, each person's row from their own ages", async () => {
-    seedUnprofiledSettings(primary);
-    seedUnprofiledSettings(partner);
+    seedUnprofiledSettings();
     const id = await adoptFirstRetirementProfile(
       ctx.rawDb,
       new Map([
@@ -259,13 +246,7 @@ describe("first Retirement profile", () => {
       ]),
     );
     expect(profiles().map((p) => p.id)).toEqual([id]);
-    expect(settings().map((r) => [r.personId, r.profileId])).toEqual(
-      expect.arrayContaining([
-        [primary, id],
-        [partner, id],
-      ]),
-    );
-    expect(settings()).toHaveLength(2);
+    expect(settings().map((r) => r.profileId)).toEqual([id]);
     // Each person's own figures, not the primary's.
     expect(
       profilePeople()
@@ -280,16 +261,13 @@ describe("first Retirement profile", () => {
     expect(activeSetting()).toBe(id);
   });
 
-  it("refuses to adopt a settings row whose person's ages it isn't given", async () => {
-    seedUnprofiledSettings(primary);
-    seedUnprofiledSettings(partner);
-    // The save sends only the saver's ages: the partner's row has none.
+  it("refuses to adopt settings without the saver's ages", async () => {
+    seedUnprofiledSettings();
     await expect(
       ctx.caller.retirement.retirementSettings.upsert({
         personId: primary,
         profileId: null,
-        ...anchor,
-        retirementAge: 61,
+        annualInflation: "0.03",
       }),
     ).rejects.toThrow(/Retirement age and end age are required/);
     expect(profiles()).toHaveLength(0);
@@ -307,7 +285,7 @@ describe("first Retirement profile", () => {
       ...anchor,
     });
     expect(profiles()).toHaveLength(1);
-    expect(settings()).toHaveLength(2);
+    expect(settings()).toHaveLength(1);
   });
 
   it("a person with no saved settings can be edited in the first profile", async () => {
@@ -354,9 +332,9 @@ describe("first Retirement profile", () => {
 
   it("leaves an install that already has a profile untouched", async () => {
     const existing = await seedRetirementProfile(ctx.db, "Our Plan");
-    // A stray row with no profile stays as it is.
-    seedUnprofiledSettings(partner);
-    expect(await adoptFirstRetirementProfile(ctx.rawDb)).toBeNull();
+    // A stray row with no profile stays without one.
+    seedUnprofiledSettings();
+    expect(await adoptFirstRetirementProfile(ctx.rawDb, new Map())).toBeNull();
     await ctx.caller.retirement.retirementSettings.upsert({
       personId: primary,
       profileId: null,
@@ -365,7 +343,7 @@ describe("first Retirement profile", () => {
     expect(profiles().map((p) => [p.id, p.name])).toEqual([
       [existing, "Our Plan"],
     ]);
-    expect(settings().filter((r) => r.profileId == null)).toHaveLength(2);
+    expect(settings().filter((r) => r.profileId == null)).toHaveLength(1);
     expect(profilePeople()).toHaveLength(0);
     expect(activeSetting()).toBeUndefined();
   });

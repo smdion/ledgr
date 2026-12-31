@@ -11,20 +11,18 @@ import {
 import { listRetirementProfiles } from "@/server/data/active-retirement-profile";
 import type { Reads } from "@/server/data/request-scope";
 
-/** Every person's settings row in every Retirement Profile, in no set order. */
+/** Every Retirement Profile's settings row, in no set order. */
 export function listRetirementSettings(db: DbOrTx) {
   return db.select().from(schema.retirementSettings);
 }
 
 /**
  * The settings row of the active retirement profile (unset or stale = the
- * lowest id), the primary person's within it (pickProfileSettingsRow), its
- * inflation rate held (readStoredInflation).
+ * lowest id), its inflation rate held (readStoredInflation).
  */
 export async function loadActiveRetirementSettings(
   reads: Pick<Reads, "load">,
   appSettings: { key: string; value: unknown }[],
-  primaryPersonId: number | null,
 ) {
   const [retSettings, retProfiles] = await Promise.all([
     reads.load(listRetirementSettings),
@@ -34,7 +32,6 @@ export async function loadActiveRetirementSettings(
     pickProfileSettingsRow(
       retSettings,
       resolveRetirementProfileIdFrom(appSettings, retProfiles),
-      primaryPersonId,
     ),
   );
 }

@@ -113,8 +113,15 @@ const DEMO_CHANGES: {
   {
     before: "v0.9.9",
     table: "retirement_settings",
-    columns: "*",
-    why: "the demo seeded one settings row, not one per person (a1152570)",
+    columns: [
+      "filing_status",
+      "ss_in_amount",
+      "cp_ss_in_amount",
+      "en_ss_in_amount",
+      "vd_ss_in_amount",
+      "rmd_ss_in_amount",
+    ],
+    why: "the demo seeded a filing status until v0.9.3, and older rows were given a Social Security choice where newer ones are blank",
   },
   {
     before: "v0.11.0",
@@ -261,7 +268,10 @@ describe("frozen backups from released versions", () => {
         for (const table of HOUSEHOLD_TABLES)
           expect([table, ids(tables[table])]).toEqual([
             table,
-            ids(backup.tables[table]),
+            // One a profile: the second person's unread copy goes (v0128-one-settings-row.ts).
+            table === "retirement_settings"
+              ? ids(backup.tables[table]).slice(0, 1)
+              : ids(backup.tables[table]),
           ]);
         expect(ids(backup.tables["people"]).length).toBeGreaterThan(0);
         restored.set(

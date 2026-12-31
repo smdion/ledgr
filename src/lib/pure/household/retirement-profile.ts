@@ -38,27 +38,8 @@ export function retirementProfileIsFallback(
   return profiles.length > 0 && !profiles.some((p) => p.id === configured);
 }
 
-/**
- * The settings row holding a profile's household assumptions. `retirement_settings`
- * has one row per person per profile and their household columns can disagree, so
- * prefer the primary person's row (the one read as the household's).
- */
-export function pickProfileSettingsRow<
-  T extends { profileId: number | null; personId: number },
->(
-  rows: T[],
+/** A profile's settings row: it has one, whoever the primary person is. */
+export const pickProfileSettingsRow = <T extends { profileId: number | null }>(
+  rows: readonly T[],
   profileId: number | null,
-  primaryPersonId: number | null,
-): T | undefined {
-  const inProfile = rows.filter((r) => r.profileId === profileId);
-  return (
-    (primaryPersonId != null
-      ? inProfile.find((r) => r.personId === primaryPersonId)
-      : undefined) ??
-    // Deterministic fallback — lowest personId, never array order.
-    inProfile.reduce<T | undefined>(
-      (best, r) => (best == null || r.personId < best.personId ? r : best),
-      undefined,
-    )
-  );
-}
+): T | undefined => rows.find((r) => r.profileId === profileId);

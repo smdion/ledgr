@@ -303,12 +303,12 @@ describe("people CRUD", () => {
 
 // ── Retirement Profiles completeness invariant ──────────────────────────────
 //
-// Every retirement_profiles row must hold a retirement_settings + a
-// retirement_profile_people row for every person. Person B has no such row
-// itself yet when the new person is created, so build-engine-payload has
-// nothing to invent one from -- routers/people.ts's people.create fans a
-// row into every EXISTING profile, sourced from that profile's primary
-// person, the same rule retirementProfiles.duplicate uses.
+// Every retirement_profiles row must hold a retirement_profile_people row for
+// every person. Person B has no such row itself yet when the new person is
+// created, so build-engine-payload has nothing to invent one from --
+// routers/people.ts's people.create fans a row into every EXISTING profile,
+// sourced from that profile's primary person, the same rule
+// retirementProfiles.duplicate uses. The settings row is the profile's own.
 
 describe("people.create fans out to every existing retirement profile", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
@@ -353,21 +353,17 @@ describe("people.create fans out to every existing retirement profile", () => {
       name: "Person B",
       dateOfBirth: "1990-01-01",
     });
-    // The fan-out gave B a settings row: that used to block the delete.
-    const rows = db
-      .select()
-      .from(schema.retirementSettings)
-      .where(eq(schema.retirementSettings.personId, b!.id))
-      .all();
-    expect(rows.length).toBeGreaterThan(0);
-    await caller.people.delete({ id: b!.id });
-    expect(
+    const rowsOfB = () =>
       db
         .select()
-        .from(schema.retirementSettings)
-        .where(eq(schema.retirementSettings.personId, b!.id))
-        .all(),
-    ).toHaveLength(0);
+        .from(schema.retirementProfilePeople)
+        .where(eq(schema.retirementProfilePeople.personId, b!.id))
+        .all();
+    expect(rowsOfB()).not.toHaveLength(0);
+    await caller.people.delete({ id: b!.id });
+    expect(rowsOfB()).toHaveLength(0);
+    // The settings are the profile's: they stay.
+    expect(await caller.retirement.retirementSettings.list()).toHaveLength(1);
   });
 
   it("the primary person can't be deleted while others remain", async () => {
@@ -381,21 +377,15 @@ describe("people.create fans out to every existing retirement profile", () => {
     await caller.people.delete({ id: c!.id });
   });
 
-  it("gives the new person a retirement_settings row cloned from the primary person's, in every existing profile", async () => {
-    const newPerson = await caller.people.create({
+  it("gives the new person a retirement_profile_people row, and the profile no second settings row", async () => {
+    await caller.people.create({
       name: "Person B",
       dateOfBirth: "1987-06-01",
     });
-
     const settings = await caller.retirement.retirementSettings.list();
-    const bRow = settings.find((s) => s.personId === newPerson!.id);
-    expect(bRow).toBeDefined();
-    expect(bRow!.profileId).toBe(profileId);
-    // Cloned from A's household-grain values.
-    expect(bRow!.taxMultiplier).toBe("1.2");
-  });
-
-  it("gives the new person a retirement_profile_people row too", async () => {
+    expect(settings.map((s) => [s.profileId, s.taxMultiplier])).toEqual([
+      [profileId, "1.2"],
+    ]);
     const people = await caller.retirement.retirementProfilePeople.list();
     const bRow = people.find(
       (p) => p.profileId === profileId && p.personId !== personA,
@@ -442,26 +432,18 @@ describe("people.create fans out to every existing retirement profile", () => {
     expect(rateIn(e)).toBeNull();
   });
 
-  it("a duplicate takes a person's own row in each table, the primary's in a table they have none in", async () => {
-    // F has a settings row of their own in the source, but no per-person row.
+  it("a duplicate takes the source's settings, and the primary's row for a person with none", async () => {
     const f = await seedPerson(db, "Person F", "1994-01-01");
-    const { id: _id, ...aSettings } = db
-      .select()
-      .from(schema.retirementSettings)
-      .where(eq(schema.retirementSettings.profileId, profileId))
-      .all()
-      .find((r) => r.personId === personA)!;
-    db.insert(schema.retirementSettings)
-      .values({ ...aSettings, personId: f, taxMultiplier: "1.1" })
-      .run();
     const copy = await caller.retirement.retirementProfiles.duplicate({
       sourceProfileId: profileId,
       name: "Copy F",
     });
-    const settings = (await caller.retirement.retirementSettings.list()).find(
-      (s) => s.profileId === copy.id && s.personId === f,
-    );
-    expect(settings!.taxMultiplier).toBe("1.1");
+    const settings = await caller.retirement.retirementSettings.list();
+    expect(
+      settings
+        .filter((s) => s.profileId === copy.id)
+        .map((s) => s.taxMultiplier),
+    ).toEqual(["1.2"]);
     const row = (await caller.retirement.retirementProfilePeople.list()).find(
       (p) => p.profileId === copy.id && p.personId === f,
     );
