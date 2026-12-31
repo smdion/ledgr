@@ -13,6 +13,8 @@ import {
 } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { loadHouseholdTimeZone } from "@/server/data/household-timezone";
+import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
+import { planProblems } from "@/server/services/stored-values/plan-problems";
 import { createVersion, restoreVersion } from "@/lib/db/backup/version-logic";
 import { versionRetention } from "@/lib/db/backup/version-retention";
 import {
@@ -151,6 +153,17 @@ export const versionRouter = createTRPCRouter({
   listImportDataLoss: adminProcedure
     .input(z.object({ tableNames: z.array(z.string().max(100)).max(500) }))
     .query(({ ctx, input }) => tablesLostOnRestore(ctx.db, input.tableNames)),
+
+  /** What the active profiles' plan reads that Ledgr can't use, for the page to name once a backup
+   *  has gone in. */
+  listStoredProblems: adminProcedure.query(async ({ ctx }) =>
+    planProblems(
+      ctx.db,
+      await fetchRetirementData(ctx.db, {}, ctx.scope),
+      { asOf: ctx.scope.asOf },
+      ctx.scope,
+    ),
+  ),
 
   /** Restore from a version. */
   restore: adminProcedure

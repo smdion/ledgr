@@ -2,15 +2,13 @@
 
 import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
-import { Callout } from "@/components/ui/callout";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GROWTH_SETTINGS_HREF } from "@/lib/config/growth-links";
 import { ProfileGrowthCard } from "./profile-growth-card";
 import { useProfileGrowthWrites } from "./use-profile-growth-writes";
 
-/** A Retirement profile's growth card, read and saved through the growth model's procedures,
- *  with a note naming each stored choice this version can't read. */
+/** A Retirement profile's growth card, read and saved through the growth model's procedures. */
 export function ProfileGrowth({
   retirementProfileId,
   locked,
@@ -54,11 +52,6 @@ export function ProfileGrowth({
           {failed.message}
         </p>
       )}
-      {model.notes.map((text) => (
-        <Callout key={text} tone="warn" role="note" className="mt-2">
-          {text}
-        </Callout>
-      ))}
     </div>
   );
 }

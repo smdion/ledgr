@@ -174,11 +174,8 @@ export async function buildEnginePayload(
   });
   inputWarnings.push(
     ...contributions.notes,
-    ...growthModel.unreadable,
-    ...(settings.inflationHeld?.notes ?? []),
     ...household.years.notes,
     ...typed.notes,
-    ...retirementBudget.notes,
     ...household.peopleNotes,
   );
   // The status the plan's first year files, QSS included (the plan files those years as Single):

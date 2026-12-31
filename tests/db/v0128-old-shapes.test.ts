@@ -18,7 +18,6 @@ import { WHOLE_SPLITS_CONVERTER } from "@/lib/db/migrate/v0128-whole-splits";
 import { MIGRATION_CONVERTERS } from "@/lib/db/migrate/migration-converters";
 import { transformFromSource } from "@/lib/db/backup/restore-source";
 import { BASIS_BELOW_ZERO_CONVERTER } from "@/lib/db/migrate/v0128-basis-below-zero";
-import { readStoredRothBasis } from "@/lib/pure/accounts/stored-roth-basis";
 import { lumpSumTargetOf } from "@/lib/pure/engine/lump-sum-targets";
 import {
   lumpSumSchema,
@@ -154,17 +153,10 @@ describe("a saved Roth basis below zero", () => {
   });
 
   it("counts for what it did", () => {
-    const read = (contributionBasis: number, conversionBasis: number) => {
-      const { belowZero: _, ...counted } = readStoredRothBasis<{
-        contributionBasis: number;
-        conversionBasis: number;
-        belowZero?: unknown;
-      }>({ contributionBasis, conversionBasis });
-      return counted;
-    };
-    for (const [name, [contribution, conversion], after] of BASIS)
-      expect(read(after[0], after[1]), name).toEqual(
-        read(Number(contribution), Number(conversion)),
+    // Up to v0.12.8 a figure below zero counted as 0.
+    for (const [name, stored, after] of BASIS)
+      expect([after[0], after[1]], name).toEqual(
+        [stored[0], stored[1]].map((figure) => Math.max(0, Number(figure))),
       );
   });
 

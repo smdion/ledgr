@@ -5,11 +5,7 @@ import {
   resolvePhaseExpenses,
   typedBudgets,
 } from "@/server/services/projection/engine-payload/budget-expenses";
-import {
-  GONE_RETIREMENT_BUDGET_PROFILE_NOTE,
-  pastTypedBudgetNote,
-  retirementBudgetIssueNote,
-} from "@/lib/config/display-labels/retirement-projection";
+import { pastTypedBudgetNote } from "@/lib/config/display-labels/retirement-projection";
 
 // The lines' own amounts, recording which items were resolved.
 const resolveLinked = vi.hoisted(() =>
@@ -75,15 +71,6 @@ describe("resolvePhaseExpenses with a budget profile id that no longer exists", 
     const r = await run({}, 2);
     expect(r.decProfile?.id).toBe(2);
     expect(r.decumulationExpenses).toBeGreaterThan(r.accumulationExpenses);
-    expect(r.retirementBudget.notes).toEqual([]);
-  });
-
-  it("says the Retirement budget's Budget Profile is gone", async () => {
-    const r = await run({}, 999);
-    expect(r.retirementBudget.notes).toEqual([
-      GONE_RETIREMENT_BUDGET_PROFILE_NOTE,
-    ]);
-    expect(r.retirementBudget.issues).toEqual(["profile_gone"]);
   });
 
   it("reads a gone pick's column as none chosen: today's Budget column", async () => {
@@ -106,45 +93,6 @@ describe("resolvePhaseExpenses with a budget profile id that no longer exists", 
     });
     expect(r.decCol).toBe(0);
     expect(r.decumulationExpenses).toBe(r.accumulationExpenses);
-  });
-
-  it("says nothing of a gone pick when an amount is typed", async () => {
-    const r = await resolvePhaseExpenses({} as never, {
-      allBudgetProfiles: profiles,
-      allBudgetItems: items,
-      globalActiveCol: 0,
-      retirementProfile: {
-        retirementBudgetProfileId: 999,
-        retirementBudgetColumn: null,
-        retirementBudgetAmount: "40000",
-      } as unknown as Parameters<
-        typeof resolvePhaseExpenses
-      >[1]["retirementProfile"],
-      opts: { asOf: new Date() },
-    });
-    expect(r.retirementBudget.notes).toEqual([]);
-    expect(r.retirementBudget.issues).toEqual([]);
-  });
-
-  it("words an unreadable saved amount's note with the profile's name", async () => {
-    const r = await resolvePhaseExpenses({} as never, {
-      allBudgetProfiles: profiles,
-      allBudgetItems: items,
-      globalActiveCol: 0,
-      retirementProfile: {
-        name: "Base",
-        retirementBudgetProfileId: null,
-        retirementBudgetColumn: null,
-        retirementBudgetAmount: "abc",
-      } as unknown as Parameters<
-        typeof resolvePhaseExpenses
-      >[1]["retirementProfile"],
-      opts: { asOf: new Date() },
-    });
-    expect(r.retirementBudget.issues).toEqual(["amount_unreadable"]);
-    expect(r.retirementBudget.notes).toEqual([
-      retirementBudgetIssueNote("amount_unreadable", "Base"),
-    ]);
   });
 });
 

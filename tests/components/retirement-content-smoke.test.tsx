@@ -106,7 +106,6 @@ vi.mock("@/lib/hooks/use-plan-engine-input", () => ({
       retirementProfileId: null,
       snapshotId: null,
     },
-    snapshotUnreadable: true,
   }),
 }));
 vi.mock("@/lib/hooks/use-persisted-setting", () => ({
@@ -243,18 +242,6 @@ describe("RetirementContent smoke", () => {
       "Couldn't load the strategy comparison. Try again.",
     );
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
-  });
-
-  it("names a saved snapshot pick its run can't read", async () => {
-    const { RetirementContent } =
-      await import("@/app/(dashboard)/retirement/retirement-content");
-    renderWithApp(<RetirementContent />, { role: "admin" });
-    const notes = screen.getAllByRole("note").map((n) => n.textContent);
-    expect(notes).toEqual(
-      expect.arrayContaining([
-        expect.stringContaining("saved Portfolio Snapshot can't be read"),
-      ]),
-    );
   });
 
   it("waits for the band's growth model on the Projection tab, but not past a failure", async () => {

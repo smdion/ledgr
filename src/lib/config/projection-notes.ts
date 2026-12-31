@@ -5,21 +5,12 @@ import type { AccountCategory } from "@/lib/config/account-types";
 export type ProjectionReason =
   /** Money below $0 that the account's own kind couldn't cover: it counts as $0. */
   | { kind: "part-below-zero"; name: string; amount: number }
-  /** An account whose stored owner isn't among the household's people. */
-  | { kind: "owner-unknown"; account: string }
   | { kind: "retired-from-the-start"; retirementYear: number }
   | {
       kind: "retirement-past-the-end";
       retirementYear: number;
       projectionEndYear: number;
     }
-  /** A pay raise below -100%, read as -100%. */
-  | {
-      kind: "salary-growth-clamped";
-      whose: "household" | "person";
-      rate: number;
-    }
-  | { kind: "spending-raise-clamped"; read: number }
   /** Contributions `over` an IRS limit, by owner (null: a joint one): not saved. */
   | {
       kind: "contributions-over-irs-limit";

@@ -153,16 +153,11 @@ describe("growth model", () => {
         notConfigured: "no_growth_choice",
       });
     }
-    expect(unanswered.unreadable).toEqual([]);
-    expect(unknown.unreadable).toEqual([
-      'This profile\'s growth choice "balanced" is not one this version knows. Choose one again.',
-    ]);
   });
 
   it("no profile: Balanced", async () => {
     const m = await modelOf(null);
     expect(m).toMatchObject({ profileId: null, growthChoice: "default" });
-    expect(m.unreadable).toEqual([]);
     expect(m.mix[0]!.allocations[stocks]).toBeCloseTo(0.6);
   });
 

@@ -6,7 +6,6 @@ import {
   FI_SPENDING_BASIS,
   FI_SPENDING_TITLE,
   FI_TARGET_RULE,
-  fiSpendingIssueNote,
   fiSpendingNoProjectionNote,
 } from "@/lib/config/display-labels";
 import { isAdmin, useUser } from "@/lib/context/user-context";
@@ -50,10 +49,6 @@ export function FinancialIndependenceCard({
   const projected = useProjectedFiYear(fiTarget, cash, asOf);
   const reached = fiProgress !== null && fiProgress >= 1;
   const canTake = isAdmin(useUser());
-  const spendingNotes = [
-    ...(fiSpending.noProjection ? [fiSpendingNoProjectionNote(canTake)] : []),
-    ...fiSpending.budgetIssues.map((i) => fiSpendingIssueNote(i, canTake)),
-  ];
   return (
     <Card
       title={
@@ -152,11 +147,11 @@ export function FinancialIndependenceCard({
         )}
         <div className="text-caption text-faint space-y-1">
           <p>{FI_SPENDING_BASIS[fiSpending.mode]}</p>
-          {spendingNotes.map((note) => (
-            <p key={note} className="text-amber-600 dark:text-amber-400">
-              {note}
+          {fiSpending.noProjection && (
+            <p className="text-amber-600 dark:text-amber-400">
+              {fiSpendingNoProjectionNote(canTake)}
             </p>
-          ))}
+          )}
         </div>
         <EngineWarnings
           warnings={

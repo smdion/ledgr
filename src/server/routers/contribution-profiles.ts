@@ -18,7 +18,6 @@ import { taxTreatmentToShortLabel } from "@/lib/config/display-labels";
 import { protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { readContributionActiveFields } from "@/lib/db/stored-active-fields";
-import { readStoredMatchType } from "@/lib/db/stored-match-type";
 import {
   mergeActiveFields,
   patchActiveFieldEntry,
@@ -170,7 +169,7 @@ export const contributionProfileRouter = createTRPCRouter({
         isPayroll: isPaidThroughPayroll(row),
         live: {
           // No contribution value or method: only a profile's entry has one.
-          employerMatchType: readStoredMatchType(row, {}).employerMatchType,
+          employerMatchType: row.employerMatchType || "none",
           employerMatchValue: row.employerMatchValue,
           employerMatchRate: row.employerMatchRate,
           employerMaxMatchPct: row.employerMaxMatchPct,

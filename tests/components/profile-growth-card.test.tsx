@@ -41,7 +41,6 @@ const model: ProfileGrowthModel = {
   stocksNowPercent: 90,
   mixIssue: "none",
   rates: [],
-  notes: [],
   revision: "r",
   returns: { source: "history", unusedBecause: null },
 };

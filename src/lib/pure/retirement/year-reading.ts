@@ -7,7 +7,6 @@ import {
 } from "@/lib/pure/household/raise-rates";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import type { PlanYear } from "@/lib/utils/plan-year";
-import { clampPostRetirementRaise } from "@/lib/pure/simulation/inflation-rate";
 import type { Deflate } from "@/lib/pure/simulation/dollars";
 import type { EngineYearProjection } from "@/lib/pure/engine/types";
 import { rowTotal } from "./row-total";
@@ -108,9 +107,7 @@ export function yearReadingsOf(plan: {
   const usesRaise = spendingGrowsByRaise(
     runningStrategyConfig(settings.withdrawalStrategy).spendingRule,
   );
-  const storedRaise = rateOf(settings.spendingRaise);
-  const spendingRaise =
-    storedRaise === null ? null : clampPostRetirementRaise(storedRaise);
+  const spendingRaise = rateOf(settings.spendingRaise);
   const salary = salaryRaises(
     rateOf(settings.salaryAnnualIncrease),
     plan.perPersonSettings,

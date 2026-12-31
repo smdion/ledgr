@@ -7,19 +7,6 @@ import { classifyContributionResolution } from "@/lib/pure/contributions/profile
 
 describe("classifyContributionResolution", () => {
   const rawIds = new Set([1, 2, 3]);
-  const readable = () => false;
-
-  it("returns unreadable_in_profile when the read left out the entry's amount", () => {
-    const status = classifyContributionResolution(
-      1,
-      rawIds,
-      {},
-      new Set([1]),
-      new Set(),
-      (id) => id === 1,
-    );
-    expect(status).toBe("unreadable_in_profile");
-  });
 
   it("returns account_unavailable when the account isn't in the global active fetch", () => {
     const status = classifyContributionResolution(
@@ -28,7 +15,6 @@ describe("classifyContributionResolution", () => {
       {},
       new Set(),
       new Set(),
-      readable,
     );
     expect(status).toBe("account_unavailable");
   });
@@ -40,7 +26,6 @@ describe("classifyContributionResolution", () => {
       {},
       new Set([1]),
       new Set(),
-      readable,
     );
     expect(status).toBe("not_in_profile");
   });
@@ -52,7 +37,6 @@ describe("classifyContributionResolution", () => {
       { "1": { contributionValue: "100", isActive: false } },
       new Set(),
       new Set(),
-      readable,
     );
     expect(status).toBe("inactive_in_profile");
   });
@@ -64,7 +48,6 @@ describe("classifyContributionResolution", () => {
       { "1": { contributionValue: "100" } },
       new Set(), // sandbox overlay dropped it
       new Set(),
-      readable,
     );
     expect(status).toBe("inactive_in_sandbox");
   });
@@ -76,7 +59,6 @@ describe("classifyContributionResolution", () => {
       { "1": { contributionValue: "100" } },
       new Set([1]),
       new Set([1]),
-      readable,
     );
     expect(status).toBe("no_pay_period");
   });
@@ -88,7 +70,6 @@ describe("classifyContributionResolution", () => {
       { "1": { contributionValue: "100" } },
       new Set([1]),
       new Set(),
-      readable,
     );
     expect(status).toBe("ok");
   });

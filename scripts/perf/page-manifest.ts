@@ -238,6 +238,14 @@ export const PAGES: ManifestPage[] = [
       call("projection.getProjectionMetadata", selection),
       call("retirement.projectionOverrides.get", changesByYear("accumulation")),
       call("retirement.projectionOverrides.get", changesByYear("decumulation")),
+      call(
+        "retirement.projectionOverrides.listUnreadableYears",
+        changesByYear("accumulation"),
+      ),
+      call(
+        "retirement.projectionOverrides.listUnreadableYears",
+        changesByYear("decumulation"),
+      ),
       call("projection.readings.getCoastFire", selection),
       call("projection.computeWithdrawalBracketOptimizer", selection),
       call("projection.computeProjection", selection),
@@ -364,7 +372,9 @@ export const PAGES: ManifestPage[] = [
       call("retirement.projectionOverrides.get", () => ({
         overrideType: "brokerage",
       })),
-      call("retirement.projectionOverrides.listUnknownTypeNotes"),
+      call("retirement.projectionOverrides.listUnreadableYears", () => ({
+        overrideType: "brokerage",
+      })),
       call("sync.getActiveBudgetApi"),
       call("performance.performanceAccounts.list"),
       call("projection.computeProjection", selection),

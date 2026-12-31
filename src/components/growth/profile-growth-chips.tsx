@@ -139,7 +139,11 @@ export function ProfileGrowthChips({
             onChange={writes.pickReturns}
           />
         ) : (
-          <span>{RETURNS_PICK_LABELS.sources[data.returns.source]}</span>
+          <span>
+            {data.returns.source === null
+              ? NO_GROWTH_CHOICE_LABEL
+              : RETURNS_PICK_LABELS.sources[data.returns.source]}
+          </span>
         )}
         {data.returns.unusedBecause && (
           <span className="text-muted">
@@ -160,15 +164,6 @@ export function ProfileGrowthChips({
           {writes.error.message}
         </p>
       )}
-      {data.notes.map((text) => (
-        <p
-          key={text}
-          role="note"
-          className="order-last basis-full text-amber-700"
-        >
-          {text}
-        </p>
-      ))}
     </>
   );
 }

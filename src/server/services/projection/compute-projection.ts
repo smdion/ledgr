@@ -2,12 +2,14 @@
  *  the projection cache when it holds that input, with the plan's metadata. */
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
-import { decumulationOverrideArraySchema } from "@/lib/pure/engine/types";
+import {
+  accumulationOverrideArraySchema,
+  decumulationOverrideArraySchema,
+} from "@/lib/pure/engine/types";
 import { buildCoastFireProfileSwitches } from "@/lib/pure/retirement/coast-fire";
 import { profileSelectionSchema } from "@/lib/pure/household/profile-selection.schema";
 import { projectionResultFor } from "@/server/services/projection/projection-result";
 import {
-  accumulationOverrideArraySchema,
   brokerageWithdrawalsSchema,
   prepareEngineInput,
   prepareProjectionRun,

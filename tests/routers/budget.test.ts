@@ -1978,46 +1978,34 @@ describe("budget router", () => {
       expect(item.contribStatus).toEqual(["not_in_profile"]);
     });
 
-    it("returns unreadable_in_profile when the profile's amount for the account can't be read", async () => {
+    it("stops when the profile's amount for a linked account can't be read", async () => {
       vi.spyOn(console, "log").mockImplementation(() => {});
       const personId = await seedPerson(db);
       const contribAccountId = seedLinkableContributionAccount(db, personId);
-      const matchOnly = seedLinkableContributionAccount(db, personId);
-      const newerProfileId = seedContributionProfile(db, {
-        name: "Newer Ledgr Profile For Status Test",
+      const damagedId = seedContributionProfile(db, {
+        name: "Damaged Profile",
         contributionActiveFields: {
           contributionAccounts: {
             [contribAccountId]: {
               contributionValue: "100",
-              contributionMethod: "from_a_newer_ledgr",
-            },
-            [matchOnly]: {
-              contributionValue: "100",
-              contributionMethod: "fixed_monthly",
-              employerMatchType: "from_a_newer_ledgr",
+              contributionMethod: "abc",
             },
           },
         },
       });
-      const itemAt = (accountId: number, subcategory: string) =>
-        seedBudgetItem(db, profileId, {
-          category: "Investing",
-          subcategory,
-          amounts: [999],
-          contributionAccountId: accountId,
-        });
-      const unreadItem = itemAt(contribAccountId, "Status Test Unreadable");
-      const matchItem = itemAt(matchOnly, "Status Test Unreadable Match");
-
-      const result = await caller.budget.computeActiveSummary({
-        selection: { contribution: newerProfileId },
+      seedBudgetItem(db, profileId, {
+        category: "Investing",
+        subcategory: "Status Test Unreadable",
+        amounts: [999],
+        contributionAccountId: contribAccountId,
       });
-      const item = (id: number) => result.rawItems!.find((i) => i.id === id)!;
-      expect(item(unreadItem).contribAmount).toBe(0);
-      expect(item(unreadItem).contribStatus).toEqual(["unreadable_in_profile"]);
-      // Only the match can't be read: the amount reads, so the item is ok.
-      expect(item(matchItem).contribAmount).toBe(100);
-      expect(item(matchItem).contribStatus).toEqual(["ok"]);
+      await expect(
+        caller.budget.computeActiveSummary({
+          selection: { contribution: damagedId },
+        }),
+      ).rejects.toThrow(
+        /Contribution Profile "Damaged Profile": the contribution for .+ is saved in a form Ledgr can't read/,
+      );
       vi.restoreAllMocks();
     });
 

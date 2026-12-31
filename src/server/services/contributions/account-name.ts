@@ -1,4 +1,5 @@
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
+import type { listTrackedAccounts } from "@/server/data/account-names";
 import type { loadLiveContribData } from "@/server/services/contributions/live-data";
 
 type LiveData = Awaited<ReturnType<typeof loadLiveContribData>>;
@@ -43,5 +44,33 @@ export function contributionAccountName(
     linked,
     row.personId,
     nameMap,
+  );
+}
+
+/** Each contribution account's name (contributionAccountName), by id. */
+export function accountNamesOf({
+  accounts,
+  jobs,
+  performanceAccounts,
+  people,
+}: {
+  accounts: readonly Parameters<typeof contributionAccountName>[0][];
+  jobs: Parameters<typeof contributionAccountName>[1]["jobs"];
+  performanceAccounts: Awaited<ReturnType<typeof listTrackedAccounts>>;
+  people: readonly { id: number; name: string }[];
+}): Map<string, string> {
+  const performanceAccountsById = new Map(
+    performanceAccounts.map((p) => [p.id, p]),
+  );
+  const nameMap = new Map(people.map((p) => [p.id, p.name]));
+  return new Map(
+    accounts.map((account) => [
+      String(account.id),
+      contributionAccountName(
+        account,
+        { performanceAccountsById, jobs },
+        nameMap,
+      ),
+    ]),
   );
 }

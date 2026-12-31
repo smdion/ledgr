@@ -39,7 +39,6 @@ const model: ProfileGrowthModel = {
   stocksNowPercent: 62.6,
   mixIssue: "none",
   rates: [],
-  notes: [],
   revision: "r",
   returns: { source: "history", unusedBecause: null },
 };
@@ -105,12 +104,6 @@ describe("ProfileGrowthChips", () => {
     const choice = screen.getByRole("combobox", { name: "Growth choice" });
     expect(choice).toHaveDisplayValue("Not chosen yet");
     expect(choice.querySelectorAll("option:not([disabled])")).toHaveLength(6);
-  });
-
-  it("shows the growth model's notes", () => {
-    setQuery("growthModel.get", { ...model, notes: ["A note to read."] });
-    render(<Chips editable={false} />);
-    expect(screen.getByRole("note")).toHaveTextContent("A note to read.");
   });
 });
 

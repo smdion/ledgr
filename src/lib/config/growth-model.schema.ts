@@ -169,14 +169,11 @@ export const profileGrowthModelSchema = z.object({
   stocksNowPercent: z.number().nullable(),
   mixIssue: mixIssueSchema,
   rates: z.array(z.object({ age: z.number(), rate: z.number() })),
-  /** A stored value this version can't read, each named: it reads as its default and the
-   *  screen says so. */
-  notes: z.array(z.string()),
   revision: z.string(),
-  /** The profile's return source, and why its growth doesn't take it: the choice, when it grows at
-   *  rates of its own; null while it does. */
+  /** The profile's return source (null: the saved one isn't Ledgr's), and why its growth doesn't
+   *  take it: the choice, when it grows at rates of its own; null while it does. */
   returns: z.object({
-    source: z.enum(RETURN_SOURCES),
+    source: z.enum(RETURN_SOURCES).nullable(),
     unusedBecause: z.enum(["moneyGuy", "typedRates"]).nullable(),
   }),
 });

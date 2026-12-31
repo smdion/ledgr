@@ -54,7 +54,7 @@ export async function stressTestRun(
       // The input's setup notes (inputWarnings), each once: it runs the
       // saved withdrawal settings and Changes by year, never the page's
       // edits.
-      notes: setupNotes([resolved], []),
+      notes: setupNotes(resolved),
     },
     // The schedule the Retirement page's projection response carries.
     schedule: returnRateSummary(

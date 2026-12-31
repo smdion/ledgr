@@ -14,7 +14,6 @@ import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/config/simulation-bar";
 import { strategySpending } from "@/lib/pure/retirement/strategy-spending";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import { rankStrategyLevers } from "@/lib/pure/retirement/strategy-levers";
-import { readStoredStrategy } from "@/lib/db/stored-strategy-key";
 import { calculateProjection, spendingYears } from "@/lib/pure/engine";
 import { yearlyDraw, yearlyRate } from "@/lib/pure/retirement/yearly-rate";
 import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
@@ -242,7 +241,13 @@ export async function analyzeStrategy(
   // The plan's saved "Changes by year" apply to every strategy
   // (D6) — a comparison without them describes a different plan.
   const saved = await resolveProjectionOverrides(ctx, payload.plan, {});
-  const activeStrategy = readStoredStrategy(settings.withdrawalStrategy);
+  // It already resolves the active strategy and its params, so no override is needed (unlike
+  // computeStrategyComparison).
+  const decumulationDefaults = buildDecumulationDefaults(
+    { ...settings, fiRate: plan.fiRate },
+    distributionTaxRates,
+  );
+  const activeStrategy = decumulationDefaults.withdrawalStrategy;
   const strategyMeta = getStrategyMeta(activeStrategy);
   const userStrategyParams = buildStrategyParams(settings);
   const activeParams = userStrategyParams[activeStrategy] ?? {};
@@ -250,12 +255,7 @@ export async function analyzeStrategy(
   const simulationBaseEngineInput = {
     ...(await onSimulationReturns(payload)),
     ...saved,
-    // buildDecumulationDefaults already resolves the active strategy and its
-    // params, so no override is needed (unlike computeStrategyComparison).
-    decumulationDefaults: buildDecumulationDefaults(
-      { ...settings, fiRate: plan.fiRate },
-      distributionTaxRates,
-    ),
+    decumulationDefaults,
   };
 
   // --- Run baseline MC ---

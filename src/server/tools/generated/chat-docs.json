@@ -1058,12 +1058,12 @@
         "authority": "IRC § 408A(d)(4); a designated Roth account's draw: IRC § 72(e)(8), § 402A(d)(4), Treas. Reg. § 1.402A-1 Q&A-3, Q&A-9",
         "status": "Verified",
         "tests": "2 test cases worked out by hand pass.",
-        "gaps": "A projected conversion enters the receiving Roth part's conversion basis. A stored contribution or conversion basis below zero, which a save refuses but an older install may hold, reads as 0, with a note naming the stored figure, and marks the basis uncertain; 0 can only understate real basis. Roth basis is capped at the balance at each year end, so a loss below basis loses basis that IRC § 408A(d)(4) keeps"
+        "gaps": "A projected conversion enters the receiving Roth part's conversion basis. Roth basis is capped at the balance at each year end, so a loss below basis loses basis that IRC § 408A(d)(4) keeps"
       },
       {
         "id": "RET-25",
         "section": "Retirement rules",
-        "computes": "Stored Roth basis: how it is read, what a save writes, and the roll into the next year",
+        "computes": "Stored Roth basis: what a save writes, and the roll into the next year",
         "authority": "Ledgr's own rule; Form 8606 for the figures kept",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
@@ -1909,7 +1909,7 @@
       {
         "id": "SIM-24",
         "section": "Simulation",
-        "computes": "A view's figure in today's dollars at the plan's flat rate, by its own date: (1 + rate) ^ the years from the as-of date to it (a balance at its year's close, a flow at its year); the plan's inflation rate held to the engine's bounds once, where it is read, and its Spending raise on every path",
+        "computes": "A view's figure in today's dollars at the plan's flat rate, by its own date: (1 + rate) ^ the years from the as-of date to it (a balance at its year's close, a flow at its year); a plan stops on an inflation rate or Spending raise no save takes",
         "authority": "Arithmetic",
         "status": "Arithmetic",
         "tests": "A test compares it with an expected value worked out apart from Ledgr.",

@@ -10,6 +10,8 @@ import { getAllPeople } from "@/server/data/people";
 import { fetchSalaryProfile } from "@/server/data/salaries";
 import { unreadableSalaryNotes } from "@/lib/db/stored-salary-entries";
 import { activeProfileId } from "@/server/data/active-profile";
+import { salaryProblems } from "@/server/services/stored-values/profile-problems";
+import { refuseStoredProblems } from "@/server/services/stored-values/refusal";
 import { DEFAULT_BONUS_DESTINATION } from "@/lib/config/enum-values";
 import { sumBy } from "@/lib/utils/math";
 import {
@@ -17,17 +19,25 @@ import {
   type SalaryEntry,
 } from "@/lib/db/shapes/salary-entry-defaults";
 
-/** The Salary Profile `id` names, else the active one; loadEffectiveSalaryProfile
- *  applies it, for callers that aren't showing a profile of their own. */
+/** The Salary Profile `id` names, else the active one, with any entry that can't be read left out:
+ *  for the editors and the checks on a save, which have to run with one in place. */
 export const fetchEffectiveSalaryProfile = async (
   db: DbOrTx,
   id?: number | null,
 ) => fetchSalaryProfile(db, id ?? (await activeProfileId(db, "salary")));
 
+/** That profile for a page that computes on it: an entry that can't be read stops it. */
+export async function readSalaryProfile(db: DbOrTx, id?: number | null) {
+  const profile = await fetchEffectiveSalaryProfile(db, id);
+  refuseStoredProblems(await salaryProblems(db, profile));
+  return profile;
+}
+
+/** Its pay by job (`readSalaryProfile`). */
 export const loadEffectiveSalaryProfile = async (
   db: DbOrTx,
   id?: number | null,
-) => applySalaryProfileRow(await fetchEffectiveSalaryProfile(db, id));
+) => applySalaryProfileRow(await readSalaryProfile(db, id));
 
 export async function loadSalaryProfileDetail(
   ctx: { db: Db; scope: { asOf: Date } },

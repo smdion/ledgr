@@ -122,7 +122,7 @@ export function payrollElection(row: {
 }
 
 /** A household joint row set to Payroll Deduction: it has no paycheck to take the money from, so a
- *  save refuses one, and a stored one reads as outside payroll, with a note. */
+ *  save refuses one. */
 export function isJointPayrollRow(
   row: Parameters<typeof payrollElection>[0] &
     Parameters<typeof isHouseholdJointRow>[0],

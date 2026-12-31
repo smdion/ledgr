@@ -272,12 +272,11 @@ describe("a profile's growth model, on two classes of the household's own", () =
     });
     expect(picked.growthChoice).toBe("moneyGuy");
     expect(picked.returns.unusedBecause).toBe("moneyGuy");
-    expect(picked.notes).toEqual([]);
     expect(picked.rows).toEqual(balanced.rows);
     expect(picked.customRows).not.toEqual(picked.rows);
   });
 
-  it("a stored choice this version doesn't know reads as no choice and says so", async () => {
+  it("a stored choice this version doesn't know shows as no choice, to be made again", async () => {
     const newer = ctx.db
       .insert(sqlite.retirementProfiles)
       .values({ name: "Edit D", growthChoice: "a-newer-path" as "default" })
@@ -285,9 +284,6 @@ describe("a profile's growth model, on two classes of the household's own", () =
       .get().id;
     const m = await ctx.caller.growthModel.get({ retirementProfileId: newer });
     expect(m.growthChoice).toBeNull();
-    expect(m.notes).toEqual([
-      expect.stringContaining('"a-newer-path" is not one this version knows'),
-    ]);
   });
 
   it("a system glide path whose row is gone can't be picked", async () => {

@@ -6,7 +6,6 @@ import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import { comparisonRunOn, type StrategyScope } from "./strategy-compare-run";
 import { planStartOf } from "@/lib/pure/household/household-timeline";
-import { readStoredStrategy } from "@/lib/db/stored-strategy-key";
 import { simulationEngineInput } from "@/server/services/simulation/simulation-engine-input";
 import {
   buildDecumulationDefaults,
@@ -36,8 +35,7 @@ export async function strategyComparisonPlan(
   const { settings, distributionTaxRates, growthModel } = plan;
   // The plan's saved "Changes by year" apply to every strategy:
   // a comparison without them describes a different plan.
-  const settingNotes: string[] = [];
-  const saved = await resolveProjectionOverrides(ctx, plan, {}, settingNotes);
+  const saved = await resolveProjectionOverrides(ctx, plan, {});
   const simulation = simulationInputsOf(growthModel);
   const { preset, notConfigured } = simulation;
   const glidePath = simulation.mcGlidePath;
@@ -54,18 +52,17 @@ export async function strategyComparisonPlan(
   const baseDecumulationDefaults = buildDecumulationDefaults(
     { ...settings, fiRate: plan.fiRate },
     distributionTaxRates,
-    settingNotes,
   );
   const compared = comparisonRunOn(run, {
     ...simulationBaseInput,
     decumulationDefaults: baseDecumulationDefaults,
     ...saved,
   });
-  // Outside the cache: its key can't see a dropped name or the pick run, and a row can predate planStart.
+  // Outside the cache: its key can't see the pick run, and a row can predate planStart.
   const uncached = {
     presetLabel: preset.label,
     presetKey: preset.key,
-    notes: setupNotes([baseEngineInput], settingNotes),
+    notes: setupNotes(baseEngineInput),
     planStart: planStartOf(baseEngineInput.asOfDate),
   };
 
@@ -100,7 +97,7 @@ export async function strategyComparisonPlan(
     simulationBaseInput,
     baseDecumulationDefaults,
     userStrategyParams: buildStrategyParams(settings),
-    activeStrategy: readStoredStrategy(settings.withdrawalStrategy),
+    activeStrategy: baseDecumulationDefaults.withdrawalStrategy,
     retirementAge: household.planWithdrawalsStartAge,
     /** The flat inflation rate the page's Today's $ toggle reads. */
     annualInflation: settings.annualInflation,

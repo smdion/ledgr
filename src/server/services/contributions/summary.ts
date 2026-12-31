@@ -168,7 +168,6 @@ export async function computeContributionSummary(
   } = await loadEffectiveSalaryProfileNoted(
     ctx.db,
     input?.salaryProfileId,
-    allJobs,
     filterActiveJobs(allJobs, asOfDate),
   );
   const profileResult = await loadAndApplyProfileNoted(

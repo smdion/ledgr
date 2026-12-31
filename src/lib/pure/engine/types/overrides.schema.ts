@@ -45,6 +45,21 @@ export const lumpSumSchema = z
   )
   .optional();
 
+/** "Changes by year" while someone works (AccumulationOverride). */
+export const accumulationOverrideArraySchema = z.array(
+  z.object({
+    year: z.number().int(),
+    contributionRate: z.number().min(0).max(1).optional(),
+    // Sets only some categories (the engine's Partial).
+    taxSplits: z
+      .partialRecord(z.enum(accountCategoryEnum()), z.number().min(0).max(1))
+      .optional(),
+    lumpSums: lumpSumSchema,
+    reset: z.boolean().optional(),
+    notes: z.string().optional(),
+  }),
+);
+
 /** The Roth-or-Traditional preference per account category. A key that
  *  names no category is dropped, never refused: the engine reads categories only. */
 const withdrawalTaxPreferenceSchema = z

@@ -8,6 +8,8 @@ import type { Reads } from "@/server/data/request-scope";
 import { loadActiveRetirementProfile } from "@/server/data/active-retirement-profile";
 import { listAppSettings } from "@/server/data/settings";
 import { profilePlanAges } from "@/server/services/profiles/plan-ages";
+import { refuseStoredProblems } from "@/server/services/stored-values/refusal";
+import { growthProblems } from "@/server/services/stored-values/retirement-problems";
 import {
   growsAtOwnRates,
   loadChoiceMix,
@@ -19,9 +21,10 @@ import { householdAssumptionsFrom } from "./household-assumptions";
 import { runAssetClasses } from "./run-asset-classes";
 
 /** The active Retirement Profile and the plan's age today, retirement age and inflation rate under
- *  it (null with no profile or no plan). */
+ *  it (null with no profile or no plan); it stops on a saved growth choice Ledgr can't use. */
 async function activeProfilePlan(db: Db, asOf: Date, reads: Reads) {
   const profile = await loadActiveRetirementProfile(reads);
+  refuseStoredProblems(growthProblems(profile));
   const plan = profile && (await profilePlanAges(db, asOf, profile.id, reads));
   return {
     profile,
@@ -49,8 +52,8 @@ export async function loadActiveGrowthModel(
 }
 
 /** The active Retirement Profile (id and name) and its glide path alone, for Benchmarks' target:
- *  its growth choice, name, mix and source, why the mix can't run, a choice this version can't
- *  read, the plan's retirement age and inflation rate, and the asset classes it grows at. */
+ *  its growth choice, name, mix and source, why the mix can't run, the plan's retirement age and
+ *  inflation rate, and the asset classes it grows at. */
 export async function loadActiveMix(
   db: Db,
   asOf: Date,
@@ -62,7 +65,7 @@ export async function loadActiveMix(
       activeProfilePlan(db, asOf, reads),
       reads.load(listAppSettings),
     ]);
-  const { growthChoice, choiceNote } = readGrowthChoice(profile ?? undefined);
+  const growthChoice = readGrowthChoice(profile ?? undefined);
   const { savedAssetOverrides } = householdAssumptionsFrom(settings);
   const { assetClasses } = runAssetClasses({
     profile: profile ?? undefined,
@@ -87,7 +90,6 @@ export async function loadActiveMix(
     mix,
     mixIssue,
     source,
-    pickNote: choiceNote,
     retirementAge,
     inflationRate,
     assetClasses,

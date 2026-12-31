@@ -1,10 +1,9 @@
 /**
  * A stored account type this version doesn't know (saved by a newer Ledgr,
  * say): the projection and Tax Buckets leave that money out and say so,
- * naming the row and its amount. A saved setting naming one (the withdrawal
- * order or splits, a "Changes by year" row) drops it and says so; the
- * editors read it the same way, and their saves keep it (owner
- * Q-unknown-category-erase (b)).
+ * naming the row and its amount. A saved setting naming one stops the plan
+ * (stored-values-stop.test.ts); a planned Brokerage event is left out until
+ * it is deleted.
  */
 import "./setup-mocks";
 import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
@@ -29,10 +28,6 @@ import * as schema from "@/lib/db/schema-sqlite";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { openingTotals } from "@/lib/pure/accounts/opening-totals";
-import {
-  accumulationOverrideArraySchema,
-  prepareEngineInput,
-} from "@/server/services/projection/projection-run";
 import { contributionRouter } from "@/server/routers/contribution";
 import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
 import { paycheckRouter } from "@/server/routers/paycheck";
@@ -41,13 +36,6 @@ import { retirementRouter } from "@/server/routers/retirement";
 import { salaryProfileRouter } from "@/server/routers/salary-profiles";
 import { savingsRouter } from "@/server/routers/savings";
 import { taxBucketsRouter } from "@/server/routers/tax-buckets";
-import { createRequestScope } from "@/server/data/request-scope";
-import type { Db } from "@/lib/db";
-
-const requestCtx = (db: Db) => ({
-  db,
-  scope: createRequestScope(db, new Date(), undefined),
-});
 
 const createTestCaller = createTestCallerFor({
   contribution: contributionRouter,
@@ -435,244 +423,8 @@ describe("a job's net pay with an account of a type this version doesn't know", 
   });
 });
 
-describe("saved settings naming an account type this version doesn't know", () => {
+describe("the planned Brokerage events, one naming an account type this version doesn't know", () => {
   let ctx: Ctx;
-  let personId: number;
-  const left = (setting: string) =>
-    `Account type "future_type", which this version doesn't know, is left out of ${setting}. Update Ledgr or change that setting.`;
-
-  beforeAll(async () => {
-    ctx = await createTestCaller();
-    const household = seedHousehold(ctx.db);
-    personId = household.personId;
-    const { profileId } = household;
-    ctx.db
-      .update(schema.retirementSettings)
-      .set({
-        withdrawalRoutingMode: "waterfall",
-        withdrawalOrder: ["future_type", "401k", "brokerage"],
-        withdrawalSplits: { future_type: 0.3, "401k": 0.7 },
-      })
-      .run();
-    // Written outside the app (the save path refuses these sets).
-    ctx.db
-      .insert(schema.projectionOverrides)
-      .values([
-        {
-          profileId,
-          overrideType: "accumulation",
-          overrides: [
-            {
-              year: 2040,
-              taxSplits: { future_type: 0.5, "401k": 0.5 },
-              // Two equal lump sums to it: both are counted in the note.
-              lumpSums: [
-                { amount: 5000, targetAccount: "future_type" },
-                { amount: 3000, targetAccount: "401k" },
-                { amount: 5000, targetAccount: "future_type" },
-              ],
-            },
-          ],
-        },
-        {
-          profileId,
-          overrideType: "decumulation",
-          overrides: [
-            {
-              year: 2060,
-              // Emptied by the drop: the row sets no order.
-              withdrawalOrder: ["future_type"],
-              withdrawalSplits: { future_type: 0.5, "401k": 0.5 },
-              withdrawalAccountCaps: { future_type: 1000 },
-              withdrawalTaxPreference: { future_type: "roth", "401k": "roth" },
-              lumpSums: [{ amount: 1234.56, targetAccount: "future_type" }],
-            },
-          ],
-        },
-      ])
-      .run();
-  });
-  afterAll(() => ctx.cleanup());
-
-  it("the engine input drops it and keeps the rest", async () => {
-    const data = await fetchRetirementData(ctx.rawDb);
-    const payload = await buildEnginePayload(ctx.rawDb, data, {
-      asOf: new Date(),
-    });
-    const input = await prepareEngineInput(requestCtx(ctx.rawDb), payload!, {});
-    expect(input.decumulationDefaults.withdrawalOrder).toEqual([
-      "401k",
-      "brokerage",
-    ]);
-    // Read as stored, as before; the router scales the 70% left to the
-    // year's need (splitShares).
-    expect(input.decumulationDefaults.withdrawalSplits).toEqual({
-      "401k": 0.7,
-    });
-    expect(input.accumulationOverrides).toEqual([
-      {
-        year: 2040,
-        taxSplits: { "401k": 0.5 },
-        lumpSums: [{ amount: 3000, targetAccount: "401k" }],
-      },
-    ]);
-    expect(input.decumulationOverrides).toEqual([
-      {
-        year: 2060,
-        withdrawalSplits: { "401k": 0.5 },
-        withdrawalAccountCaps: {},
-        withdrawalTaxPreference: { "401k": "roth" },
-        lumpSums: [],
-      },
-    ]);
-  });
-
-  it("the projection runs and names each one", async () => {
-    const response = await ctx.caller.projection.computeProjection({});
-    expect(response.result!.warnings).toEqual(
-      expect.arrayContaining([
-        left("the saved withdrawal order"),
-        left("the saved withdrawal splits"),
-        left("Changes by year for 2040"),
-        '2 lump sums totalling $10,000 in Changes by year for 2040 go to account type "future_type", which this version doesn\'t know, so the projection leaves them out. Update Ledgr or change those lump sums.',
-        left("Changes by year for 2060"),
-        'A lump sum of $1,235 in Changes by year for 2060 goes to account type "future_type", which this version doesn\'t know, so the projection leaves it out. Update Ledgr or change that lump sum.',
-      ]),
-    );
-    // The Retirement page shows the saved routing as the projection reads it.
-    if (!("settings" in response)) throw new Error("no settings");
-    expect(response.settings.withdrawalOrder).toEqual(["401k", "brokerage"]);
-    expect(response.settings.withdrawalSplits).toEqual({ "401k": 0.7 });
-  });
-
-  /** Each saved setting's note is there, and no note twice. */
-  function expectEachNamedOnce(notes: readonly unknown[]) {
-    expect(notes).toEqual(
-      expect.arrayContaining([
-        left("the saved withdrawal order"),
-        left("the saved withdrawal splits"),
-        left("Changes by year for 2040"),
-        left("Changes by year for 2060"),
-      ]),
-    );
-    expect(new Set(notes).size).toBe(notes.length);
-  }
-
-  it("the strategy comparison names each one, once", async () => {
-    expectEachNamedOnce(await comparisonNotes(ctx));
-  });
-
-  it("the Relocation tool names each one, once", async () => {
-    expectEachNamedOnce(await relocationNotes(ctx));
-  });
-
-  it("the Social Security claiming sweep names each one, once", async () => {
-    expectEachNamedOnce(await sweepNotes(ctx, personId));
-  });
-
-  it("the stress test names each one, once", async () => {
-    expectEachNamedOnce(await stressNotes(ctx));
-  });
-
-  it("the bracket optimizer names each one, once", async () => {
-    expectEachNamedOnce(await optimizerNotes(ctx));
-  });
-
-  it("the Tax Optimization page's tax projection names each one, once", async () => {
-    expectEachNamedOnce(await taxProjectionNotes(ctx));
-  });
-
-  it("Coast FIRE names each one, once", async () => {
-    expectEachNamedOnce(await coastFireNotes(ctx));
-  });
-
-  it("percentage routing draws the year's need from the splits left", async () => {
-    ctx.db
-      .update(schema.retirementSettings)
-      .set({ withdrawalRoutingMode: "percentage" })
-      .run();
-    const response = await ctx.caller.projection.computeProjection({});
-    expect(response.result!.warnings).toContain(
-      left("the saved withdrawal splits"),
-    );
-    // Before the 2060 row's own splits, each retired year says so.
-    const retiredYears = response.result!.projectionByYear.filter(
-      (y) => y.phase === "decumulation" && y.year < 2060,
-    );
-    expect(retiredYears.length).toBeGreaterThan(0);
-    for (const y of retiredYears)
-      expect(y.warnings).toContainEqual(
-        expect.stringContaining("Withdrawal splits add up to 70%, not 100%"),
-      );
-  });
-});
-
-describe("a saved lump sum to a parent category this version doesn't know", () => {
-  let ctx: Ctx;
-
-  beforeAll(async () => {
-    ctx = await createTestCaller();
-    const { profileId } = seedHousehold(ctx.db);
-    // Written outside the app (the save path refuses this set).
-    ctx.db
-      .insert(schema.projectionOverrides)
-      .values({
-        profileId,
-        overrideType: "accumulation",
-        overrides: [
-          {
-            year: 2040,
-            taxSplits: { "401k": 0.5 },
-            lumpSums: [
-              {
-                amount: 4000,
-                targetAccount: "401k",
-                targetParentCategory: "Future Money",
-              },
-              { amount: 3000, targetAccount: "401k" },
-            ],
-          },
-        ],
-      })
-      .run();
-  });
-  afterAll(() => ctx.cleanup());
-
-  it("the engine input leaves that lump sum out and keeps the rest of the set", async () => {
-    const data = await fetchRetirementData(ctx.rawDb);
-    const payload = await buildEnginePayload(ctx.rawDb, data, {
-      asOf: new Date(),
-    });
-    const input = await prepareEngineInput(requestCtx(ctx.rawDb), payload!, {});
-    expect(input.accumulationOverrides).toEqual([
-      {
-        year: 2040,
-        taxSplits: { "401k": 0.5 },
-        lumpSums: [{ amount: 3000, targetAccount: "401k" }],
-      },
-    ]);
-  });
-
-  it("the projection names the year, the parent category and the amount", async () => {
-    const response = await ctx.caller.projection.computeProjection({});
-    expect(response.result!.warnings).toContain(
-      'A lump sum of $4,000 in Changes by year for 2040 goes to parent category "Future Money", which this version doesn\'t know, so the projection leaves it out. Update Ledgr or change that lump sum.',
-    );
-  });
-});
-
-describe("the saved sets the editors read and save, naming an account type this version doesn't know", () => {
-  let ctx: Ctx;
-  // A newer Ledgr's row (the save path refuses it): a split and a
-  // lump sum for a type this version doesn't know, beside known ones.
-  const newerRow = {
-    year: 2030,
-    taxSplits: { future_type: 0.5, "401k": 0.5 },
-    lumpSums: [
-      { amount: 5000, targetAccount: "future_type" },
-      { amount: 3000, targetAccount: "401k" },
-    ],
-  };
   const event = (id: string, targetAccount: string) => ({
     id,
     year: "2031",
@@ -684,173 +436,34 @@ describe("the saved sets the editors read and save, naming an account type this 
     label: "",
   });
   const unknownEvent = event("a", "future_type");
-  const known2035 = { year: 2035, contributionRate: 0.1 };
-
-  /** One kind's set as stored. */
-  const stored = (overrideType: string) =>
-    ctx.db
-      .select()
-      .from(schema.projectionOverrides)
-      .all()
-      .find((r) => r.overrideType === overrideType)?.overrides;
-  /** Its Changes by year of one kind. */
-  const changes = <K extends "accumulation" | "decumulation">(
-    overrideType: K,
-  ) => ({ overrideType, profileId });
-  const store = (
-    overrideType: "accumulation" | "decumulation" | "brokerage",
-    overrides: Record<string, unknown>[],
-  ) => {
-    const t = schema.projectionOverrides;
-    ctx.db.delete(t).where(eq(t.overrideType, overrideType)).run();
-    const set =
-      overrideType === "brokerage" ? { overrideType } : changes(overrideType);
-    ctx.db
-      .insert(t)
-      .values({ ...set, overrides })
-      .run();
-  };
-  let profileId: number;
+  const known = event("b", "brokerage");
+  const brokerage = { overrideType: "brokerage" as const };
+  const stored = () =>
+    ctx.db.select().from(schema.projectionOverrides).get()?.overrides;
 
   beforeAll(async () => {
     ctx = await createTestCaller();
-    ({ profileId } = seedHousehold(ctx.db));
+    ctx.db
+      .insert(schema.projectionOverrides)
+      .values({ ...brokerage, overrides: [unknownEvent, known] })
+      .run();
   });
   afterAll(() => ctx.cleanup());
 
-  it("get serves the rows as the projection reads them, and listUnknownTypeNotes names what it leaves out", async () => {
-    store("accumulation", [newerRow, known2035]);
-    store("brokerage", [unknownEvent, event("b", "brokerage")]);
-    const { get, listUnknownTypeNotes } =
+  it("reads the others and names its year; a save and a clear keep it until it is deleted", async () => {
+    const { get, listUnreadableYears, save, clear, deleteUnreadable } =
       ctx.caller.retirement.projectionOverrides;
-    const rows = await get(changes("accumulation"));
-    expect(rows).toEqual([
-      {
-        year: 2030,
-        taxSplits: { "401k": 0.5 },
-        lumpSums: [{ amount: 3000, targetAccount: "401k" }],
-      },
-      known2035,
-    ]);
-    expect(await listUnknownTypeNotes(changes("accumulation"))).toEqual([
-      'Account type "future_type", which this version doesn\'t know, is left out of Changes by year for 2030. Update Ledgr or change that setting.',
-      'A lump sum of $5,000 in Changes by year for 2030 goes to account type "future_type", which this version doesn\'t know, so the projection leaves it out. Update Ledgr or change that lump sum.',
-    ]);
-    expect(await get({ overrideType: "brokerage" })).toEqual([
-      event("b", "brokerage"),
-    ]);
-    expect(await listUnknownTypeNotes({ overrideType: "brokerage" })).toEqual([
-      'A planned event of $2,500 in 2031 goes to account type "future_type", which this version doesn\'t know, so this page leaves it out and keeps it saved. Update Ledgr to see or change it.',
-    ]);
-    // The Brokerage page sends these rows with its projection request, which
-    // the stored rows failed.
-    const response = await ctx.caller.projection.computeProjection({
-      accumulationOverrides: accumulationOverrideArraySchema.parse(rows),
-    });
-    expect(response.result).not.toBeNull();
-  });
-
-  it("an edit to another year keeps the stored entries for it", async () => {
-    store("accumulation", [newerRow, known2035]);
-    // The set as this version can send it: without the unknown type.
-    const edited = [
-      {
-        year: 2030,
-        taxSplits: { "401k": 0.5 },
-        lumpSums: [{ amount: 3000, targetAccount: "401k" }],
-      },
-      { year: 2035, contributionRate: 0.2 },
-    ];
-    const saved = await ctx.caller.retirement.projectionOverrides.save({
-      ...changes("accumulation"),
-      overrides: edited,
-    });
-    // The stored row, as before, with the notes beside it.
-    expect(saved).toMatchObject({
-      overrideType: "accumulation",
-      overrides: stored("accumulation"),
-      unknownTypeNotes: [],
-    });
-    expect(stored("accumulation")).toEqual([
-      {
-        ...newerRow,
-        // The lump sum to the unknown type goes back after the row's own, as it was stored.
-        lumpSums: [
-          {
-            amount: 3000,
-            targetAccount: "401k",
-            taxType: "traditional",
-            targetOwnerName: "",
-            targetPerformanceAccountId: null,
-          },
-          { amount: 5000, targetAccount: "future_type" },
-        ],
-      },
-      { year: 2035, contributionRate: 0.2 },
-    ]);
-  });
-
-  it("deleting their row drops them, and the save names what went", async () => {
-    store("accumulation", [newerRow, known2035]);
-    const saved = await ctx.caller.retirement.projectionOverrides.save({
-      ...changes("accumulation"),
-      overrides: [known2035],
-    });
-    expect(saved).toMatchObject({
-      overrideType: "accumulation",
-      overrides: [known2035],
-      unknownTypeNotes: [
-        'Deleting Changes by year for 2030 also deleted what it set for account type "future_type", which this version doesn\'t know.',
-        'Deleting Changes by year for 2030 also deleted its lump sum of $5,000 to account type "future_type", which this version doesn\'t know.',
-      ],
-    });
-    expect(stored("accumulation")).toEqual([known2035]);
-  });
-
-  it("the Brokerage page's save and clear keep an event to such a type", async () => {
-    store("brokerage", [unknownEvent, event("b", "brokerage")]);
-    const { save, clear } = ctx.caller.retirement.projectionOverrides;
-    await save({
-      overrideType: "brokerage",
-      overrides: [event("c", "brokerage")],
-    });
-    expect(stored("brokerage")).toEqual([
-      { ...event("c", "brokerage"), targetPerformanceAccountId: null },
+    expect(await get(brokerage)).toEqual([known]);
+    expect(await listUnreadableYears(brokerage)).toEqual(["2031"]);
+    await save({ ...brokerage, overrides: [known] });
+    expect(stored()).toEqual([
+      { ...known, targetPerformanceAccountId: null },
       unknownEvent,
     ]);
-    expect(await clear({ overrideType: "brokerage" })).toEqual({
-      unknownTypeNotes: [],
-    });
-    expect(stored("brokerage")).toEqual([unknownEvent]);
-  });
-
-  it("clearing a Changes by year set with such entries names what went", async () => {
-    store("decumulation", [
-      { year: 2060, withdrawalOrder: ["future_type", "401k"] },
-    ]);
-    const cleared = await ctx.caller.retirement.projectionOverrides.clear(
-      changes("decumulation"),
-    );
-    expect(cleared.unknownTypeNotes).toEqual([
-      'Deleting Changes by year for 2060 also deleted what it set for account type "future_type", which this version doesn\'t know.',
-    ]);
-    expect(stored("decumulation")).toBeUndefined();
-  });
-
-  it("saving an empty set stores it, as before, with the entries kept", async () => {
-    store("decumulation", [
-      { year: 2060, withdrawalOrder: ["future_type", "401k"] },
-      { year: 2061, withdrawalOrder: ["401k"] },
-    ]);
-    const saved = await ctx.caller.retirement.projectionOverrides.save({
-      ...changes("decumulation"),
-      overrides: [],
-    });
-    expect(saved).toMatchObject({
-      overrideType: "decumulation",
-      overrides: [],
-    });
-    expect(saved.unknownTypeNotes).toHaveLength(1);
-    expect(stored("decumulation")).toEqual([]);
+    await clear(brokerage);
+    expect(stored()).toEqual([unknownEvent]);
+    await deleteUnreadable(brokerage);
+    expect(stored()).toBeUndefined();
+    expect(await listUnreadableYears(brokerage)).toEqual([]);
   });
 });

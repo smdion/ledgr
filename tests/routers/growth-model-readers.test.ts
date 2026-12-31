@@ -440,14 +440,7 @@ describe("a profile's glide path reaches the readers of its mix", () => {
     const moneyGuy = await usEquities(moderateProfile);
     expect(moneyGuy.model.returnSource).toBe("forecast");
     expect(moneyGuy.model.classesFrom).toBe("history");
-    // A stored value this version doesn't know reads as history, with a note naming it.
-    setProfile({ growthChoice: "default", returnSource: "oracle" });
-    const unknown = await usEquities(moderateProfile);
-    expect(unknown.model.classesFrom).toBe("history");
-    expect(unknown.model.unreadable.some((n) => n.includes("oracle"))).toBe(
-      true,
-    );
-    setProfile({ returnSource: "history" });
+    setProfile({ growthChoice: "default", returnSource: "history" });
   });
 
   // "Swings at zero" is every asset class at 0% volatility and inflation at 0% spread, saved as the

@@ -1,7 +1,5 @@
 /** The engine payload's starting accounts. */
 import type * as schema from "@/lib/db/schema";
-import { readProfileFilingStatus } from "@/lib/pure/tax/filing-status";
-import { readTaxMultiplier } from "@/lib/pure/tax/tax-multiplier";
 import { resolveRmdExcessTarget } from "@/lib/pure/retirement/rmd-excess-target";
 import {
   findMissingCostBasis,
@@ -19,7 +17,6 @@ import {
   unknownTypeNote,
   unknownTypeRows,
 } from "@/lib/pure/accounts/tax-buckets/unknown-type-rows";
-import { unreadableSalaryNotes } from "@/lib/db/stored-salary-entries";
 import { contributionAccountName } from "@/server/services/contributions/account-name";
 import { activeProfileRunNotes } from "@/server/services/profiles/active-profile-notes";
 import { buildIndividualAccounts } from "./individual-accounts";
@@ -117,8 +114,6 @@ export function startingAccounts(
   });
   const basisWarnings = missingBasisWarnings(accountBreakdownByCategory);
   const inputWarnings = [
-    ...readProfileFilingStatus(settings.filingStatus).notes,
-    ...readTaxMultiplier(settings.taxMultiplier).notes,
     ...(rmdTarget.warning ? [rmdTarget.warning] : []),
     ...basisWarnings,
   ];
@@ -136,10 +131,6 @@ export function startingAccounts(
     ...rebookedRowsWarning(snapshotRows, people),
     ...unknownTypeRows(snapshotRows, people).map(unknownTypeNote),
   );
-  if (data.salaryProfileRow)
-    inputWarnings.push(
-      ...unreadableSalaryNotes(data.salaryProfileRow, allJobs),
-    );
   const personNameById = new Map(people.map((p) => [p.id, p.name]));
   const performanceAccountsById = new Map(perfAccounts.map((p) => [p.id, p]));
   for (const account of data.contributionAccounts.unknown)

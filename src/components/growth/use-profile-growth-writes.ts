@@ -1,11 +1,9 @@
 "use client";
 
 import { trpc } from "@/lib/trpc";
-import type {
-  ProfileGrowthModel,
-  TypedRate,
-} from "@/lib/config/growth-model.schema";
+import type { TypedRate } from "@/lib/config/growth-model.schema";
 import type { GlidePathKey } from "@/lib/constants/glide-path";
+import type { ReturnSource } from "@/lib/constants/return-source";
 import type { MixSaveRows } from "./growth-draft";
 
 /** A Retirement profile's growth-model writes: its growth choice, its returns, its Custom rows and
@@ -30,7 +28,7 @@ export function useProfileGrowthWrites(retirementProfileId: number) {
       clear();
       pick.mutate({ retirementProfileId, growthChoice });
     },
-    pickReturns: (returnSource: ProfileGrowthModel["returns"]["source"]) => {
+    pickReturns: (returnSource: ReturnSource) => {
       clear();
       returns.mutate({ retirementProfileId, returnSource });
     },

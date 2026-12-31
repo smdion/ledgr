@@ -63,6 +63,7 @@ import {
   applyContribProfileRow,
   fetchContributionProfile,
 } from "@/server/services/contributions/profile";
+import { refuseContributionProblems } from "@/server/services/stored-values/profile-problems";
 import { annualContributionWithBonus } from "@/lib/pure/contributions/contribution-rows";
 import { rowPaySchedule } from "@/lib/pure/contributions/row-pay";
 import { yearPlansByAccount } from "@/lib/pure/contributions/yearly-amounts-left";
@@ -197,12 +198,14 @@ async function loadMixRows(db: DbOrTx, asOf: PayCalendarDay, reads: Reads) {
   if (contribs.length === 0) return null;
 
   const active = await reads.load(activeSalaries);
+  const profile = await reads.load(activeContributionProfile);
   const { contribs: effective, jobs } = applyContribProfileRow(
-    await reads.load(activeContributionProfile),
+    profile,
     contribs,
     filterActiveJobs(allJobs, asOf),
     active,
   );
+  await refuseContributionProblems(db, profile, effective);
   const people = await reads.load(getAllPeople);
   const capHousehold = await loadCapHousehold(
     db,

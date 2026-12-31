@@ -22,7 +22,6 @@ import {
   adminSession,
   type SeededPersonValues,
 } from "./setup";
-import { ROUTERS_ON_POSTGRES } from "./postgres-router-db";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import * as schema from "@/lib/db/schema-sqlite";
 import { netWorthRouter } from "@/server/routers/net-worth";
@@ -200,14 +199,11 @@ describe("the FI target reads the active Retirement Profile's FI target spending
 });
 
 /** The summary after `change` runs on Alex's household in the given mode. */
-async function readSummary(
-  mode: FiSpendingMode,
-  change: (db: TestDb, sqlite: { pragma: (s: string) => unknown }) => void,
-) {
-  const { caller, db, sqlite, cleanup } = await createTestCaller(adminSession);
+async function readSummary(mode: FiSpendingMode, change: (db: TestDb) => void) {
+  const { caller, db, cleanup } = await createTestCaller(adminSession);
   try {
     seed(db, { mode, ssMonthly: "1000" });
-    change(db, sqlite);
+    change(db);
     return await caller.netWorth.computeSummary();
   } finally {
     cleanup();
@@ -217,13 +213,9 @@ async function readSummary(
 const basis = (fields: Partial<FiSpendingBasis>): FiSpendingBasis => ({
   mode: "retirement_budget",
   noProjection: false,
-  budgetIssues: [],
   socialSecurityMark: null,
   ...fields,
 });
-
-/** A Retirement budget that reads today's Budget's lines, less Social Security. */
-const TODAYS_BUDGET_LESS_SS = (TODAYS_BUDGET - 12000) / 0.04;
 
 describe("Net Worth's summary names the spending its FI target covers, never its amounts", () => {
   it("names Today's Budget mode", async () => {
@@ -307,36 +299,20 @@ describe("Net Worth's summary names the spending its FI target covers, never its
     expect(summary.fiTarget).toBeNull();
   });
 
-  it.skipIf(ROUTERS_ON_POSTGRES)(
-    "says when the Retirement budget's picked Budget Profile is gone",
-    async () => {
-      const summary = await readSummary("retirement_budget", (db, sqlite) => {
-        sqlite.pragma("foreign_keys = OFF");
+  it("stops on a saved Retirement budget it can't use, never on one its target doesn't cover", async () => {
+    const withBadAmount = (mode: FiSpendingMode) =>
+      readSummary(mode, (db) => {
         db.update(schema.retirementProfiles)
-          .set({ retirementBudgetProfileId: 999, retirementBudgetAmount: null })
+          .set({ retirementBudgetAmount: "-5" })
           .run();
       });
-      expect(summary.fiSpending).toEqual(
-        basis({ budgetIssues: ["profile_gone"] }),
-      );
-      expect(summary.fiTarget).toBeCloseTo(TODAYS_BUDGET_LESS_SS, 2);
-    },
-  );
-
-  it.skipIf(ROUTERS_ON_POSTGRES)(
-    "says when the Retirement budget's saved amount can't be read",
-    async () => {
-      const summary = await readSummary("retirement_budget", (db) => {
-        db.update(schema.retirementProfiles)
-          .set({ retirementBudgetAmount: "abc" })
-          .run();
-      });
-      expect(summary.fiSpending).toEqual(
-        basis({ budgetIssues: ["amount_unreadable"] }),
-      );
-      expect(summary.fiTarget).toBeCloseTo(TODAYS_BUDGET_LESS_SS, 2);
-    },
-  );
+    await expect(withBadAmount("retirement_budget")).rejects.toThrow(
+      /the Retirement budget amount is saved as "-5(\.00)?"/,
+    );
+    expect((await withBadAmount("todays_budget")).fiSpending).toEqual(
+      basis({ mode: "todays_budget" }),
+    );
+  });
 });
 
 /** The FI target pair finalizing 2024 records, after `change`, in the given mode. */

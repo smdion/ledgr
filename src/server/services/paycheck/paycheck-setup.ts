@@ -174,7 +174,6 @@ export async function loadPaycheckData(
   } = await loadEffectiveSalaryProfileNoted(
     ctx.db,
     input?.salaryProfileId,
-    allJobs,
     countedJobs(allJobs, asOfDate),
     // The year's pay takes in a job that ended in it; a full year at today's rate doesn't.
     input?.isFullYear

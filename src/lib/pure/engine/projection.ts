@@ -45,7 +45,7 @@ export function calculateProjection(
 ): ProjectionResult {
   noteEngineRun();
   const warnings: ProjectionNote[] = [];
-  const validated = validateEngineInputs(givenInput, warnings);
+  validateEngineInputs(givenInput, warnings);
   // Every reader of the opening money reads it covered (no part below $0).
   const opening = coverNegativeParts(givenInput.individualAccounts);
   const input = { ...givenInput, individualAccounts: opening.parts };
@@ -55,7 +55,7 @@ export function calculateProjection(
   // Build immutable context (with each lump sum's target) and mutable state
   const lumpSums = resolveLumpSums(input);
   const ctx = {
-    ...buildProjectionContext(input, validated),
+    ...buildProjectionContext(input),
     lumpSumTargets: lumpSums.targets,
     lumpSumsByYear: lumpSums.byYear,
   };

@@ -20,6 +20,7 @@ import type { Db } from "@/lib/db";
 import { sumBy } from "@/lib/utils/math";
 import { entryWithMatch } from "@/server/services/contributions/entry-match";
 import { activeProfileId } from "@/server/data/active-profile";
+import { refuseContributionProblems } from "@/server/services/stored-values/profile-problems";
 
 /** Resolve a profile against live data (`liveJobSalaries` already reflects the active
  *  Salary Profile); generic so callers get their own row types back with fields applied. */
@@ -86,8 +87,8 @@ export function resolveProfile<
 type ContributionActiveFields = {
   contributionValue: string | number;
   contributionMethod: ContributionMethod;
-  /** The stored match type is outside the set: read as no match, and shown. */
-  matchTypeUnrecognised?: true;
+  /** The saved match type, when Ledgr has no such type: a page that computes stops on it. */
+  unknownMatchType?: string;
   /** Also taken from bonus checks — always set once active fields apply. */
   fromBonus: boolean | undefined;
   /** A Roth IRA account's route — absent = direct. */
@@ -224,7 +225,8 @@ export async function fetchContributionProfile(
 
 /** Load a profile by ID and apply its active fields: contribs (+ deductions when
  *  `allDeductions` is passed) and jobs merged with the caller's `salaryProfileActiveMap`.
- *  With none active (or the row gone) no contribution resolves. */
+ *  With none active (or the row gone) no contribution resolves; an entry or match that can't be
+ *  used stops the page. */
 export async function loadAndApplyContribProfile(
   db: Db,
   profileId: number | undefined | null,
@@ -232,15 +234,17 @@ export async function loadAndApplyContribProfile(
   allJobs: (typeof schema.jobs.$inferSelect)[],
   salaryProfileActiveMap: SalaryProfileActiveMap,
   allDeductions?: (typeof schema.paycheckDeductions.$inferSelect)[],
-): Promise<ReturnType<typeof applyContribProfileRow>> {
+) {
   const profile = await fetchContributionProfile(db, profileId);
-  return applyContribProfileRow(
+  const applied = applyContribProfileRow(
     profile,
     allContribs,
     allJobs,
     salaryProfileActiveMap,
     allDeductions,
   );
+  await refuseContributionProblems(db, profile, applied.contribs);
+  return { ...applied, profile };
 }
 
 /** Synchronous `loadAndApplyContribProfile` for an already-fetched profile row (no DB). */

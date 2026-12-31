@@ -1,5 +1,5 @@
 /** The stored "Changes by year" sets, one row per kind and Retirement Profile, and the household's
- *  Brokerage set: read as stored, and written with the entries this version doesn't know kept. */
+ *  Brokerage set: read as stored, and written with the entries that can't be read kept. */
 import { and, eq, isNull } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { firstRow } from "@/lib/utils/first-row";
@@ -7,7 +7,11 @@ import type { Db, DbOrTx } from "@/lib/db";
 import { missingKeys } from "@/lib/db/migrate/v0128-lump-sum-shape";
 import { personForSave } from "@/server/services/household/person-for-save";
 import { performanceAccountForSave } from "@/server/services/household/performance-account-for-save";
-import { storedRows, withStoredUnknownTypes } from "./saved-override-rows";
+import {
+  savedSetRows,
+  storedRows,
+  unreadableYear,
+} from "./saved-override-rows";
 
 /** Which saved set: a Retirement Profile's changes of one kind, or the household's planned
  *  Brokerage events. */
@@ -109,41 +113,70 @@ const WHOLE_ENTRY: Record<
   brokerage: wholeTarget,
 };
 
-/** Stores an editor's set as `user`, with the stored entries for account types
- *  this version doesn't know merged back (`withStoredUnknownTypes`), in one
- *  transaction: the stored row (none when a clear leaves nothing) and the notes. */
+/** The stored entries that can't be read and that `saved` doesn't type again: a save of one year
+ *  never drops another year unseen. A Brokerage event isn't typed again by its year alone. */
+function stillUnreadable(
+  kind: SavedSetKind,
+  saved: readonly Record<string, unknown>[],
+  stored: unknown,
+) {
+  const typed = new Set(
+    kind === "brokerage" ? [] : saved.map((row) => String(row.year)),
+  );
+  return savedSetRows(kind, stored).unreadable.filter(
+    (entry) => !typed.has(unreadableYear(entry)),
+  );
+}
+
+/** Stores a set's entries as `user`, or deletes it when none are left: its stored row then. */
+async function writeSet(
+  tx: DbOrTx,
+  user: string,
+  set: SavedSet,
+  entries: unknown[],
+) {
+  if (entries.length === 0) {
+    await tx.delete(SETS).where(isSet(set));
+    return null;
+  }
+  // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- an entry that can't be read goes back as it was stored
+  const overrides = entries as Record<string, unknown>[];
+  return tx
+    .insert(SETS)
+    .values({ ...set, overrides, createdBy: user })
+    .onConflictDoUpdate({
+      // The unique index that holds this set to one row.
+      ...("profileId" in set
+        ? { target: [SETS.profileId, SETS.overrideType] }
+        : { target: SETS.overrideType, targetWhere: isHouseholds }),
+      set: { overrides, updatedBy: user },
+    })
+    .returning()
+    .then(firstRow);
+}
+
+/** Stores an editor's set, with the entries it was shown but can't read kept (`stillUnreadable`). */
 export function storeSet(
   db: Db,
   user: string,
   set: SavedSet,
   saved: Record<string, unknown>[],
-  clearing = false,
 ) {
   const kind = set.overrideType;
   return db.transaction(async (tx) => {
     const stored = await storedSet(tx, set);
     await refuseUnknownTargets(tx, kind, saved, stored);
-    const { rows, unknownTypeNotes } = withStoredUnknownTypes(
-      kind,
-      saved.map(WHOLE_ENTRY[kind]),
-      stored,
-    );
-    if (clearing && rows.length === 0) {
-      await tx.delete(SETS).where(isSet(set));
-      return { row: undefined, unknownTypeNotes };
-    }
-    const row = await tx
-      .insert(SETS)
-      .values({ ...set, overrides: rows, createdBy: user })
-      .onConflictDoUpdate({
-        // The unique index that holds this set to one row.
-        ...("profileId" in set
-          ? { target: [SETS.profileId, SETS.overrideType] }
-          : { target: SETS.overrideType, targetWhere: isHouseholds }),
-        set: { overrides: rows, updatedBy: user },
-      })
-      .returning()
-      .then(firstRow);
-    return { row, unknownTypeNotes };
+    return writeSet(tx, user, set, [
+      ...saved.map(WHOLE_ENTRY[kind]),
+      ...stillUnreadable(kind, saved, stored),
+    ]);
+  });
+}
+
+/** Deletes a set's entries that can't be read. */
+export function deleteUnreadable(db: Db, user: string, set: SavedSet) {
+  return db.transaction(async (tx) => {
+    const { rows } = savedSetRows(set.overrideType, await storedSet(tx, set));
+    return writeSet(tx, user, set, rows);
   });
 }

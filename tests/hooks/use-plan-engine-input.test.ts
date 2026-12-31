@@ -1,7 +1,5 @@
-/**
- * The plan's projection request reads the saved snapshot leniently: a value
- * that isn't an id is left out, so the run reads the latest, and is named.
- */
+/** The plan's projection request sends the saved snapshot pick when it is an id. The server stops
+ *  on another saved value (stored-values/plan-problems). */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { usePlanEngineInput } from "@/lib/hooks/use-plan-engine-input";
@@ -21,20 +19,16 @@ beforeEach(() => {
 
 describe("usePlanEngineInput", () => {
   it.each([
-    [7, 7, false],
-    ["7", 7, false],
-    ["seven", undefined, true],
-    [-1, undefined, true],
-    [null, undefined, false],
-  ])(
-    "sends a saved snapshot %j as %j; unreadable: %j",
-    (stored, snapshotId, unreadable) => {
-      setQuery("settings.appSettings.list", [
-        { key: "retirement_snapshot_id", value: stored },
-      ]);
-      const plan = renderHook(() => usePlanEngineInput()).result.current;
-      expect(plan.input.snapshotId).toBe(snapshotId);
-      expect(plan.snapshotUnreadable).toBe(unreadable);
-    },
-  );
+    [7, 7],
+    ["7", 7],
+    ["seven", undefined],
+    [-1, undefined],
+    [null, undefined],
+  ])("sends a saved snapshot %j as %j", (stored, snapshotId) => {
+    setQuery("settings.appSettings.list", [
+      { key: "retirement_snapshot_id", value: stored },
+    ]);
+    const plan = renderHook(() => usePlanEngineInput()).result.current;
+    expect(plan.input.snapshotId).toBe(snapshotId);
+  });
 });

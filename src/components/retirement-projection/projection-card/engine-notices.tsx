@@ -1,12 +1,16 @@
 import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
 import { Callout } from "@/components/ui/callout";
 import { TextAction } from "@/components/ui/text-action";
+import { StoredValuesNotice } from "@/components/ui/stored-values-notice";
+import { storedProblemsOf } from "@/lib/utils/mutation-error";
 import type { ProjectionState } from "../projection-table-types";
 export function EngineNotices({
   engineQuery,
 }: {
   engineQuery: ProjectionState["engineQuery"];
 }) {
+  const problems = storedProblemsOf(engineQuery.error);
+  if (problems.length > 0) return <StoredValuesNotice problems={problems} />;
   return (
     <>
       {engineQuery.error && (

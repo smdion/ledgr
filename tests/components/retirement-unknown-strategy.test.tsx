@@ -63,6 +63,8 @@ const settingsWith = (withdrawalStrategy: string) => ({
   salaryCap: null,
   withdrawalStrategy,
   filingStatus: null,
+  filingStatusExplicit: null,
+  savedRouting: { order: false, splits: false },
   spendingRaise: "0.03",
   socialSecurityPia: "2000",
   ssStartAge: 67,

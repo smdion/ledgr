@@ -73,20 +73,3 @@ export const retirementFilingStatus = (
   thisYear: ReturnFilingStatus | null,
 ): ReturnFilingStatus | null =>
   workingYearsFilingStatus(profileStatus ?? thisYear);
-
-/** A Retirement Profile's stored status, null meaning Auto. The column has
- *  no CHECK and a restore copies rows as they are, so any other value reads
- *  as Auto too, with the note that names it (it stays stored). */
-export function readProfileFilingStatus(stored: string | null): {
-  value: ReturnFilingStatus | null;
-  notes: string[];
-} {
-  const value = parseReturnFilingStatus(stored);
-  if (value || stored === null) return { value, notes: [] };
-  return {
-    value: null,
-    notes: [
-      `The Retirement Profile's saved filing status "${stored}" isn't one this version knows, so the projection uses Auto (this year's status). Update Ledgr, or an admin can pick a filing status.`,
-    ],
-  };
-}

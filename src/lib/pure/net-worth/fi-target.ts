@@ -4,7 +4,6 @@
  */
 import { safeDivide, sumBy } from "../../utils/math";
 import type { FiSpendingMode } from "@/lib/config/fi-spending";
-import type { RetirementBudgetIssue } from "@/lib/config/display-labels/retirement-projection";
 
 /** The yearly spending an FI target covers: the Retirement Profile's "FI
  *  target spending" choice, with the figures Retirement budget mode reads. */
@@ -22,8 +21,6 @@ type RetirementBudgetSpending = {
   retirementBudget: number;
   /** Each person's resolved yearly benefit, today's dollars, summed. */
   socialSecurity: number;
-  /** Why the budget read isn't the one the profile chose, where it isn't. */
-  budgetIssues?: readonly RetirementBudgetIssue[];
   /** The mark for a person whose Social Security isn't entered (socialSecurityMark). */
   socialSecurityMark?: string;
 };
@@ -32,7 +29,6 @@ type RetirementBudgetSpending = {
 export type FiSpendingBasis = {
   mode: FiSpendingMode;
   noProjection: boolean;
-  budgetIssues: readonly RetirementBudgetIssue[];
   /** Null when everyone's Social Security is entered, or the target doesn't read it. */
   socialSecurityMark: string | null;
 };
@@ -46,13 +42,11 @@ export function fiSpendingBasisOf(spending: FiSpending): FiSpendingBasis {
     ? {
         mode: spending.mode,
         noProjection: spending.noProjection === true,
-        budgetIssues: [],
         socialSecurityMark: null,
       }
     : {
         mode: spending.mode,
         noProjection: false,
-        budgetIssues: spending.budgetIssues ?? [],
         socialSecurityMark: spending.socialSecurityMark ?? null,
       };
 }

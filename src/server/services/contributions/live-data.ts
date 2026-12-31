@@ -2,11 +2,12 @@ import * as schema from "@/lib/db/schema";
 import { type AccountCategory } from "@/lib/config/account-types";
 import { filterActiveJobs } from "@/lib/pure/household/profiles";
 import {
+  applySalaryProfileRow,
   mergeSalaryProfileJobFields,
   NO_YEAR_PAY,
   thisYearJobPay,
 } from "@/lib/pure/household/compensation";
-import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
+import { fetchEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import { listTrackedAccounts } from "@/server/data/account-names";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
 import { listJobs } from "@/server/data/people";
@@ -37,7 +38,9 @@ export async function loadLiveContribData(db: Db, asOf: Date, reads: Reads) {
   const allContributions = accounts.everyRow;
   const perfAccountMap = new Map(allPerfAccounts.map((pa) => [pa.id, pa]));
 
-  const salaryProfileActiveMap = await loadEffectiveSalaryProfile(db, null);
+  const salaryProfileActiveMap = applySalaryProfileRow(
+    await fetchEffectiveSalaryProfile(db, null),
+  );
   const activeJobs = mergeSalaryProfileJobFields(
     filterActiveJobs(allJobs, asOf),
     salaryProfileActiveMap,

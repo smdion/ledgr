@@ -1383,10 +1383,9 @@ describe("budget router — syncBudgetToApi", () => {
     });
   });
 
-  // A linked item whose Contribution Profile amount this version can't read
-  // is $0 in totals and never pushed: the push names it, the preview shows
-  // no amount for it, and a readable linked item beside it still pushes.
-  it("never pushes a linked item whose amount is unknown (a profile amount it can't read, no pay period), naming each", async () => {
+  // The push names it, the preview shows no amount for it, and a readable
+  // linked item beside it still pushes.
+  it("never pushes a linked item whose amount is unknown (no pay period), and names it", async () => {
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     const { getActiveBudgetApi, getClientForService, cacheGet } =
       await import("@/lib/budget-api");
@@ -1406,7 +1405,6 @@ describe("budget router — syncBudgetToApi", () => {
                 name: "Investing",
                 hidden: false,
                 categories: [
-                  { id: "api-unread-cat", name: "Unread", hidden: false },
                   { id: "api-read-cat", name: "Read", hidden: false },
                   { id: "api-nopay-cat", name: "No Pay", hidden: false },
                 ],
@@ -1422,13 +1420,11 @@ describe("budget router — syncBudgetToApi", () => {
       await createTestCaller(adminSession);
     try {
       const seed = seedStandardDataset(db);
-      const unread = await seedContribAccount(db, seed.personId);
       const readable = await seedContribAccount(db, seed.personId);
       // A per-check account of a person with no job: no pay period.
       const jobless = await seedPerson(db, "Push Test Jobless");
       const noPay = await seedContribAccount(db, jobless);
       const links = [
-        [seed.itemIds[0]!, unread.id, "api-unread-cat", "Unread"],
         [seed.itemIds[1]!, readable.id, "api-read-cat", "Read"],
         [seed.itemIds[2]!, noPay.id, "api-nopay-cat", "No Pay"],
       ] as const;
@@ -1451,13 +1447,9 @@ describe("budget router — syncBudgetToApi", () => {
         });
       }
       const profileId = seedContributionProfile(db, {
-        name: "Newer Ledgr Profile For Push Test",
+        name: "Profile For Push Test",
         contributionActiveFields: {
           contributionAccounts: {
-            [String(unread.id)]: {
-              contributionValue: "900",
-              contributionMethod: "from_a_newer_ledgr",
-            },
             [String(readable.id)]: {
               contributionValue: "1200",
               contributionMethod: "fixed_annual",
@@ -1478,13 +1470,11 @@ describe("budget router — syncBudgetToApi", () => {
       if (!preview.synced) throw new Error("expected synced:true");
       const ledgrAmount = (id: number) =>
         preview.budget.matches.find((m) => m.budgetItemId === id)!.ledgrAmount;
-      expect(ledgrAmount(seed.itemIds[0]!)).toBeNull();
       expect(ledgrAmount(seed.itemIds[1]!)).toBe(100);
       expect(ledgrAmount(seed.itemIds[2]!)).toBeNull();
 
       const pushResult = await caller.budget.syncBudgetToApi();
       expect(pushResult.pushed).toBe(1);
-      expect(pushResult.skipped.unreadable_in_profile).toEqual(["Rent"]);
       expect(pushResult.skipped.no_pay_period).toEqual(["Dining"]);
       expect(mockUpdateGoal).toHaveBeenCalledTimes(1);
       expect(mockUpdateGoal).toHaveBeenCalledWith("api-read-cat", 100);

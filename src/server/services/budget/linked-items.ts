@@ -5,7 +5,6 @@ import { getAllPeople, listJobs } from "@/server/data/people";
 import { computeValue } from "@/lib/pure/contributions/contribution-caps";
 import { listActiveContributionAccounts } from "@/server/data/contribution-accounts";
 import { readsOf } from "@/server/data/request-scope";
-import { contributionAmountUnreadable } from "@/lib/db/stored-active-fields";
 import type { ProfilePair } from "@/server/services/profile-selection";
 import { filterActiveJobs, whatIfForJob } from "@/lib/pure/household/profiles";
 import type { ContributionResolutionStatus } from "@/lib/config/contribution-resolution-labels";
@@ -147,7 +146,6 @@ export async function resolveLinkedBudgetItemAmounts<
         profileResult.contribActiveFields,
         activeContributionIds,
         incompleteIds,
-        contributionAmountUnreadable(profileResult.unreadable),
       ),
     );
   }

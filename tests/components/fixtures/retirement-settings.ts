@@ -34,6 +34,7 @@ export function makeSettings(overrides: Partial<Settings> = {}): Settings {
     withdrawalRoutingMode: "bracket_filling",
     withdrawalOrder: null,
     withdrawalSplits: null,
+    savedRouting: { order: false, splits: false },
     gkUpperGuardrail: "0.80",
     gkLowerGuardrail: "1.20",
     gkIncreasePct: "0.10",

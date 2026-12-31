@@ -20,7 +20,6 @@ import { ViewNote } from "@/components/ui/view-note";
 import { VIEW_NOTES } from "@/lib/config/display-labels/view-notes";
 import { NoRetirementData } from "@/components/retirement/no-retirement-data";
 import { Disclaimer } from "@/components/ui/disclaimer";
-import { Callout } from "@/components/ui/callout";
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
 import { useViewChoice } from "@/lib/hooks/use-view-choice";
 import { useActiveRetirementProfile } from "@/lib/hooks/use-active-retirement-profile";
@@ -55,18 +54,7 @@ import { PlanHealthCard } from "@/components/retirement/plan-health";
 import { PlanExclusions } from "@/components/retirement/plan-exclusions";
 import { ProfileGrowthChips } from "@/components/growth/profile-growth-chips";
 import { SK_RETIREMENT_COMPARISON_EXPANDED } from "@/lib/constants/settings-keys";
-import { UNREADABLE_SNAPSHOT_NOTE } from "@/lib/config/display-labels/retirement-projection";
 import { STRATEGY_COMPARISON_RUNNING } from "@/lib/config/display-labels/strategy-comparison";
-
-/** The note for a saved snapshot pick that isn't an id: the run reads the latest. */
-function UnreadableSnapshotNote({ shown }: { shown: boolean }) {
-  if (!shown) return null;
-  return (
-    <Callout tone="warn" role="note" className="mb-2">
-      {UNREADABLE_SNAPSHOT_NOTE}
-    </Callout>
-  );
-}
 
 /** The Profile panel, with the shown profile's Mix and Returns chips. */
 function ProfileBand({
@@ -260,7 +248,6 @@ export function RetirementContent() {
         setComparisonExpanded={setComparisonExpanded}
       />
 
-      <UnreadableSnapshotNote shown={plan.snapshotUnreadable} />
       {!showsProfileBand(pageTab) && (
         <div className="mb-3 empty:hidden">{snapshotPicker}</div>
       )}

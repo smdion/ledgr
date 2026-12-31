@@ -5,7 +5,6 @@
 import { describe, expect, it } from "vitest";
 import { buildProjectionContext } from "@/lib/pure/engine/projection-year-handlers/context";
 import { strategyYearOf } from "@/lib/pure/engine/projection-year-handlers/strategy-year";
-import { validateEngineInputs } from "@/lib/pure/engine/input-validation";
 import { resolveLumpSums } from "@/lib/pure/engine/lump-sum-targets";
 import { initialCrossYearState } from "@/lib/pure/engine/spending-strategy";
 import { acct, household } from "../../fixtures/two-person-household";
@@ -26,7 +25,7 @@ function yearOf(year: number, priceLevel: number) {
   };
   const { targets, byYear } = resolveLumpSums(input);
   const ctx = {
-    ...buildProjectionContext(input, validateEngineInputs(input, [])),
+    ...buildProjectionContext(input),
     lumpSumTargets: targets,
     lumpSumsByYear: byYear,
   };

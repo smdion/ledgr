@@ -3,28 +3,14 @@
 
 import { z } from "zod/v4";
 import {
-  readStoredStrategy,
-  unknownStrategyNotes,
-} from "@/lib/db/stored-strategy-key";
-import { readStoredValue } from "@/lib/db/stored-setting";
-import { readStoredRoutingMode } from "@/lib/db/stored-routing-mode";
-import {
-  accountCategoryEnum,
   getDefaultDecumulationOrder,
   DEFAULT_WITHDRAWAL_SPLITS as CONFIG_WITHDRAWAL_SPLITS,
 } from "@/lib/config/account-types";
-import {
-  knownCategoryList,
-  knownCategoryRecord,
-  unknownCategoryNote,
-  unknownLumpSumTargetNotes,
-} from "@/lib/pure/accounts/tax-buckets/unknown-type-rows";
-import { isRecord } from "@/lib/utils/is-record";
-import { isFraction } from "@/lib/utils/zod-fields";
+import { WITHDRAWAL_ROUTING_MODES } from "@/lib/config/withdrawal-routing";
+import { WITHDRAWAL_STRATEGY_VALUES } from "@/lib/config/withdrawal-strategies";
 import {
   loadSavedOverrideRows,
   savedOverrides,
-  type CategoryDrops,
 } from "@/server/services/projection/saved-override-rows";
 import type {
   AccumulationOverride,
@@ -32,8 +18,8 @@ import type {
   DecumulationOverride,
 } from "@/lib/pure/engine/types";
 import {
+  accumulationOverrideArraySchema,
   decumulationOverrideArraySchema,
-  lumpSumSchema,
   storedWithdrawalOrderSchema,
   storedWithdrawalSplitsSchema,
 } from "@/lib/pure/engine/types";
@@ -47,32 +33,49 @@ import {
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import type { Db } from "@/lib/db";
-import type { Reads, RequestScope } from "@/server/data/request-scope";
+import {
+  readsOf,
+  type Reads,
+  type RequestScope,
+} from "@/server/data/request-scope";
+import { planProblems } from "@/server/services/stored-values/plan-problems";
+import { refuseStoredProblems } from "@/server/services/stored-values/refusal";
+
+type RunCtx = { db: Db; scope: RequestScope };
+type RunRequest = {
+  selection?: ProfileSelection;
+  snapshotId?: number;
+  whatIf?: PlanChange;
+};
 
 /**
  * The household's data and engine payload for a request's profile
- * selection and snapshot, built once per request, day and options. The
- * payload is returned as built: each caller keeps its own early returns.
+ * selection and snapshot; it stops (`refuseStoredProblems`) on a saved value
+ * Ledgr can't use. The payload is returned as built: each caller keeps its
+ * own early returns.
  */
-export function prepareProjectionRun(
-  { db, scope }: { db: Db; scope: RequestScope },
-  request: {
-    selection?: ProfileSelection;
-    snapshotId?: number;
-    whatIf?: PlanChange;
-  },
-) {
+export const prepareProjectionRun = (ctx: RunCtx, request: RunRequest) =>
+  sharedRun(ctx, request, true);
+
+/** `prepareProjectionRun` without the stop on the Retirement Profile's own values: only for the
+ *  screens where one is set again. */
+export const settingsRun = (ctx: RunCtx, request: RunRequest) =>
+  sharedRun(ctx, request, false);
+
+/** The run, built once per request, day and options. */
+function sharedRun({ db, scope }: RunCtx, request: RunRequest, stops: boolean) {
   const options = engineProfileOptions(request.selection);
   const key = [
     scope.today,
     request.snapshotId ?? null,
     options,
+    stops,
     ...(request.whatIf ? [request.whatIf] : []),
   ];
   // The first call's asOf builds the shared run: the run reads only its day.
   // Callers share one result, so none changes it (a frozen memo proves it).
   const build = (reads?: Reads) =>
-    buildProjectionRun(db, scope.asOf, options, request, reads);
+    buildProjectionRun(db, scope.asOf, options, { ...request, stops }, reads);
   if (db !== scope.db) return build();
   return scope.share(`projection-run:${JSON.stringify(key)}`, () =>
     build(scope),
@@ -83,8 +86,8 @@ async function buildProjectionRun(
   db: Db,
   asOf: Date,
   options: ReturnType<typeof engineProfileOptions>,
-  request: { snapshotId?: number; whatIf?: PlanChange },
-  reads: Reads | undefined,
+  request: RunRequest & { stops: boolean },
+  reads: Reads = readsOf(db),
 ) {
   // The profile ids go to the reads only; the payload reads them from `data`.
   const { contributionProfileId, salaryProfileId, ...profiles } = options;
@@ -93,6 +96,11 @@ async function buildProjectionRun(
     { snapshotId: request.snapshotId, contributionProfileId, salaryProfileId },
     reads,
   );
+  // Before the payload, so one stop names everything: a read inside it stops on its own part alone.
+  if (request.stops)
+    refuseStoredProblems(
+      await planProblems(db, data, { ...profiles, asOf }, reads),
+    );
   const payload = await buildEnginePayload(db, data, {
     ...profiles,
     ...payloadOptionsOf(request.whatIf),
@@ -101,23 +109,6 @@ async function buildProjectionRun(
   });
   return { profiles, data, payload };
 }
-
-// Accumulation/decumulation override schemas ("Changes by year") for every
-// projection input. Omitted = the profile's saved rows (resolveProjectionOverrides);
-// only an editor with unsaved changes sends its own.
-export const accumulationOverrideArraySchema = z.array(
-  z.object({
-    year: z.number().int(),
-    contributionRate: z.number().min(0).max(1).optional(),
-    // Sets only some categories (the engine's Partial).
-    taxSplits: z
-      .partialRecord(z.enum(accountCategoryEnum()), z.number().min(0).max(1))
-      .optional(),
-    lumpSums: lumpSumSchema,
-    reset: z.boolean().optional(),
-    notes: z.string().optional(),
-  }),
-);
 
 /** The Brokerage page's planned withdrawals (PlannedBrokerageWithdrawal),
  *  sent with its projection. */
@@ -135,8 +126,7 @@ export const brokerageWithdrawalsSchema = z
 
 /** The "Changes by year" every projection runs with (relocation and the
  *  strategy comparison too), as engine types: what the caller sent, else
- *  the saved sets of the plan's Retirement Profile (`savedOverrides`, its
- *  notes in `notes`). */
+ *  the saved sets of the plan's Retirement Profile (`savedOverrides`). */
 export async function resolveProjectionOverrides(
   { scope }: { scope: RequestScope },
   { retirementProfileId }: { retirementProfileId: number | null },
@@ -144,15 +134,10 @@ export async function resolveProjectionOverrides(
     accumulationOverrides?: z.infer<typeof accumulationOverrideArraySchema>;
     decumulationOverrides?: z.infer<typeof decumulationOverrideArraySchema>;
   },
-  notes: string[] = [],
 ): Promise<{
   accumulationOverrides: AccumulationOverride[];
   decumulationOverrides: DecumulationOverride[];
 }> {
-  const kinds: [CategoryDrops, CategoryDrops] = [
-    { notes: [], lumpSums: [] },
-    { notes: [], lumpSums: [] },
-  ];
   const rows =
     input.accumulationOverrides && input.decumulationOverrides
       ? []
@@ -160,80 +145,25 @@ export async function resolveProjectionOverrides(
           (row) =>
             row.profileId !== null && row.profileId === retirementProfileId,
         );
-  const accumulationOverrides =
-    input.accumulationOverrides ??
-    savedOverrides(
-      rows,
-      "accumulation",
-      accumulationOverrideArraySchema,
-      kinds[0],
-    );
-  const decumulationOverrides =
-    input.decumulationOverrides ??
-    savedOverrides(
-      rows,
-      "decumulation",
-      decumulationOverrideArraySchema,
-      kinds[1],
-    );
-  notes.push(
-    ...kinds.flatMap((k) => k.notes),
-    ...unknownLumpSumTargetNotes(kinds.flatMap((k) => k.lumpSums)),
-  );
-  return { accumulationOverrides, decumulationOverrides };
-}
-
-/** retirement_settings' withdrawal order and splits, as their writer stores
- *  them (the mode has its own reader, `readStoredRoutingMode`). */
-const storedRouting = z.looseObject({
-  withdrawalOrder: storedWithdrawalOrderSchema.nullish(),
-  withdrawalSplits: storedWithdrawalSplitsSchema.nullish(),
-});
-
-/** retirement_settings' saved withdrawal order and splits as the projection
- *  and the Retirement page read them: each account type this version doesn't
- *  know dropped and named (FALLBACKS); another shape as stored. */
-export function knownSavedRouting(settings: {
-  withdrawalOrder?: string[] | null;
-  withdrawalSplits?: Record<string, number> | null;
-}) {
-  // A stored order that isn't a list, or splits that aren't a record (written
-  // outside the app), read as unset (the config's default); each stays stored.
-  const order = Array.isArray(settings.withdrawalOrder)
-    ? knownCategoryList(settings.withdrawalOrder)
-    : { known: null, unknown: [] };
-  const splits = isRecord(settings.withdrawalSplits)
-    ? knownCategoryRecord(settings.withdrawalSplits)
-    : { known: null, unknown: [] };
-  // So does a set with a share that isn't a number in [0, 1] (text would
-  // turn every draw NaN): the whole set, not the one share.
-  const splitsNotShares =
-    splits.known !== null && !Object.values(splits.known).every(isShare);
   return {
-    withdrawalOrder: order.known,
-    withdrawalSplits: splitsNotShares ? null : splits.known,
-    unknownInOrder: order.unknown,
-    unknownInSplits: splits.unknown,
-    orderNotAList:
-      settings.withdrawalOrder != null &&
-      !Array.isArray(settings.withdrawalOrder),
-    splitsNotARecord:
-      settings.withdrawalSplits != null && !isRecord(settings.withdrawalSplits),
-    splitsNotShares,
+    accumulationOverrides:
+      input.accumulationOverrides ??
+      savedOverrides(rows, "accumulation", accumulationOverrideArraySchema),
+    decumulationOverrides:
+      input.decumulationOverrides ??
+      savedOverrides(rows, "decumulation", decumulationOverrideArraySchema),
   };
 }
 
-/** A saved split share as its writer's schema allows it: 0 to 1. */
-const isShare = (value: unknown) =>
-  typeof value === "number" && isFraction(value);
-
-/** The notes for a saved order or splits `knownSavedRouting` reads as unset. */
-const ORDER_NOT_A_LIST_NOTE =
-  "The saved withdrawal order isn't a list, so the projection uses the default order. Update Ledgr or set the order again.";
-const SPLITS_NOT_A_RECORD_NOTE =
-  "The saved withdrawal splits aren't a share per account type, so the projection uses the default splits. Update Ledgr or set the splits again.";
-const SPLITS_NOT_SHARES_NOTE =
-  "The saved withdrawal splits hold a share that isn't a number from 0% to 100%, so the projection uses the default splits. Update Ledgr or set the splits again.";
+/** The saved settings a withdrawal is routed by, as their save takes them (built on call: the
+ *  account types are read at call time). */
+const savedRouting = () =>
+  z.object({
+    withdrawalStrategy: z.enum(WITHDRAWAL_STRATEGY_VALUES),
+    withdrawalRoutingMode: z.enum(WITHDRAWAL_ROUTING_MODES),
+    withdrawalOrder: storedWithdrawalOrderSchema.nullish(),
+    withdrawalSplits: storedWithdrawalSplitsSchema.nullish(),
+  });
 
 type DecumulationSettings = Parameters<typeof buildStrategyParams>[0] & {
   withdrawalStrategy: string;
@@ -244,75 +174,38 @@ type DecumulationSettings = Parameters<typeof buildStrategyParams>[0] & {
 };
 /**
  * Decumulation defaults from the saved settings, for every run: the one place the routing is
- * resolved. A NULL order or splits is the config's. `notes` names each category a saved order
- * or splits drops, and a saved routing mode or strategy this version doesn't know.
+ * resolved. A NULL order or splits is the config's; a value outside its list was stopped on
+ * before (`prepareProjectionRun`).
  */
 export function buildDecumulationDefaults(
   settings: DecumulationSettings & { fiRate: number }, // the profile's FI rate
   distributionTaxRates: DecumulationDefaults["distributionTaxRates"],
-  notes: string[] = [],
-): DecumulationDefaults {
-  const known = knownSavedRouting(settings);
-  const saved = readStoredValue(
-    "retirement_settings",
-    {
-      ...settings,
-      withdrawalOrder: known.withdrawalOrder,
-      withdrawalSplits: known.withdrawalSplits,
-    },
-    storedRouting,
-  );
-  for (const category of known.unknownInOrder)
-    notes.push(unknownCategoryNote(category, "withdrawalOrder"));
-  if (known.orderNotAList) notes.push(ORDER_NOT_A_LIST_NOTE);
-  for (const category of known.unknownInSplits)
-    notes.push(unknownCategoryNote(category, "withdrawalSplits"));
-  if (known.splitsNotARecord) notes.push(SPLITS_NOT_A_RECORD_NOTE);
-  if (known.splitsNotShares) notes.push(SPLITS_NOT_SHARES_NOTE);
-  notes.push(...unknownStrategyNotes(settings.withdrawalStrategy));
-  const routingMode = readStoredRoutingMode(settings.withdrawalRoutingMode);
-  notes.push(...routingMode.notes);
+) {
+  const saved = savedRouting().parse(settings);
   return {
     withdrawalRate: settings.fiRate,
-    withdrawalRoutingMode: routingMode.value,
+    withdrawalRoutingMode: saved.withdrawalRoutingMode,
     withdrawalOrder: saved.withdrawalOrder ?? getDefaultDecumulationOrder(),
     withdrawalSplits: saved.withdrawalSplits ?? { ...CONFIG_WITHDRAWAL_SPLITS },
     // No household setting: Traditional before Roth in every account. A year's change can set it.
     withdrawalTaxPreference: {},
     distributionTaxRates,
-    withdrawalStrategy: readStoredStrategy(settings.withdrawalStrategy),
+    withdrawalStrategy: saved.withdrawalStrategy,
     strategyParams: buildStrategyParams(settings),
     rmdExcessHandling:
       settings.rmdExcessHandling === "spend" ? "spend" : "reinvest",
-  };
+  } satisfies DecumulationDefaults;
 }
 
-/** The base's input warnings with `notes` after them (each once); nothing
- *  when there are no notes, so the base's keys stay as built. */
-function inputWarningsWith(base: object, notes: readonly string[]) {
-  if (notes.length === 0) return {};
-  const before: unknown = "inputWarnings" in base ? base.inputWarnings : [];
-  const kept = Array.isArray(before)
-    ? before.filter((w): w is string => typeof w === "string")
-    : [];
-  return { inputWarnings: [...kept, ...new Set(notes)] };
-}
-
-/** The notes from building these runs' inputs (each base's input warnings,
- *  then `notes`), each once: what a response shows beside its figures. */
-export function setupNotes(
-  bases: readonly { inputWarnings?: string[] }[],
-  notes: readonly string[],
-): string[] {
-  return [
-    ...new Set([...bases.flatMap((b) => b.inputWarnings ?? []), ...notes]),
-  ];
-}
+/** The notes from building these runs' inputs, each once: what a response shows beside its
+ *  figures. */
+export const setupNotes = (
+  ...bases: readonly { inputWarnings?: string[] }[]
+): string[] => [...new Set(bases.flatMap((b) => b.inputWarnings ?? []))];
 
 /**
  * The payload's base input with the resolved decumulation defaults and the
- * "Changes by year" (omitted = the profile's saved rows), in that order;
- * the input warnings name each saved account type they drop.
+ * "Changes by year" (omitted = the profile's saved rows), in that order.
  */
 export async function prepareEngineInput<Base extends object>(
   ctx: { scope: RequestScope },
@@ -329,24 +222,14 @@ export async function prepareEngineInput<Base extends object>(
     brokerageWithdrawals?: z.infer<typeof brokerageWithdrawalsSchema>;
   },
 ) {
-  const notes: string[] = [];
   const { settings, fiRate, distributionTaxRates } = payload.plan;
-  const decumulationDefaults = buildDecumulationDefaults(
-    { ...settings, fiRate },
-    distributionTaxRates,
-    notes,
-  );
-  const overrides = await resolveProjectionOverrides(
-    ctx,
-    payload.plan,
-    input,
-    notes,
-  );
   return {
     ...payload.baseEngineInput,
-    ...inputWarningsWith(payload.baseEngineInput, notes),
-    decumulationDefaults,
-    ...overrides,
+    decumulationDefaults: buildDecumulationDefaults(
+      { ...settings, fiRate },
+      distributionTaxRates,
+    ),
+    ...(await resolveProjectionOverrides(ctx, payload.plan, input)),
     ...(input.brokerageWithdrawals && {
       brokerageWithdrawals: input.brokerageWithdrawals,
     }),

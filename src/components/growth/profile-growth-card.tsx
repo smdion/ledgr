@@ -16,7 +16,10 @@ import {
   isEditedOnCard,
 } from "@/lib/config/display-labels/growth-picks";
 import { GLIDE_PATH_PICKS } from "@/lib/config/glide-path-picks";
-import { RETURN_SOURCES } from "@/lib/constants/return-source";
+import {
+  RETURN_SOURCES,
+  type ReturnSource,
+} from "@/lib/constants/return-source";
 import { RunBadge } from "@/components/retirement/run-badge";
 import { BuiltInMixAbout } from "./built-in-mix-about";
 import { ChoiceRowsEditor, type ChoiceRowsWrites } from "./choice-rows-editor";
@@ -31,7 +34,7 @@ export type ProfileGrowthCardProps = ChoiceRowsWrites & {
   editable: boolean;
   pending: boolean;
   onPick: (growthChoice: GlidePathKey) => void;
-  onPickReturns: (source: ProfileGrowthModel["returns"]["source"]) => void;
+  onPickReturns: (source: ReturnSource) => void;
 };
 
 /** A choice that is a built-in mix of its own: its mix comes from the row of the same key. */

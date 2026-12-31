@@ -25,6 +25,7 @@ import { demoSchemaName } from "@/lib/demo/slugs";
 import { DemoSessionEnded, demoSessionEnded } from "@/lib/demo/session-ended";
 import { requestDataSource, type DataSource } from "./data-source";
 import { dataWrite } from "./data/data-write";
+import { StoredValuesRefused } from "./services/stored-values/refusal";
 import {
   createReadMemo,
   createRequestScope,
@@ -111,7 +112,8 @@ const t = initTRPC
     jsonl: { pingMs: STREAM_PING_MS },
     // For the client's global error handling (providers.tsx): Zod input
     // failures as `data.zodError`; a failed service as `data.externalError`
-    // and its sentence, `data.userMessage`; `data.demoSessionEnded`.
+    // and its sentence, `data.userMessage`; `data.demoSessionEnded`; the
+    // saved values a read stopped on, `data.storedProblems`.
     errorFormatter({ shape, error }) {
       const { external } = externalFailure(error);
       return {
@@ -130,6 +132,8 @@ const t = initTRPC
           },
           userMessage: userMessageFor(error),
           demoSessionEnded: error.cause instanceof DemoSessionEnded,
+          storedProblems:
+            error instanceof StoredValuesRefused ? error.problems : null,
         },
       };
     },

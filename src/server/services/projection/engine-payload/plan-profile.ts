@@ -5,8 +5,8 @@
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { parseLocalDateOnly } from "@/lib/utils/date";
 import { isEndedYearsLastDay } from "@/lib/pure/paycheck/year-read-on";
+import { parseReturnFilingStatus } from "@/lib/config/filing-status";
 import {
-  readProfileFilingStatus,
   retirementFilingStatus,
   workingYearsFilingStatus,
 } from "@/lib/pure/tax/filing-status";
@@ -19,7 +19,6 @@ import {
   workingYearReturnOf,
 } from "@/lib/pure/tax/resolve-tax-year";
 import type { WhatIfPayloadOptions } from "@/lib/pure/retirement/what-if";
-import { readStoredInflation } from "@/lib/db/stored-inflation-rate";
 import type { Reads } from "@/server/data/request-scope";
 import type { RetirementData } from "./load";
 import { activeProfileRows } from "./settings-for";
@@ -36,6 +35,15 @@ export type EnginePayloadOptions = {
   reads?: Reads;
 } & WhatIfPayloadOptions;
 
+/** The profile a plan runs on: the one asked for, or else the active one. */
+export const viewedProfileId = (
+  profiles: RetirementData["retProfiles"],
+  asked: number | undefined,
+): number | null =>
+  profiles.find((profile) => profile.id === asked)?.id ??
+  pickActiveProfile(profiles)?.id ??
+  null;
+
 /** The profile's rows, dates and tax years; null when the household has no primary person or no
  *  settings row, so there is no plan to run. */
 export function planProfileOf(
@@ -47,14 +55,8 @@ export function planProfileOf(
   if (!primaryPerson) return null;
 
   // Household assumptions come from the active profile's row, so profiles are swappable.
-  const activeProfileId =
-    opts.retirementProfileId != null &&
-    profiles.some((profile) => profile.id === opts.retirementProfileId)
-      ? opts.retirementProfileId
-      : (pickActiveProfile(profiles)?.id ?? null);
-  const settings = readStoredInflation(
-    pickProfileSettingsRow(data.retSettings, activeProfileId),
-  );
+  const activeProfileId = viewedProfileId(profiles, opts.retirementProfileId);
+  const settings = pickProfileSettingsRow(data.retSettings, activeProfileId);
   if (!settings) return null;
   // The household person's per-person row: the ages a person with none reads.
   const profileRows = activeProfileRows(
@@ -66,7 +68,7 @@ export function planProfileOf(
   // This year's return, which working years file too, and retirement years' (the profile's, or
   // "Auto": this year's). Nothing known: null, and the payload is not configured
   // (`no_filing_status`).
-  const profileStatus = readProfileFilingStatus(settings.filingStatus).value;
+  const profileStatus = parseReturnFilingStatus(settings.filingStatus);
   const thisYearFiling = thisYearFilingStatus(allAppSettings, profileStatus);
   const filingStatus = retirementFilingStatus(
     profileStatus,

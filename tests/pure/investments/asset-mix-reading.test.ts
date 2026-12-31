@@ -20,7 +20,6 @@ function overview(
       mixIssue: "none",
       source: null,
       profile: { id: 1, name: "Example Profile" },
-      pickNote: null,
     },
     allocation: {
       total: known + unknown,

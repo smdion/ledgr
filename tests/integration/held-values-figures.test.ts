@@ -4,7 +4,8 @@
  * number is read again.
  * Each case names the numbers that change, which can only be the stored value itself where a page
  * shows it as saved. The automatic-version schedule has no figure: tests/db/v0128-held-values.test.ts
- * holds what runs. No case has a Salary Profile switch, where a pay raise below -100% does move one.
+ * holds what runs. The plan stops on a rate, a raise or an employer match no save takes, so those have
+ * no case here (tests/routers/stored-values-stop.test.ts).
  */
 import "../routers/setup-mocks";
 import "../baseline/mocks";
@@ -34,96 +35,12 @@ type Case = {
   shownAsSaved?: RegExp;
 };
 
-const entryField = (accountId: number, field: string, value: string) =>
-  `UPDATE contribution_profiles SET contribution_active_fields = json_set(contribution_active_fields, '$.contributionAccounts."${accountId}".${field}', '${value}')`;
-const matched = `employer_match_type = 'percent_of_contribution'`;
 /** Queries that run the plan `computeProjection` reads many times over: most of the test's time, on
  *  the same engine input. */
 const REPEATED_RUNS =
   /\.compute(StrategyComparison|StrategyAnalysis|CoastFireSimulation)$/;
-/** An account's or entry's own match terms, as the forms show them. */
-const MATCH_TERMS =
-  /\.(employerMatch(Rate|Value)|employerMaxMatchPct|liveMatch(Rate|Value)|liveMaxMatchPct)$/;
 
 const CASES: Case[] = [
-  {
-    name: "inflation above its limit",
-    household: "e2e-b",
-    sql: () => [`UPDATE retirement_settings SET annual_inflation = '0.350000'`],
-    shownAsSaved: /\.(annualInflation|inflationHeld\.stored)$/,
-  },
-  {
-    name: "a Spending raise below its limit",
-    household: "e2e-b",
-    sql: () => [
-      `UPDATE retirement_settings SET post_retirement_inflation = '-0.500000'`,
-    ],
-    shownAsSaved: /\.spendingRaise$/,
-  },
-  {
-    name: "a tax multiplier above its limit",
-    household: "e2e-b",
-    sql: () => [`UPDATE retirement_settings SET tax_multiplier = '5.000'`],
-    shownAsSaved: /\.taxMultiplier$/,
-  },
-  {
-    name: "a pay raise below -100%",
-    household: "e2e-b",
-    sql: () => [
-      `UPDATE retirement_profile_people SET salary_annual_increase = '-1.200000'`,
-    ],
-    // Projection Health and a year's "Your rate" say the raise as saved.
-    shownAsSaved:
-      /\.(salaryAnnualIncrease|salaryRaise|growingPay\[\d\]\.rate|rates\[2\]\.yourRate)$/,
-  },
-  {
-    name: "percent matches with a rate below 0",
-    household: "e2e-b",
-    sql: () => [
-      `UPDATE contribution_accounts SET employer_match_rate = '-0.500000' WHERE ${matched}`,
-    ],
-    shownAsSaved: MATCH_TERMS,
-  },
-  {
-    name: "a match cap below 0, with the profile's own cap over one of them",
-    household: "e2e-b",
-    sql: (ids) => [
-      `UPDATE contribution_accounts SET employer_max_match_pct = '-0.030000' WHERE ${matched}`,
-      entryField(ids.contrib[0]!, "employerMaxMatchPct", "0.04"),
-    ],
-    shownAsSaved: MATCH_TERMS,
-  },
-  {
-    name: "a match below 0 beside a second split's own match",
-    household: "e2e-b",
-    sql: (ids) => [
-      `UPDATE contribution_accounts SET employer_match_rate = '-0.500000' WHERE id = ${ids.contrib[0]}`,
-      `INSERT INTO contribution_accounts (id, job_id, person_id, account_type, parent_category, tax_treatment, employer_match_type, performance_account_id, ownership)
-       SELECT 9001, job_id, person_id, account_type, parent_category, 'tax_free', 'none', performance_account_id, ownership FROM contribution_accounts WHERE id = ${ids.contrib[0]}`,
-      entryField(9001, "contributionValue", "2"),
-      entryField(9001, "contributionMethod", "percent_of_salary"),
-      entryField(9001, "employerMatchType", "percent_of_contribution"),
-      entryField(9001, "employerMatchRate", "1"),
-    ],
-    shownAsSaved: MATCH_TERMS,
-  },
-  {
-    name: "a flat match below 0",
-    household: "ws-h3",
-    sql: () => [
-      `UPDATE contribution_accounts SET employer_match_value = '-1500.00' WHERE employer_match_type = 'fixed_annual'`,
-    ],
-    shownAsSaved: MATCH_TERMS,
-  },
-  {
-    name: "a profile's own match below 0",
-    household: "e2e-b",
-    sql: (ids) => [
-      entryField(ids.contrib[0]!, "employerMatchRate", "-0.25"),
-      entryField(ids.contrib[1]!, "employerMaxMatchPct", "-0.04"),
-    ],
-    shownAsSaved: MATCH_TERMS,
-  },
   {
     name: "a joint account with no job, paid through payroll",
     household: "e2e-b",

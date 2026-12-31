@@ -21,13 +21,6 @@ vi.mock(
   }),
 );
 vi.mock(
-  import("@/server/services/profiles/active-profile-notes"),
-  async (importOriginal) => ({
-    ...(await importOriginal()),
-    snapshotPickRunNotes: () => [],
-  }),
-);
-vi.mock(
   import("@/server/services/readings/simulation-cache"),
   async (importOriginal) => ({
     ...(await importOriginal()),

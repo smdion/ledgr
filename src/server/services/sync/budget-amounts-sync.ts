@@ -96,7 +96,6 @@ async function prepareGoalWrites<T extends { subcategory: string }>(
   const skippedAs: Record<PushSkipReason, string[]> = {
     unreadable: [],
     missing: [],
-    unreadable_in_profile: [],
     no_pay_period: [],
   };
   const prepared: {

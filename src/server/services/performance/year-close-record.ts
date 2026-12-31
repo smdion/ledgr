@@ -25,10 +25,12 @@ import { loadPaycheckData } from "@/server/services/paycheck/paycheck-setup";
 import { computePaycheckSummary } from "@/server/services/paycheck/summary";
 import { assetMixReading } from "@/server/services/readings/asset-mix";
 import { planVerdictReading } from "@/server/services/readings/plan-verdict";
+import { StoredValuesRefused } from "@/server/services/stored-values/refusal";
 
 type Ctx = { db: Db; scope: RequestScope };
 
-/** `read`'s part, or `failed` with the error logged: no part stops the close. */
+/** `read`'s part, or `failed` with the error logged: no part stops the close, except a saved value
+ *  an admin can set again first, since a closed year never records the part later. */
 async function partOf<Part>(
   part: keyof YearCloseRecord,
   read: () => Promise<Part>,
@@ -40,6 +42,7 @@ async function partOf<Part>(
   try {
     kept = await read();
   } catch (cause) {
+    if (cause instanceof StoredValuesRefused) throw cause;
     log("error", "year_close_record_part_failed", {
       part,
       error: String(cause),

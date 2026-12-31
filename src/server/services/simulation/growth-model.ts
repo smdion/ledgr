@@ -75,7 +75,7 @@ export type GrowthModel = {
   typedRates: ReturnBand[];
   /** Where a built-in's published mix comes from; null for the household's own numbers. */
   source: MixSource | null;
-  /** The profile's return source; a stored value this version doesn't know reads as history. */
+  /** The profile's return source; history with no profile. */
   returnSource: ReturnSource;
   /** Where the run's shipped classes come from: the profile's source, or history under a choice
    *  that grows at rates of its own. */
@@ -93,26 +93,15 @@ export type GrowthModel = {
   inflationRisk: { stdDev: number };
   /** Why the Simulation can't run on this choice and these classes, or null when it can. */
   notConfigured: SimulationNotConfigured | null;
-  /** Stored values this version couldn't read, each reading as its default. */
-  unreadable: string[];
 };
 
-/** Reads the profile's growth choice as the code knows it: null until it is answered, or when the
- *  stored key is unknown. A household with no profile reads as Balanced. */
+/** Reads the profile's growth choice: null until it is answered, or when the stored key isn't one
+ *  of Ledgr's, which a run stops on. A household with no profile reads as Balanced. */
 export function readGrowthChoice(
   profile: { growthChoice: string | null } | undefined,
-): { growthChoice: GlidePathKey | null; choiceNote: string | null } {
-  if (!profile)
-    return { growthChoice: DEFAULT_SIMULATION.preset, choiceNote: null };
-  if (profile.growthChoice === null)
-    return { growthChoice: null, choiceNote: null };
-  const read = glidePathKey.safeParse(profile.growthChoice);
-  return read.success
-    ? { growthChoice: read.data, choiceNote: null }
-    : {
-        growthChoice: null,
-        choiceNote: `This profile's growth choice "${profile.growthChoice}" is not one this version knows. Choose one again.`,
-      };
+): GlidePathKey | null {
+  if (!profile) return DEFAULT_SIMULATION.preset;
+  return glidePathKey.safeParse(profile.growthChoice).data ?? null;
 }
 
 /** The choice of a model that can run: every runner stops on `no_growth_choice` first. */
@@ -210,9 +199,7 @@ export async function loadGrowthModel(
         : loadHouseholdAssumptions(db),
     ]);
   const { savedAssetOverrides, savedInflationOverrides } = assumptions;
-  const { growthChoice, choiceNote } = previewKey
-    ? { growthChoice: previewKey, choiceNote: null }
-    : readGrowthChoice(profile);
+  const growthChoice = previewKey ?? readGrowthChoice(profile);
   const [{ found, mix, mixIssue, source }, typedRates] = await Promise.all([
     loadChoiceMix(
       db,
@@ -224,18 +211,13 @@ export async function loadGrowthModel(
     loadTypedRates(db, growthChoice),
   ]);
   const correlations = stored.enginePairs(sourcedCorrelations);
-  const {
-    returnSource,
-    sourceNote,
-    classesFrom,
-    dbAssetClasses,
-    assetClasses,
-  } = runAssetClasses({
-    profile,
-    ownRates: growsAtOwnRates(growthChoice),
-    activeClasses,
-    savedAssetOverrides,
-  });
+  const { returnSource, classesFrom, dbAssetClasses, assetClasses } =
+    runAssetClasses({
+      profile,
+      ownRates: growsAtOwnRates(growthChoice),
+      activeClasses,
+      savedAssetOverrides,
+    });
   return {
     profileId: profile?.id ?? null,
     retirementAge,
@@ -266,10 +248,6 @@ export async function loadGrowthModel(
       mix,
       correlations,
     ),
-    unreadable: [
-      ...(choiceNote === null ? [] : [choiceNote]),
-      ...(sourceNote === null ? [] : [sourceNote]),
-    ],
   };
 }
 

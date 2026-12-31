@@ -51,6 +51,7 @@ import {
   returnsOf,
 } from "./growth-model";
 import { pickOwnRates } from "./pick-own-rates";
+import { readReturnSource } from "./run-asset-classes";
 
 /** What a read needs of the request: its database and scope. */
 type Ctx = { db: Db; scope: RequestScope };
@@ -282,9 +283,11 @@ export async function getProfileGrowthModel(
       : null,
     mixIssue: model.mixIssue,
     rates: plan ? growthLine(model, plan, plan.inflationRate).line : [],
-    notes: model.unreadable,
     revision: profileRevision(row, custom),
-    returns: returnsOf(model),
+    returns: {
+      ...returnsOf(model),
+      source: readReturnSource(row.returnSource),
+    },
   };
 }
 

@@ -17,6 +17,7 @@ import { loadEffectiveSalaryProfileNoted } from "@/server/services/profiles/sala
 import { fetchContributionProfile } from "@/server/services/contributions/profile";
 import { resolveProfile } from "@/server/services/contributions/profile";
 import type { ContribRowWithActiveFields } from "@/server/services/contributions/profile";
+import { refuseContributionProblems } from "@/server/services/stored-values/profile-problems";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { getAllPeople, listJobs } from "@/server/data/people";
 import { aggregateContributionsByCategory } from "@/lib/pure/contributions/category-totals";
@@ -99,7 +100,6 @@ export async function computeRelocationAnalysis(
       ctx.db,
       input.salaryProfileId,
       heldJobs,
-      heldJobs,
     );
   const activeJobs = mergeSalaryProfileJobFields(heldJobs, salaryMap);
   const jobSalaries = activeJobs.map((j) => ({
@@ -166,6 +166,7 @@ export async function computeRelocationAnalysis(
       jobSalaries,
       salaryMap,
     );
+    await refuseContributionProblems(ctx.db, profile, resolved.activeContribs);
     const { incompleteAccountIds, ...totals } = computeContributionTotals(
       capResolvedProfile(resolved, capHousehold),
       resolved.jobSalaries,

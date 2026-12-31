@@ -4,10 +4,7 @@
  * the growth floor. `growth(k)` is index k vs 0; past the shocks the plan's rate applies.
  */
 import { SIMULATION_INFLATION_GROWTH_FLOOR } from "../../constants";
-import {
-  clampInflationRate,
-  clampPostRetirementRaise,
-} from "@/lib/pure/simulation/inflation-rate";
+import { clampInflationRate } from "@/lib/pure/simulation/inflation-rate";
 import { taxGrowthFactor } from "./bracket-growth";
 import type { ProjectionInput } from "./types/projection-result";
 
@@ -32,15 +29,12 @@ export type InflationPath = {
 };
 
 /** Yearly growth rate of retirement spending: the Spending raise, or
- *  the inflation rate when no raise is set, each held to the engine's bounds. */
+ *  the inflation rate, held to the engine's bounds, when no raise is set. */
 export function retirementSpendingGrowth(rates: {
   inflationRate: number;
   postRetirementRaise?: number | undefined;
 }): number {
-  return (
-    clampPostRetirementRaise(rates.postRetirementRaise) ??
-    clampInflationRate(rates.inflationRate)
-  );
+  return rates.postRetirementRaise ?? clampInflationRate(rates.inflationRate);
 }
 
 export function buildInflationPath(args: {
@@ -107,15 +101,15 @@ export function buildInflationPath(args: {
 }
 
 /** A run's path: index 0 is the input's as-of year, with its shocks, at the
- *  rates given held to the engine's bounds (a Simulation trial passes its
- *  stored ones). Every run's path is built here, so they agree. */
+ *  rates given, the inflation rate held to the engine's bounds (a Simulation trial passes its
+ *  stored one). Every run's path is built here, so they agree. */
 export function runInflationPath(
   input: Pick<ProjectionInput, "asOfDate" | "inflationShocks">,
   rates: { inflationRate: number; postRetirementRaise: number | undefined },
 ): InflationPath {
   return buildInflationPath({
     inflationRate: clampInflationRate(rates.inflationRate),
-    postRetirementRaise: clampPostRetirementRaise(rates.postRetirementRaise),
+    postRetirementRaise: rates.postRetirementRaise,
     baseYear: input.asOfDate.getFullYear(),
     shocks: input.inflationShocks,
   });

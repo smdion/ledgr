@@ -60,7 +60,6 @@ describe("a finalized year's recorded FI target", () => {
           mode: "retirement_budget",
           retirementBudget: 70000,
           socialSecurity: 22000,
-          budgetIssues: ["column_unreadable"],
         },
       }),
     ).toEqual({ fiTarget: "1200000.00", fiSpending: "retirement_budget" });

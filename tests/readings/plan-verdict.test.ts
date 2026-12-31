@@ -5,7 +5,6 @@
  */
 import "../routers/setup-mocks";
 import { describe, it, expect } from "vitest";
-import { UNREADABLE_SNAPSHOT_NOTE } from "@/lib/config/display-labels/retirement-projection";
 import { PLAN_VERDICT_SENTENCES } from "@/lib/config/display-labels/plan-verdict-sentences";
 import type { Envelope } from "@/server/readings/envelope";
 import { readingTool } from "@/server/tools/reading-tools";
@@ -43,16 +42,13 @@ describe("retirement_verdict meets the reading contract", () => {
   });
 
   it("carries the reading's notes, so the chat says what the page says", async () => {
-    const reading = planVerdictReadingFor(undefined, undefined, [
-      UNREADABLE_SNAPSHOT_NOTE,
-    ]);
+    const note = "A note on this plan.";
+    const reading = planVerdictReadingFor(undefined, undefined, [note]);
     const envelope = (await shapedBy(
       retirementVerdict,
       served(reading),
     )) as Envelope;
-    expect(envelope.notes.map((n) => n.untrusted)).toEqual([
-      UNREADABLE_SNAPSHOT_NOTE,
-    ]);
+    expect(envelope.notes.map((n) => n.untrusted)).toEqual([note]);
   });
 
   it("before any run, waits rather than calling a Projection that holds on track", async () => {

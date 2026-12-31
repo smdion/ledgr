@@ -10,8 +10,11 @@ import {
   mergeActiveFieldsIfPresent,
 } from "@/server/services/contributions/active-field-writes";
 import type { ContribSaveChecker } from "@/server/services/contributions/caps";
-import { mergeSalaryProfileJobFields } from "@/lib/pure/household/compensation";
-import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
+import {
+  applySalaryProfileRow,
+  mergeSalaryProfileJobFields,
+} from "@/lib/pure/household/compensation";
+import { fetchEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import type { DbOrTx, Db } from "@/lib/db";
 import { mergeContributionAccountEdit } from "@/lib/pure/contributions/budget-line-edit";
 import { rowPaySchedule } from "@/lib/pure/contributions/row-pay";
@@ -35,7 +38,9 @@ async function resolvePeriodsPerYearByAccount(
       .where(inArray(schema.contributionAccounts.id, accountIds)),
   ]);
   // Pay schedules: the globally active Salary Profile's, never the Contribution Profile's.
-  const salaryProfileActiveMap = await loadEffectiveSalaryProfile(db, null);
+  const salaryProfileActiveMap = applySalaryProfileRow(
+    await fetchEffectiveSalaryProfile(db, null),
+  );
   const activeJobs = mergeSalaryProfileJobFields(
     filterActiveJobs(allJobs, asOf),
     salaryProfileActiveMap,

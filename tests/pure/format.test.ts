@@ -495,16 +495,6 @@ describe("withUnreadableItems", () => {
     );
   });
 
-  it("names the linked items a push left out for a Contribution Profile amount it can't read", () => {
-    expect(
-      withUnreadableItems("Pushed 1 item to YNAB", {
-        unreadable_in_profile: ["401k"],
-      }),
-    ).toBe(
-      "Pushed 1 item to YNAB — not pushed, the Contribution Profile in use saves an amount this version can't read: 401k",
-    );
-  });
-
   it("names the linked items a push left out for an account with no pay this year", () => {
     expect(
       withUnreadableItems("Pushed 1 item to YNAB", {

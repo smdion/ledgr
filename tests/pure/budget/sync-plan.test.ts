@@ -58,21 +58,16 @@ describe("planBudgetPush", () => {
     });
   });
 
-  it("names a linked item whose contribution amount is unknown, each with its reason", () => {
+  it("names a linked item whose contribution amount is unknown, with its reason", () => {
     const linked = (name: string, status: ContributionResolutionStatus) =>
       item(name, "[100]", "push", { contribStatus: [status] });
     const entries = planBudgetPush(
-      [
-        linked("Unread", "unreadable_in_profile"),
-        linked("Read", "ok"),
-        linked("No Pay", "no_pay_period"),
-      ],
+      [linked("Read", "ok"), linked("No Pay", "no_pay_period")],
       new Map(),
       0,
       1,
     );
     expect(entries.map((e) => [e.item.subcategory, e.amount, e.skip])).toEqual([
-      ["Unread", null, "unreadable_in_profile"],
       ["Read", 100, null],
       ["No Pay", null, "no_pay_period"],
     ]);

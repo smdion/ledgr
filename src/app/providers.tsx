@@ -12,7 +12,11 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { ToastContainer } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { toast } from "@/lib/hooks/use-toast";
-import { friendlyMutationError, isGoneError } from "@/lib/utils/mutation-error";
+import {
+  friendlyMutationError,
+  isGoneError,
+  storedProblemsOf,
+} from "@/lib/utils/mutation-error";
 import { demoSessionEndedMessage } from "@/lib/utils/demo-session";
 import { DemoSessionEndedNotice } from "@/components/layout/demo-session-ended";
 
@@ -33,7 +37,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
             staleTime: 5 * 60 * 1000,
             refetchOnWindowFocus: false,
             retry: (failureCount, error) =>
-              !demoSessionEndedMessage(error) && failureCount < 3,
+              !demoSessionEndedMessage(error) &&
+              storedProblemsOf(error).length === 0 &&
+              failureCount < 3,
           },
         },
         queryCache: new QueryCache({

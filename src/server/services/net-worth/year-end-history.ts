@@ -21,6 +21,8 @@ import { applySalaryProfileRow } from "@/lib/pure/household/compensation";
 import { fetchSalaryProfile } from "@/server/data/salaries";
 import { loadPlanHousehold } from "@/server/services/profiles/plan-household";
 import { salaryProfileNotes } from "@/server/services/profiles/salary-profile-notes";
+import { salaryProblems } from "@/server/services/stored-values/profile-problems";
+import { refuseStoredProblems } from "@/server/services/stored-values/refusal";
 import { loadYearGross } from "@/server/services/net-worth/year-gross-income";
 import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { getEffectiveOtherAssets } from "@/server/services/net-worth/other-assets";
@@ -283,6 +285,7 @@ async function computeYearEndHistory(
       asOfDate,
     );
 
+    refuseStoredProblems(await salaryProblems(db, salaryProfile));
     gross = await loadYearGross(reads, salaryProfileActiveMap, asOfDate);
     const payDay = payCalendarDay(asOfDate);
     // The yearly comparison prorates recorded flows, so it runs to the day they were recorded.
@@ -290,7 +293,7 @@ async function computeYearEndHistory(
       perfStamp ? payCalendarDay(new Date(perfStamp)) : null,
       payDay,
     );
-    payNotes = salaryProfileNotes(salaryProfile, gross.unpaid, gross.unpaid);
+    payNotes = salaryProfileNotes(salaryProfile, gross.unpaid);
 
     const balances = {
       portfolioTotal,

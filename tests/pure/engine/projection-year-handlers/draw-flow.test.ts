@@ -5,7 +5,6 @@
  * Traditional IRA, 0% return. Its RMD is 246,000 / 24.6 = 10,000.00.
  */
 import { describe, expect, it } from "vitest";
-import { validateEngineInputs } from "@/lib/pure/engine/input-validation";
 import { resolveLumpSums } from "@/lib/pure/engine/lump-sum-targets";
 import { resolveDecumulationConfig } from "@/lib/pure/engine/override-resolution";
 import { buildProjectionContext } from "@/lib/pure/engine/projection-year-handlers/context";
@@ -29,7 +28,7 @@ function year2026() {
     endYear: 2032,
   });
   const ctx = {
-    ...buildProjectionContext(input, validateEngineInputs(input, [])),
+    ...buildProjectionContext(input),
     lumpSumTargets: resolveLumpSums(input).targets,
     lumpSumsByYear: resolveLumpSums(input).byYear,
   };
