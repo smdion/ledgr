@@ -220,7 +220,8 @@ export function savedVersionConversionCases(fresh: () => Promise<FenceDb>) {
     } finally {
       await done();
     }
-  }, 300_000);
+    // Two restores of every release: minutes on PostgreSQL when the machine is busy.
+  }, 900_000);
 
   it("keeps each original as a backup file that imports, readable by its owner only", async () => {
     const { db, done } = await fresh();
