@@ -521,6 +521,7 @@ describe("input builders", () => {
         blended: preTaxOnly(15_000),
         ytd: preTaxOnly(10_000),
       },
+      soFar: { isEstimated: false, notRecorded: "none" as const },
       views: {
         projected: { employeeContrib: 15_000, totalContrib: 20_000 },
         blended: { employeeContrib: 15_000, totalContrib: 20_000 },

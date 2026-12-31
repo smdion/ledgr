@@ -18,6 +18,7 @@ const card = {
     blended: plannedSides,
     ytd: plannedSides,
   },
+  soFar: { isEstimated: false, notRecorded: "none" as const },
   endedJob: undefined,
 };
 const soFar = { employeeContrib: 1000, totalContrib: 1000 };

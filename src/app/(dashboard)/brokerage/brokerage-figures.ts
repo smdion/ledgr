@@ -4,7 +4,7 @@ import { calculateBrokerageGoals } from "@/lib/pure/savings/brokerage-goals";
 import { isPortfolioParent } from "@/lib/config/account-types";
 import { cardsIn } from "@/lib/pure/contributions/ended-job-money";
 import type { ViewMode } from "@/lib/pure/contributions/view-mode";
-import { isNotRecorded } from "@/components/contributions/so-far-money";
+import { marksOfTotal } from "@/lib/pure/contributions/money-so-far";
 import { sumBy } from "@/lib/utils/math";
 import type { RouterOutputs } from "@/lib/trpc";
 
@@ -47,13 +47,10 @@ export function brokerageFigures(
 
   const deflate = viewDeflator(dollarMode, data.settings);
 
-  // Null when no account's money so far is recorded: missing, never $0.
-  const isUnknown =
-    portfolioAccounts.length > 0 &&
-    portfolioAccounts.every((at) => isNotRecorded(at, viewMode));
-  const totalDirectContribution = isUnknown
-    ? null
-    : sumBy(portfolioAccounts, (at) => at.views[viewMode].totalContrib);
+  const totalDirectContribution = {
+    amount: sumBy(portfolioAccounts, (at) => at.views[viewMode].totalContrib),
+    soFar: marksOfTotal(portfolioAccounts),
+  };
   // The annual increase as set (year 0 saves none of it).
   const brokerageRamp = data.settings.brokerageContributionIncrease;
 

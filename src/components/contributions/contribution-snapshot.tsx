@@ -93,6 +93,7 @@ export function ContributionSnapshot() {
       help: "Accounts with parentCategory 'Retirement': 401k, IRA, HSA, and retirement-tagged brokerage.",
       without: groupTotal(withoutMatch.all, "retirement"),
       with: groupTotal(withMatch.all, "retirement"),
+      soFar: withMatch.all.soFar.retirement,
     },
     {
       key: "portfolio",
@@ -100,6 +101,7 @@ export function ContributionSnapshot() {
       help: "Non-retirement investment accounts: brokerage, ESPP, and other taxable accounts outside the retirement nest egg.",
       without: groupTotal(withoutMatch.all, "portfolio"),
       with: groupTotal(withMatch.all, "portfolio"),
+      soFar: withMatch.all.soFar.portfolio,
     },
     {
       key: "total",
@@ -109,6 +111,7 @@ export function ContributionSnapshot() {
         : "Retirement accounts only — Brokerage is switched off in the savings rate.",
       without: withoutMatch.counted.total,
       with: withMatch.counted.total,
+      soFar: withMatch.counted.soFar.total,
     },
   ];
 
@@ -516,7 +519,9 @@ export function ContributionSnapshot() {
               </p>
               <div className="flex items-baseline gap-2">
                 <span className="text-primary text-lg font-bold">
-                  {formatCurrency(main * householdMult)}
+                  <SoFarMoney card={t} viewMode={viewMode}>
+                    {formatCurrency(main * householdMult)}
+                  </SoFarMoney>
                 </span>
                 {alt !== main && (
                   <span className="text-muted">

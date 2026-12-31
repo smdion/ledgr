@@ -122,6 +122,7 @@ const contributions = {
     {
       parentCategory: "Portfolio",
       taxSides: { projected: {}, blended: {}, ytd: {} },
+      soFar: { isEstimated: false, notRecorded: "none" },
       views: { projected: joint(1200), blended: joint(1200), ytd: joint(1000) },
     },
   ],

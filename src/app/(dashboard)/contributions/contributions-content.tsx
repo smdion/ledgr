@@ -20,6 +20,8 @@ import {
   type ContributionPeriod,
 } from "@/components/contributions/contrib-period-toggle";
 import { shownPeople } from "@/components/contributions/shown-people";
+import { isNotRecorded } from "@/components/contributions/so-far-money";
+import { marksOfTotal } from "@/lib/pure/contributions/money-so-far";
 import { JointAccountsCard, PersonAccountsCard } from "./account-cards";
 import { ContributionsQueryBoundary } from "./contributions-query-boundary";
 import { EmployerMatchCard } from "./employer-match-card";
@@ -275,6 +277,8 @@ export function ContributionsContent() {
           </div>
           <SavingsRateCard
             noPayYet={noPayYet}
+            soFar={reading[side].counted.soFar.total}
+            viewMode={viewMode}
             label={`${isBlended ? "Total Savings (Est.)" : "Total Savings"}${includePortfolio ? "" : " — retirement only"}`}
             rate={primary === "without" ? hhRateWithout : hhRateWith}
             rateAlt={primary === "without" ? hhRateWith : hhRateWithout}
@@ -289,6 +293,8 @@ export function ContributionsContent() {
           />
           <SavingsRateCard
             noPayYet={noPayYet}
+            soFar={reading[side].all.soFar.retirement}
+            viewMode={viewMode}
             label={isBlended ? "Retirement (Est.)" : "Retirement"}
             rate={primary === "without" ? retRateWithout : retRateWith}
             rateAlt={primary === "without" ? retRateWith : retRateWithout}
@@ -303,6 +309,8 @@ export function ContributionsContent() {
           />
           <SavingsRateCard
             noPayYet={noPayYet}
+            soFar={reading[side].all.soFar.portfolio}
+            viewMode={viewMode}
             label={isBlended ? "Portfolio (Est.)" : "Portfolio"}
             rate={primary === "without" ? portRateWithout : portRateWith}
             rateAlt={primary === "without" ? portRateWith : portRateWithout}
@@ -344,6 +352,10 @@ export function ContributionsContent() {
               own={perPerson.find((p) => p.personId === person.person.id)}
               pay={person.totals.views[viewMode].compensation}
               excludeMatch={excludeMatch}
+              isUnknown={isNotRecorded(
+                { soFar: marksOfTotal(person.accountTypes) },
+                viewMode,
+              )}
             />
           }
           priorYear={{ priorYearWindow, canEditPriorYear, setPriorYear }}

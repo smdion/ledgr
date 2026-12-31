@@ -20,6 +20,7 @@ import type {
   AccountTypeSnapshot,
   PersonSnapshot,
 } from "@/lib/pure/contributions/summary.types";
+import { marksOfTotal } from "@/lib/pure/contributions/money-so-far";
 import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 import { categoryChartHex } from "@/lib/utils/colors";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
@@ -38,12 +39,15 @@ type Totals = { totalWithoutMatch: number; totalWithMatch: number };
 /** An account table's card: its column heads, a row per account, and the totals. */
 function AccountsCard({
   title,
+  accounts,
   totals,
   totalNote,
-  view: { checks, period },
+  view: { checks, period, viewMode },
   children,
 }: {
-  title: string;
+  title: ReactNode;
+  /** What the totals add up. */
+  accounts: readonly AccountTypeSnapshot[];
   totals: Totals;
   totalNote?: ReactNode;
   view: View;
@@ -52,6 +56,7 @@ function AccountsCard({
   const { totalWithoutMatch, totalWithMatch } = totals;
   const money = (annual: number) =>
     formatCurrency(toContributionPeriod(annual, checks, period));
+  const total = { soFar: marksOfTotal(accounts) };
   return (
     <Card title={title} className="mb-6">
       <ScrollEdges>
@@ -74,10 +79,13 @@ function AccountsCard({
             <tr className="border-t-2">
               <td className={`py-2 font-medium ${TABLE_FIXED_CARD}`}>Total</td>
               <td className="py-2 pl-3 text-right font-medium">
-                {money(totalWithoutMatch)}
+                <SoFarMoney card={total} viewMode={viewMode}>
+                  {money(totalWithoutMatch)}
+                </SoFarMoney>
               </td>
               <td className="py-2 pl-3 text-right font-medium text-emerald-600">
-                {money(totalWithMatch - totalWithoutMatch)}
+                {!isNotRecorded(total, viewMode) &&
+                  money(totalWithMatch - totalWithoutMatch)}
               </td>
               {totalNote ?? <td colSpan={2} />}
             </tr>
@@ -208,6 +216,7 @@ export function PersonAccountsCard({
   return (
     <AccountsCard
       title={title}
+      accounts={person.accountTypes}
       totals={person.totals.views[view.viewMode]}
       totalNote={
         <td colSpan={2} className="text-muted py-2 pl-3 text-right text-sm">
@@ -258,7 +267,19 @@ export function JointAccountsCard({
   );
   return (
     <AccountsCard
-      title={`${JOINT_OWNER_LABEL} — ${total}${getPeriodSuffix(view.period)}`}
+      title={
+        <>
+          {JOINT_OWNER_LABEL} —{" "}
+          <SoFarMoney
+            card={{ soFar: marksOfTotal(accounts) }}
+            viewMode={view.viewMode}
+          >
+            {total}
+            {getPeriodSuffix(view.period)}
+          </SoFarMoney>
+        </>
+      }
+      accounts={accounts}
       totals={totals}
       view={view}
     >

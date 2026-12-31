@@ -102,7 +102,26 @@ describe("Brokerage's direct contributions", () => {
     expect(direct).toContain("$5,900.00 so far this year");
     expect(inflow).toContain("$5,900.00 so far this year");
     expect(screen.getByText("+$100.00 Match")).toBeInTheDocument();
-    expect(screen.getAllByText("estimated")).toHaveLength(2);
+    // Both accounts are part estimate, so both totals are.
+    expect(direct).toContain("estimated");
+    expect(inflow).toContain("estimated");
+    expect(screen.getAllByText("estimated")).toHaveLength(4);
+  });
+
+  it("Year to date, a total says it leaves out an account with no record", () => {
+    const { direct, inflow } = show("ytd", [
+      { ...brokerage, soFar: { isEstimated: false, notRecorded: "none" } },
+      {
+        ...card("Another Brokerage", {
+          projected: money(600),
+          blended: money(100),
+          ytd: money(0),
+        }),
+        soFar: { isEstimated: false, notRecorded: "all" },
+      },
+    ]);
+    for (const total of [direct, inflow])
+      expect(total).toContain("$5,000.00 so far this year part not recorded");
   });
 
   it("Year to date with nothing recorded says so, never $0", () => {

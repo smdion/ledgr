@@ -14,7 +14,6 @@ import {
   budgetApiServiceLabel,
   YEAR_AMOUNT_SUFFIX,
 } from "@/lib/config/display-labels";
-import { NOT_RECORDED_LABEL } from "@/lib/config/display-labels/wealth";
 import type { SoFarMarks } from "@/lib/pure/contributions/money-so-far";
 import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 import {
@@ -92,6 +91,9 @@ export function CostBasisEditor({
   );
 }
 
+/** The accounts' contributions in the view, added up, and what is known of the money so far. */
+export type DirectContribution = { amount: number; soFar: SoFarMarks };
+
 export function FundingSources({
   directContribution,
   viewMode,
@@ -99,17 +101,17 @@ export function FundingSources({
   canEdit,
   onRampChange,
 }: {
-  /** The view's own; null when none of it is recorded. */
-  directContribution: number | null;
+  directContribution: DirectContribution;
   viewMode: ViewMode;
   ramp: number;
   canEdit: boolean;
   onRampChange: (value: number) => void;
 }) {
-  const direct =
-    directContribution === null
-      ? NOT_RECORDED_LABEL
-      : `${formatCurrency(directContribution)}${YEAR_AMOUNT_SUFFIX[viewMode]}`;
+  const direct = (
+    <SoFarMoney card={directContribution} viewMode={viewMode}>
+      {`${formatCurrency(directContribution.amount)}${YEAR_AMOUNT_SUFFIX[viewMode]}`}
+    </SoFarMoney>
+  );
   return (
     <div className="space-y-2 text-sm">
       <div className="flex justify-between">

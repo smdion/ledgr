@@ -18,6 +18,7 @@ import {
   CostBasisEditor,
   FundingSources,
   ByAccountSummary,
+  type DirectContribution,
 } from "./brokerage-funding";
 
 export type BrokerageYearSectionProps = {
@@ -134,7 +135,7 @@ export type BrokerageFundingPanelProps = {
   hasContextOverrides: boolean;
   portfolioAccounts: RouterOutputs["contribution"]["computeSummary"]["jointAccountTypes"];
   portfolioBrokerageAccounts: RouterOutputs["performance"]["performanceAccounts"]["list"];
-  totalDirectContribution: number | null;
+  totalDirectContribution: DirectContribution;
   updateCostBasis: ReturnType<
     typeof trpc.performance.updateCostBasis.useMutation
   >;

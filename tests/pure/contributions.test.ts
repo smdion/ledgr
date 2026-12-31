@@ -318,6 +318,7 @@ describe("householdSavings", () => {
           blended: { ...noSides, preTax: 6_000, taxFree: 4_000 },
           ytd: { ...noSides, preTax: 4_000, taxFree: 1_000 },
         },
+        soFar: { isEstimated: true, notRecorded: "none" as const },
         views: {
           projected: { employeeContrib: 10_000, totalContrib: 12_000 },
           blended: { employeeContrib: 10_000, totalContrib: 12_000 },
@@ -341,6 +342,7 @@ describe("householdSavings", () => {
       blended: { ...noSides, afterTax: 6_000 },
       ytd: { ...noSides, afterTax: 2_000 },
     },
+    soFar: { isEstimated: false, notRecorded: "part" as const },
     views: {
       projected: { employeeContrib: 6_000, totalContrib: 6_000 },
       blended: { employeeContrib: 6_000, totalContrib: 6_000 },
@@ -384,6 +386,37 @@ describe("householdSavings", () => {
     });
     expect(r).toMatchObject({ total: 10_000, rate: 0.1 });
     expect(r.groups.map((g) => g.group)).toEqual(["retirement"]);
+  });
+
+  it("marks each total by the accounts it adds up", () => {
+    const marks = (includePortfolio: boolean) =>
+      householdSavings([person], [joint], "ytd", {
+        excludeMatch: true,
+        includePortfolio,
+      }).soFar;
+    const retirement = { isEstimated: true, notRecorded: "none" };
+    expect(marks(true)).toEqual({
+      retirement,
+      portfolio: { isEstimated: false, notRecorded: "part" },
+      total: { isEstimated: true, notRecorded: "part" },
+    });
+    // With Portfolio money left out, its missing part isn't the total's.
+    expect(marks(false).total).toEqual(retirement);
+  });
+
+  it("marks a group with no money recorded, which has no line of its own", () => {
+    const none = { employeeContrib: 0, totalContrib: 0 };
+    const empty = {
+      ...joint,
+      soFar: { isEstimated: false, notRecorded: "all" as const },
+      views: { ...joint.views, ytd: none },
+    };
+    const { groups, soFar } = householdSavings([person], [empty], "ytd", {
+      excludeMatch: true,
+    });
+    expect(groups.map((g) => g.group)).toEqual(["retirement"]);
+    expect(soFar.portfolio.notRecorded).toBe("all");
+    expect(soFar.total.notRecorded).toBe("part");
   });
 });
 

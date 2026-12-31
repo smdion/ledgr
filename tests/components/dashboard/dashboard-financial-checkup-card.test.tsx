@@ -122,6 +122,7 @@ const baseContribs = {
           parentCategory: "Retirement",
           employeeContrib: 30000,
           taxSides: taxSidesOf({ preTax: 20000, taxFree: 10000 }),
+          soFar: { isEstimated: false, notRecorded: "none" as const },
         },
       ],
       result: {},

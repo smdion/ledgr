@@ -95,12 +95,14 @@ function ContributionsCardImpl() {
       label: PERF_CATEGORY_RETIREMENT,
       without: groupTotal(withoutMatch.all, "retirement"),
       with: groupTotal(withMatch.all, "retirement"),
+      soFar: withMatch.all.soFar.retirement,
     },
     {
       key: "portfolio",
       label: PERF_CATEGORY_BROKERAGE,
       without: groupTotal(withoutMatch.all, "portfolio"),
       with: groupTotal(withMatch.all, "portfolio"),
+      soFar: withMatch.all.soFar.portfolio,
     },
     {
       key: "total",
@@ -109,6 +111,7 @@ function ContributionsCardImpl() {
       }`,
       without: withoutMatch.counted.total,
       with: withMatch.counted.total,
+      soFar: withMatch.counted.soFar.total,
     },
   ];
 
@@ -407,7 +410,9 @@ function ContributionsCardImpl() {
                 </p>
                 <div className="text-xs">
                   <span className="text-primary font-semibold">
-                    {formatCurrency(main * householdMult)}
+                    <SoFarMoney card={f} viewMode={viewMode}>
+                      {formatCurrency(main * householdMult)}
+                    </SoFarMoney>
                   </span>
                   {alt !== main && (
                     <span className="text-muted block">
