@@ -151,6 +151,38 @@ const ONE_VALUE: Household = {
   },
 };
 
+const person = (id: number, isPrimary: boolean) => ({
+  id,
+  name: `Example ${id}`,
+  date_of_birth: "1980-01-15",
+  is_primary_user: isPrimary,
+});
+const settingsOf = (personId: number, inflation: string) => ({
+  id: personId,
+  profile_id: 801,
+  person_id: personId,
+  return_after_retirement: "0.050000",
+  annual_inflation: inflation,
+});
+/** A couple's profile had a settings row each; the plan read the primary person's. */
+const COUPLE: Household = {
+  name: "one settings row a profile",
+  before: {
+    people: [person(701, false), person(702, true)],
+    retirement_profiles: [{ id: 801, name: "Example" }],
+    retirement_settings: [
+      settingsOf(701, "0.020000"),
+      settingsOf(702, "0.040000"),
+    ],
+  },
+  after: [[702, 0.04]],
+  shown: (tables) =>
+    (tables["retirement_settings"] as Record<string, unknown>[]).map((row) => [
+      row["id"],
+      Number(row["annual_inflation"]),
+    ]),
+};
+
 type Entries = Record<string, object>;
 /** A Salary Profile's entries with every field v0.12.7 saves: a restore refuses one that lacks any. */
 const wholeEntries = (entries: Entries): Entries =>
@@ -239,6 +271,7 @@ const HOUSEHOLDS: readonly Household[] = [
     after: held.AFTER,
     shown: held.shown,
   },
+  COUPLE,
 ];
 
 /** Rows as SQLite holds them: each JSON value as text. */
