@@ -20,13 +20,11 @@ import { ViewNote } from "@/components/ui/view-note";
 import { VIEW_NOTES } from "@/lib/config/display-labels/view-notes";
 import { NoRetirementData } from "@/components/retirement/no-retirement-data";
 import { Disclaimer } from "@/components/ui/disclaimer";
-import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
 import { useViewChoice } from "@/lib/hooks/use-view-choice";
 import { useActiveRetirementProfile } from "@/lib/hooks/use-active-retirement-profile";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { usePlanEngineInput } from "@/lib/hooks/use-plan-engine-input";
 import { useUser, isAdmin } from "@/lib/context/user-context";
-import { isUnreadableRowId } from "@/lib/utils/stored-integer";
 import { ProjectionCard } from "@/components/retirement-projection";
 import { ProfileSettingsBand } from "@/components/retirement/profile-settings-band";
 import { shownProfileName } from "@/components/retirement/profile-picker";
@@ -37,6 +35,7 @@ import {
 import { RETIREMENT_PAGE_PARENT } from "@/lib/config/retirement-page-view";
 import { RetirementPageTabs } from "./retirement-page-tabs";
 import { SnapshotPicker } from "./snapshot-picker";
+import { useSnapshotPick } from "./use-snapshot-pick";
 
 // Code-split the recharts-heavy withdrawal comparison card. Loads on
 // retirement page mount; ssr:false because
@@ -145,10 +144,7 @@ export function RetirementContent() {
     salaryProfileId: effectiveSalaryProfileId,
     snapshotId,
   } = plan.ids;
-  const [savedSnapshotPick, setSnapshotId] = usePersistedSetting<number | null>(
-    "retirement_snapshot_id",
-    null,
-  );
+  const { unreadable, setSnapshotId } = useSnapshotPick();
   const snapshotTotalsQuery = trpc.netWorth.listSnapshotTotals.useQuery();
   const snapshots = snapshotTotalsQuery.data ?? [];
   const baseInput = plan.input;
@@ -226,7 +222,7 @@ export function RetirementContent() {
     <SnapshotPicker
       snapshots={snapshots}
       snapshotId={snapshotId}
-      unreadable={isUnreadableRowId(savedSnapshotPick)}
+      unreadable={unreadable}
       setSnapshotId={setSnapshotId}
       admin={admin}
     />
