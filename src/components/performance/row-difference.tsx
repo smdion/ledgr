@@ -1,5 +1,6 @@
 /** Quiet text beside a row's figures: how its gain differs from them, and what a figure was. */
 import { HelpTip } from "@/components/ui/help-tip";
+import { Tooltip } from "@/components/ui/tooltip";
 import { describeCheck, gainsBehindSays } from "@/lib/config/performance-help";
 import {
   rowDifference,
@@ -22,9 +23,13 @@ export function RowDifference({
   if (!difference) return null;
   const { title, help } = describeCheck(difference);
   return (
-    <span className="text-caption text-faint block font-normal" title={help}>
-      {of && `${of}: `}
-      {title}
+    <span className="text-caption text-faint block font-normal">
+      <Tooltip content={help}>
+        <span>
+          {of && `${of}: `}
+          {title}
+        </span>
+      </Tooltip>
     </span>
   );
 }

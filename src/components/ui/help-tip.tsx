@@ -1,16 +1,11 @@
 "use client";
 
-import {
-  useEffect,
-  useRef,
-  useState,
-  type PointerEvent,
-  type SyntheticEvent,
-} from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import { asButton } from "./as-button";
 import { TIP_BODY_CLASSES, tipWidth } from "./tooltip";
+import { useTapTip } from "./use-tap-tip";
 
 export function HelpTip({
   text,
@@ -24,7 +19,7 @@ export function HelpTip({
   /** Optional in-app link shown at the bottom of the tooltip */
   learnMoreHref?: string;
 }) {
-  const [open, setOpen] = useState(false);
+  const { open, setOpen, toggle, onOpenChange, trigger } = useTapTip();
   // Inside another control (a button, a link) the tip isn't a tab stop of
   // its own: that would nest one control in another. It keeps its click.
   const ref = useRef<HTMLSpanElement>(null);
@@ -33,23 +28,6 @@ export function HelpTip({
     const host = ref.current?.parentElement;
     setNested(!!host?.closest("button, a, [role='button']"));
   }, []);
-  const toggle = (e: SyntheticEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setOpen((prev) => !prev);
-  };
-  // On touch the tap's toggle alone opens and closes the tip: Radix's open on the tap's focus,
-  // and its close on the trigger's pointerdown, would undo the toggle within the same tap.
-  const touch = useRef(false);
-  const pressing = useRef(false);
-  const press = (e: PointerEvent<HTMLElement>) => {
-    touch.current = e.pointerType === "touch";
-    pressing.current = touch.current;
-  };
-  const radixOpenChange = (next: boolean) => {
-    if (touch.current && (next || pressing.current)) return;
-    setOpen(next);
-  };
   const label =
     text ??
     (lines ? lines.filter((line) => typeof line === "string").join(" ") : "");
@@ -72,18 +50,9 @@ export function HelpTip({
     <TooltipPrimitive.Root
       delayDuration={200}
       open={open}
-      onOpenChange={radixOpenChange}
+      onOpenChange={onOpenChange}
     >
-      <TooltipPrimitive.Trigger
-        asChild
-        onPointerDown={press}
-        onPointerUp={() => {
-          pressing.current = false;
-        }}
-        onBlur={() => {
-          touch.current = false;
-        }}
-      >
+      <TooltipPrimitive.Trigger asChild {...trigger}>
         <span
           className="bg-surface-strong text-muted text-caption tap-area relative ml-1 inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full font-bold"
           ref={ref}

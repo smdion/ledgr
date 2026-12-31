@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
+import { useTapTip } from "./use-tap-tip";
 
 /**
  * Always-dark tooltip surface in both themes (slate is not theme-remapped); custom tooltips (e.g.
@@ -21,7 +22,8 @@ export const tipWidth = (maxWidth: number): React.CSSProperties => ({
  *  scrolls. Inside the tip, so the arrow isn't clipped. */
 export const TIP_BODY_CLASSES = "max-h-[calc(100vh-44px)] overflow-y-auto";
 
-/** Radix-based tooltip: `content` (text or rich JSX) or `lines` (one line per string). */
+/** Radix-based tooltip: `content` (text or rich JSX) or `lines` (one line per string). It opens on
+ *  hover and focus, and on a tap where the trigger isn't a control with a tap of its own. */
 export function Tooltip({
   children,
   content,
@@ -39,6 +41,7 @@ export function Tooltip({
   delayDuration?: number;
   maxWidth?: number;
 }) {
+  const tip = useTapTip();
   const resolvedContent =
     content ??
     (lines && lines.length > 0 ? (
@@ -52,8 +55,14 @@ export function Tooltip({
   if (!resolvedContent) return <>{children}</>;
 
   return (
-    <TooltipPrimitive.Root delayDuration={delayDuration}>
-      <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
+    <TooltipPrimitive.Root
+      delayDuration={delayDuration}
+      open={tip.open}
+      onOpenChange={tip.onOpenChange}
+    >
+      <TooltipPrimitive.Trigger asChild {...tip.trigger} onClick={tip.tap}>
+        {children}
+      </TooltipPrimitive.Trigger>
       <TooltipPrimitive.Portal>
         <TooltipPrimitive.Content
           side={side}

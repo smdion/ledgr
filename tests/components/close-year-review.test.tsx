@@ -17,6 +17,8 @@ import type {
   CategoryAnnualRow,
   RetirementAnnualRow,
 } from "@/components/performance/types";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { press } from "./pointer";
 
 function annual(
   id: number,
@@ -108,6 +110,7 @@ const show = (over: Partial<Parameters<typeof CloseYearReview>[0]> = {}) =>
       onClose={vi.fn()}
       {...over}
     />,
+    { wrapper: TooltipProvider },
   );
 
 describe("CloseYearReview", () => {
@@ -183,10 +186,8 @@ describe("CloseYearReview", () => {
   it("names a category whose money no account counts", () => {
     show({ rows: [rows[0]!, { ...rows[1]!, uncountedByAccounts: true }] });
     const header = screen.getByRole("columnheader", { name: /^401k\/IRA/ });
-    expect(within(header).getByText(UNCOUNTED_ROW_LABEL)).toHaveAttribute(
-      "title",
-      UNCOUNTED_ROW_HELP,
-    );
+    press(within(header).getByText(UNCOUNTED_ROW_LABEL), "touch");
+    expect(screen.getByRole("tooltip")).toHaveTextContent(UNCOUNTED_ROW_HELP);
   });
 
   it("names what the figures leave out, and why the server refused", () => {
