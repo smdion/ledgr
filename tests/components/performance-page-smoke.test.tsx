@@ -51,18 +51,11 @@ describe("Performance page", () => {
       await step.findByRole("button", { name: "Save and continue" }),
     );
     fireEvent.click(await step.findByRole("button", { name: "Continue" }));
-    const refreshed = utilsCalls("historical.invalidate").length;
+    const refreshed = utilsCalls("invalidate").length;
     fireEvent.click(await step.findByRole("button", { name: "Close 2026" }));
     expect(mutationCalls("performance.finalizeYear")).toHaveLength(1);
-    expect(utilsCalls("historical.invalidate")).toHaveLength(refreshed + 1);
-    expect(utilsCalledPaths()).toEqual([
-      "assets.computeSummary.invalidate",
-      "historical.invalidate",
-      "milestones.invalidate",
-      "netWorth.invalidate",
-      "performance.computeSummary.invalidate",
-      "projection.readings.invalidate",
-    ]);
+    expect(utilsCalls("invalidate")).toHaveLength(refreshed + 1);
+    expect(utilsCalledPaths()).toEqual(["invalidate"]);
   });
 
   it("names a brokerage that holds money with no cost basis", async () => {

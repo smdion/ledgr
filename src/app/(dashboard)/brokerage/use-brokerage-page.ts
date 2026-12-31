@@ -27,7 +27,7 @@ export function useBrokeragePage() {
       tracksCostBasis(a.accountType) && isPortfolioParent(a.parentCategory),
   );
   const updateCostBasis = trpc.performance.updateCostBasis.useMutation({
-    onSuccess: () => utils.performance.performanceAccounts.list.invalidate(),
+    onSuccess: () => utils.invalidate(),
   });
   // Independent Salary Profile axis (the active profile).
   const { queryInput: salaryProfileInput } = useEffectiveSalaryProfileId();

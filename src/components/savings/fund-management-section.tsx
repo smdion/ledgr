@@ -33,7 +33,6 @@ import type { RecalcIncomeParams } from "./api-sync-section";
 import { canHoldGoals } from "@/lib/pure/savings/emergency-fund-mark";
 import { useEmergencyFundMark } from "./use-emergency-fund-mark";
 import { useUpdatePlannedTx } from "./use-update-planned-tx";
-import { useInvalidateBudget } from "@/components/budget/use-invalidate-budget";
 import { buildSettledOccurrencesSet } from "@/lib/pure/savings/savings-projection";
 
 interface AllocationOverride {
@@ -196,20 +195,14 @@ export function FundManagementSection({
 
   // ── Mutations ──
   // A goal or its funding changes each budget profile's Unspent too.
-  const { invalidateSummary: refreshGoals } = useInvalidateBudget();
-  const updateGoal = trpc.savings.savingsGoals.update.useMutation({
-    onSuccess: refreshGoals,
-  });
+  const refresh = { onSuccess: () => void utils.invalidate() };
+  const updateGoal = trpc.savings.savingsGoals.update.useMutation(refresh);
   // Funding (monthlyContribution/allocationPercent) lives on
   // savings_goal_profile_allocations, not savings_goals — see
   // activeProfileId's docblock above for which profile these write to.
   const upsertAllocation =
-    trpc.savings.goalProfileAllocations.upsert.useMutation({
-      onSuccess: refreshGoals,
-    });
-  const deleteGoal = trpc.savings.savingsGoals.delete.useMutation({
-    onSuccess: refreshGoals,
-  });
+    trpc.savings.goalProfileAllocations.upsert.useMutation(refresh);
+  const deleteGoal = trpc.savings.savingsGoals.delete.useMutation(refresh);
   const createTx = trpc.savings.plannedTransactions.create.useMutation({
     onSuccess: () => utils.savings.invalidate(),
   });

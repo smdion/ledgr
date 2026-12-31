@@ -45,7 +45,7 @@ export function PortfolioContent() {
     paginatedSnapshots,
     deleteSnapshot,
     resyncPush,
-    invalidateSnapshotQueries,
+    refreshAll,
     budgetApiConnected,
     syncServiceLabel,
     clearSyncPending,
@@ -112,7 +112,7 @@ export function PortfolioContent() {
 
       <PortfolioPanels
         canEdit={canEdit}
-        invalidateSnapshotQueries={invalidateSnapshotQueries}
+        refreshAll={refreshAll}
         liveSinceSnapshot={liveSinceSnapshot}
         setShowNewSnapshot={setShowNewSnapshot}
         showChart={showChart}

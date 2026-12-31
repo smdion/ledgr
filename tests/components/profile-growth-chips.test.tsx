@@ -1,7 +1,7 @@
 /** The Profile settings band's Growth choice chip: text while locked, a picker of the six choices
  *  that saves to the profile while editing. Invented data only. */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import {
   mutationCalls,
   resetTrpcMock,
@@ -135,16 +135,7 @@ describe("ProfileGrowthChips while editing", () => {
     expect(mutationCalls("growthModel.setGrowthChoice")).toEqual([
       { retirementProfileId: 3, growthChoice: "aggressive" },
     ]);
-    await waitFor(() =>
-      expect(utilsCalledPaths()).toEqual(
-        expect.arrayContaining([
-          "growthModel.get.invalidate",
-          "growthModel.listUnanswered.invalidate",
-          "systemGlidePaths.list.invalidate",
-          "projection.invalidate",
-        ]),
-      ),
-    );
+    expect(utilsCalledPaths()).toEqual(["invalidate"]);
   });
 
   it("offers the two returns and saves a pick to the profile; greys them while the run doesn't take them", () => {

@@ -68,6 +68,7 @@ import {
   mutationCalls,
   resetTrpcMock,
   setQuery,
+  utilsCalledPaths,
 } from "./trpc-mock";
 
 beforeEach(() => {
@@ -137,6 +138,8 @@ describe("ContributionLimitsSettings smoke", () => {
         value: "180000",
       }),
     );
+    // Pay and the plan read the limits.
+    expect(utilsCalledPaths()).toEqual(["invalidate"]);
   });
 
   it.each([

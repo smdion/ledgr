@@ -111,16 +111,9 @@ export function ScenarioBar() {
   const [, setActiveSalaryId] = useActiveSalaryProfile();
   const [, setActiveRetirementId] = useActiveRetirementProfile();
 
-  // Queries resolving the active budget profile server-side don't take its id,
-  // so React Query can't see a swap; invalidate the profile managers' set.
+  // Queries read the active budget profile without naming it, so each may be stale.
   const activateBudget = trpc.budget.setActiveProfile.useMutation({
-    onSuccess: () => {
-      utils.budget.invalidate();
-      utils.contribution.invalidate();
-      utils.paycheck.invalidate();
-      utils.projection.invalidate();
-      utils.savings.invalidate();
-    },
+    onSuccess: () => void utils.invalidate(),
   });
 
   // Warn before a swap silently drops an account's active value, as the

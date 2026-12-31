@@ -2,7 +2,6 @@
 
 import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
-import { useRefreshMix } from "@/lib/hooks/use-refresh-mix";
 import {
   SettingsQueryBoundary,
   queryPending,
@@ -10,16 +9,14 @@ import {
 import { GrowthSettingsSection } from "./growth-settings-section";
 
 /** Settings' growth area: the three system glide paths, read and saved through their own
- *  procedures. Each write also refreshes every profile's model. */
+ *  procedures. Each write refreshes every query. */
 export function GrowthSettings() {
   const admin = isAdmin(useUser());
   const utils = trpc.useUtils();
   const pathsQuery = trpc.systemGlidePaths.list.useQuery();
-  const refreshMix = useRefreshMix();
-  const onSuccess = () =>
-    Promise.all([refreshMix(), utils.projection.invalidate()]);
-  const savePath = trpc.systemGlidePaths.save.useMutation({ onSuccess });
-  const resetPath = trpc.systemGlidePaths.reset.useMutation({ onSuccess });
+  const refresh = { onSuccess: () => utils.invalidate() };
+  const savePath = trpc.systemGlidePaths.save.useMutation(refresh);
+  const resetPath = trpc.systemGlidePaths.reset.useMutation(refresh);
 
   if (queryPending(pathsQuery))
     return <SettingsQueryBoundary query={pathsQuery} />;

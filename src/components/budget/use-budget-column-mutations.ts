@@ -1,22 +1,19 @@
 "use client";
 
 /**
- * The active budget column, and the column mutations (add, remove, rename, months).
- * updateColumnMonths also invalidates computeProfileTotals for the sidebar's
- * weighted annual total.
+ * The active budget column, and the column mutations (add, remove, rename, months). Each refreshes
+ * every query: the plan's spending, pay and net worth read the budget.
  */
 
 import { trpc } from "@/lib/trpc";
 import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
 import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
-import { useInvalidateBudget } from "./use-invalidate-budget";
 
-/** The active column and its setter. The server reads the saved column for the projection and
- *  the savings figures, so a save refreshes them. */
+/** The active column and its setter. */
 export function useActiveBudgetColumn() {
-  const { invalidateColumnReaders } = useInvalidateBudget();
+  const utils = trpc.useUtils();
   const save = trpc.budget.setActiveColumn.useMutation({
-    onSuccess: invalidateColumnReaders,
+    onSuccess: () => void utils.invalidate(),
   });
   return useIntegerSetting(SK_BUDGET_ACTIVE_COLUMN, 0, {
     // A cleared setting reads as the first column, as `unset` 0 says.
@@ -25,30 +22,14 @@ export function useActiveBudgetColumn() {
 }
 
 export function useBudgetColumnMutations() {
-  const {
-    invalidateSummary,
-    invalidateSummaryAndProfiles,
-    invalidateColumnReaders,
-  } = useInvalidateBudget();
   const utils = trpc.useUtils();
+  const refresh = { onSuccess: () => void utils.invalidate() };
 
-  const addColumn = trpc.budget.addColumn.useMutation({
-    onSuccess: invalidateSummary,
-  });
-  // Removing a column also moves the stored column settings (read through
-  // the settings list) and Retirement Profiles' columns.
-  const removeColumn = trpc.budget.removeColumn.useMutation({
-    onSuccess: () => {
-      invalidateColumnReaders();
-      utils.settings.appSettings.list.invalidate();
-    },
-  });
-  const renameColumn = trpc.budget.renameColumn.useMutation({
-    onSuccess: invalidateSummary,
-  });
-  const updateColumnMonths = trpc.budget.updateColumnMonths.useMutation({
-    onSuccess: invalidateSummaryAndProfiles,
-  });
+  const addColumn = trpc.budget.addColumn.useMutation(refresh);
+  const removeColumn = trpc.budget.removeColumn.useMutation(refresh);
+  const renameColumn = trpc.budget.renameColumn.useMutation(refresh);
+  const updateColumnMonths =
+    trpc.budget.updateColumnMonths.useMutation(refresh);
 
   return {
     addColumn,

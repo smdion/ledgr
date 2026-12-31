@@ -8,6 +8,7 @@ import {
   resetTrpcMock,
   setQuery,
   setQueryState,
+  utilsCalledPaths,
 } from "../trpc-mock";
 
 // Smoke test for BrokerageGoalsSection — covers the loading state, the
@@ -113,5 +114,7 @@ describe("BrokerageGoalsSection", () => {
         targetYear: 2030,
       }),
     );
+    // The plan reads the goals.
+    expect(utilsCalledPaths()).toEqual(["invalidate"]);
   });
 });

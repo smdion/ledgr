@@ -28,11 +28,8 @@ export function IrsLimitGrowthSetting() {
   const { data: appSettings } = trpc.settings.appSettings.list.useQuery();
   const upsertSetting = trpc.settings.appSettings.upsert.useMutation({
     onSuccess: () => {
-      utils.settings.appSettings.list.invalidate();
-      // This value feeds every projection — refetch them so /retirement
-      // reflects the new rate without a hard reload.
-      utils.projection.invalidate();
-      utils.retirement.invalidate();
+      // The plan reads this rate, and pay does for a year with no limits stored.
+      void utils.invalidate();
       setError(null);
     },
   });

@@ -6,7 +6,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act } from "@testing-library/react";
 import { renderHookWithApp } from "../helpers/render-with-app";
-import { resetTrpcMock, setMutationError, utilsCalls } from "./trpc-mock";
+import {
+  resetTrpcMock,
+  setMutationError,
+  utilsCalledPaths,
+  utilsCalls,
+} from "./trpc-mock";
 
 const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }));
 
@@ -28,16 +33,13 @@ beforeEach(() => {
 });
 
 describe("push reloads on error", () => {
-  it("budget push invalidates the summary", () => {
+  it("budget push refreshes everything", () => {
     setMutationError("budget.syncBudgetToApi", stopped);
     const { result } = renderHookWithApp(() => useBudgetSyncMutations(), {
       role: "admin",
     });
     act(() => result.current.syncToApi.mutate({}));
-    expect(
-      utilsCalls("budget.computeActiveSummary.invalidate"),
-    ).not.toHaveLength(0);
-    expect(utilsCalls("budget.listApiActuals.invalidate")).not.toHaveLength(0);
+    expect(utilsCalledPaths()).toEqual(["invalidate"]);
     expect(toastError).not.toHaveBeenCalled();
   });
 

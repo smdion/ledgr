@@ -24,13 +24,12 @@ export function IrmaaBracketsSettings({ year }: { year: number }) {
   const admin = isAdmin(useUser());
   const utils = trpc.useUtils();
   const query = trpc.settings.irmaaBrackets.list.useQuery();
-  const invalidate = () => utils.settings.irmaaBrackets.invalidate();
-  const updateMutation = trpc.settings.irmaaBrackets.update.useMutation({
-    onSuccess: invalidate,
-  });
-  const resetMutation = trpc.settings.irmaaBrackets.resetToShipped.useMutation({
-    onSuccess: invalidate,
-  });
+  // The plan reads this table.
+  const refresh = { onSuccess: () => utils.invalidate() };
+  const updateMutation =
+    trpc.settings.irmaaBrackets.update.useMutation(refresh);
+  const resetMutation =
+    trpc.settings.irmaaBrackets.resetToShipped.useMutation(refresh);
 
   const rows = (query.data ?? []) as BracketRow<IrmaaEntry>[];
 

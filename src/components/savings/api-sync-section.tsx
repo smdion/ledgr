@@ -29,7 +29,6 @@ import {
   type SyncedBalances,
 } from "./goal-target-preview";
 import type { PayProfileSelection } from "@/lib/pure/household/profile-selection.schema";
-import { useInvalidateBudget } from "@/components/budget/use-invalidate-budget";
 
 /** The caller's resolved Contribution/Salary Profile selection, passed to the recalculate/lock-in
  *  mutations (see computeLiveMaxMonthlyFunding's `income` param). */
@@ -274,7 +273,6 @@ export function ApiSyncSection({
  */
 export function useApiSync() {
   const utils = trpc.useUtils();
-  const { invalidateSummary } = useInvalidateBudget();
 
   // The server resolves this page's balances against the same active service.
   const { data: activeService } = trpc.sync.getActiveBudgetApi.useQuery();
@@ -283,10 +281,8 @@ export function useApiSync() {
     onSuccess: () => utils.savings.invalidate(),
   });
   const convertToBudgetItem = trpc.savings.convertGoalToBudgetItem.useMutation({
-    onSuccess: () => {
-      utils.savings.invalidate();
-      utils.budget.invalidate();
-    },
+    // The new line is spending in the plan.
+    onSuccess: () => void utils.invalidate(),
   });
   // Single instance, also passed to ApiSyncSection as `pushMutation`, so the
   // toolbar button and the modal's confirm button share one pending state.
@@ -323,7 +319,7 @@ export function useApiSync() {
   // reason as pushToApi above).
   const recalculateAllocation = trpc.savings.recalculateAllocation.useMutation({
     onSuccess: (result) => {
-      invalidateSummary();
+      void utils.invalidate();
       toast.success(
         result.updated > 0
           ? `Pulled in new pay for ${result.updated} goal${result.updated !== 1 ? "s" : ""}.`
@@ -337,7 +333,7 @@ export function useApiSync() {
   const lockInAllocationPercent =
     trpc.savings.lockInAllocationPercent.useMutation({
       onSuccess: (result) => {
-        invalidateSummary();
+        void utils.invalidate();
         toast.success(
           result.updated > 0
             ? `Updated % for ${result.updated} goal${result.updated !== 1 ? "s" : ""} — dollar amounts unchanged.`

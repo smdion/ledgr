@@ -65,7 +65,7 @@ import {
   mutationCalls,
   resetTrpcMock,
   setQuery,
-  utilsCalls,
+  utilsCalledPaths,
 } from "../trpc-mock";
 
 import { MortgageSettings } from "@/components/debts/mortgage-settings";
@@ -168,10 +168,8 @@ describe("MortgageSettings smoke", () => {
     expect(mutationCalls("mortgage.mortgageLoans.create")).toContainEqual(
       expect.objectContaining({ name: "New Loan Name" }),
     );
-    // Every mortgage figure (payoff summary, Debt Payoff) and Net Worth's
-    // mortgage balance refresh, not just the loan list.
-    expect(utilsCalls("mortgage.invalidate")).not.toHaveLength(0);
-    expect(utilsCalls("netWorth.invalidate")).not.toHaveLength(0);
+    // Debt Payoff, Net Worth and the Projection all read the loans.
+    expect(utilsCalledPaths()).toEqual(["invalidate"]);
   });
 
   it("the add-loan form's labels reach their fields", () => {

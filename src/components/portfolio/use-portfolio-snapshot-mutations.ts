@@ -1,28 +1,19 @@
 "use client";
 
 /**
- * Snapshot-level mutations for the Portfolio page, and the one "a snapshot changed"
- * invalidation set (`invalidateSnapshotQueries`) every path uses.
+ * Snapshot-level mutations for the Portfolio page, and the refresh every path runs after one
+ * (`refreshAll`): the plan starts from the latest snapshot, and it makes and ends the year's
+ * Performance records.
  */
 import { trpc } from "@/lib/trpc";
 
 export function usePortfolioSnapshotMutations() {
   const utils = trpc.useUtils();
 
-  const invalidateSnapshotQueries = () => {
-    utils.netWorth.computeSummary.invalidate();
-    utils.netWorth.listHistory.invalidate();
-    utils.netWorth.listSnapshots.invalidate();
-    utils.netWorth.portfolioSnapshots.getLatest.invalidate();
-    utils.netWorth.portfolioSnapshots.getYearStartQuestion.invalidate();
-    // A snapshot makes and ends the year's Performance records.
-    utils.performance.computeSummary.invalidate();
-    // A new one can add an account.
-    utils.performance.performanceAccounts.invalidate();
-  };
+  const refreshAll = () => void utils.invalidate();
 
   const deleteSnapshot = trpc.netWorth.portfolioSnapshots.delete.useMutation({
-    onSuccess: invalidateSnapshotQueries,
+    onSuccess: refreshAll,
   });
 
   const resyncPush = trpc.sync.resyncPortfolioPush.useMutation();
@@ -32,13 +23,13 @@ export function usePortfolioSnapshotMutations() {
    *  and resyncs to the budget API (`apiSyncResult`). */
   const updateAccountBalance =
     trpc.netWorth.portfolioSnapshots.updateAccount.useMutation({
-      onSuccess: invalidateSnapshotQueries,
+      onSuccess: refreshAll,
     });
 
   return {
     deleteSnapshot,
     resyncPush,
     updateAccountBalance,
-    invalidateSnapshotQueries,
+    refreshAll,
   };
 }

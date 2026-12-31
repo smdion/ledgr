@@ -10,7 +10,6 @@ import { useToday } from "@/lib/hooks/use-today";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useViewChoice } from "@/lib/hooks/use-view-choice";
 import { useInlineNumberEdit } from "@/lib/hooks/use-inline-number-edit";
-import { useInvalidateYearEnd } from "@/lib/hooks/use-invalidate-year-end";
 import { parseBasisEditField } from "@/components/performance/basis-cell";
 import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
 import { Button } from "@/components/ui/button";
@@ -83,29 +82,20 @@ export function PerformanceContent() {
   );
   const filter = usePerformanceFilter();
 
-  const updateAnnual = trpc.performance.updateAnnual.useMutation({
-    onSuccess: () => utils.performance.computeSummary.invalidate(),
-  });
-  const updateAccount = trpc.performance.updateAccount.useMutation({
-    onSuccess: () => utils.performance.computeSummary.invalidate(),
-  });
-  const updateCostBasis = trpc.performance.updateCostBasis.useMutation({
-    onSuccess: () => utils.performance.computeSummary.invalidate(),
-  });
+  // Paycheck reads this year's contributions, and the plan the basis.
+  const refreshAll = () => void utils.invalidate();
+  const refresh = { onSuccess: refreshAll };
+  const updateAnnual = trpc.performance.updateAnnual.useMutation(refresh);
+  const updateAccount = trpc.performance.updateAccount.useMutation(refresh);
+  const updateCostBasis = trpc.performance.updateCostBasis.useMutation(refresh);
   // Tax Buckets' own mutation: this table and Tax Buckets edit the same figure.
-  const updateRothBasis = trpc.taxBuckets.updateRothBasis.useMutation({
-    onSuccess: () => {
-      utils.performance.computeSummary.invalidate();
-      utils.projection.readings.getTaxBuckets.invalidate();
-    },
-  });
+  const updateRothBasis = trpc.taxBuckets.updateRothBasis.useMutation(refresh);
   const [notesAccountId, setNotesAccountId] = useState<number | null>(null);
   const [pastEdit, setPastEdit] = useState<{
     account: AccountRow;
     field: string;
     value: string;
   } | null>(null);
-  const invalidateYearEnd = useInvalidateYearEnd();
 
   const {
     editingKey: editingCell,
@@ -272,7 +262,7 @@ export function PerformanceContent() {
             onClose={() => setShowUpdatePerformance(false)}
             onSaved={() => {
               setShowUpdatePerformance(false);
-              utils.performance.computeSummary.invalidate();
+              refreshAll();
             }}
           />
         </SlidePanel>
@@ -290,9 +280,7 @@ export function PerformanceContent() {
             onClose={() => setShowUpdateBasis(false)}
             onSaved={() => {
               setShowUpdateBasis(false);
-              utils.performance.computeSummary.invalidate();
-              utils.projection.readings.getTaxBuckets.invalidate();
-              utils.settings.getDataFreshness.invalidate();
+              refreshAll();
             }}
           />
         </SlidePanel>
@@ -384,7 +372,7 @@ export function PerformanceContent() {
           onClose={() => setPastEdit(null)}
           onSaved={() => {
             setPastEdit(null);
-            void invalidateYearEnd();
+            refreshAll();
           }}
         />
       )}
@@ -395,7 +383,7 @@ export function PerformanceContent() {
             (r) => r.year === notesAccount.year && r.nothingTyped,
           )}
           onClose={() => setNotesAccountId(null)}
-          onChanged={() => utils.performance.computeSummary.invalidate()}
+          onChanged={refreshAll}
         />
       ) : null}
       {closing && (

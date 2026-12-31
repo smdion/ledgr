@@ -60,7 +60,6 @@ import {
 } from "@/components/historical/cells";
 import type { HIItem, OAItem } from "@/components/historical/cells";
 import { PayCells, type PayEditing } from "@/components/historical/pay-cells";
-import { useInvalidateYearEnd } from "@/lib/hooks/use-invalidate-year-end";
 import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import {
@@ -94,18 +93,13 @@ export function HistoricalContent() {
   const summary = trpc.historical.computeSummary.useQuery(targeting);
   const { data } = summary;
 
-  const invalidateAll = useInvalidateYearEnd();
-
-  const updateMutation = trpc.historical.update.useMutation({
-    onSuccess: invalidateAll,
-  });
-  const upsertNoteMutation = trpc.historical.upsertNote.useMutation({
-    onSuccess: invalidateAll,
-  });
+  const utils = trpc.useUtils();
+  const refresh = { onSuccess: () => utils.invalidate() };
+  const updateMutation = trpc.historical.update.useMutation(refresh);
+  const upsertNoteMutation = trpc.historical.upsertNote.useMutation(refresh);
   // Each person's salary and bonus for a year have their own table.
-  const upsertSalaryMutation = trpc.historical.upsertSalary.useMutation({
-    onSuccess: invalidateAll,
-  });
+  const upsertSalaryMutation =
+    trpc.historical.upsertSalary.useMutation(refresh);
 
   const toggleGroup = (group: ColumnGroup) => {
     setHiddenGroups((prev) => {

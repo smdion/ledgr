@@ -276,7 +276,7 @@ export function WhatIfTab() {
   const [planName, setPlanName] = useState("");
   const duplicateProfile = trpc.budget.duplicateProfile.useMutation({
     onSuccess: (created) => {
-      utils.budget.invalidate();
+      void utils.invalidate();
       setDuplicateName("");
       toast.success(`Created budget profile "${created.name}"`);
     },

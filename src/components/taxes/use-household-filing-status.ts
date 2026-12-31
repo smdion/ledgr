@@ -16,11 +16,7 @@ export function useHouseholdFilingStatus() {
     {
       writeVia: async (value) => {
         await upsert.mutateAsync({ key: SK_TAX_FILING_STATUS, value });
-        await Promise.all([
-          utils.paycheck.invalidate(),
-          utils.contribution.invalidate(),
-          utils.projection.invalidate(),
-        ]);
+        await utils.invalidate();
       },
     },
   );

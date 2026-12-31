@@ -14,33 +14,23 @@ export function useTaxBucketsProjection(
   const { queryInput: contributionPick } = useEffectiveContributionProfileId();
   const { queryInput: salaryPick } = useEffectiveSalaryProfileId();
   // Fetched only for "At Retirement", so "now" never pays for the projection.
-  // Never stale: it reads what other pages write (a basis edit on
-  // Performance), which invalidate only "now".
   const atRetirementQuery =
     trpc.projection.readings.getTaxBucketsAtRetirement.useQuery(
       {
         selection: profileSelectionFrom({ ...contributionPick, ...salaryPick }),
       },
-      { enabled: view === "atRetirement", staleTime: 0 },
+      { enabled: view === "atRetirement" },
     );
-  // A basis or separation edit moves both views.
-  const invalidate = () =>
-    Promise.all([
-      utils.projection.readings.getTaxBuckets.invalidate(),
-      utils.projection.readings.getTaxBucketsAtRetirement.invalidate(),
-    ]);
-
-  const updateRothBasis = trpc.taxBuckets.updateRothBasis.useMutation({
-    onSuccess: invalidate,
-  });
-  const updateSeparationDate = trpc.taxBuckets.updateSeparationDate.useMutation(
-    { onSuccess: invalidate },
-  );
+  // The plan reads the basis and the separation date.
+  const refresh = { onSuccess: () => utils.invalidate() };
+  const updateRothBasis = trpc.taxBuckets.updateRothBasis.useMutation(refresh);
+  const updateSeparationDate =
+    trpc.taxBuckets.updateSeparationDate.useMutation(refresh);
   const batchUpdateRothBasis = trpc.taxBuckets.batchUpdateRothBasis.useMutation(
     {
       onSuccess: () => {
         setShowBulkBasis(false);
-        return invalidate();
+        return utils.invalidate();
       },
     },
   );
