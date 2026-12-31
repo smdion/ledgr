@@ -32,6 +32,18 @@ Settled product and architecture choices. A changed decision replaces its entry;
 - **Withdrawal orders and Roth conversions rank by after-tax value.** (12-24)
 - **Returns come from public market history,** or Vanguard's forecast by choice. Ledgr works out correlations from the same history. Restricted publisher figures stay out. (12-19, 12-21)
 - **All nine spending strategies and Simple tax mode stay.** The strategies cite Morningstar. (12-27)
+- **Each profile has one growth choice,** for the plan and the Simulation. New profiles start on Balanced. The upgrade asks which choice each existing profile gets. (12-27)
+- **Growth rates typed by age are one of those choices.** They are one set for the household. (12-27)
+- **Only a brokerage account can be Portfolio money.** (12-27)
+- **The Medicare surcharge reads retired years only,** and the same Medicare month as the HSA limit. A conversion's Medicare surcharge is charged once. A note says when no brokerage can pay its tax. (12-27)
+- **The Salary Cap is in today's dollars.** (12-27)
+- **In a retirement year, a lump sum for a Retirement brokerage covers that year's need first.** Under a strategy that sets the withdrawal from the balance, it goes in whole, unless "Social Security comes out of this amount" is on. (12-27)
+- **Raises follow inflation.** (12-27)
+- **Locked money is drawn last,** with the 10% penalty shown on the year. No account has its own switch for it. "Unmet" means nothing is left. (12-27)
+- **Household brokerage money is taken by balance.** A conversion is a whole-dollar amount, or the whole Traditional balance when all of it fits. The sale that pays its tax is worked out directly, not searched for. (12-27)
+- **A year's contributions have one path.** The working-year routing lever goes. (12-27)
+- **Remove Required Withdrawal Smoothing and six small levers.** (12-27)
+- **Everyone sees the tax behind a year. The Retirement page leads with the answer.** (12-27)
 
 ## Limits
 
@@ -67,6 +79,7 @@ Settled product and architecture choices. A changed decision replaces its entry;
 - **Controls show only to people who can save them.** (12-25)
 - **A viewer's visit still records a milestone reached.** (12-27)
 - **The one-time setup code guards the first admin,** in place of a gate that remembers it closed. A throttled local admin stays for emergencies. (12-11, 12-27)
+- **The demo runs only as its own server.** (12-27)
 - **Only an admin exports or restores a backup.** A restore never changes who can sign in. (12-27)
 - **Development sign-in never reaches production.** Sessions last 4 hours. (11-01, 11-10)
 - **Outside addresses are checked.** Only the admin's Actual server and the operator's sign-in server can be private. Tax data comes only from GitHub. (11-05 to 11-11)
@@ -84,6 +97,7 @@ Settled product and architecture choices. A changed decision replaces its entry;
 - **The Wealth Score is Money Guy's accumulator score,** with their bands and a three-year average income. No score shows without income. (12-27)
 - **Net Worth keeps the share of income earned beside it,** under its own name and with the years on record. (12-29)
 - **Money Guy's and Fidelity's checkpoint tables both stay.** (11-02)
+- **Growth follows Know Your Number:** the primary person's age today sets the rate, until the year they turn 65. From then on it is 5.5%, whenever the plan retires. Money Guy publishes no rate for each year past 65, so that change is Ledgr's own step, and the page says so. Balanced supplies the swings. (12-27)
 
 ## Code and releases
 
@@ -109,31 +123,19 @@ All 12-27 unless dated.
 
 **Defaults**
 
-- Raises follow inflation.
 - Ledgr asks for a new brokerage account's category and a missing filing status.
 - No budget means no verdict.
 
 **Projection and Simulation**
 
-- Each profile has one growth choice, for the plan and the Simulation. New profiles start on Balanced. The upgrade asks which choice each existing profile gets.
-- Growth rates typed by age are one of those choices. They are one set for the household.
 - A mix's return source, history or Vanguard's forecast, stays as it is today.
 - Every year draws the spending that pay doesn't cover, and shows what it can't draw.
 - A job pays in the months between its own dates, read against today. A part year counts in months. (12-21)
-- Locked money is drawn last, with the 10% penalty shown on the year. No account has its own switch for it. "Unmet" means nothing is left.
-- Only a brokerage account can be Portfolio money.
-- Household brokerage money is taken by balance. A conversion is a whole-dollar amount, or the whole Traditional balance when all of it fits. The sale that pays its tax is worked out directly, not searched for.
-- The Medicare surcharge reads retired years only, and the same Medicare month as the HSA limit.
-- The Salary Cap is in today's dollars. A lump sum in a retirement year covers that year's need first.
 - The plan's notes say what the plan did.
 - Income tax comes from the rate table. A linked mortgage payment stays flat.
 - A year with one spouse retired takes the year's tax, not the withholding.
-- A year's contributions have one path. The working-year routing lever goes.
-- A conversion's Medicare surcharge is charged once. A note says when no brokerage can pay its tax.
-- Remove Required Withdrawal Smoothing and six small levers.
 - Social Security is one amount, at full retirement age.
 - "Changes by year" belongs to the profile.
-- Everyone sees the tax behind a year. The Retirement page leads with the answer.
 
 **Limits and pay**
 
@@ -161,8 +163,6 @@ All 12-27 unless dated.
 - **The bridge is the last v0.12 release, with conversions only.** v0.13.0 refuses anything older, before changing it.
 - No migration ships between them. What the bridge read stays one more release.
 - After the bridge, bad stored data stops with a clear error.
-- A one-time setup code protects a new install.
-- The demo runs only as its own server.
 - Budget links that never sent anything go. A push never becomes a pull. A save names what wasn't sent. The bridge asks once about investment links that pull.
 - A pull gives each owner's part of an account its own linked balance.
 - Turning a budget item into a goal keeps its amount: each Budget profile's goal gets that profile's own amount.
@@ -174,7 +174,6 @@ All 12-27 unless dated.
 **Money Guy**
 
 - Where Ledgr mirrors Money Guy, it matches what they publish.
-- Growth follows Know Your Number: the primary person's age today sets the rate, until the year they turn 65. From then on it is 5.5%, whenever the plan retires. Money Guy publishes no rate for each year past 65, so that change is Ledgr's own step, and the page says so. Balanced supplies the swings.
 - The savings target and a couple's accumulator score use the household's average age.
 - A card shows Money Guy's five levels of wealth above the Order of Operations. Money Guy's names are credited. The tests Money Guy doesn't publish are stated on the card as Ledgr's own.
 
