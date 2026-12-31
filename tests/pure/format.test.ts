@@ -13,12 +13,12 @@ import {
   formatDate,
   compactCurrency,
   formatNumber,
-  buildAccountLabel,
   accountDisplayName,
   maskedAmount,
   maskAmountsInText,
   MASKED_AMOUNT_PATTERN,
 } from "@/lib/utils/format";
+import { buildAccountLabel } from "@/lib/utils/account-name";
 import {
   formatSyncResultToast,
   withKeptTargets,

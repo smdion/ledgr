@@ -15,7 +15,8 @@ import type {
   resolveTaxParams,
   TaxSection,
 } from "@/lib/pure/tax/resolve-tax-params";
-import type { Decimal } from "@/lib/pure/tax/tax-multiplier";
+
+type Decimal = string | null | undefined;
 
 type ResolvedTax = ReturnType<typeof resolveTaxParams>;
 
