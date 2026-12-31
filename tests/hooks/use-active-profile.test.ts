@@ -1,8 +1,7 @@
 /**
  * The active Contribution, Salary and Retirement Profile in the browser: read from the kind's own
- * list, switched through the kind's own setActive. A switch must invalidate every downstream query
- * that reads the profile's data as an implicit input, or the rest of the app keeps showing numbers
- * computed under the previous active profile until an unrelated navigation refetches them.
+ * list, switched through the kind's own setActive. A switch must refresh every query, as most read
+ * the active profile without naming it, or a page keeps numbers worked out under the last one.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
@@ -27,41 +26,23 @@ const LISTED = [
   { id: 2, isActive: false },
 ];
 
-const BY_EVERY_KIND = [
-  "projection.invalidate",
-  "netWorth.invalidate",
-  "retirement.invalidate",
-  "brokerage.invalidate",
-  "budget.invalidate",
-  "savings.invalidate",
-] as const;
-const BY_PAY = [
-  ...BY_EVERY_KIND,
-  "contribution.invalidate",
-  "paycheck.invalidate",
-  "contribution.accounts.invalidate",
-] as const;
-
 describe.each([
   {
     hook: useActiveContributionProfile,
     list: "contributionProfile.list" as const,
     setActive: "contributionProfile.setActive" as const,
-    stale: ["contributionProfile.invalidate", ...BY_PAY] as const,
   },
   {
     hook: useActiveSalaryProfile,
     list: "salaryProfile.list" as const,
     setActive: "salaryProfile.setActive" as const,
-    stale: ["salaryProfile.invalidate", ...BY_PAY] as const,
   },
   {
     hook: useActiveRetirementProfile,
     list: "retirement.retirementProfiles.list" as const,
     setActive: "retirement.retirementProfiles.setActive" as const,
-    stale: BY_EVERY_KIND,
   },
-])("$hook.name", ({ hook, list, setActive, stale }) => {
+])("$hook.name", ({ hook, list, setActive }) => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
@@ -90,13 +71,13 @@ describe.each([
     expect(renderHook(() => hook()).result.current[0]).toBe(2);
   });
 
-  it("invalidates every downstream query on a switch", () => {
+  // A list of queries left out the Dashboard's "Saved so far this year" once.
+  it("refreshes every query on a switch, as applying a Plan does", () => {
     const { result } = renderHook(() => hook());
     act(() => {
       result.current[1](2);
     });
-    for (const path of stale)
-      expect(utilsCalls(path), path).not.toHaveLength(0);
+    expect(utilsCalls("invalidate")).toHaveLength(1);
   });
 });
 

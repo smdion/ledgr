@@ -12,22 +12,8 @@ export function useActiveContributionProfile(): ActiveProfileChoice<
 > {
   const utils = trpc.useUtils();
   const setActive = trpc.contributionProfile.setActive.useMutation({
-    // Switching the active profile changes input data for every router below,
-    // so their cached results are stale; the list mirrors
-    // ContributionProfileManager's invalidateProfileDeps plus budget's.
-    onSuccess: () =>
-      Promise.all([
-        utils.contributionProfile.invalidate(),
-        utils.contribution.invalidate(),
-        utils.paycheck.invalidate(),
-        utils.projection.invalidate(),
-        utils.netWorth.invalidate(),
-        utils.retirement.invalidate(),
-        utils.brokerage.invalidate(),
-        utils.budget.invalidate(),
-        utils.savings.invalidate(),
-        utils.contribution.accounts.invalidate(),
-      ]),
+    // Most queries read the active profile without naming it, so each may be stale.
+    onSuccess: () => utils.invalidate(),
   });
   const { data: profiles } = trpc.contributionProfile.list.useQuery();
   return activeProfileChoice(profiles, setActive);
