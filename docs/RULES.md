@@ -188,13 +188,12 @@ Plain words, short sentences, active voice. Say what the user sees. Use the prod
 ## Not true yet
 
 These rules state where Ledgr is going. The code doesn't follow them yet. Don't build on the old behaviour, and
-don't add to it. **Don't remove an old protection early either: it stays until its replacement lands.** That covers
-the lenient readers and converters. Each item leaves this list in the change that makes it true.
+don't add to it. **Don't remove an old protection early either: it stays until its replacement lands.** Each item
+leaves this list in the change that makes it true.
 
 - **Coverage.** Code still exists for several "not covered" items, and some have no "not covered" line yet.
 - **Missing is missing.** Some totals and calculations still count a missing figure as $0. FALLBACKS.md lists them.
-- **A tax year is whole.** A year added by hand in an earlier version can still lack a tax table until the bridge
-  release.
+- **A tax year is whole.** A year added by hand in an earlier version can still lack a tax table.
 - **Store what was typed.** A closed year's Net Worth row keeps copies of totals.
 - **Security.** A demo-only server on SQLite serves the one database it is given.
 - **Code standards.** Some work that needs the database still lives in router procedures.
@@ -202,5 +201,4 @@ the lenient readers and converters. Each item leaves this list in the change tha
   A few reads have no full order, so the two databases can list rows differently. A mortgage payment counts from
   12:00 UTC on its day. A negative balance, or a budget amount that isn't a number, counts as $0
   with a note.
-- **Old data.** Converters and readers for every version back to the first are still in the code until the stop.
 - **Tests.** No test follows a household from typing to the answer.

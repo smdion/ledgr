@@ -435,25 +435,24 @@ Only an admin exports, imports or restores a backup, and none of them changes wh
 
 **Migrations.** Each database has its own folder, `drizzle/` and `drizzle-sqlite/`, with the same tags. The first migration is a squashed baseline. At startup `db-migrate.ts`:
 
-1. Refuses a database from a newer Ledgr, and one older than the baseline. The message names the release to start first.
+1. Refuses any database but a new one, one on its own journal, and one that recorded every migration of v0.12.8 (`installState`). Each refusal says what to do, and changes nothing. The list is `src/lib/db/migrate/bridge-line.json`, each migration by its file's hash. A lost record is refused too: the tables can't show whether v0.12.8 converted the data.
 2. Takes a backup, and refuses to migrate without one unless the operator sets `LEDGR_SKIP_PREMIGRATION_BACKUP=true`.
 3. Runs every pending migration in one transaction, and checks the schema before it commits.
 4. Reconciles the shipped tax data ([Tax data by year](#tax-data-by-year)).
 
-A migration that rewrites data runs a **converter**: a function in `src/lib/db/migrate/`, registered by migration tag in `MIGRATION_CONVERTERS`. The one exception is a change that must happen once, because the same value chosen later is meant: it is the tag's SQL, plus a restore step for backups from before the tag. There are two: `clearZeroSocialSecurity` in `backup-transforms.ts`, for tag 0013's stored $0 of Social Security, and `fillCountsAs` in `restore-counts-as.ts`, for tag 0019's "Counts as" on each budget line.
+A migration that rewrites data runs a **converter**: a function in `src/lib/db/migrate/`, registered by migration tag in `MIGRATION_CONVERTERS`. The one exception is a change that must happen once, because the same value chosen later is meant: it is the tag's SQL, plus a restore step for backups from before the tag. No tag has a converter or such a step today. A tag that drops a column names it in `DROPPED_COLUMNS` (`src/lib/db/backup/restore-conversions.ts`), so a restore takes it off an older backup's rows.
 
-**Backups.** An export is one JSON file: a schema version (the newest migration tag), the source database kind, and most tables (`exportBackup`, `src/lib/db/backup/version-logic.ts`). Caches, the change log, saved versions, the request log and fetched tax-data files are left out (`EXCLUDED_TABLES`). An import runs `transformBackupToCurrentSchema` (`backup-transforms.ts`), which walks an older backup up through every converter. A saved version inside the database (`state_versions`) is restored through the same walk. The server's start also converts each older one in place, through that walk (`saved-version-conversion.ts`).
+**Backups.** An export is one JSON file: a schema version (the newest migration tag), the source database kind, and most tables (`exportBackup`, `src/lib/db/backup/version-logic.ts`). Caches, the change log, saved versions, the request log and fetched tax-data files are left out (`EXCLUDED_TABLES`). An import runs `transformBackupToCurrentSchema` (`backup-transforms.ts`). It refuses a backup from before v0.12.8 or from a newer Ledgr (`backup-version.ts`), and runs every converter on the rest. A saved version inside the database (`state_versions`) is restored the same way.
 
-**Two rules that guard stored data, until the stop at v0.13.0.**
+**Two rules that guard stored data.**
 
-- **What a converter can decide by.** A converter runs again on every restore, so it must write nothing when run on its own output (`tests/db/converter-replay.ts`). It decides by structure, such as a missing column, key or row, or by a value from a fixed list. It never infers a unit, or "already converted", from the size of a number. It reads only its own tables and its own constants (Social Security's shares by claiming age are law, so the v0.12.2 converter reads the engine's in `lib/config/social-security.ts`; the v0.12.8 one for Performance runs the live `performanceTotals`, to refuse unless it gives the totals Performance shows), and deletes by an explicit list. The v0.12.8 one for yearly limits lists the ones Ledgr uses instead, and copies each other one to a setting before it goes. The v0.12.8 ones for values no save takes (`v0128-held-values.ts`) are the other exception: each calls the app's own reader of the value, limits included, and stores what it returns. Rows it cannot convert make it refuse (`converter-refusal.ts`): the upgrade changes nothing and names the rows.
+- **What a converter can decide by.** A converter runs again on every restore, so it must write nothing when run on its own output (`tests/db/converter-replay.ts`). It decides by structure, such as a missing column, key or row, or by a value from a fixed list. It never infers a unit, or "already converted", from the size of a number. It reads only its own tables and its own constants, and deletes by an explicit list. Rows it cannot convert make it refuse (`converter-refusal.ts`): the upgrade changes nothing and names the rows.
 - **A backup's closed-set values.** A restore or import checks every text column that holds a value from a fixed set, before it writes anything (`src/lib/db/backup/closed-set-columns.ts`). A value outside its set goes in as it is where a screen sets that column again: the pages that need it stop, and the Versions page names it. In any other column it refuses the whole restore, and today's data stays. A link whose parent row the backup lacks is cleared where a delete would have cleared it (`restore-dangling-links.ts`).
 
 **Locks.** Write transactions run one at a time, on both databases. On PostgreSQL each takes the household's one lock as its first statement (`src/lib/db/household-lock.ts`); SQLite queues them (`sqlite-transactions.ts`). So two people saving at the same moment wait for each other for a few milliseconds, and for the length of a restore or an import, which first waits for a running backup to end. A page view never waits for the lock. A backup or a saved version reads one snapshot and doesn't take it. A read-merge-write of stored JSON happens in one transaction and reads its row under the row's own lock (`src/server/data/lock-row.ts`), so a single-statement save of that row waits too. Nothing fetches inside a transaction.
 
 **Odd today.**
 
-- Most converters can no longer run on a live upgrade. They exist to restore old backups.
 - A few tables and columns have no reader or writer.
 
 ## Tax data by year
@@ -553,10 +552,9 @@ Figures are worked out when read, with these exceptions:
 - **`net_worth_annual`.** A closed year's facts that cannot be rebuilt: cash, the home's value, other assets and debts, income, taxes and the FI target. It also holds copies of totals. **Changes.**
 - **`year_close_records`.** What the plan and pay said on the day of a close. It is never rebuilt.
 - **`performance_history`.** Money and returns no account's record holds. Nothing else can give them back.
-- **`annual_performance_before_bridge`.** The yearly totals older versions stored, as the upgrade read them, kept to repair a fault in the conversion. Only the converter reads it, to see that it has run. **Changes.**
-- **`loan_home_values_before_bridge`.** The home values older versions stored on each loan, as the upgrade read them, kept to repair a fault in the conversion. Only the converter reads it, to see that it has run. **Changes.**
+- **`annual_performance_before_bridge`.** The yearly totals versions before v0.12.8 stored, as its upgrade read them, kept to repair a fault in the conversion. Nothing reads it. **Changes.**
+- **`loan_home_values_before_bridge`.** The home values versions before v0.12.8 stored on each loan, as its upgrade read them, kept to repair a fault in the conversion. Nothing reads it. **Changes.**
 - **A utility's monthly cost filled from the budget app** (`utility_reading`). The budget app's transactions do not reach back far enough to rebuild it.
-- **An account's label.** The server builds it from the owner, type and institution, and stores it.
 
 Two more facts. An account type is stored as text and checked against the config, so a new type needs no migration. The Simulation's shipped mixes and asset classes are seeded only into empty tables.
 
@@ -709,8 +707,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 - Turning a budget item into a savings goal keeps its amount: each Budget profile's goal gets that profile's own amount.
 - A bank account that returns to the feed is never paired without asking.
 
-**Old data: one bridge, one stop**
+**Old data**
 
-- The last v0.12 release is the bridge. It converts all stored data and adds no features.
-- v0.13.0 opens only data and backups from the bridge or newer. It refuses anything older before changing it, with one message that names the release to start first.
-- After the stop, the converters, the walk through old backups and the lenient readers are deleted. Bad stored data stops with a clear message.
+- The release after v0.13.0 drops what v0.12.8 kept for a repair: the columns its conversions read, and the two tables whose names end in `_before_bridge`.
