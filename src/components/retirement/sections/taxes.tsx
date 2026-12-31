@@ -19,7 +19,9 @@ import { MAX_TAX_MULTIPLIER } from "@/lib/constants";
 import { readTaxMultiplier } from "@/lib/pure/tax/tax-multiplier";
 import { HSA_DRAW_TREATMENT } from "@/lib/config/eligibility-labels";
 import { RunBadge } from "../run-badge";
+import { Button } from "@/components/ui/button";
 import { InlineEdit } from "@/components/ui/inline-edit";
+import { TextAction } from "@/components/ui/text-action";
 import { formatPercent } from "@/lib/utils/format";
 import { taxTypeTextColor } from "@/lib/utils/colors";
 import { getDefaultDecumulationOrder } from "@/lib/config/account-types";
@@ -227,12 +229,13 @@ export function TaxesSection({
                 </span>
                 <HelpTip text="Searches your own real tax brackets for the target that leaves the most after-tax value in today's dollars. That value is spending in retirement plus the money left after tax at the end of the projection. That money is valued as if sold, so an heir's step-up in basis isn't counted. It first prefers targets that leave the least spending unmet. Recomputed from your current settings — not a one-time suggestion." />
                 {isEditable && (
-                  <button
+                  <Button
+                    variant="secondary"
+                    size="xs"
                     onClick={applyRecommendedTarget}
-                    className="text-caption bg-accent/10 text-accent hover:bg-accent/20 rounded px-1.5 py-0.5"
                   >
                     Apply
-                  </button>
+                  </Button>
                 )}
                 {ownRateYears !== "" && (
                   <span className="text-micro text-faint w-full">
@@ -292,17 +295,17 @@ export function TaxesSection({
           disabled={!isEditable}
         />
         {settings.withdrawalOrder != null && isEditable && (
-          <button
-            type="button"
+          <TextAction
+            tone="muted"
             onClick={() =>
               upsertSettings.mutate(
                 buildSettingsPatch(settings, { withdrawalOrder: null }),
               )
             }
-            className="text-caption text-faint hover:text-secondary mt-1.5 underline"
+            className="mt-1.5"
           >
             Reset to default order
-          </button>
+          </TextAction>
         )}
 
         {routingMode === "percentage" && (

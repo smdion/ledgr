@@ -1,5 +1,7 @@
 import { HelpTip } from "@/components/ui/help-tip";
+import { Button } from "@/components/ui/button";
 import { SectionHeading } from "@/components/ui/section-heading";
+import { TextAction } from "@/components/ui/text-action";
 
 export type OverridesHeaderProps = {
   /** Opens or closes the wizard; absent where this viewer can add no change. */
@@ -25,17 +27,14 @@ export function OverridesHeader({
         )}
       </div>
       {onToggle && (
-        <button
+        <Button
           type="button"
+          variant={showWizard ? "secondary" : "primary"}
+          size="sm"
           onClick={onToggle}
-          className={`rounded px-3 py-1 text-xs font-medium transition-colors ${
-            showWizard
-              ? "bg-surface-strong text-muted hover:text-primary"
-              : "bg-indigo-600 text-white hover:bg-indigo-700"
-          }`}
         >
           {showWizard ? "Cancel" : "+ Add a change"}
-        </button>
+        </Button>
       )}
     </div>
   );
@@ -93,24 +92,18 @@ export function OverrideList({ allOverrides }: OverrideListProps) {
           </div>
           <span className="ml-2 flex shrink-0 items-center gap-1">
             {item.onEdit && (
-              <button
-                type="button"
-                className="text-muted hover:text-primary"
-                onClick={item.onEdit}
-                aria-label="Edit"
-              >
+              <TextAction tone="muted" onClick={item.onEdit} aria-label="Edit">
                 &#9998;
-              </button>
+              </TextAction>
             )}
             {item.onDelete && (
-              <button
-                type="button"
-                className="text-muted hover:text-red-700"
+              <TextAction
+                tone="danger"
                 onClick={item.onDelete}
                 aria-label="Delete"
               >
                 ×
-              </button>
+              </TextAction>
             )}
           </span>
         </div>

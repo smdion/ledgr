@@ -4,6 +4,7 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { SIMULATION_RUN_SETTINGS_LABELS as LABELS } from "@/lib/config/display-labels/simulation-run-settings";
 import { PillBtn, LabeledPillGroup } from "@/components/ui/pill-btn";
+import { TextAction } from "@/components/ui/text-action";
 import type { ProjectionState } from "../projection-table-types";
 import type { SimulationTaxMode } from "@/lib/constants/simulation-tax-modes";
 import { TrialsSelect } from "./trials-select";
@@ -47,13 +48,13 @@ export function SimulationSettings({ state }: { state: ProjectionState }) {
         {pill("simple", LABELS.taxModes.simple)}
         {pill("advanced", LABELS.taxModes.advanced)}
       </LabeledPillGroup>
-      <button
-        type="button"
+      <TextAction
+        tone="link"
         onClick={() => setShowMethodology(true)}
-        className="text-caption whitespace-nowrap text-blue-500 underline hover:text-blue-600"
+        className="whitespace-nowrap"
       >
         How does this work?
-      </button>
+      </TextAction>
     </>
   );
 }

@@ -2,6 +2,7 @@ import type {
   AssetClassOverride,
   SimulationInputs,
 } from "./mc-simulation-types";
+import { TextAction } from "@/components/ui/text-action";
 import { AssetClassTable } from "./mc-asset-classes";
 import { ClassFiguresAbout } from "./class-figures-about";
 import type { Dispatch, SetStateAction } from "react";
@@ -47,39 +48,23 @@ export function AssetClassSection({
         {onAssetClassOverridesChange && !editing && (
           <div className="flex gap-1.5">
             {hasOverrides && (
-              <button
-                type="button"
-                onClick={resetOverrides}
-                className="text-caption text-amber-800 underline hover:text-amber-700"
-              >
+              <TextAction tone="muted" onClick={resetOverrides}>
                 Reset
-              </button>
+              </TextAction>
             )}
-            <button
-              type="button"
-              onClick={startEditing}
-              className="text-caption text-blue-600 underline hover:text-blue-800"
-            >
+            <TextAction tone="link" onClick={startEditing}>
               Edit
-            </button>
+            </TextAction>
           </div>
         )}
         {editing && (
           <div className="flex gap-1.5">
-            <button
-              type="button"
-              onClick={cancelEditing}
-              className="text-caption text-muted hover:text-secondary underline"
-            >
+            <TextAction tone="muted" onClick={cancelEditing}>
               Cancel
-            </button>
-            <button
-              type="button"
-              onClick={applyEdits}
-              className="text-caption font-medium text-blue-600 underline hover:text-blue-800"
-            >
+            </TextAction>
+            <TextAction tone="link" onClick={applyEdits}>
               Apply
-            </button>
+            </TextAction>
           </div>
         )}
       </div>

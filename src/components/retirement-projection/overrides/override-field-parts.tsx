@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import type { AccumOverride, DecumOverride } from "../types";
 import type { ProjectionState } from "../projection-table-types";
 import { LumpSumForm } from "../lump-sum-form";
@@ -80,8 +81,10 @@ export function ResetFields({
         profiles&apos;. Salary and budget changes stay.
       </p>
       <div className="flex gap-2">
-        <button
+        <Button
           type="button"
+          variant="danger"
+          size="sm"
           onClick={() => {
             if (isPostRetirement) {
               state.setDecumOverrides((prev) =>
@@ -98,17 +101,17 @@ export function ResetFields({
             }
             resetWizard();
           }}
-          className="rounded bg-red-600 px-3 py-1.5 text-xs text-white hover:bg-red-700"
         >
           Reset from {selectedYear}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant="secondary"
+          size="sm"
           onClick={resetWizard}
-          className="text-muted hover:text-primary px-3 py-1.5 text-xs"
         >
           Cancel
-        </button>
+        </Button>
       </div>
     </>
   );

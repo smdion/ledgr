@@ -1198,9 +1198,6 @@
     "@typescript-eslint/consistent-type-assertions": {
       "count": 5
     },
-    "ratchet/no-raw-button": {
-      "count": 3
-    },
     "ratchet/no-raw-input": {
       "count": 3
     },
@@ -1208,17 +1205,9 @@
       "count": 1
     }
   },
-  "src/components/retirement-projection/overrides/override-field-parts.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 2
-    }
-  },
   "src/components/retirement-projection/overrides/override-forms.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 3
-    },
-    "ratchet/no-raw-button": {
-      "count": 4
     },
     "ratchet/no-raw-input": {
       "count": 7
@@ -1234,15 +1223,10 @@
       "count": 2
     },
     "ratchet/no-raw-button": {
-      "count": 4
+      "count": 1
     },
     "ratchet/no-raw-input": {
       "count": 1
-    }
-  },
-  "src/components/retirement-projection/overrides/overrides-list.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 3
     }
   },
   "src/components/retirement-projection/overrides/overrides-panel.tsx": {
@@ -1259,9 +1243,6 @@
     }
   },
   "src/components/retirement-projection/projection-card/coast-fire-custom-age.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
-    },
     "ratchet/no-raw-input": {
       "count": 1
     }
@@ -1269,9 +1250,6 @@
   "src/components/retirement-projection/projection-card/engine-notices.tsx": {
     "ratchet/no-abbreviation": {
       "count": 4
-    },
-    "ratchet/no-raw-button": {
-      "count": 1
     }
   },
   "src/components/retirement-projection/projection-card/loader-strip.tsx": {
@@ -1286,11 +1264,6 @@
   },
   "src/components/retirement-projection/projection-card/report-controls.tsx": {
     "ratchet/no-abbreviation": {
-      "count": 1
-    }
-  },
-  "src/components/retirement-projection/projection-card/simulation-settings.tsx": {
-    "ratchet/no-raw-button": {
       "count": 1
     }
   },
@@ -1328,29 +1301,14 @@
       "count": 2
     }
   },
-  "src/components/retirement-projection/projection-loader.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 3
-    }
-  },
   "src/components/retirement-projection/report/report-assumptions-summary.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     }
   },
-  "src/components/retirement-projection/report/report-gate-modal.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 2
-    }
-  },
   "src/components/retirement-projection/retirement-year-line.tsx": {
     "ratchet/no-abbreviation": {
       "count": 1
-    }
-  },
-  "src/components/retirement-projection/simulation/mc-asset-class-section.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 4
     }
   },
   "src/components/retirement-projection/simulation/mc-assumptions-toggle.tsx": {
@@ -1359,9 +1317,6 @@
     }
   },
   "src/components/retirement-projection/simulation/mc-scenario-inputs.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 3
-    },
     "ratchet/no-raw-input": {
       "count": 1
     },
@@ -1558,9 +1513,6 @@
   "src/components/retirement/sections/per-phase-budget.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 2
-    },
-    "ratchet/no-raw-button": {
-      "count": 1
     }
   },
   "src/components/retirement/sections/rmd-handling.tsx": {
@@ -1584,9 +1536,6 @@
   "src/components/retirement/sections/taxes.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 2
     }
   },
   "src/components/retirement/sections/withdrawal-splits.tsx": {
@@ -1598,9 +1547,6 @@
     },
     "ratchet/no-config-reach-through": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 3
     },
     "ratchet/no-raw-input": {
       "count": 1

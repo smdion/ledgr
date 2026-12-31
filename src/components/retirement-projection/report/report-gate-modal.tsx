@@ -5,6 +5,7 @@
  *  simulation). Modal keeps it out of a printed page. */
 import type { ReportGateFailure } from "@/lib/pure/advice/report/mc-freshness";
 import { reportGateFailureMessage } from "@/lib/pure/advice/report/mc-freshness";
+import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 
 export function ReportGateModal({
@@ -34,22 +35,18 @@ export function ReportGateModal({
         {reportGateFailureMessage(failure)}
       </p>
       <div className="flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="text-secondary hover:text-primary px-3 py-1.5 text-xs"
-        >
+        <Button type="button" variant="secondary" size="sm" onClick={onCancel}>
           Close
-        </button>
+        </Button>
         {canRunSimulation && (
-          <button
+          <Button
             type="button"
+            size="sm"
             onClick={onRunSimulation}
             disabled={isRunning}
-            className="rounded bg-blue-600 px-3 py-1.5 text-xs text-white hover:bg-blue-700 disabled:opacity-50"
           >
             {isRunning ? "Running…" : "Run the simulation"}
-          </button>
+          </Button>
         )}
       </div>
     </Modal>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { formatCurrency, currencyOrDash } from "@/lib/utils/format";
 import { trpc } from "@/lib/trpc";
 import type { SalaryEntryMap } from "@/lib/pure/household/compensation";
@@ -47,17 +48,17 @@ export function SimpleNumberForm({
           className="border-strong mt-0.5 block w-full rounded border px-2 py-1.5 text-sm"
         />
       </label>
-      <button
+      <Button
         type="button"
+        size="sm"
         onClick={() => {
           const num = parseFloat(value);
           if (isNaN(num) || num <= 0) return;
           onSubmit(num, notes);
         }}
-        className="rounded bg-indigo-600 px-4 py-1.5 text-xs text-white hover:bg-indigo-700"
       >
         Save
-      </button>
+      </Button>
     </div>
   );
 }
@@ -99,13 +100,9 @@ export function RoutingForm({
           className="border-strong mt-0.5 block w-full rounded border px-2 py-1.5 text-sm"
         />
       </label>
-      <button
-        type="button"
-        onClick={() => onSubmit(mode, notes)}
-        className="rounded bg-indigo-600 px-4 py-1.5 text-xs text-white hover:bg-indigo-700"
-      >
+      <Button type="button" size="sm" onClick={() => onSubmit(mode, notes)}>
         Save
-      </button>
+      </Button>
     </div>
   );
 }
@@ -249,8 +246,9 @@ export function SalaryOverrideForm({
             className="border-strong mt-0.5 block w-full rounded border px-2 py-1.5 text-sm"
           />
         </label>
-        <button
+        <Button
           type="button"
+          size="sm"
           onClick={() => {
             if (resolvedSalary === null || resolvedSalary <= 0) return;
             const picked = salaryProfile ?? contributionProfile;
@@ -263,10 +261,9 @@ export function SalaryOverrideForm({
                 : notes,
             });
           }}
-          className="rounded bg-indigo-600 px-4 py-1.5 text-xs text-white hover:bg-indigo-700"
         >
           Save
-        </button>
+        </Button>
       </div>
       {contributionProfile?.summary && (
         <p className="text-caption text-faint">
@@ -399,8 +396,9 @@ export function BudgetOverrideForm({
             className="border-strong mt-0.5 block w-full rounded border px-2 py-1.5 text-sm"
           />
         </label>
-        <button
+        <Button
           type="button"
+          size="sm"
           onClick={() => {
             if (annualBudget <= 0) return;
             const profileNote =
@@ -409,10 +407,9 @@ export function BudgetOverrideForm({
                 : notes;
             onSubmit(annualBudget, profileNote);
           }}
-          className="rounded bg-indigo-600 px-4 py-1.5 text-xs text-white hover:bg-indigo-700"
         >
           Save
-        </button>
+        </Button>
       </div>
       {source === "profile" && selectedProfile && (
         <p className="text-caption text-faint">

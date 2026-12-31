@@ -5,6 +5,8 @@
  * Supports injection (positive) and withdrawal (negative) with individual account targeting.
  */
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { TextAction } from "@/components/ui/text-action";
 import { useToday } from "@/lib/hooks/use-today";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { goldilocksPlan } from "@/lib/pure/advice/goldilocks";
@@ -175,13 +177,9 @@ export function LumpSumForm({
             className="border-strong mt-0.5 block w-full rounded border px-2 py-1 text-sm"
           />
         </label>
-        <button
-          type="button"
-          onClick={handleSubmit}
-          className="rounded bg-emerald-600 px-3 py-1.5 text-xs text-white hover:bg-emerald-700"
-        >
+        <Button type="button" size="sm" onClick={handleSubmit}>
           Add
-        </button>
+        </Button>
       </div>
       {goldilocks && (
         <p className="text-caption text-muted">
@@ -235,24 +233,18 @@ export function LumpSumBadge({
       </div>
       <span className="ml-2 flex items-center gap-1">
         {onEdit && (
-          <button
-            type="button"
-            className={`${mutedClass} hover:text-primary`}
-            onClick={onEdit}
-            aria-label="Edit lump sum"
-          >
+          <TextAction tone="muted" onClick={onEdit} aria-label="Edit lump sum">
             &#9998;
-          </button>
+          </TextAction>
         )}
         {onDelete && (
-          <button
-            type="button"
-            className={`${mutedClass} hover:text-red-700`}
+          <TextAction
+            tone="danger"
             onClick={onDelete}
             aria-label="Remove lump sum"
           >
             ×
-          </button>
+          </TextAction>
         )}
       </span>
     </div>
