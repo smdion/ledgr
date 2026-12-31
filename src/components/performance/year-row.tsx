@@ -149,7 +149,7 @@ export function YearRow({
               </Badge>
             )}
             {!onlyBasis && toCheck > 0 && (
-              <Tooltip content="Figures that don't fit together — expand the year and hover the ⚠ on an account">
+              <Tooltip content="Figures that don't fit together — expand the year and point at or tap the ⚠ on an account">
                 <span className="cursor-help">
                   <Badge color="amber" className="rounded-full">
                     {toCheck} to check
