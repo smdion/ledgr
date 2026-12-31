@@ -152,7 +152,7 @@ export function TaxesSection({
         </div>
       </div>
       {/* Tax controls */}
-      <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm @xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm @md:grid-cols-2 @xl:grid-cols-3">
         <div>
           <span className="text-muted">
             Tax Multiplier
@@ -213,7 +213,10 @@ export function TaxesSection({
                 incomeTops={optimizer?.incomeTops}
               />
             </select>
-            <EngineWarnings warnings={optimizer?.notes ?? []} />
+            <EngineWarnings
+              warnings={optimizer?.notes ?? []}
+              className="mt-1.5"
+            />
             {recommendedTarget != null && (
               <div className="text-caption mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1">
                 <span className="text-faint">

@@ -113,7 +113,7 @@ export function ContributionMethodologySection({
                   {routingMode === "bracket_filling"
                     ? "bracket filling (Traditional to bracket cap, then whichever of Roth or Brokerage is cheaper that year, HSA last)"
                     : routingMode === "waterfall"
-                      ? `waterfall (${waterfallOrder.map((c) => getAccountTypeConfig(c).displayLabel).join(" →")})`
+                      ? `waterfall (${waterfallOrder.map((c) => getAccountTypeConfig(c).displayLabel).join(" → ")})`
                       : "percentage split"}
                   . Enforces required withdrawals, optional Roth conversions, 8
                   dynamic spending strategies (Morningstar), and Medicare
