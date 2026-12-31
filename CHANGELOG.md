@@ -74,6 +74,7 @@ In each entry the new figure is the right one. All the households are made up.
   - Take a couple with two joint IRAs of $7,500 each and no account linked. Both go to the primary person, who has one $7,500 limit. They counted $15,000 a year. They now count $7,500. To fix it, give one of them to the other person on Contributions.
 - **A closed year's tax split follows its own December 31 snapshot.** It used to show the split saved when you closed the year, even if you corrected the snapshot later.
   - Take a 401(k) of $1,600 at the close, corrected to $1,550 afterwards. Historical showed $1,600 of Traditional money. It now shows $1,550.
+- **Historical shows the employer match typed for a whole category.** If a closed year's accounts held no match of their own, Historical showed $0. It now shows the same amount as Performance.
 - **A home nobody entered shows a dash, not $0.** At the upgrade you can see this only on Assets, if you recorded home improvements but no home. No total moves.
 
 **When you change something later**
