@@ -21,10 +21,8 @@ import type * as Relocation from "@/lib/pure/retirement/relocation.types";
 import { earliestSafeMove } from "@/lib/pure/retirement/relocation-earliest-move";
 import { relocationMove } from "@/lib/pure/retirement/relocation-move";
 import { cachedEarliestMove } from "@/server/services/projection/earliest-move-cache";
-import {
-  relocationExpenseSchedule,
-  type TypedAmounts,
-} from "@/lib/pure/retirement/relocation-spending";
+import type { TypedAmounts } from "@/lib/pure/retirement/relocation-amounts";
+import { relocationExpenseSchedule } from "@/lib/pure/retirement/relocation-spending";
 import {
   purchaseCash,
   purchaseImpactByYear,

@@ -17,6 +17,7 @@ import {
 } from "./year-adjustment-budget-cases";
 
 const TAGS = pgJournal.entries.map((e) => e.tag);
+const BELOW_ZERO = ADJUSTMENTS.find(([kind]) => kind.startsWith("S6"))![2];
 
 const backup = (text: boolean, scenarios = SCENARIOS) => ({
   relocation_scenarios: scenarios.map((s) => ({
@@ -90,7 +91,15 @@ describe("the year-adjustment-budget tag", () => {
         dialect,
         "2026-06-15T12:00:00.000Z",
       );
-      expect(paramsOf(tables)).toEqual(SCENARIOS.map((s) => s.after));
+      // A later tag takes out the amount below $0, which no plan spends (v0128-held-relocation.ts).
+      expect(paramsOf(tables)).toEqual(
+        SCENARIOS.map(({ after }) => ({
+          ...after,
+          yearAdjustments: after.yearAdjustments.filter(
+            (a) => a !== BELOW_ZERO,
+          ),
+        })),
+      );
       const readable = transformFromSource(
         backup(dialect === "sqlite", [
           {
@@ -109,7 +118,9 @@ describe("the year-adjustment-budget tag", () => {
         relocationScenarioFieldsSchema.parse(read).yearAdjustments,
       ).toEqual(
         // S4's column with no profile stays stored and is not read.
-        READABLE.map(([, , { budgetColumn: _, ...read }]) => read),
+        READABLE.filter(([, , after]) => after !== BELOW_ZERO).map(
+          ([, , { budgetColumn: _, ...read }]) => read,
+        ),
       );
     },
   );

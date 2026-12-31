@@ -43,6 +43,11 @@ export function asBool(value: unknown): boolean | null {
   return null;
 }
 
+/** A converter's note: how many values it changed and where each is (table, row and field), never
+ *  the value itself. */
+export const noteWhere = (what: string, places: readonly string[]) =>
+  `${places.length} ${what}${places.length > 0 ? `: ${places.join("; ")}` : ""}`;
+
 /** What a converter gets besides its tables: the encryption key, read only
  *  when it asks, so an install with nothing to encrypt starts without one;
  *  and the upgrade's day (or the restore's), one clock read per run. */

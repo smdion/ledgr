@@ -1,13 +1,13 @@
 /**
  * Pure business logic for profile management, active job detection, and profile linking.
- * No DB or I/O dependency.
+ * No DB or I/O dependency. Imports by path: the migrator bundles this file (through row-pay.ts).
  */
 
 import {
   calendarYear,
   localMidnight,
   parseLocalDateOnly,
-} from "@/lib/utils/date";
+} from "../../utils/date";
 
 // --- Profile deletion guards ---
 

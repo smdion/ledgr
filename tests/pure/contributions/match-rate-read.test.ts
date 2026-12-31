@@ -6,11 +6,13 @@ import {
   computeEmployerMatch,
   computeGroupedEmployerMatch,
   entryWithMergedRate,
-  mergedMatchRate,
-  storedMatchRate,
   type GroupableMatchRow,
 } from "@/lib/pure/contributions/employer-match";
-import { parseEmployerMatch } from "@/lib/pure/contributions/contribution-amount";
+import {
+  mergedMatchRate,
+  parseEmployerMatch,
+  storedMatchRate,
+} from "@/lib/pure/contributions/contribution-amount";
 import { shippedLimits } from "../../helpers/tax-data";
 import {
   entryMatchFigure,

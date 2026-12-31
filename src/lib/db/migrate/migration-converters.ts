@@ -117,6 +117,7 @@ import {
 } from "./v0128-changes-by-profile";
 import { HOME_CONVERTER, HOME_TAG } from "./v0128-home";
 import { OLD_SHAPES_CONVERTERS } from "./v0128-old-shapes";
+import { HELD_VALUES_CONVERTERS } from "./v0128-held-values";
 /** A table's rows as read: snake_case keys, JSON as object or text. */
 export type ConverterTables = Record<string, readonly unknown[] | undefined>;
 
@@ -202,6 +203,7 @@ export const MIGRATION_CONVERTERS: Readonly<Record<string, TagConverters>> = {
   [CHANGES_BY_PROFILE_TAG]: CHANGES_BY_PROFILE_CONVERTER,
   [HOME_TAG]: HOME_CONVERTER,
   ...OLD_SHAPES_CONVERTERS,
+  ...HELD_VALUES_CONVERTERS,
 };
 
 type Phase = DataConverter["runs"];

@@ -3,7 +3,7 @@
 /** Contribution row UI: displays a single contribution's summary/edit view with tax treatment, method, employer match fields, and an add-contribution form. */
 
 import { payrollElection } from "@/lib/pure/contributions/row-pay";
-import { mergedMatchRate } from "@/lib/pure/contributions/employer-match";
+import { mergedMatchRate } from "@/lib/pure/contributions/contribution-amount";
 import React, { useId, useState } from "react";
 import {
   TAX_TREATMENT_LABELS as TAX_LABELS,

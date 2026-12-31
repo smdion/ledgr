@@ -91,6 +91,12 @@ import {
   splitsShown,
   TAG as OLD_SHAPES_TAG,
 } from "./old-shapes-cases";
+import {
+  AFTER as HELD_VALUES_AFTER,
+  BEFORE as HELD_VALUES_BEFORE,
+  shown as heldValuesShown,
+  TAG as HELD_VALUES_TAG,
+} from "./held-values-cases";
 import { COUNTS_AS_TAG } from "@/lib/db/backup/restore-counts-as";
 import { DROP_UNREAD_TAG } from "@/lib/db/migrate/v0128-drops";
 import { ONE_VALUE_TAG } from "@/lib/db/migrate/v0128-social-security-in-amount";
@@ -523,6 +529,22 @@ export function squashCases(db: SquashDatabase): void {
         expect(oldShapesShown(after.tables)).toEqual(OLD_SHAPES_AFTER);
         expect(splitsShown(after.tables)).toEqual(SPLITS.map(([, , a]) => a));
         expect(basisShown(after.tables)).toEqual(BASIS.map(([, , a]) => a));
+        await db.migrate();
+        expect(await dump()).toEqual(after);
+      },
+    );
+
+    it.each(startsBefore(HELD_VALUES_TAG))(
+      "%s: each value no save takes becomes the one it is read as, and a second start changes none",
+      async (_from, start) => {
+        await start();
+        await addRows({
+          ...HELD_VALUES_BEFORE,
+          retirement_settings: await settingsRows(HELD_VALUES_BEFORE),
+        });
+        await db.migrate();
+        const after = await dump();
+        expect(heldValuesShown(after.tables)).toEqual(HELD_VALUES_AFTER);
         await db.migrate();
         expect(await dump()).toEqual(after);
       },

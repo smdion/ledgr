@@ -16,8 +16,10 @@ import {
 } from "@/lib/db/migrate/migration-converters";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
 import { contribAccountActiveFieldsSchema } from "@/lib/db/shapes/json-schemas";
-import { parseEmployerMatch } from "@/lib/pure/contributions/contribution-amount";
-import { storedMatchRate } from "@/lib/pure/contributions/employer-match";
+import {
+  parseEmployerMatch,
+  storedMatchRate,
+} from "@/lib/pure/contributions/contribution-amount";
 import { applyContribActiveFields } from "@/server/services/contributions/profile";
 import { toNumber } from "@/lib/utils/numbers";
 import { pgJournal } from "../helpers/release-journals";
@@ -253,7 +255,7 @@ function readMatch(account: Row | undefined, entry: Row | undefined) {
     true,
   );
   if (!merged) return null;
-  return parseEmployerMatch(
+  const match = parseEmployerMatch(
     merged.employerMatchType,
     toNumber(
       merged.employerMatchValue == null
@@ -263,6 +265,10 @@ function readMatch(account: Row | undefined, entry: Row | undefined) {
     0.06,
     storedMatchRate(merged.employerMatchRate),
   );
+  // A match below 0 reads as none; a later tag (v0128-held-match.ts) stores it as one of 0%.
+  return match.kind === "percent_of_contribution" && match.rate === 0
+    ? { kind: "none" }
+    : match;
 }
 /** A stored decimal column as the row type holds it. */
 const stored = (v: unknown) => (v == null ? null : String(v));

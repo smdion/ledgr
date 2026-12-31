@@ -1,6 +1,5 @@
-import "../../../helpers/setup-mocks";
 import { describe, it, expect } from "vitest";
-import { hasNegativeMatch } from "@/server/services/contributions/negative-match-notes";
+import { hasNegativeMatch } from "@/lib/pure/contributions/contribution-amount";
 
 const terms = {
   employerMatchType: "percent_of_contribution" as const,

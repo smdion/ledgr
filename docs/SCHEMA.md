@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0028_v0128_old_shapes`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0029_v0128_held_values`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                              | PostgreSQL | SQLite |
 | ---- | --------------------------------- | ---------- | ------ |
@@ -39,6 +39,7 @@
 | 0026 | v0128_home                        | yes        | yes    |
 | 0027 | v0128_drop_loan_home_values       | yes        | yes    |
 | 0028 | v0128_old_shapes                  | yes        | yes    |
+| 0029 | v0128_held_values                 | yes        | yes    |
 
 ## Relations
 

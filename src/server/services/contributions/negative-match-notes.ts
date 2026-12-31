@@ -2,36 +2,12 @@
  *  match is saved below 0, in the active or a switched-to Contribution
  *  Profile; the match is read as none and the stored value is kept. */
 import type * as schema from "@/lib/db/schema";
-import type { EmployerMatchType } from "@/lib/config/enum-values";
 import { CONTRIBUTION_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 import { readContributionActiveFields } from "@/lib/db/stored-active-fields";
-import { parseEmployerMatch } from "@/lib/pure/contributions/contribution-amount";
-import { storedMatchRate } from "@/lib/pure/contributions/employer-match";
-import { toNumber } from "@/lib/utils/numbers";
+import { hasNegativeMatch } from "@/lib/pure/contributions/contribution-amount";
 import type { RetirementData } from "@/server/services/projection/engine-payload/load";
 import { contributionAccountName } from "./account-name";
 import { applyContribActiveFields } from "./profile";
-
-/** A contribution row's stored match terms, as its readers take them. */
-type StoredMatch = {
-  employerMatchType: EmployerMatchType | null;
-  employerMatchValue: string | number | null;
-  employerMatchRate?: string | number | null;
-  employerMaxMatchPct: string | number | null;
-};
-
-/** Whether a row's match is set but read as none: saved below 0. */
-export function hasNegativeMatch(row: StoredMatch): boolean {
-  const type = row.employerMatchType ?? "none";
-  if (type === "none") return false;
-  const match = parseEmployerMatch(
-    type,
-    toNumber(row.employerMatchValue),
-    toNumber(row.employerMaxMatchPct),
-    storedMatchRate(row.employerMatchRate),
-  );
-  return match.kind === "none";
-}
 
 /** One note per account and profile it is read in (the active one, or one a
  *  "Changes by year" row switches to), naming both. */

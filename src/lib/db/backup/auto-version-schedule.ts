@@ -1,15 +1,15 @@
 /**
  * The automatic-version schedule (`version_auto_schedule`, `version_auto_cron`) as stored and as it
- * runs, and whether an hourly check makes a version now.
+ * runs, and whether an hourly check makes a version now. Imports by path: the migrator bundles this
+ * file (v0128-held-values.ts).
  */
-import { z } from "zod/v4";
 import {
   latestCronTime,
   parseCronLine,
   timesADay,
   type CronLine,
-} from "@/lib/utils/cron";
-import { DEFAULT_AUTO_VERSION_SCHEDULE } from "@/lib/config/app-setting-defaults";
+} from "../../utils/cron";
+import { DEFAULT_AUTO_VERSION_SCHEDULE } from "../../config/app-setting-defaults";
 
 export const AUTO_VERSION_SCHEDULES = [
   "off",
@@ -22,15 +22,6 @@ export type AutoVersionSchedule = (typeof AUTO_VERSION_SCHEDULES)[number];
 
 /** The cron line a custom schedule starts with, and reads as when none is stored. */
 export const DEFAULT_CRON_LINE = "0 2 * * *";
-
-/** A cron line as a save takes it: one `parseCronLine` reads. */
-export const cronLineInput = z
-  .string()
-  .max(100)
-  .refine((line) => parseCronLine(line) !== null, {
-    message:
-      "Not a cron line Ledgr reads: five fields (minute hour day month weekday) of numbers, *, ranges, steps or lists.",
-  });
 
 const CHECKED_HOURLY =
   "Ledgr checks once an hour: a version comes up to an hour after its time, and at most one an hour.";

@@ -7,6 +7,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { MATCH_RATE_TAG } from "@/lib/db/migrate/v0102-match-rate";
 import { MATCH_VALUE_TAG } from "@/lib/db/migrate/v0102-match-value";
+import { HELD_VALUES_TAG } from "@/lib/db/migrate/v0128-held-values";
 import { effectiveMatchType, rateFromPercent } from "@/lib/utils/match-rate";
 import { entryWithMatchRate } from "@/lib/pure/contributions/match-writes";
 import {
@@ -158,12 +159,15 @@ describe("migration 0016's converter on the restore ladder", () => {
     const before = structuredClone(input);
     const { tables } = transformBackupToCurrentSchema(input, from, CURRENT);
     const t = tables as Tables;
-    expect(rates(t)).toEqual(ACCOUNT_CASES.map((c) => c.after));
-    // 0017 runs after it in the same loop (v0102-match-value.test.ts).
+    // 0017 runs after it in the same loop (v0102-match-value.test.ts), and the held-values tag,
+    // which takes a match below 0 to one of $0 (v0128-held-values.test.ts).
     const expected: Tables = backup();
     convertBackup(expected, MIGRATION_CONVERTERS, MATCH_RATE_TAG);
+    expect(rates(expected)).toEqual(ACCOUNT_CASES.map((c) => c.after));
     expect(fields(expected)).toEqual(PROFILE_CASES.map((c) => c.after));
     convertBackup(expected, MIGRATION_CONVERTERS, MATCH_VALUE_TAG);
+    convertBackup(expected, MIGRATION_CONVERTERS, HELD_VALUES_TAG);
+    expect(rates(t)).toEqual(rates(expected));
     expect(fields(t)).toEqual(fields(expected));
     expect(input).toEqual(before);
   });

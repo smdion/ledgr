@@ -13,11 +13,11 @@ import {
 } from "@/components/contributions/contribution-accounts-contrib-row";
 import { expectLabelReachesControl } from "./label-click";
 import type { ContribRow } from "@/components/contributions/contribution-accounts-types";
+import { entryWithMergedRate } from "@/lib/pure/contributions/employer-match";
 import {
-  entryWithMergedRate,
+  parseEmployerMatch,
   storedMatchRate,
-} from "@/lib/pure/contributions/employer-match";
-import { parseEmployerMatch } from "@/lib/pure/contributions/contribution-amount";
+} from "@/lib/pure/contributions/contribution-amount";
 
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
 vi.mock("@/components/contributions/roth-route-select", () => ({

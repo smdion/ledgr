@@ -1,7 +1,8 @@
-/** Why a relocation year adjustment can't be spent. */
-import type { RelocationYearAdjustment } from "@/lib/pure/retirement/relocation.types";
-import type { YearAdjustmentGap } from "@/lib/config/relocation-reasons";
-import { yearAdjustmentBudget } from "@/lib/pure/retirement/year-adjustment-budget";
+/** Why a relocation year adjustment can't be spent. Imports by path: the migrator bundles this file
+ *  (v0128-held-relocation.ts). */
+import type { RelocationYearAdjustment } from "./relocation.types";
+import type { YearAdjustmentGap } from "../../config/relocation-reasons";
+import { yearAdjustmentBudget } from "./year-adjustment-budget";
 
 /** A gone profile first, then a missing column; a typed amount below $0 (the save refuses one; a
  *  stored one can hold it). Null when the adjustment can be spent. */

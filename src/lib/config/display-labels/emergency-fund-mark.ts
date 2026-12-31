@@ -1,11 +1,10 @@
 // Setting a savings fund as the emergency fund, and making it an ordinary fund
 // again: each control's label, what it says before saving, and why it is refused.
+import type { EmergencyFundRefusal } from "@/lib/config/enum-values";
 import { formatCurrency } from "@/lib/utils/format";
 
 export const SET_EMERGENCY_FUND_LABEL = "Set as Emergency Fund";
 export const MAKE_ORDINARY_FUND_LABEL = "Make this an ordinary fund";
-
-export type EmergencyFundRefusal = "inactive" | "inside_fund" | "holds_goals";
 
 /** Why a fund can't be the emergency fund, on its menu and from the server. */
 export const EMERGENCY_FUND_REFUSALS: Record<EmergencyFundRefusal, string> = {
