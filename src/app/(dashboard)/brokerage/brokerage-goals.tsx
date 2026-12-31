@@ -246,7 +246,7 @@ export function BrokerageGoalsSection() {
                     <TextAction
                       tone="danger"
                       onClick={async () => {
-                        if (await confirm(`Delete"${goal.name}"?`)) {
+                        if (await confirm(`Delete "${goal.name}"?`)) {
                           deleteGoal.mutate({ id: goal.id });
                         }
                       }}
