@@ -27,6 +27,7 @@ import { resolveProfile } from "@/server/services/contributions/profile";
 import { getIncompleteContribAccountIds } from "@/lib/pure/contributions/profile-fields";
 import { aggregateContributionsByCategory } from "@/lib/pure/contributions/category-totals";
 import { contributionAccountName } from "@/server/services/contributions/account-name";
+import { matchTypeOf } from "@/server/services/contributions/entry-match";
 import { deductionActiveFieldsSchema } from "@/lib/db/shapes/json-schemas";
 import {
   contributionActiveFieldsWriteSchema,
@@ -169,7 +170,7 @@ export const contributionProfileRouter = createTRPCRouter({
         isPayroll: isPaidThroughPayroll(row),
         live: {
           // No contribution value or method: only a profile's entry has one.
-          employerMatchType: row.employerMatchType || "none",
+          employerMatchType: matchTypeOf(row, {}).employerMatchType,
           employerMatchValue: row.employerMatchValue,
           employerMatchRate: row.employerMatchRate,
           employerMaxMatchPct: row.employerMaxMatchPct,

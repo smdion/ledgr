@@ -596,6 +596,7 @@ export const PAGES: ManifestPage[] = [
       "version.getPreview": NEEDS_A_PICK,
       "version.listRestoreDataLoss": NEEDS_A_PICK,
       "version.listImportDataLoss": NEEDS_A_PICK,
+      "version.listStoredProblems": "after a restore or an import only",
     },
   },
   { route: "/help", file: "help/page.tsx", calls: [] },

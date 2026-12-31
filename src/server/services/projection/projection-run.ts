@@ -55,58 +55,52 @@ type RunRequest = {
  * own early returns.
  */
 export const prepareProjectionRun = (ctx: RunCtx, request: RunRequest) =>
-  sharedRun(ctx, request, true);
+  projectionRun(ctx, request, true);
 
 /** `prepareProjectionRun` without the stop on the Retirement Profile's own values: only for the
  *  screens where one is set again. */
 export const settingsRun = (ctx: RunCtx, request: RunRequest) =>
-  sharedRun(ctx, request, false);
+  projectionRun(ctx, request, false);
 
-/** The run, built once per request, day and options. */
-function sharedRun({ db, scope }: RunCtx, request: RunRequest, stops: boolean) {
-  const options = engineProfileOptions(request.selection);
-  const key = [
-    scope.today,
-    request.snapshotId ?? null,
-    options,
-    stops,
-    ...(request.whatIf ? [request.whatIf] : []),
-  ];
-  // The first call's asOf builds the shared run: the run reads only its day.
-  // Callers share one result, so none changes it (a frozen memo proves it).
-  const build = (reads?: Reads) =>
-    buildProjectionRun(db, scope.asOf, options, { ...request, stops }, reads);
-  if (db !== scope.db) return build();
-  return scope.share(`projection-run:${JSON.stringify(key)}`, () =>
-    build(scope),
-  );
-}
-
-async function buildProjectionRun(
-  db: Db,
-  asOf: Date,
-  options: ReturnType<typeof engineProfileOptions>,
-  request: RunRequest & { stops: boolean },
-  reads: Reads = readsOf(db),
+/** The run from parts each built once per request, day and options: a run that stops and one that
+ *  doesn't share them. */
+async function projectionRun(
+  { db, scope }: RunCtx,
+  request: RunRequest,
+  stops: boolean,
 ) {
+  // The first call's asOf builds a shared part: the run reads only its day.
+  // Callers share one result, so none changes it (a frozen memo proves it).
+  const { asOf } = scope;
+  const reads: Reads = db === scope.db ? scope : readsOf(db);
   // The profile ids go to the reads only; the payload reads them from `data`.
-  const { contributionProfileId, salaryProfileId, ...profiles } = options;
-  const data = await fetchRetirementData(
-    db,
-    { snapshotId: request.snapshotId, contributionProfileId, salaryProfileId },
-    reads,
+  const { contributionProfileId, salaryProfileId, ...profiles } =
+    engineProfileOptions(request.selection);
+  const ids = {
+    snapshotId: request.snapshotId,
+    contributionProfileId,
+    salaryProfileId,
+  };
+  const key = JSON.stringify([scope.today, ids, profiles]);
+  const data = await reads.share(`projection-data:${key}`, () =>
+    fetchRetirementData(db, ids, reads),
   );
   // Before the payload, so one stop names everything: a read inside it stops on its own part alone.
-  if (request.stops)
+  if (stops)
     refuseStoredProblems(
-      await planProblems(db, data, { ...profiles, asOf }, reads),
+      await reads.share(`projection-problems:${key}`, () =>
+        planProblems(db, data, { ...profiles, asOf }, reads),
+      ),
     );
-  const payload = await buildEnginePayload(db, data, {
-    ...profiles,
-    ...payloadOptionsOf(request.whatIf),
-    asOf,
-    reads,
-  });
+  const change = JSON.stringify(request.whatIf ?? null);
+  const payload = await reads.share(`projection-payload:${key}${change}`, () =>
+    buildEnginePayload(db, data, {
+      ...profiles,
+      ...payloadOptionsOf(request.whatIf),
+      asOf,
+      reads,
+    }),
+  );
   return { profiles, data, payload };
 }
 

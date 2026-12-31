@@ -9,6 +9,7 @@ import { describe, it, expect } from "vitest";
 import { seedAppSetting } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
 import { eq } from "drizzle-orm";
+import { StoredValuesRefused } from "@/server/services/stored-values/refusal";
 import { clearSimulationPresets } from "../helpers/db-harness";
 import { seedFullProjectionData } from "../helpers/projection-seed";
 import { withCaller } from "../helpers/with-caller";
@@ -51,37 +52,15 @@ describe("projection router — computeCoastFire", () => {
     });
   });
 
-  it("notes an unreadable saved snapshot pick in the reading, input sent or not", async () => {
+  it("an unreadable saved snapshot pick stops each reading, input sent or not", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       seedFullProjectionData(db);
-      const note =
-        "The saved Portfolio Snapshot can't be read, so the latest snapshot is used.";
-      const unnoted = await caller.projection.readings.getCoastFire();
-      expect(unnoted.notes).not.toContain(note);
-
       seedAppSetting(db, "retirement_snapshot_id", "not an id");
+      const { getCoastFire, getPlanVerdict } = caller.projection.readings;
       // No input is the chat's call; an input with no snapshot is the pages'.
-      for (const input of [undefined, {}]) {
-        const reading = await caller.projection.readings.getCoastFire(input);
-        expect(reading.notes).toContain(note);
-      }
-    });
-  });
-
-  it("notes an unreadable saved snapshot pick in the plan verdict reading too", async () => {
-    await withCaller(createTestCaller, async ({ caller, db }) => {
-      seedFullProjectionData(db);
-      const note =
-        "The saved Portfolio Snapshot can't be read, so the latest snapshot is used.";
-      expect((await caller.projection.readings.getPlanVerdict()).notes).toEqual(
-        [],
-      );
-
-      seedAppSetting(db, "retirement_snapshot_id", "not an id");
-      for (const input of [undefined, {}]) {
-        const reading = await caller.projection.readings.getPlanVerdict(input);
-        expect(reading.notes).toContain(note);
-      }
+      for (const input of [undefined, {}])
+        for (const read of [getCoastFire, getPlanVerdict])
+          await expect(read(input)).rejects.toThrow(StoredValuesRefused);
     });
   });
 });

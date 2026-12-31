@@ -1,4 +1,5 @@
 /** The employer match a contribution row carries once a profile entry merges onto it. */
+import type { EmployerMatchType } from "@/lib/config/enum-values";
 import { employerMatchTypeSchema } from "@/lib/config/enum-values.schema";
 import { entryWithMergedRate } from "@/lib/pure/contributions/employer-match";
 import type { TakesClosedSiblingMatch } from "@/lib/pure/contributions/closed-accounts";
@@ -49,7 +50,10 @@ export function entryWithMatch(
 /** The entry's match type, else the row's; blank is a known spelling of no match. One Ledgr doesn't
  *  have gives none, marked: a page that computes stops on it (`matchProblems`), and the screens
  *  that set it again open. */
-function matchTypeOf(row: { employerMatchType: unknown }, entry: Entry) {
+export function matchTypeOf(
+  row: { employerMatchType: unknown },
+  entry: Entry,
+): { employerMatchType: EmployerMatchType; unknownMatchType?: string } {
   const stored = effectiveMatchType(entry, row.employerMatchType) || "none";
   const { data: employerMatchType } = employerMatchTypeSchema.safeParse(stored);
   return employerMatchType

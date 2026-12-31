@@ -64,7 +64,6 @@ async function matchTerms(
     scope,
     scope.asOf,
   );
-  const { root, buckets, entries } = data.profileResult.unreadable;
   const accounts = await listTrackedAccounts(scope);
   const live = {
     performanceAccountsById: new Map(accounts.map((a) => [a.id, a])),
@@ -100,12 +99,7 @@ async function matchTerms(
     }),
     {
       pricedFor,
-      complete:
-        unknown.length === 0 &&
-        notSet.length === 0 &&
-        !root &&
-        !buckets.includes("contributionAccounts") &&
-        !entries.some((entry) => entry.bucket === "contributionAccounts"),
+      complete: unknown.length === 0 && notSet.length === 0,
     },
   );
 }

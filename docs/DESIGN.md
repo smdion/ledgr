@@ -694,7 +694,7 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 - The Simulation's headline and the strategy comparison share one run.
 - A Milestones card shows Money Guy's five levels of wealth. The tests Money Guy does not publish are named on the card as Ledgr's own.
-- The Projection's notes say what the plan did. Notes about unreadable stored values go at the stop.
+- The Projection's notes say what the plan did.
 
 **The engine's shape**
 

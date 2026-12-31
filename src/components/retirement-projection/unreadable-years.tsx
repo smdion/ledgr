@@ -13,19 +13,20 @@ type SavedSet =
 export function UnreadableYears({ set }: { set: SavedSet }) {
   const admin = isAdmin(useUser());
   const utils = trpc.useUtils();
-  const sets = trpc.retirement.projectionOverrides;
-  const { data: years = [] } = sets.listUnreadableYears.useQuery(set);
-  const remove = sets.deleteUnreadable.useMutation({
-    onSuccess: () =>
-      Promise.all([
-        utils.retirement.projectionOverrides.invalidate(),
-        utils.projection.invalidate(),
-      ]),
-  });
+  const { data: years = [] } =
+    trpc.retirement.projectionOverrides.listUnreadableYears.useQuery(set);
+  const remove =
+    trpc.retirement.projectionOverrides.deleteUnreadable.useMutation({
+      onSuccess: () =>
+        Promise.all([
+          utils.retirement.projectionOverrides.invalidate(),
+          utils.projection.invalidate(),
+        ]),
+    });
   if (years.length === 0) return null;
   return (
     <Callout tone="warn">
-      {unreadableYearsText(years, set.overrideType === "brokerage", admin)}{" "}
+      {unreadableYearsText(years, !("profileId" in set), admin)}{" "}
       {admin && (
         <TextAction
           tone="danger"

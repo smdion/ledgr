@@ -114,16 +114,17 @@ const WHOLE_ENTRY: Record<
 };
 
 /** The stored entries that can't be read and that `saved` doesn't type again: a save of one year
- *  never drops another year unseen. A Brokerage event isn't typed again by its year alone. */
+ *  never drops another year unseen. A household's Brokerage event isn't typed again by its year
+ *  alone. */
 function stillUnreadable(
-  kind: SavedSetKind,
+  set: SavedSet,
   saved: readonly Record<string, unknown>[],
   stored: unknown,
 ) {
   const typed = new Set(
-    kind === "brokerage" ? [] : saved.map((row) => String(row.year)),
+    "profileId" in set ? saved.map((row) => String(row.year)) : [],
   );
-  return savedSetRows(kind, stored).unreadable.filter(
+  return savedSetRows(set.overrideType, stored).unreadable.filter(
     (entry) => !typed.has(unreadableYear(entry)),
   );
 }
@@ -168,7 +169,7 @@ export function storeSet(
     await refuseUnknownTargets(tx, kind, saved, stored);
     return writeSet(tx, user, set, [
       ...saved.map(WHOLE_ENTRY[kind]),
-      ...stillUnreadable(kind, saved, stored),
+      ...stillUnreadable(set, saved, stored),
     ]);
   });
 }
