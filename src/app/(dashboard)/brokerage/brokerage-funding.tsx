@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { HelpTip } from "@/components/ui/help-tip";
 import {
   currencyOrDash,
@@ -73,12 +74,12 @@ export function CostBasisEditor({
                   setValues((prev) => ({ ...prev, [a.id]: e.target.value }))
                 }
               />
-              <button
-                className="bg-primary dark:text-surface-primary rounded px-3 py-1 text-sm text-white"
+              <Button
+                size="sm"
                 onClick={() => onSave(a.id, values[a.id] || "0")}
               >
                 Save
-              </button>
+              </Button>
             </div>
           ) : (
             <span className="text-sm tabular-nums">

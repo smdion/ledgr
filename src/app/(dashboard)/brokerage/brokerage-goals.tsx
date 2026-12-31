@@ -5,6 +5,9 @@ import { trpc } from "@/lib/trpc";
 import { useToday } from "@/lib/hooks/use-today";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { Card, Metric } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { CARD_TITLE } from "@/components/ui/card-title";
+import { TextAction } from "@/components/ui/text-action";
 import { formatCurrency } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
 import { BROKERAGE_GOAL_TIPS } from "@/lib/config/display-labels/savings";
@@ -121,7 +124,7 @@ export function BrokerageGoalsSection() {
 
   return (
     <>
-      <h2 className="text-primary mt-8 mb-3 text-lg font-semibold">
+      <h2 className={`${CARD_TITLE} mb-3`}>
         Long-Term Goals
         <HelpTip text={BROKERAGE_GOAL_TIPS.goals} />
       </h2>
@@ -205,18 +208,16 @@ export function BrokerageGoalsSection() {
                   }
                 />
                 <div className="flex gap-2">
-                  <button
-                    className="rounded bg-blue-600 px-3 py-1 text-xs text-white hover:bg-blue-700"
-                    onClick={() => handleUpdate(goal.id)}
-                  >
+                  <Button size="sm" onClick={() => handleUpdate(goal.id)}>
                     Save
-                  </button>
-                  <button
-                    className="text-muted hover:text-secondary text-xs"
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => setEditingId(null)}
                   >
                     Cancel
-                  </button>
+                  </Button>
                 </div>
               </div>
             ) : (
@@ -237,16 +238,13 @@ export function BrokerageGoalsSection() {
                     {formatCurrency(goal.targetAmount)}
                   </span>
                   {canEdit && (
-                    <button
-                      className="text-xs text-blue-500 hover:text-blue-700"
-                      onClick={() => startEdit(goal)}
-                    >
+                    <TextAction tone="link" onClick={() => startEdit(goal)}>
                       Edit
-                    </button>
+                    </TextAction>
                   )}
                   {canEdit && (
-                    <button
-                      className="text-xs text-red-500 hover:text-red-700"
+                    <TextAction
+                      tone="danger"
                       onClick={async () => {
                         if (await confirm(`Delete"${goal.name}"?`)) {
                           deleteGoal.mutate({ id: goal.id });
@@ -254,7 +252,7 @@ export function BrokerageGoalsSection() {
                       }}
                     >
                       Delete
-                    </button>
+                    </TextAction>
                   )}
                 </div>
               </div>
@@ -311,32 +309,34 @@ export function BrokerageGoalsSection() {
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
             />
             <div className="flex gap-2">
-              <button
-                className="rounded bg-blue-600 px-3 py-1 text-xs text-white hover:bg-blue-700"
+              <Button
+                size="sm"
                 onClick={handleCreate}
                 disabled={createGoal.isPending}
               >
                 {createGoal.isPending ? "Creating..." : "Create Goal"}
-              </button>
-              <button
-                className="text-muted hover:text-secondary text-xs"
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   setShowCreate(false);
                   setForm(emptyGoalForm);
                 }}
               >
                 Cancel
-              </button>
+              </Button>
             </div>
           </div>
         </Card>
       ) : canEdit ? (
-        <button
-          className="mb-4 text-sm text-blue-600 hover:text-blue-800"
+        <TextAction
+          tone="link"
+          className="mb-4"
           onClick={() => setShowCreate(true)}
         >
           + Add Long-Term Goal
-        </button>
+        </TextAction>
       ) : null}
     </>
   );

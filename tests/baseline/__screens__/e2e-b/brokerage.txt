@@ -13,8 +13,7 @@ Total inflow$12,000.00/yr
 By Account
 Joint Brokerage$12,000.00/yr
 No target set
-Manage Goals
-?
+Manage Goals?
 Edit Goals
 Planned Events
 One-time injections or withdrawals that modify the projection (bonus, inheritance, down payment).?

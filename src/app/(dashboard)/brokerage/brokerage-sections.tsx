@@ -1,6 +1,7 @@
 import type { DollarBasis } from "@/lib/config/enum-values";
 import React from "react";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { HelpTip } from "@/components/ui/help-tip";
 import { DollarsPills } from "@/components/retirement-projection/projection-card/dollars-pills";
 import { WarningBox } from "@/components/ui/warning-lines";
@@ -86,32 +87,27 @@ export function BrokerageGoalsPanel({
 
       {/* Manage Goals (collapsible) */}
       {canEdit && (
-        <div className="mt-6 rounded-lg border p-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
-                Manage Goals
-              </h4>
+        <Card
+          className="mt-6"
+          title={
+            <span className="inline-flex items-center gap-1">
+              Manage Goals
               <HelpTip text="Create, edit, or delete brokerage goals. Each goal defines a target amount and year — the engine automatically withdraws from your brokerage in that year." />
-            </div>
-            <button
+            </span>
+          }
+          headerRight={
+            <Button
               type="button"
+              variant="secondary"
+              size="sm"
               onClick={() => setIsGoalsOpen(!isGoalsOpen)}
-              className={`rounded px-3 py-1 text-xs font-medium transition-colors ${
-                isGoalsOpen
-                  ? "bg-surface-strong text-muted hover:text-primary"
-                  : "bg-indigo-600 text-white hover:bg-indigo-700"
-              }`}
             >
               {isGoalsOpen ? "Done" : "Edit Goals"}
-            </button>
-          </div>
-          {isGoalsOpen && (
-            <div className="mt-3">
-              <BrokerageGoalsSection />
-            </div>
-          )}
-        </div>
+            </Button>
+          }
+        >
+          {isGoalsOpen && <BrokerageGoalsSection />}
+        </Card>
       )}
 
       {/* Planned Events */}

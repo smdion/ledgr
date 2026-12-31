@@ -8,9 +8,6 @@
     "ratchet/no-lint-violation-ok": {
       "count": 1
     },
-    "ratchet/no-raw-button": {
-      "count": 1
-    },
     "ratchet/no-raw-input": {
       "count": 2
     },
@@ -19,16 +16,8 @@
     }
   },
   "src/app/(dashboard)/brokerage/brokerage-goals.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 7
-    },
     "ratchet/no-raw-input": {
       "count": 10
-    }
-  },
-  "src/app/(dashboard)/brokerage/brokerage-sections.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
     }
   },
   "src/app/(dashboard)/brokerage/brokerage-year-table.tsx": {

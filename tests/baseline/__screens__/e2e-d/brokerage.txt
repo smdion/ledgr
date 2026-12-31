@@ -7,8 +7,7 @@ Annual increase?$ [0] /yr
 Total inflow$0.00/yr
 By Account
 No Portfolio-category contribution accounts configured.
-Manage Goals
-?
+Manage Goals?
 Edit Goals
 Planned Events
 One-time injections or withdrawals that modify the projection (bonus, inheritance, down payment).?
