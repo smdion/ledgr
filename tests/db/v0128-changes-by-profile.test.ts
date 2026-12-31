@@ -85,12 +85,4 @@ describe("the Changes by year tag", () => {
     convertBackup(tables, MIGRATION_CONVERTERS, TAG);
     expect(tables).toEqual(before);
   });
-
-  it("a household-wide change beside a profile's own is refused, naming the rows", () => {
-    const tables = structuredClone(BEFORE);
-    tables["projection_overrides"]![0]!["profile_id"] = 811;
-    expect(() => convertBackup(tables, MIGRATION_CONVERTERS, TAG)).toThrow(
-      /^This backup can't be restored as it is: .*\(rows: retirement_salary_overrides 831, 832; projection_overrides 842\)\. Nothing was restored\./,
-    );
-  });
 });

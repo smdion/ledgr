@@ -37,6 +37,7 @@ vi.mock("@/components/ui/help-tip", () => ({
   ),
 }));
 
+import { ChangesByYearPanel } from "@/components/retirement-projection/overrides/changes-by-year-panel";
 import { OverridesPanel } from "@/components/retirement-projection/overrides/overrides-panel";
 
 const CURRENT_YEAR = new Date().getFullYear();
@@ -469,6 +470,26 @@ describe("OverridesPanel", () => {
     expect(screen.getByText("Editing the change for 2030")).toBeInTheDocument();
     const rateInput = screen.getByPlaceholderText("15") as HTMLInputElement;
     expect(rateInput.value).toBe("15");
+  });
+
+  it("closes a change left open when the page shows another profile, so it saves on neither", () => {
+    const setAccumOverrides = vi.fn();
+    const stateOf = (retirementProfileId: number) =>
+      baseMockState({
+        retirementProfileId,
+        accumOverrides: [{ year: 2030, contributionRate: 0.15 }],
+        setAccumOverrides,
+        saveProjectionOverrides: {},
+        clearProjectionOverrides: {},
+      });
+    const { rerender } = render(<ChangesByYearPanel state={stateOf(3)} />);
+    fireEvent.click(screen.getByLabelText("Edit"));
+    expect(screen.getByText("Editing the change for 2030")).toBeInTheDocument();
+
+    rerender(<ChangesByYearPanel state={stateOf(4)} />);
+    expect(screen.queryByText("Editing the change for 2030")).toBeNull();
+    expect(screen.getByText("+ Add a change")).toBeInTheDocument();
+    expect(setAccumOverrides).not.toHaveBeenCalled();
   });
 
   it("gives a viewer no Delete on a saved salary or budget change", () => {
