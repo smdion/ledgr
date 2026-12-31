@@ -97,7 +97,7 @@ function withholdingStandInNote(taxYear: number, withholdingYear: number) {
 /** The household's people, jobs, capped contributions and withholding tables under a profile
  *  pair, tax year and What-If: what each job's paycheck input is built from. */
 export async function loadPaycheckData(
-  ctx: { db: Db; scope: Pick<RequestScope, "asOf"> & Reads },
+  ctx: { db: Db; scope: Pick<RequestScope, "asOf" | "hasYearEnded"> & Reads },
   input: z.output<typeof zPaycheckSummaryInput>,
 ) {
   const deductionEditMap = new Map(
@@ -226,7 +226,12 @@ export async function loadPaycheckData(
     // None is in for a year that hasn't begun, and a full year at today's rate counts none.
     readOn.isAhead || input?.isFullYear
       ? undefined
-      : await loadKnownYear(ctx.db, asOfDate, ctx.scope),
+      : await loadKnownYear(
+          ctx.db,
+          asOfDate,
+          ctx.scope,
+          readOn.hasEnded || ctx.scope.hasYearEnded,
+        ),
   );
   return {
     input,

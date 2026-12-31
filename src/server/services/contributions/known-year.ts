@@ -22,18 +22,22 @@ export const moneyByAccount = ({ accounts }: Pick<LiveMoney, "accounts">) =>
     ),
   );
 
-/** The year's money through `asOf`, feeds included. */
+/** The year's money through `asOf`, feeds included. `hasEnded`: the year is over, or being closed
+ *  on its last day. */
 export function loadKnownYear(
   db: DbOrTx,
   asOf: Date,
   reads: Reads,
+  hasEnded = false,
 ): Promise<KnownYear> {
-  return reads.share(`known-year:${calendarDateOf(asOf)}`, async () => {
+  const key = `known-year:${calendarDateOf(asOf)}:${hasEnded}`;
+  return reads.share(key, async () => {
     const [live, { everyRow, closed, unknown }] = await Promise.all([
-      loadLiveContributions(db, asOf, reads),
+      loadLiveContributions(db, asOf, reads, hasEnded),
       getActiveContributionAccountsByType(reads, asOf),
     ]);
     return {
+      hasEnded,
       accounts: moneyByAccount(live),
       unlinked: live.unlinked,
       contributedThrough: live.contributedThrough,

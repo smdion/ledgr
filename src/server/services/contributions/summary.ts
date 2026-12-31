@@ -139,7 +139,9 @@ export async function computeContributionSummary(
       ? loadYearIrsLimits(ctx.scope, priorYear)
       : Promise.resolve({}),
     listTrackedAccounts(ctx.scope),
-    countsMoneyIn ? loadLiveContributions(ctx.db, asOfDate, ctx.scope) : null,
+    countsMoneyIn
+      ? loadLiveContributions(ctx.db, asOfDate, ctx.scope, readOn.hasEnded)
+      : null,
   ]);
   const allContributions = contributionAccounts.known;
   // Each tracked account with money in this year.
@@ -208,7 +210,7 @@ export async function computeContributionSummary(
     salaryProfileActiveMap,
     effectiveSalaryMap,
     countsMoneyIn
-      ? await loadKnownYear(ctx.db, asOfDate, ctx.scope)
+      ? await loadKnownYear(ctx.db, asOfDate, ctx.scope, readOn.hasEnded)
       : undefined,
   );
   // This tax year's money and pay, as the cap pass counts them.
@@ -256,7 +258,7 @@ export async function computeContributionSummary(
   const yearlyLeft = new Map(
     plans.flatMap(({ yearPlans, account }) => [
       ...yearlyAmountsLeft(yearPlans, account.money, {
-        day: asOfDate,
+        hasEnded: readOn.hasEnded,
         isRecorded: hasRecordedMoney(account),
       }),
     ]),

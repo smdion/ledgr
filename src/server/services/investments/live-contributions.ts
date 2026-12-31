@@ -65,20 +65,22 @@ type LiveMoney = {
   contributedThrough: ReadonlyMap<number, string>;
 };
 
-/** Read once a request for the page and its limits (loadKnownYear). */
+/** Read once a request for the page and its limits (loadKnownYear), which says what `hasEnded` is. */
 export const loadLiveContributions = (
   db: DbOrTx,
   asOf: Date,
   reads: Reads,
+  hasEnded = false,
 ): Promise<LiveMoney> =>
-  reads.share(`live-contributions:${calendarDateOf(asOf)}`, () =>
-    readLiveContributions(db, asOf, reads),
+  reads.share(`live-contributions:${calendarDateOf(asOf)}:${hasEnded}`, () =>
+    readLiveContributions(db, asOf, reads, hasEnded),
   );
 
 async function readLiveContributions(
   db: DbOrTx,
   asOf: Date,
   reads: Reads,
+  hasEnded: boolean,
 ): Promise<LiveMoney> {
   const today = calendarDateOf(asOf);
   const year = Number(today.slice(0, 4));
@@ -146,7 +148,7 @@ async function readLiveContributions(
     const left = m
       ? [
           ...yearlyAmountsLeft(m.yearPlans, addMoney(recorded, estimated), {
-            day: today,
+            hasEnded,
             isRecorded: hasMoney(recorded),
           }).values(),
         ]

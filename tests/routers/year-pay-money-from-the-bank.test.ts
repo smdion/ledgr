@@ -16,6 +16,7 @@ import {
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { contributionRouter } from "@/server/routers/contribution";
 import { paycheckRouter } from "@/server/routers/paycheck";
+import { performanceRouter } from "@/server/routers/performance";
 import {
   createTestCallerFor,
   seedContributionAccount,
@@ -28,6 +29,7 @@ import {
 const createTestCaller = createTestCallerFor({
   contribution: contributionRouter,
   paycheck: paycheckRouter,
+  performance: performanceRouter,
 });
 
 const cleanups: (() => void)[] = [];
@@ -47,10 +49,10 @@ const PAYROLL = {
   ira: { accountType: "ira", isPayrollDeducted: true },
 } as const;
 
-/** Her year on Paycheck, with `recorded` of her own money in the account by `day`.
+/** Her household, with `recorded` of her own money in the account by `day`, at noon that day.
  *  `firstJob`: she did the same at another job until June 30, and that contribution is still on,
  *  or switched off since. `yearly`: she saves it as one amount a year, not `perCheck`. */
-async function yearWith(
+async function householdWith(
   type: keyof typeof PAYROLL,
   recorded: number,
   firstJob?: "on" | "off",
@@ -135,9 +137,17 @@ async function yearWith(
         set: { value },
       })
       .run();
+  return t;
+}
+
+/** Her 2026 on Paycheck and Contributions, read now. */
+async function year2026({
+  caller,
+}: Pick<Awaited<ReturnType<typeof householdWith>>, "caller">) {
+  const picked = { taxYearOverride: 2026 };
   const { householdIncome, householdTax } =
-    await t.caller.paycheck.computeSummary();
-  const { people } = await t.caller.contribution.computeSummary();
+    await caller.paycheck.computeSummary(picked);
+  const { people } = await caller.contribution.computeSummary(picked);
   return {
     ...householdIncome!,
     iraDeduction: householdTax!.iraDeduction,
@@ -145,6 +155,15 @@ async function yearWith(
     yearEnd: people[0]!.accountTypes[0]!.views.blended.employeeContrib,
   };
 }
+
+const yearWith = async (...household: Parameters<typeof householdWith>) =>
+  year2026(await householdWith(...household));
+
+const zone = process.env.TZ;
+afterEach(() => {
+  if (zone === undefined) delete process.env.TZ;
+  else process.env.TZ = zone;
+});
 
 describe("a year's pay with money paid into an account from the bank", () => {
   it("$1,500 paid into the HSA from the bank doesn't lower take-home", async () => {
@@ -199,17 +218,55 @@ describe("a year's pay with money paid into an account from the bank", () => {
     });
   });
 
-  it("a yearly amount: the last $1,000 is still to come in November, and not once the year has ended", async () => {
-    const yearOn = (day: string) =>
-      yearWith("401k", 5_000, undefined, "0", { day, yearly: "6000" });
-    expect(await yearOn("2026-11-01")).toMatchObject({
-      federalWages: 114_000,
-      yearEnd: 6_000,
-    });
-    expect(await yearOn("2026-12-31")).toMatchObject({
-      federalWages: 115_000,
-      yearEnd: 5_000,
-    });
+  /** $5,000 of her $6,000 a year is recorded by November 1. */
+  const yearlyAmount = () =>
+    householdWith("401k", 5_000, undefined, "0", { yearly: "6000" });
+
+  it.each([
+    ["UTC", "2026-12-30T18:00Z", "2026-12-31T18:00Z", "2027-01-01T00:30Z"],
+    // In Chicago 03:00 UTC is still the evening before.
+    [
+      "America/Chicago",
+      "2026-12-31T03:00Z",
+      "2027-01-01T03:00Z",
+      "2027-01-01T06:30Z",
+    ],
+  ])(
+    "a yearly amount in %s: what isn't in yet is still to come through December 31, and not once the year has ended",
+    async (tz, december30, december31, january1) => {
+      process.env.TZ = tz;
+      const household = await yearlyAmount();
+      const planned = { federalWages: 114_000, yearEnd: 6_000 };
+      expect(await year2026(household)).toMatchObject(planned);
+      for (const now of [december30, december31]) {
+        vi.setSystemTime(new Date(now));
+        expect(await year2026(household)).toMatchObject(planned);
+      }
+      vi.setSystemTime(new Date(january1));
+      expect(await year2026(household)).toMatchObject({
+        federalWages: 115_000,
+        yearEnd: 5_000,
+      });
+    },
+  );
+
+  it("a yearly amount: closing on December 30 keeps the plan's take-home, and from December 31 on the recorded money's", async () => {
+    const closedOn = async (now: string) => {
+      const { caller, db } = await yearlyAmount();
+      vi.setSystemTime(new Date(now));
+      await caller.performance.finalizeYear({ year: 2026 });
+      const { takeHome } = db
+        .select()
+        .from(sqliteSchema.yearCloseRecords)
+        .get()!.record;
+      return "regular" in takeHome ? takeHome.regular : null;
+    };
+    const december30 = await closedOn("2026-12-30T12:00");
+    const december31 = await closedOn("2026-12-31T12:00");
+    // $1,000 less went in before tax, so she keeps it less 22% withheld: $780.
+    expect(december31).toBeCloseTo(december30! + 780, 0);
+    expect(await closedOn("2027-01-01T12:00")).toBe(december31);
+    expect(await closedOn("2027-01-05T12:00")).toBe(december31);
   });
 
   it("all of a 401(k)'s own money came from the checks", async () => {

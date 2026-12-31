@@ -13,6 +13,9 @@ export type RequestScope = {
   readonly db: DbOrTx;
   readonly asOf: Date;
   readonly today: CalendarDate;
+  /** Set by a year's close on or after its December 31, whose scope is at that day: `asOf` alone
+   *  reads as a year still running. */
+  readonly hasYearEnded?: boolean;
   /** Whether an admin asks (nobody does with no session): the reader a
    *  refusal's remedy is worded for. */
   readonly isAdmin: boolean;

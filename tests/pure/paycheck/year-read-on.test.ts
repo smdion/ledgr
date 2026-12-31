@@ -1,6 +1,9 @@
 /** The day a tax year is read on: which jobs are held then, and which checks are paid. */
 import { describe, expect, it } from "vitest";
-import { yearReadOn } from "@/lib/pure/paycheck/year-read-on";
+import {
+  isEndedYearsLastDay,
+  yearReadOn,
+} from "@/lib/pure/paycheck/year-read-on";
 import { payCalendarDayOf } from "@/lib/utils/date";
 
 describe("yearReadOn, on November 1, 2026", () => {
@@ -10,6 +13,7 @@ describe("yearReadOn, on November 1, 2026", () => {
     expect(yearReadOn(today, 2026)).toEqual({
       day: today,
       isAhead: false,
+      hasEnded: false,
       nextCheckAfter: today,
     });
   });
@@ -18,6 +22,7 @@ describe("yearReadOn, on November 1, 2026", () => {
     expect(yearReadOn(today, 2027)).toEqual({
       day: payCalendarDayOf("2027-01-01"),
       isAhead: true,
+      hasEnded: false,
       nextCheckAfter: payCalendarDayOf("2026-12-31"),
     });
   });
@@ -26,7 +31,21 @@ describe("yearReadOn, on November 1, 2026", () => {
     expect(yearReadOn(today, 2025)).toEqual({
       day: payCalendarDayOf("2025-12-31"),
       isAhead: false,
+      hasEnded: true,
       nextCheckAfter: today,
     });
   });
+});
+
+it("on December 31 the year hasn't ended; on January 1 the one before has", () => {
+  const hasEnded = (today: string) =>
+    yearReadOn(payCalendarDayOf(today), 2026).hasEnded;
+  expect(hasEnded("2026-12-31")).toBe(false);
+  expect(hasEnded("2027-01-01")).toBe(true);
+});
+
+it("a December 31 snapshot is an ended year's from January 1 on, and no other day's is", () => {
+  expect(isEndedYearsLastDay("2026-12-31", "2026-12-31")).toBe(false);
+  expect(isEndedYearsLastDay("2026-12-31", "2027-01-01")).toBe(true);
+  expect(isEndedYearsLastDay("2026-12-30", "2027-01-01")).toBe(false);
 });

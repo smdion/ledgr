@@ -38,6 +38,8 @@ type PriorYearMoney = {
 
 /** What is known of the year's money, everyone's whoever looks (loadKnownYear). */
 export type KnownYear = KnownMoney & {
+  /** The year is over, so a once-a-year amount brings nothing more (yearlyAmountsLeft). */
+  hasEnded: boolean;
   /** The day each account's latest contribution arrived. */
   contributedThrough: ReadonlyMap<number, string>;
   /** Every contribution account, inactive ones too, and the active ones left out. */
@@ -186,7 +188,10 @@ export function yearSoFar(
       const missing = yearlyAmountsLeft(
         together.map(planOf),
         together.map(moneyIn).reduce(addMoney, NOTHING),
-        { day, isRecorded: account !== undefined && hasRecordedMoney(account) },
+        {
+          hasEnded: known.hasEnded,
+          isRecorded: account !== undefined && hasRecordedMoney(account),
+        },
       ).get(row.id)!;
       const share = (side: keyof AccountMoney) =>
         safeDivide(missing[side], planned[side], 1);

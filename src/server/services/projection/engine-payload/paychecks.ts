@@ -14,7 +14,8 @@ import {
 } from "@/server/services/paycheck/paycheck-setup";
 
 /** The Paycheck page's data on the payload's profiles: no What-If, the as-of year's tables.
- *  `reads`: the request's, so the page's paycheck summary shares the rows. */
+ *  `reads`: the request's, so the page's paycheck summary shares the rows. `hasYearEnded`: `asOf` is
+ *  the last day of a year that is over today. */
 export function payloadPaycheckData(
   db: Db,
   asOf: Date,
@@ -23,10 +24,13 @@ export function payloadPaycheckData(
   }: {
     readUnder: { contributionProfileId?: number; salaryProfileId?: number };
   },
-  { reads = readsOf(db) }: { reads?: Reads } = {},
+  {
+    reads: { load, share } = readsOf(db),
+    hasYearEnded = false,
+  }: { reads?: Reads; hasYearEnded?: boolean } = {},
 ) {
   return loadPaycheckData(
-    { db, scope: { asOf, load: reads.load, share: reads.share } },
+    { db, scope: { asOf, hasYearEnded, load, share } },
     { contributionProfileId, salaryProfileId },
   );
 }

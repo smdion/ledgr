@@ -4,7 +4,9 @@
  * accumulation/decumulation overrides and decumulation defaults.
  */
 import { storedInteger } from "@/lib/utils/stored-integer";
+import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { calendarYear, parseLocalDateOnly } from "@/lib/utils/date";
+import { isEndedYearsLastDay } from "@/lib/pure/paycheck/year-read-on";
 import { loadExpenseEndings } from "./expense-endings";
 import {
   householdTimeline,
@@ -148,10 +150,16 @@ export async function buildEnginePayload(
     ? parseLocalDateOnly(data.snapshotData.snapshot.snapshotDate)
     : opts.asOf;
   const currentYear = asOfDate.getFullYear();
+  const reads = opts.reads ?? readsOf(db);
+  // In January the latest snapshot can still be December 31's.
+  const hasYearEnded = isEndedYearsLastDay(
+    calendarDateOf(asOfDate),
+    calendarDateOf(opts.asOf),
+  );
   // What is known is today's: a plan on a picked, older snapshot reads its own on the checks paid.
   const known =
     data.readUnder.snapshotId === undefined
-      ? await loadKnownYear(db, asOfDate, opts.reads ?? readsOf(db))
+      ? await loadKnownYear(db, asOfDate, reads, hasYearEnded)
       : undefined;
   const {
     resolvedTax,
@@ -221,7 +229,10 @@ export async function buildEnginePayload(
     planDates,
     toNumber(settings.annualInflation),
   );
-  const paycheckData = await payloadPaycheckData(db, asOfDate, data, opts);
+  const paycheckData = await payloadPaycheckData(db, asOfDate, data, {
+    reads,
+    hasYearEnded,
+  });
   const years = payloadJobYears(
     planned,
     patchedJobs,
