@@ -6,6 +6,8 @@ import { ScrollEdges } from "@/components/ui/scroll-edges";
 import { TABLE_FIXED_CELL } from "@/components/ui/table-frame";
 import { formatCurrency, MONTH_NAMES_SHORT } from "@/lib/utils/format";
 import { FUND_COLORS } from "@/lib/utils/colors";
+import { sumBy } from "@/lib/utils/math";
+import { PART_NOT_RECORDED_MARK } from "@/lib/config/display-labels/contributions";
 import type { GoalProjection } from "./types";
 import {
   firstMonthReached,
@@ -34,6 +36,28 @@ function nextWithdrawalBalance(
     if (hasWithdrawal) return gp.balances[j]!;
   }
   return null;
+}
+
+/** The hidden funds' total in a past month. A fund has no balance for a month before its first
+ *  sync: with none recorded the total is a dash, like the fund's own cell. */
+function HiddenPastTotal({
+  balances,
+}: {
+  balances: readonly (number | undefined)[];
+}) {
+  const recorded = balances.filter((balance) => balance !== undefined);
+  if (recorded.length === 0) return "—";
+  return (
+    <>
+      {formatCurrency(sumBy(recorded, (balance) => balance))}
+      {recorded.length < balances.length && (
+        <>
+          {" "}
+          <span className="text-caption">{PART_NOT_RECORDED_MARK}</span>
+        </>
+      )}
+    </>
+  );
 }
 
 export function SavingsTrajectoryTable({
@@ -292,12 +316,11 @@ export function SavingsTrajectoryTable({
                   })}
                   {hiddenProjections.length > 0 && (
                     <td className="text-faint/50 px-3 py-1.5 text-right text-xs tabular-nums">
-                      {formatCurrency(
-                        hiddenProjections.reduce(
-                          (s, gp) => s + (balanceMap.get(gp.goalId) ?? 0),
-                          0,
-                        ),
-                      )}
+                      <HiddenPastTotal
+                        balances={hiddenProjections.map((gp) =>
+                          balanceMap.get(gp.goalId),
+                        )}
+                      />
                     </td>
                   )}
                 </tr>

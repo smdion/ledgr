@@ -126,7 +126,8 @@ export function switchedOffLineLabel(card: string): string {
 
 /** Beside money so far that counts the plan since the last day its account is known through. */
 export const ESTIMATED_MARK = "estimated";
-/** Beside money so far that leaves out a contribution Ledgr has no figure for. */
+/** Beside a total that leaves out a part Ledgr has no figure for: a contribution's money so far, or
+ *  a hidden savings fund's past month. */
 export const PART_NOT_RECORDED_MARK = "part not recorded";
 
 /** The Roth IRA advice's step in a few words: the dashboard line. */

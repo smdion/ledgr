@@ -66,4 +66,18 @@ describe("SavingsTrajectoryTable with past months", () => {
       expect(divider.colSpan).toBe(screen.getAllByRole("columnheader").length);
     },
   );
+
+  // February has a balance for Vacation only, March for Vacation and Roof, neither for Car.
+  it.each([
+    ["every hidden fund recorded", [1], "$900.00", "$1,000.00"],
+    ["none recorded", [3], "—", "—"],
+    ["none recorded in one month", [2], "—", "$250.00"],
+    ["part recorded", [1, 2], "$900.00 part not recorded", "$1,250.00"],
+  ])("totals hidden funds with %s", (_, hidden, february, march) => {
+    mount(hidden);
+    const total = (month: string) =>
+      screen.getByText(month).closest("tr")!.lastElementChild!.textContent;
+    expect(total("Feb 1 '26")).toBe(february);
+    expect(total("Mar 1 '26")).toBe(march);
+  });
 });
