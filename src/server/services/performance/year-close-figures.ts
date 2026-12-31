@@ -2,6 +2,7 @@
  *  figures, and the save fills in whichever the review didn't send. */
 import type { DbOrTx } from "@/lib/db";
 import { toNumberOrNull } from "@/lib/utils/numbers";
+import { getHome } from "@/server/data/homes";
 import { getExtraPayments, getMortgageLoans } from "@/server/data/mortgages";
 import { getNetWorthRowOfYear } from "@/server/data/net-worth-rows";
 import { listAppSettings } from "@/server/data/settings";
@@ -42,6 +43,7 @@ export async function loadYearCloseFigures(
   const yearEnd = new Date(year, 11, 31);
   // One query at a time: the save reads these inside its transaction.
   const settings = await listAppSettings(db);
+  const home = await getHome(db);
   const loans = await getMortgageLoans(db);
   const extraPayments = await getExtraPayments(db);
   const cash = await getEffectiveCash(db, settings);
@@ -65,7 +67,7 @@ export async function loadYearCloseFigures(
     cash: cash.cash,
     cashEntered: cash.cashEntered,
     cashFetchedOn: await cashFetchedOn(db, cash.source),
-    houseValue: homeMarketValue(loans),
+    houseValue: homeMarketValue(home),
     mortgageBalance: computeMortgageBalance(
       loans,
       extraPayments,

@@ -5,6 +5,7 @@ import * as schema from "@/lib/db/schema";
 import { toNumber } from "@/lib/utils/numbers";
 import { getAllPeople } from "@/server/data/people";
 import { readsOf } from "@/server/data/request-scope";
+import { getHome } from "@/server/data/homes";
 import { getExtraPayments, getMortgageLoans } from "@/server/data/mortgages";
 import { getHomeImprovements } from "@/server/data/home-improvements";
 import { loadYearEndTaxSplits } from "@/server/services/net-worth/year-end-snapshots";
@@ -114,6 +115,7 @@ async function computeYearEndHistory(
     accountPerfRows,
     totals,
     closedYears,
+    home,
     mortgageLoans,
     extraPayments,
     settings,
@@ -137,6 +139,7 @@ async function computeYearEndHistory(
       .orderBy(asc(schema.accountPerformance.id)),
     loadPerformanceTotals(db),
     listClosedYears(db),
+    getHome(db),
     getMortgageLoans(db),
     getExtraPayments(db),
     db.select().from(schema.appSettings).orderBy(asc(schema.appSettings.key)),
@@ -292,7 +295,7 @@ async function computeYearEndHistory(
     const balances = {
       portfolioTotal,
       cash,
-      houseValue: homeMarketValue(mortgageLoans),
+      houseValue: homeMarketValue(home),
       otherAssets: await getEffectiveOtherAssets(db, settings, asOfDate),
       mortgageBalance,
       otherLiabilities,
@@ -409,7 +412,7 @@ async function computeYearEndHistory(
     });
   }
 
-  yearEndWealthMetrics(history, planHousehold.people, mortgageLoans, fiBasis);
+  yearEndWealthMetrics(history, planHousehold.people, home, fiBasis);
   const fiCovers = applyRecordedFiTargets(history, nwRows, currentYear);
   return {
     rows: history,
@@ -427,6 +430,7 @@ async function computeYearEndHistory(
       people,
       planPeople: planHousehold.people,
       gross, // the live row's; null with no live row
+      home,
       mortgageLoans,
       extraPayments,
       fiBasis,

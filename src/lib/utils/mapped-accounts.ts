@@ -19,7 +19,7 @@ type SavedMapping = {
   assetId?: number;
   debtId?: number;
   loanId?: number;
-  loanMapType?: "propertyValue" | "loanBalance";
+  loanMapType?: "loanBalance";
 };
 
 /** A mapping's Ledgr id, from its typed ids (the ones a sync reads), else its `localId`;

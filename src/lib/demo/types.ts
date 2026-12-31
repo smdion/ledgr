@@ -198,9 +198,10 @@ export type DemoProfile = {
     termYears: number;
     originalLoanAmount: string;
     firstPaymentDate: string;
-    propertyValuePurchase: string;
-    propertyValueEstimated: string | null;
   }[];
+
+  /** Null: the household rents. */
+  home: { purchasePrice: string; estimatedValue: string | null } | null;
 
   accountPerformance: {
     year: number;

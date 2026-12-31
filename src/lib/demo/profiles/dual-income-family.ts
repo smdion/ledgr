@@ -481,10 +481,9 @@ export const dualIncomeFamilyProfile: DemoProfile = {
       termYears: 30,
       originalLoanAmount: "380000",
       firstPaymentDate: "2021-06-01",
-      propertyValuePurchase: "485000",
-      propertyValueEstimated: null,
     },
   ],
+  home: { purchasePrice: "485000", estimatedValue: null },
 
   accountPerformance: [
     {

@@ -641,10 +641,9 @@ export const recentlyRetiredProfile: DemoProfile = {
       termYears: 30,
       originalLoanAmount: "240000",
       firstPaymentDate: "2000-04-01",
-      propertyValuePurchase: "320000",
-      propertyValueEstimated: "585000",
     },
   ],
+  home: { purchasePrice: "320000", estimatedValue: "585000" },
 
   // Per-account performance history: PERF_HISTORY above.
   accountPerformance: accountPerformanceRows(),

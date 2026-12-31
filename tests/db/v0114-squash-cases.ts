@@ -73,6 +73,12 @@ import {
   shown as changesShown,
   TAG as CHANGES_TAG,
 } from "./changes-by-profile-cases";
+import {
+  AFTER as HOME_AFTER,
+  BEFORE as HOME_BEFORE,
+  shown as homeShown,
+  TAG as HOME_TAG,
+} from "./home-cases";
 import { COUNTS_AS_TAG } from "@/lib/db/backup/restore-counts-as";
 import { DROP_UNREAD_TAG } from "@/lib/db/migrate/v0128-drops";
 import { ONE_VALUE_TAG } from "@/lib/db/migrate/v0128-social-security-in-amount";
@@ -526,6 +532,21 @@ export function squashCases(db: SquashDatabase): void {
         await db.migrate();
         const after = await dump();
         expect(changesShown(after.tables)).toEqual(CHANGES_AFTER);
+        await db.migrate();
+        expect(await dump()).toEqual(after);
+      },
+    );
+
+    it.each(startsBefore(HOME_TAG))(
+      "%s: the home's values move off its loan, and a second start changes none",
+      async (_from, start) => {
+        await start();
+        await addRows(HOME_BEFORE);
+        await db.migrate();
+        const after = await dump();
+        expect(homeShown(after.tables)).toEqual(HOME_AFTER);
+        const loanColumns = (await db.columns()).get("mortgage_loans");
+        expect(loanColumns).not.toContain("property_value_purchase");
         await db.migrate();
         expect(await dump()).toEqual(after);
       },

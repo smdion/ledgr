@@ -33,9 +33,11 @@ describe("home improvements in cost basis, none dated this year", () => {
         termYears: 30,
         originalLoanAmount: "300000",
         firstPaymentDate: "2020-01-01",
-        propertyValuePurchase: "400000",
-        propertyValueEstimated: "500000",
       })
+      .run();
+    ctx.db
+      .insert(schema.homes)
+      .values({ purchasePrice: "400000", estimatedValue: "500000" })
       .run();
     // Invented items: two in past years, one after the as-of year.
     ctx.db
@@ -107,9 +109,11 @@ describe.each([
         termYears: 30,
         originalLoanAmount: "300000",
         firstPaymentDate: "2020-01-01",
-        propertyValuePurchase: home.purchase,
-        propertyValueEstimated: home.estimated,
       })
+      .run();
+    ctx.db
+      .insert(schema.homes)
+      .values({ purchasePrice: home.purchase, estimatedValue: home.estimated })
       .run();
     ctx.db
       .insert(schema.homeImprovementItems)

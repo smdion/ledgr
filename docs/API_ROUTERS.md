@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**435 procedures across 32 routers.**
+**438 procedures across 32 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -17,8 +17,11 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | `assets.deleteHomeImprovement` | mutation | `adminProcedure`     | `assets.ts` |                                                                                                                          |
 | `assets.deleteOtherAsset`      | mutation | `adminProcedure`     | `assets.ts` | Delete an other asset and the budget-API mappings that point at it.                                                      |
 | `assets.deletePropertyTax`     | mutation | `adminProcedure`     | `assets.ts` |                                                                                                                          |
+| `assets.getHome`               | query    | `protectedProcedure` | `assets.ts` | The household's home: its purchase price and estimated value. Null with none entered.                                    |
 | `assets.listPropertyTaxes`     | query    | `protectedProcedure` | `assets.ts` | Property taxes by year, newest first, one row a year: a year with no stored row shows year-end history's figure (no id). |
-| `assets.updateAsset`           | mutation | `adminProcedure`     | `assets.ts` | Update simple asset fields (cash, houseValue) on a net_worth_annual row.                                                 |
+| `assets.removeHome`            | mutation | `adminProcedure`     | `assets.ts` | Remove the home and the budget-app link to its value.                                                                    |
+| `assets.saveHome`              | mutation | `adminProcedure`     | `assets.ts` | Enter or change the household's one home.                                                                                |
+| `assets.updateAsset`           | mutation | `adminProcedure`     | `assets.ts` | Update the cash on a net_worth_annual row.                                                                               |
 | `assets.updateHomeImprovement` | mutation | `adminProcedure`     | `assets.ts` |                                                                                                                          |
 | `assets.upsertNote`            | mutation | `adminProcedure`     | `assets.ts` | Save the note on one year's field; a blank note deletes it.                                                              |
 | `assets.upsertOtherAsset`      | mutation | `adminProcedure`     | `assets.ts` | Set an other asset's value for a year, keyed by name and year.                                                           |
@@ -217,21 +220,21 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 
 ## `mortgage`
 
-| Procedure                                 | Kind     | Auth                 | Source        | Description                                                                                              |
-| ----------------------------------------- | -------- | -------------------- | ------------- | -------------------------------------------------------------------------------------------------------- |
-| `mortgage.computeActiveSummary`           | query    | `protectedProcedure` | `mortgage.ts` | Every loan's amortization with its extra payments, each what-if's outcome, and the active loan's result. |
-| `mortgage.mortgageExtraPayments.create`   | mutation | `adminProcedure`     | `mortgage.ts` |                                                                                                          |
-| `mortgage.mortgageExtraPayments.delete`   | mutation | `adminProcedure`     | `mortgage.ts` |                                                                                                          |
-| `mortgage.mortgageExtraPayments.list`     | query    | `protectedProcedure` | `mortgage.ts` | Every extra mortgage payment, planned or made, by payment date.                                          |
-| `mortgage.mortgageExtraPayments.update`   | mutation | `adminProcedure`     | `mortgage.ts` |                                                                                                          |
-| `mortgage.mortgageLoans.create`           | mutation | `adminProcedure`     | `mortgage.ts` |                                                                                                          |
-| `mortgage.mortgageLoans.delete`           | mutation | `adminProcedure`     | `mortgage.ts` | Delete a loan and the budget-API mappings that point at it.                                              |
-| `mortgage.mortgageLoans.list`             | query    | `protectedProcedure` | `mortgage.ts` | Every mortgage loan, by id.                                                                              |
-| `mortgage.mortgageLoans.update`           | mutation | `adminProcedure`     | `mortgage.ts` |                                                                                                          |
-| `mortgage.mortgageWhatIfScenarios.create` | mutation | `adminProcedure`     | `mortgage.ts` |                                                                                                          |
-| `mortgage.mortgageWhatIfScenarios.delete` | mutation | `adminProcedure`     | `mortgage.ts` |                                                                                                          |
-| `mortgage.mortgageWhatIfScenarios.list`   | query    | `protectedProcedure` | `mortgage.ts` | Every mortgage what-if (extra principal or a one-time payment), in sort order.                           |
-| `mortgage.mortgageWhatIfScenarios.update` | mutation | `adminProcedure`     | `mortgage.ts` |                                                                                                          |
+| Procedure                                 | Kind     | Auth                 | Source        | Description                                                                                                                                              |
+| ----------------------------------------- | -------- | -------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mortgage.computeActiveSummary`           | query    | `protectedProcedure` | `mortgage.ts` | Every loan's amortization with its extra payments, each what-if's outcome, and the active loan's result.                                                 |
+| `mortgage.mortgageExtraPayments.create`   | mutation | `adminProcedure`     | `mortgage.ts` |                                                                                                                                                          |
+| `mortgage.mortgageExtraPayments.delete`   | mutation | `adminProcedure`     | `mortgage.ts` |                                                                                                                                                          |
+| `mortgage.mortgageExtraPayments.list`     | query    | `protectedProcedure` | `mortgage.ts` | Every extra mortgage payment, planned or made, by payment date.                                                                                          |
+| `mortgage.mortgageExtraPayments.update`   | mutation | `adminProcedure`     | `mortgage.ts` |                                                                                                                                                          |
+| `mortgage.mortgageLoans.create`           | mutation | `adminProcedure`     | `mortgage.ts` | Add a loan. The form sends `home` when none is entered yet: both save together, so the debt never counts without the home. A home entered since is kept. |
+| `mortgage.mortgageLoans.delete`           | mutation | `adminProcedure`     | `mortgage.ts` | Delete a loan and the budget-API mappings that point at it.                                                                                              |
+| `mortgage.mortgageLoans.list`             | query    | `protectedProcedure` | `mortgage.ts` | Every mortgage loan, by id.                                                                                                                              |
+| `mortgage.mortgageLoans.update`           | mutation | `adminProcedure`     | `mortgage.ts` |                                                                                                                                                          |
+| `mortgage.mortgageWhatIfScenarios.create` | mutation | `adminProcedure`     | `mortgage.ts` |                                                                                                                                                          |
+| `mortgage.mortgageWhatIfScenarios.delete` | mutation | `adminProcedure`     | `mortgage.ts` |                                                                                                                                                          |
+| `mortgage.mortgageWhatIfScenarios.list`   | query    | `protectedProcedure` | `mortgage.ts` | Every mortgage what-if (extra principal or a one-time payment), in sort order.                                                                           |
+| `mortgage.mortgageWhatIfScenarios.update` | mutation | `adminProcedure`     | `mortgage.ts` |                                                                                                                                                          |
 
 ## `netWorth`
 

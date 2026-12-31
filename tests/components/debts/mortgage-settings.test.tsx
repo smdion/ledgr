@@ -29,9 +29,6 @@ const mockLoans = [
     termYears: 30,
     originalLoanAmount: "280000",
     firstPaymentDate: "2020-01-01",
-    propertyValuePurchase: "350000",
-    propertyValueEstimated: null,
-    usePurchaseOrEstimated: "purchase",
   },
   {
     id: 2,
@@ -46,9 +43,6 @@ const mockLoans = [
     termYears: 20,
     originalLoanAmount: "260000",
     firstPaymentDate: "2023-01-01",
-    propertyValuePurchase: "350000",
-    propertyValueEstimated: "420000",
-    usePurchaseOrEstimated: "estimated",
   },
 ];
 
@@ -83,6 +77,41 @@ describe("MortgageSettings smoke", () => {
     // By reference: a test that empties mockLoans empties the query's data.
     setQuery("mortgage.mortgageLoans.list", mockLoans);
     setQuery("mortgage.mortgageExtraPayments.list", mockExtraPayments);
+    setQuery("assets.getHome", {
+      id: 1,
+      purchasePrice: "350000",
+      estimatedValue: "420000",
+    });
+  });
+
+  it("a loan added with no home entered asks for the home, and saves both", () => {
+    setQuery("assets.getHome", null);
+    renderWithApp(<MortgageSettings />, { role: currentRole });
+    fireEvent.click(screen.getByRole("button", { name: "+ Add Loan" }));
+    fireEvent.change(screen.getByPlaceholderText("e.g. Primary 30yr"), {
+      target: { value: "First Loan" },
+    });
+    expect(screen.getByRole("button", { name: "Create" })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Home Purchase Price"), {
+      target: { value: "300000" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create" }));
+    expect(mutationCalls("mortgage.mortgageLoans.create")).toEqual([
+      expect.objectContaining({
+        name: "First Loan",
+        home: { purchasePrice: "300000", estimatedValue: null },
+      }),
+    ]);
+  });
+
+  it("with a home entered, a new loan sends none and names the House page", () => {
+    renderWithApp(<MortgageSettings />, { role: currentRole });
+    fireEvent.click(screen.getByRole("button", { name: "+ Add Loan" }));
+    expect(screen.queryByLabelText("Home Purchase Price")).toBeNull();
+    expect(screen.getByRole("link", { name: "House" })).toHaveAttribute(
+      "href",
+      "/house",
+    );
   });
 
   it("renders loan cards, refinance chain, and extra payments table", () => {
@@ -196,9 +225,6 @@ describe("MortgageSettings smoke", () => {
         termYears: 30,
         originalLoanAmount: "280000",
         firstPaymentDate: "2020-01-01",
-        propertyValuePurchase: "350000",
-        propertyValueEstimated: null,
-        usePurchaseOrEstimated: "purchase",
       },
       {
         id: 2,
@@ -213,9 +239,6 @@ describe("MortgageSettings smoke", () => {
         termYears: 20,
         originalLoanAmount: "260000",
         firstPaymentDate: "2023-01-01",
-        propertyValuePurchase: "350000",
-        propertyValueEstimated: "420000",
-        usePurchaseOrEstimated: "estimated",
       },
     );
   });

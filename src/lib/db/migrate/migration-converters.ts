@@ -115,6 +115,7 @@ import {
   CHANGES_BY_PROFILE_CONVERTER,
   CHANGES_BY_PROFILE_TAG,
 } from "./v0128-changes-by-profile";
+import { HOME_CONVERTER, HOME_TAG } from "./v0128-home";
 /** A table's rows as read: snake_case keys, JSON as object or text. */
 export type ConverterTables = Record<string, readonly unknown[] | undefined>;
 
@@ -198,6 +199,7 @@ export const MIGRATION_CONVERTERS: Readonly<Record<string, TagConverters>> = {
     ONE_OWNER_CONVERTER,
   ],
   [CHANGES_BY_PROFILE_TAG]: CHANGES_BY_PROFILE_CONVERTER,
+  [HOME_TAG]: HOME_CONVERTER,
 };
 
 type Phase = DataConverter["runs"];

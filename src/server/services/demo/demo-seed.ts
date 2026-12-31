@@ -301,7 +301,7 @@ export async function seedProfile(
     });
   }
 
-  // 14. Mortgage loans
+  // 14. Mortgage loans and the home
   for (const ml of profile.mortgageLoans) {
     await db.insert(schema.mortgageLoans).values({
       name: ml.name,
@@ -311,10 +311,9 @@ export async function seedProfile(
       termYears: ml.termYears,
       originalLoanAmount: ml.originalLoanAmount,
       firstPaymentDate: ml.firstPaymentDate,
-      propertyValuePurchase: ml.propertyValuePurchase,
-      propertyValueEstimated: ml.propertyValueEstimated,
     });
   }
+  if (profile.home) await db.insert(schema.homes).values(profile.home);
 
   // 15. Account performance (per-account yearly breakdown)
   // Its three throws guard the fixture constant: a dev bug, so a plain Error.

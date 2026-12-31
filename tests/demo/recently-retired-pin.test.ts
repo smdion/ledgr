@@ -34,6 +34,7 @@ const COUNTS = {
   budget_items: 15,
   budget_profiles: 1,
   home_improvement_items: 3,
+  homes: 1,
   jobs: 4,
   mortgage_loans: 1,
   net_worth_annual: 10,
@@ -58,7 +59,7 @@ const PINNED_DAY = new Date("2026-11-05T12:00:00Z");
 
 /** sha256 of today's rows (JSON, tables and columns by name, rows in insert order). */
 const DIGEST =
-  "e7db1bb18c561baca8c196a63c127dcb8f64354181ffae2c0480e029f005aade";
+  "df47b54e3bc07b959f80e294e697275218e5dad7c96c91d5497517ca421c974f";
 
 type Seeded = Awaited<ReturnType<typeof createTestCaller>>;
 

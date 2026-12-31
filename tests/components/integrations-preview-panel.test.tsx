@@ -70,6 +70,7 @@ function makePreview(): PreviewData {
     },
     portfolio: {
       snapshotDate: "2026-06-01",
+      homeValue: null,
       localAccounts: [
         {
           label: "Jordan IRA",

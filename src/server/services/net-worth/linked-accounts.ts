@@ -10,6 +10,7 @@ import type { LinkedAccounts } from "@/lib/pure/net-worth/linked-balances";
 import {
   accountsCountedAs,
   cashAccountIds,
+  HOME_LOCAL_ID,
   isPullMapping,
 } from "@/lib/pure/sync/account-mapping";
 import { loansFedBySimplefin } from "@/server/services/sync/loan-feed";
@@ -61,14 +62,6 @@ export async function loadLinkedAccounts(
   const cash = cashAccountIds(mappings, accounts.data, { withClosed: true });
 
   const assetNames = new Map(assetItems.map((a) => [a.id, a.name]));
-  const byLoan = (kind: "loanBalance" | "propertyValue") =>
-    new Map(
-      pulled.flatMap((m) =>
-        m.loanId != null && m.loanMapType === kind
-          ? [[m.loanId, m.remoteAccountId] as const]
-          : [],
-      ),
-    );
   return {
     history: {
       balances: new Map(accounts.data.map((a) => [a.id, a.balance])),
@@ -83,8 +76,16 @@ export async function loadLinkedAccounts(
         m.debtId != null ? [[m.debtId, m.remoteAccountId] as const] : [],
       ),
     ),
-    loans: byLoan("loanBalance"),
-    homes: byLoan("propertyValue"),
+    loans: new Map(
+      pulled.flatMap((m) =>
+        m.loanId != null && m.loanMapType === "loanBalance"
+          ? [[m.loanId, m.remoteAccountId] as const]
+          : [],
+      ),
+    ),
+    home:
+      pulled.findLast((m) => m.localId === HOME_LOCAL_ID)?.remoteAccountId ??
+      null,
     assets: new Map(
       pulled.flatMap((m) => {
         const name = m.assetId != null ? assetNames.get(m.assetId) : undefined;

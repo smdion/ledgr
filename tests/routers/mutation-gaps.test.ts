@@ -57,11 +57,10 @@ describe("mutations no other router test calls", () => {
       .run();
     await ctx.caller.assets.updateAsset({
       year: 2025,
-      fields: { cash: 1234.5, houseValue: 300000 },
+      fields: { cash: 1234.5 },
     });
     const [row] = ctx.db.select().from(schema.netWorthAnnual).all();
     expect(Number(row!.cash)).toBe(1234.5);
-    expect(Number(row!.houseValue)).toBe(300000);
     await expect(
       ctx.caller.assets.updateAsset({ year: 2019, fields: { cash: 1 } }),
     ).rejects.toThrow(/No year-end history found for 2019/);
@@ -85,7 +84,6 @@ describe("mutations no other router test calls", () => {
       termYears: 30,
       originalLoanAmount: "280000",
       firstPaymentDate: "2022-09-01",
-      propertyValuePurchase: "350000",
     });
     const [profile] = await ctx.caller.budget.computeProfileTotals();
     const item = await ctx.caller.budget.createItem({

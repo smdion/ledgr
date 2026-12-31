@@ -1,7 +1,8 @@
 House
 Home value, mortgage summary, property taxes, and improvements
-No house data yet
-Add a mortgage on the Liabilities page, or record property taxes or home improvements below to get started.
+Your Home
+Add your home
+No home entered. A home counts in your net worth with or without a mortgage. If you listed yours under Other Assets on the Assets page, delete it there so it doesn't count twice.
 Property Taxes
 View only — unlock to edit
 No property tax records yet.

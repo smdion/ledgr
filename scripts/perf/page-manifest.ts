@@ -285,6 +285,7 @@ export const PAGES: ManifestPage[] = [
       call("mortgage.computeActiveSummary"),
       call("mortgage.mortgageLoans.list"),
       call("mortgage.mortgageExtraPayments.list"),
+      call("assets.getHome"),
       call("debts.computeSummary"),
       call("debts.list"),
       call("simplefin.listLinkableLoans"),
@@ -396,6 +397,7 @@ export const PAGES: ManifestPage[] = [
     file: "house/page.tsx",
     calls: [
       call("assets.computeSummary", none),
+      call("assets.getHome"),
       call("assets.listPropertyTaxes"),
       call("mortgage.computeActiveSummary"),
       call("sync.getActiveBudgetApi"),

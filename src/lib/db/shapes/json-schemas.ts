@@ -139,7 +139,7 @@ export const accountMappingSchema = z.looseObject({
   syncDirection: z.enum(["pull", "push", "both"]),
   assetId: z.number().int().optional(),
   loanId: z.number().int().optional(),
-  loanMapType: z.enum(["propertyValue", "loanBalance"]).optional(),
+  loanMapType: z.literal("loanBalance").optional(),
   debtId: z.number().int().optional(),
   performanceAccountId: z.number().int().optional(),
   ownerPersonId: z.number().int().nullish(),

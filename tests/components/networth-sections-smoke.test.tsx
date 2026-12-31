@@ -88,8 +88,24 @@ describe("AssetsLiabilitiesCards smoke", () => {
     totalLiabilities: 250000,
     useMarketValue: true,
     hasHouse: true,
+    homeEntered: true,
     onSettingUpdate: vi.fn(),
   };
+
+  it("shows a home nobody entered, beside its mortgage, as a dash with no equity", () => {
+    render(
+      <AssetsLiabilitiesCards
+        {...baseProps}
+        displayHomeValue={0}
+        homeEntered={false}
+      />,
+    );
+    const figure = (label: string) =>
+      screen.getByText(label).closest("div")!.lastElementChild!.textContent;
+    expect(figure("Home (Market)")).toBe("—");
+    expect(figure("Home Equity")).toBe("—");
+    expect(figure("Mortgage Balance")).toBe("$250,000.00");
+  });
 
   it("shows cash and debts nobody entered as a dash, and a typed $0 as $0", () => {
     const figure = (label: string) =>

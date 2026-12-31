@@ -63,7 +63,7 @@ async function loadYearJustEnded(
   yearEndWealthMetrics(
     [...rows.filter((r) => r.year < year).map((r) => ({ ...r })), row],
     inputs.planPeople,
-    inputs.mortgageLoans,
+    inputs.home,
     inputs.fiBasis,
   );
   return {

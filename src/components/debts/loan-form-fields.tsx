@@ -16,9 +16,6 @@ export type LoanForm = {
   termYears: string;
   originalLoanAmount: string;
   firstPaymentDate: string;
-  propertyValuePurchase: string;
-  propertyValueEstimated: string;
-  usePurchaseOrEstimated: string;
   paidOffDate?: string;
 };
 
@@ -34,9 +31,6 @@ export const emptyLoan: LoanForm = {
   termYears: "30",
   originalLoanAmount: "",
   firstPaymentDate: "",
-  propertyValuePurchase: "",
-  propertyValueEstimated: "",
-  usePurchaseOrEstimated: "purchase",
 };
 
 export function LoanFormFields({
@@ -174,38 +168,6 @@ export function LoanFormFields({
           type="text"
           value={form.totalEscrow}
           onChange={(e) => setForm({ ...form, totalEscrow: e.target.value })}
-        />
-      </div>
-      <div>
-        <label
-          htmlFor={`${id}-purchase`}
-          className="text-muted mb-1 block text-xs"
-        >
-          Purchase Value
-        </label>
-        <FormInput
-          id={`${id}-purchase`}
-          type="text"
-          value={form.propertyValuePurchase}
-          onChange={(e) =>
-            setForm({ ...form, propertyValuePurchase: e.target.value })
-          }
-        />
-      </div>
-      <div>
-        <label
-          htmlFor={`${id}-estimated`}
-          className="text-muted mb-1 block text-xs"
-        >
-          Estimated Value
-        </label>
-        <FormInput
-          id={`${id}-estimated`}
-          type="text"
-          value={form.propertyValueEstimated}
-          onChange={(e) =>
-            setForm({ ...form, propertyValueEstimated: e.target.value })
-          }
         />
       </div>
       <div>

@@ -64,7 +64,7 @@ export function netWorthVsIncomeEarned(
 export function yearEndWealthMetrics(
   history: YearEndRow[],
   planPeople: { dateOfBirth: string }[],
-  mortgageLoans: { isActive: boolean; propertyValuePurchase: string | null }[],
+  home: Parameters<typeof homeValueAtCostBasis>[0],
   basis: FiBasis,
 ) {
   history.sort((a, b) => a.year - b.year);
@@ -74,7 +74,7 @@ export function yearEndWealthMetrics(
     if (needed.length > 0) row.scoreIncomeNeeded = needed;
 
     const houseValueCostBasis = homeValueAtCostBasis(
-      mortgageLoans,
+      home,
       row.houseValue,
       row.homeImprovements,
     );

@@ -33,7 +33,6 @@ const loanInput = {
   originalLoanAmount: "300000",
   firstPaymentDate: "2020-01-01",
   principalAndInterest: "1264.81",
-  propertyValuePurchase: "350000",
 };
 
 let ctx: Awaited<ReturnType<typeof createTestCaller>>;

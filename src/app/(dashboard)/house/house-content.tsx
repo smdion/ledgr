@@ -8,6 +8,7 @@ import {
   HomeImprovementsCard,
   useHomeImprovementEdits,
 } from "./home-improvements-card";
+import { HomeCard, useHomeEdits } from "./home-card";
 import { HouseQueryBoundary } from "./house-query-boundary";
 import { PropertyTaxesCard, usePropertyTaxEdits } from "./property-taxes-card";
 import { queryPending } from "@/components/ui/query-boundary";
@@ -16,7 +17,12 @@ import { trpc } from "@/lib/trpc";
 import { Card, Metric } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { HelpTip } from "@/components/ui/help-tip";
-import { formatCurrency, formatPercent, formatDate } from "@/lib/utils/format";
+import {
+  currencyOrDash,
+  formatCurrency,
+  formatPercent,
+  formatDate,
+} from "@/lib/utils/format";
 import { budgetApiServiceLabel, HOUSE_TIP } from "@/lib/config/display-labels";
 import { safeDivide } from "@/lib/utils/math";
 import { SyncBadge } from "@/components/net-worth/sync-badge";
@@ -28,6 +34,8 @@ export function HouseContent() {
   const targeting = useYearEndTargetingInput();
   const assets = trpc.assets.computeSummary.useQuery(targeting);
   const { data: assetData } = assets;
+  const homeQuery = trpc.assets.getHome.useQuery();
+  const home = homeQuery.data ?? null;
   const mortgage = trpc.mortgage.computeActiveSummary.useQuery();
   const { data: mortgageData } = mortgage;
   const { data: activeBudgetApi } = trpc.sync.getActiveBudgetApi.useQuery();
@@ -43,10 +51,11 @@ export function HouseContent() {
     utils.netWorth.invalidate();
   };
 
+  const homeEdits = useHomeEdits(invalidateAll);
   const homeImprovementEdits = useHomeImprovementEdits(thisYear, invalidateAll);
   const propertyTaxEdits = usePropertyTaxEdits(thisYear, invalidateAll);
 
-  const queries = [assets, mortgage, taxes];
+  const queries = [assets, homeQuery, mortgage, taxes];
   if (queryPending(queries)) return <HouseQueryBoundary query={queries} />;
 
   const current = assetData?.current;
@@ -82,11 +91,11 @@ export function HouseContent() {
             }
           >
             <Metric
-              value={formatCurrency(current.houseValue)}
+              value={currencyOrDash(current.houseValue)}
               label={
-                activeLoan
-                  ? `Purchase: ${formatCurrency(Number(activeLoan.propertyValuePurchase))}`
-                  : undefined
+                home
+                  ? `Purchase: ${formatCurrency(Number(home.purchasePrice))}`
+                  : "Not entered"
               }
             />
           </Card>
@@ -111,9 +120,9 @@ export function HouseContent() {
 
           <Card title="Equity">
             <Metric
-              value={formatCurrency(current.houseEquity)}
+              value={currencyOrDash(current.houseEquity)}
               label={
-                loanResult
+                current.houseValue !== null && loanResult
                   ? `${formatPercent(1 - safeDivide(current.mortgageBalance, current.houseValue, 0)!, 1)} equity`
                   : undefined
               }
@@ -128,24 +137,7 @@ export function HouseContent() {
           </Card>
         </div>
       )}
-      {!current?.hasHouse && !taxes.data?.length && (
-        <Card>
-          <div className="py-12 text-center">
-            <h2 className="text-muted">No house data yet</h2>
-            <p className="text-faint mt-2 text-sm">
-              Add a mortgage on the{" "}
-              <Link
-                href="/liabilities"
-                className="text-blue-600 hover:underline"
-              >
-                Liabilities
-              </Link>{" "}
-              page, or record property taxes or home improvements below to get
-              started.
-            </p>
-          </div>
-        </Card>
-      )}
+      <HomeCard home={home} edits={homeEdits} />
 
       {loanResult && activeLoan && (
         <Card

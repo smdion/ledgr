@@ -299,7 +299,7 @@ Four tables sit around them:
 
 - Investments are the latest snapshot's total.
 - Cash comes from the linked budget app's accounts, or is typed (`getEffectiveCash`, `src/server/services/budget/account-balances.ts`).
-- The home's value is stored on its loan, in `mortgage_loans`. `home_improvement_items` and `property_taxes` hold the home's yearly facts.
+- The home is one row of `homes`: its purchase price, and its value today when one is typed or synced. It counts with or without a mortgage, and a loan holds no value. `home_improvement_items` and `property_taxes` hold the home's yearly facts.
 - `other_asset_items` and `debts` hold the rest.
 
 **The one calculation.** `calculateNetWorth` (`src/lib/pure/net-worth/net-worth.ts`) adds the parts, at the home's market value and at its cost. The mortgage's schedule, payoff date and refinance comparison are `calculateMortgage` (`src/lib/pure/debts/mortgage.ts`).
@@ -308,7 +308,6 @@ The history is one reader, `buildYearEndHistory` (`src/server/services/net-worth
 
 **Odd today.**
 
-- **A home with no mortgage counts as $0**, because the value has no place to live without a loan row.
 - `net_worth_annual` is not the single source for a closed year. The reader prefers the account rows for the investment total, the loan's schedule for the mortgage, and the property-tax table for that figure. Some of its columns have no reader.
 
 ## The budget and the two budget apps
@@ -556,6 +555,7 @@ Figures are worked out when read, with these exceptions:
 - **`year_close_records`.** What the plan and pay said on the day of a close. It is never rebuilt.
 - **`performance_history`.** Money and returns no account's record holds. Nothing else can give them back.
 - **`annual_performance_before_bridge`.** The yearly totals older versions stored, as the upgrade read them, kept to repair a fault in the conversion. Only the converter reads it, to see that it has run. **Changes.**
+- **`loan_home_values_before_bridge`.** The home values older versions stored on each loan, as the upgrade read them, kept to repair a fault in the conversion. Only the converter reads it, to see that it has run. **Changes.**
 - **A utility's monthly cost filled from the budget app** (`utility_reading`). The budget app's transactions do not reach back far enough to rebuild it.
 - **An account's label.** The server builds it from the owner, type and institution, and stores it.
 
@@ -678,7 +678,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 
 **What Ledgr covers**
 
-- A home gets its own record, so a home with no mortgage counts.
 - Ledgr says where it stops, on the page where the number is. That covers state income tax, the Roth-only catch-up for high earners, and the total limit on an after-tax 401(k).
 - Paycheck and Contributions say, beside the match, that contributions are spread over the year and a true-up is not checked.
 - Later, and small: a partner's death, as one switch. The survivor files single, keeps the larger benefit, and spends a percentage of the budget or a Budget profile.

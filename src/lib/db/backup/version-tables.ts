@@ -38,6 +38,8 @@ export const VERSION_TABLES: VersionTableEntry[] = [
   { name: "year_close_records", tier: 0 },
   { name: "performance_history", tier: 0 },
   { name: "annual_performance_before_bridge", tier: 0 },
+  { name: "homes", tier: 0 },
+  { name: "loan_home_values_before_bridge", tier: 0 },
   { name: "home_improvement_items", tier: 0 },
   { name: "other_asset_items", tier: 0 },
   { name: "historical_notes", tier: 0 },

@@ -356,10 +356,9 @@ export const earlyRetirementProfile: DemoProfile = {
       termYears: 30,
       originalLoanAmount: "280000",
       firstPaymentDate: "2020-01-01",
-      propertyValuePurchase: "380000",
-      propertyValueEstimated: null,
     },
   ],
+  home: { purchasePrice: "380000", estimatedValue: null },
 
   netWorthAnnual: [
     {

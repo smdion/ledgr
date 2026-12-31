@@ -15,10 +15,13 @@ type MappingFields = {
   syncDirection: ApiSyncDirection;
   assetId?: number;
   loanId?: number;
-  loanMapType?: "propertyValue" | "loanBalance";
+  loanMapType?: "loanBalance";
   debtId?: number;
   performanceAccountId?: number;
 };
+
+/** What a link to the home's value names: a household has one home, so there is no id. */
+export const HOME_LOCAL_ID = "home";
 
 const PERFORMANCE_PREFIX = "performance:";
 const ASSET_PREFIX = "asset:";
@@ -61,17 +64,12 @@ export function mappingWithTypedIds<M extends MappingFields>(
 
   if (localId.startsWith(MORTGAGE_PREFIX)) {
     if (mapping.loanId != null && mapping.loanMapType != null) return mapping;
-    // Format: "mortgage:{loanId}:{propertyValue|loanBalance}"
+    // Format: "mortgage:{loanId}:loanBalance"
     const rest = localId.slice(MORTGAGE_PREFIX.length).split(":");
     if (rest.length !== 2) return mapping;
     const loanId = parseIntStrict(rest[0]!);
     const loanMapType = rest[1];
-    if (
-      loanId == null ||
-      (loanMapType !== "propertyValue" && loanMapType !== "loanBalance")
-    ) {
-      return mapping;
-    }
+    if (loanId == null || loanMapType !== "loanBalance") return mapping;
     return { ...mapping, loanId, loanMapType };
   }
 
@@ -175,10 +173,11 @@ export function remotesPulledTwice<M extends MappingFields>(
   return [...twice];
 }
 
-/** The one Ledgr row a pulled balance is written into — a debt, a loan's
- *  balance or property value, an asset — or null for the Cash and Credit
- *  Card pseudo-accounts, which sum every account mapped to them. */
+/** The one Ledgr row a pulled balance is written into — the home, a debt, a
+ *  loan's balance, an asset — or null for the Cash and Credit Card
+ *  pseudo-accounts, which sum every account mapped to them. */
 function pulledTarget(m: MappingFields): string | null {
+  if (m.localId === HOME_LOCAL_ID) return HOME_LOCAL_ID;
   const t = mappingWithTypedIds(m);
   if (t.debtId != null) return `${DEBT_PREFIX}${t.debtId}`;
   if (t.loanId != null && t.loanMapType != null)

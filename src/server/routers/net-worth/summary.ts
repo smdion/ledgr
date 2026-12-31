@@ -1,6 +1,7 @@
 import { protectedProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { listPerformanceAccounts } from "@/server/data/account-names";
+import { getHome } from "@/server/data/homes";
 import { getExtraPayments, getMortgageLoans } from "@/server/data/mortgages";
 import { listAppSettings } from "@/server/data/settings";
 import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
@@ -25,6 +26,7 @@ export const summaryProcedures = {
     .query(async ({ ctx, input }) => {
       const [
         people,
+        home,
         mortgageLoans,
         extraPayments,
         settings,
@@ -32,6 +34,7 @@ export const summaryProcedures = {
         apiConnections,
       ] = await Promise.all([
         getAllPeople(ctx.db),
+        getHome(ctx.db),
         getMortgageLoans(ctx.db),
         getExtraPayments(ctx.db),
         listAppSettings(ctx.db),
@@ -129,7 +132,7 @@ export const summaryProcedures = {
       const otherLiabilities = otherLiabilitiesParts.total;
 
       const asOfDate = ctx.scope.asOf;
-      const homeValueEstimated = homeMarketValue(mortgageLoans);
+      const homeValueEstimated = homeMarketValue(home);
       const mortgageBalance = computeMortgageBalance(
         mortgageLoans,
         extraPayments,
@@ -177,8 +180,10 @@ export const summaryProcedures = {
         portfolioByTaxLocation: currentRow?.portfolioByTaxLocation ?? null,
         portfolioAccounts: portfolioAccountDetails,
         people: people.map((p) => ({ id: p.id, name: p.name })),
-        hasHouse: mortgageLoans.length > 0,
+        hasHouse: home !== null || mortgageLoans.length > 0,
         homeValueEstimated,
+        /** False: its line is a dash, and the totals count it as $0. */
+        homeEntered: home !== null,
         mortgageBalance,
         cash,
         cashEntered,

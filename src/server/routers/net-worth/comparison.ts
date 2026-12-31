@@ -2,6 +2,7 @@ import { asc } from "drizzle-orm";
 import { z } from "zod/v4";
 import { protectedProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import { getHome } from "@/server/data/homes";
 import { getExtraPayments, getMortgageLoans } from "@/server/data/mortgages";
 import { getHomeImprovements } from "@/server/data/home-improvements";
 import { getEffectiveOtherAssets } from "@/server/services/net-worth/other-assets";
@@ -33,6 +34,7 @@ export const comparisonProcedures = {
       const { dateFrom, dateTo = today, useMarketValue } = input;
 
       const [
+        home,
         mortgageLoans,
         extraPayments,
         settings,
@@ -40,6 +42,7 @@ export const comparisonProcedures = {
         homeImprovementItems,
         yearEnds,
       ] = await Promise.all([
+        getHome(ctx.db),
         getMortgageLoans(ctx.db),
         getExtraPayments(ctx.db),
         ctx.db.select().from(schema.appSettings),
@@ -71,6 +74,7 @@ export const comparisonProcedures = {
           snapshotDate: nearest.snapshotDate,
         };
         return comparisonPoint(date, snapshot, {
+          home,
           mortgageLoans,
           extraPayments,
           homeImprovementItems,

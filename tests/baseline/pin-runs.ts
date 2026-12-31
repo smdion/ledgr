@@ -165,12 +165,10 @@ export async function prepareSync(
         loanMapType: "loanBalance",
       },
       {
-        localId: `mortgage:${loanId}:propertyValue`,
-        localName: "Home value",
+        localId: "home",
+        localName: "Home Value",
         remoteAccountId: "acct-home",
         syncDirection: "pull",
-        loanId,
-        loanMapType: "propertyValue",
       },
       {
         localId: `debt:${debt!.id}`,

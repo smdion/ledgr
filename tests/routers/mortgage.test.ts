@@ -48,7 +48,6 @@ describe("mortgage router", () => {
             termYears: 30,
             originalLoanAmount: "300000",
             firstPaymentDate: "2018-01-01",
-            propertyValuePurchase: "400000",
           })
           .run();
         const liabilities = await ctx.caller.mortgage.computeActiveSummary();

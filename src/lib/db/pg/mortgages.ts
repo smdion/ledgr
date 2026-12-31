@@ -23,8 +23,40 @@ import type {
 import { people } from "./people";
 
 // ────────────────────────────────────────────────────────────────────────────
-// 9. Mortgages
+// 9. The home and its mortgages
 // ────────────────────────────────────────────────────────────────────────────
+
+/** The household's home: one row, or none for a household that rents. It has no link to a loan,
+ *  so a home counts with a mortgage, with one paid off, or with none. */
+export const homes = pgTable("homes", {
+  id: serial("id").primaryKey(),
+  purchasePrice: decimal("purchase_price", {
+    precision: 14,
+    scale: 2,
+  }).notNull(),
+  /** What it is worth today, typed or read from the budget app. Null: the purchase price. */
+  estimatedValue: decimal("estimated_value", { precision: 14, scale: 2 }),
+});
+
+/** Each loan's home values as the bridge read them, so a conversion fault can be repaired. Nothing
+ *  reads them. It goes once no release can need the repair. */
+export const loanHomeValuesBeforeBridge = pgTable(
+  "loan_home_values_before_bridge",
+  {
+    id: serial("id").primaryKey(),
+    /** The loan's id, with no foreign key: the row outlives its loan. */
+    loanId: integer("loan_id").notNull(),
+    propertyValuePurchase: decimal("property_value_purchase", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+    propertyValueEstimated: decimal("property_value_estimated", {
+      precision: 14,
+      scale: 2,
+    }),
+    usePurchaseOrEstimated: text("use_purchase_or_estimated").notNull(),
+  },
+);
 
 export const mortgageLoans = pgTable(
   "mortgage_loans",
@@ -63,17 +95,6 @@ export const mortgageLoans = pgTable(
       scale: 2,
     }).notNull(),
     firstPaymentDate: date("first_payment_date").notNull(),
-    propertyValuePurchase: decimal("property_value_purchase", {
-      precision: 14,
-      scale: 2,
-    }).notNull(),
-    propertyValueEstimated: decimal("property_value_estimated", {
-      precision: 14,
-      scale: 2,
-    }),
-    usePurchaseOrEstimated: text("use_purchase_or_estimated")
-      .notNull()
-      .default("purchase"),
     apiBalance: decimal("api_balance", { precision: 14, scale: 2 }),
     apiBalanceDate: date("api_balance_date"),
   },

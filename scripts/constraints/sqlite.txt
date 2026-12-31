@@ -94,6 +94,7 @@ holding_periods: foreign key (performance_account_id) references performance_acc
 holding_periods: index holding_periods_account_part_start_idx (performance_account_id, sub_key, start_date)
 holding_periods: primary key (id)
 home_improvement_items: primary key (id)
+homes: primary key (id)
 investment_transactions: foreign key (simplefin_account_id) references simplefin_accounts(id) on delete restrict on update no action
 investment_transactions: index investment_transactions_account_posted_idx (simplefin_account_id, posted)
 investment_transactions: primary key (id)
@@ -105,6 +106,7 @@ jobs: index jobs_is_speculative_idx (is_speculative)
 jobs: index jobs_person_id_idx (person_id)
 jobs: primary key (id)
 jobs: unique index jobs_one_speculative_per_person_idx (person_id) partial
+loan_home_values_before_bridge: primary key (id)
 local_admins: primary key (id)
 local_admins: unique index local_admins_email_unique (email)
 ltcg_brackets: primary key (id)

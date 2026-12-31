@@ -14,7 +14,6 @@ import {
   isPullMapping,
   linkDirection,
   localTargetsPulledTwice,
-  mappingsWithTypedIds,
   remotesPulledTwice,
   takesDirection,
 } from "@/lib/pure/sync/account-mapping";
@@ -171,7 +170,7 @@ export const syncMappingsRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      const { before, sent } = await ctx.db.transaction(async (tx) => {
+      const sent = await ctx.db.transaction(async (tx) => {
         const before = await getApiConnection(tx, input.service);
         const sent = checkedSentMappings(
           input.mappings,
@@ -182,30 +181,9 @@ export const syncMappingsRouter = createTRPCRouter({
           .update(schema.apiConnections)
           .set({ accountMappings: sent.toSave })
           .where(eq(schema.apiConnections.service, input.service));
-        return { before, sent };
+        return sent;
       });
-      const typed = mappingsWithTypedIds(sent.readable);
       await clearUnmappedPulledBalances(ctx.db);
-      // Mapping a home's value is the choice to use it, once. After that
-      // pulls leave the household's purchase/estimated setting alone.
-      const hadValue = new Set(
-        mappingsWithTypedIds(before?.accountMappings ?? []).flatMap((m) =>
-          m.loanMapType === "propertyValue" && m.loanId != null
-            ? [m.loanId]
-            : [],
-        ),
-      );
-      for (const m of typed)
-        if (
-          m.loanMapType === "propertyValue" &&
-          m.loanId != null &&
-          isPullMapping(m) &&
-          !hadValue.has(m.loanId)
-        )
-          await ctx.db
-            .update(schema.mortgageLoans)
-            .set({ usePurchaseOrEstimated: "estimated" })
-            .where(eq(schema.mortgageLoans.id, m.loanId));
 
       return { ok: true, notes: sent.keptNotes };
     }),

@@ -184,8 +184,8 @@
  "Assets": {
   "Total assets": 15000,
   "Cash": 15000,
-  "Home value": 0,
-  "Home equity": 0,
+  "Home value": null,
+  "Home equity": null,
   "Home improvements": 0,
   "Other assets": 0,
   "By year: total": {"2026":15000},

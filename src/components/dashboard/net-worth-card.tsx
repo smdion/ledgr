@@ -105,7 +105,9 @@ function NetWorthCardImpl() {
             <span className="text-muted">
               Home ({useMarket ? "est." : "cost"})
             </span>
-            <span className="text-primary">{formatCurrency(homeValue)}</span>
+            <span className="text-primary">
+              {currencyOrDash(data.homeEntered ? homeValue : null)}
+            </span>
           </div>
         )}
         <div className="flex justify-between">

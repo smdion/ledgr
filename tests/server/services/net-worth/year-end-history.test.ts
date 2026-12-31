@@ -463,7 +463,6 @@ describe("buildYearEndHistory", () => {
         termYears: 30,
         originalLoanAmount: "280000",
         firstPaymentDate: "2022-09-01",
-        propertyValuePurchase: "350000",
       })
       .run();
 

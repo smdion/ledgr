@@ -14,6 +14,12 @@ const DROPPED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   account_performance: ["annual_return_pct", "is_finalized"],
   net_worth_annual: ["tax_deferred_total", "tax_free_total"],
   mc_presets: ["default_trials"],
+  // The home tag's converter first moves the home loan's to the home (v0128-home.ts).
+  mortgage_loans: [
+    "property_value_purchase",
+    "property_value_estimated",
+    "use_purchase_or_estimated",
+  ],
   // Tag 0045's converter first copies it to each Retirement Profile's FI rate.
   retirement_settings: ["withdrawal_rate"],
   property_taxes: ["loan_id"],

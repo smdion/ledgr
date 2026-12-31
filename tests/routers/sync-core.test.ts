@@ -247,7 +247,7 @@ describe("sync core — syncAll", () => {
     expect(updated?.value).toBe("22000");
   });
 
-  it("pulls mortgage property value from tracking account", async () => {
+  it("pulls the home's value from its tracking account, and no value with no home", async () => {
     db.insert(schema.mortgageLoans)
       .values({
         name: "Home",
@@ -257,11 +257,8 @@ describe("sync core — syncAll", () => {
         termYears: 30,
         originalLoanAmount: "300000",
         firstPaymentDate: "2024-01-01",
-        propertyValuePurchase: "400000",
       })
       .run();
-
-    const loan = db.select().from(schema.mortgageLoans).all()[0]!;
 
     const mockClient = {
       getAccounts: vi.fn().mockResolvedValue([
@@ -283,25 +280,25 @@ describe("sync core — syncAll", () => {
     mockGetApiConnection.mockResolvedValue({
       accountMappings: [
         {
-          localId: `mortgage:${loan.id}:propertyValue`,
-          localName: "Home — Property Value",
+          localId: "home",
+          localName: "Home Value",
           remoteAccountId: "track-prop",
           syncDirection: "pull",
-          loanId: loan.id,
-          loanMapType: "propertyValue",
         },
       ],
     });
 
+    const without = await caller.sync.syncAll({ service: "ynab" });
+    expect(without.counts.assetsPulled).toBe(0);
+    expect(db.select().from(schema.homes).all()).toEqual([]);
+
+    db.insert(schema.homes).values({ purchasePrice: "400000" }).run();
     const result = await caller.sync.syncAll({ service: "ynab" });
     expect(result.ok).toBe(true);
     expect(result.counts.assetsPulled).toBe(1);
-
-    const loans = db.select().from(schema.mortgageLoans).all();
-    const updated = loans.find((l) => l.id === loan.id);
-    expect(updated?.propertyValueEstimated).toBe("420000");
-    // The value only: which one to use is the household's choice.
-    expect(updated?.usePurchaseOrEstimated).toBe("purchase");
+    expect(db.select().from(schema.homes).all()).toMatchObject([
+      { purchasePrice: "400000", estimatedValue: "420000" },
+    ]);
   });
 
   it("pulls mortgage loan balance from tracking account", async () => {
@@ -585,37 +582,24 @@ describe("sync core — syncAll", () => {
           };
         }),
       );
-      const loanId = db
-        .insert(schema.mortgageLoans)
-        .values({
-          name: "YNAB-mapped home",
-          isActive: true,
-          principalAndInterest: "1500",
-          interestRate: "6.5",
-          termYears: 30,
-          originalLoanAmount: "300000",
-          firstPaymentDate: "2024-01-01",
-          propertyValuePurchase: "400000",
-        })
-        .returning({ id: schema.mortgageLoans.id })
-        .get().id;
+      db.delete(schema.homes).run();
+      db.insert(schema.homes).values({ purchasePrice: "400000" }).run();
       mockGetClientForService.mockResolvedValue(
         new YnabClient("token", "budget-id"),
       );
       mockGetApiConnection.mockResolvedValue({
         accountMappings: [
           {
-            localId: `mortgage:${loanId}:propertyValue`,
-            localName: "Home — Property Value",
+            localId: "home",
+            localName: "Home Value",
             remoteAccountId: "ynab-house",
             syncDirection: "pull",
-            loanId,
-            loanMapType: "propertyValue",
           },
         ],
       });
       const tables = [
         schema.otherAssetItems,
+        schema.homes,
         schema.mortgageLoans,
         schema.debts,
         schema.savingsMonthly,
@@ -627,19 +611,15 @@ describe("sync core — syncAll", () => {
         () => null,
         (e: unknown) => e,
       );
-      const loan = db
-        .select()
-        .from(schema.mortgageLoans)
-        .all()
-        .find((l) => l.id === loanId);
+      const home = db.select().from(schema.homes).get()!;
       const after = tables.map((t) => db.select().from(t).all());
-      return { error, loan, before, after };
+      return { error, home, before, after };
     }
 
     it("the good answers write the mapped value: the control for the cases below", async () => {
-      const { error, loan } = await syncOver(goodBodies());
+      const { error, home } = await syncOver(goodBodies());
       expect(error).toBeNull();
-      expect(loan?.propertyValueEstimated).toBe("515000");
+      expect(home.estimatedValue).toBe("515000");
       expect(mockCacheSet).toHaveBeenCalled();
     });
 
@@ -686,7 +666,7 @@ describe("sync core — syncAll", () => {
       async (_name, broken, breakIt, field) => {
         const bodies = goodBodies();
         bodies[broken] = breakIt(bodies[broken]);
-        const { error, loan, before, after } = await syncOver(bodies);
+        const { error, home, before, after } = await syncOver(bodies);
         expect(error).toBeInstanceOf(TRPCError);
         const { data } = appRouter._def._config.errorFormatter({
           shape: {
@@ -708,7 +688,7 @@ describe("sync core — syncAll", () => {
         expect(data.userMessage).toBe(
           `YNAB sent something Ledgr doesn't understand (${field}). Nothing was changed.`,
         );
-        expect(loan?.propertyValueEstimated ?? null).toBeNull();
+        expect(home.estimatedValue).toBeNull();
         expect(after).toEqual(before);
         expect(mockCacheSet).not.toHaveBeenCalled();
       },

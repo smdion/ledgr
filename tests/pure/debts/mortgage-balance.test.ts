@@ -34,9 +34,6 @@ function makeLoanRow(overrides: Record<string, unknown> = {}) {
     pmi: "0",
     insuranceAndTaxes: "0",
     totalEscrow: "0",
-    propertyValuePurchase: "350000",
-    propertyValueEstimated: null,
-    usePurchaseOrEstimated: "purchase",
     ...overrides,
   };
 }

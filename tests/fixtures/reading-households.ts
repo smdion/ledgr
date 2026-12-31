@@ -231,9 +231,9 @@ export async function coupleWithRecords(db: Db) {
       termYears: 30,
       originalLoanAmount: "300000",
       firstPaymentDate: "2022-01-01",
-      propertyValuePurchase: "400000",
     })
     .run();
+  db.insert(schema.homes).values({ purchasePrice: "400000" }).run();
 }
 
 /** The investor's two funds, each all one category, in the 401(k). */

@@ -150,6 +150,12 @@ async function seedFullHousehold(db: FenceDb["db"]) {
   await db
     .insert(s.annualPerformanceBeforeBridge)
     .values({ ...oldTotal, isCurrentYear: false, isFinalized: true });
+  await db.insert(s.loanHomeValuesBeforeBridge).values({
+    loanId,
+    propertyValuePurchase: "300000",
+    propertyValueEstimated: "310000",
+    usePurchaseOrEstimated: "purchase",
+  });
   await db.insert(s.relocationScenarios).values({
     name: "Invented move",
     params: {

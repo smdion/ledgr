@@ -62,7 +62,7 @@ export const NET_WORTH_MEANINGS = {
   },
   homeValue: {
     label: "Home value",
-    means: `The home's estimated value, or its purchase price when no estimate is entered, ${AT_YEAR_END}. Zero: no home (a home counts only with a mortgage entered). ${OF_ROW}`,
+    means: `The home's estimated value, or its purchase price when no estimate is entered, ${AT_YEAR_END}. Zero: no home entered. ${OF_ROW}`,
     calculation: "HH-23",
   },
   mortgageBalance: {

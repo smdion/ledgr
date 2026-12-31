@@ -6,7 +6,10 @@
 import { asc, eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { AccountMapping } from "@/lib/db/schema";
-import { mappingWithTypedIds } from "@/lib/pure/sync/account-mapping";
+import {
+  HOME_LOCAL_ID,
+  mappingWithTypedIds,
+} from "@/lib/pure/sync/account-mapping";
 import type { DbOrTx } from "@/lib/db";
 import { storedActiveFieldsBucket } from "@/lib/db/stored-active-fields";
 import { lockedRow } from "./lock-row";
@@ -16,9 +19,11 @@ export type MappedRow =
   | { performanceAccountId: number }
   | { assetId: number }
   | { debtId: number }
-  | { loanId: number };
+  | { loanId: number }
+  | "home";
 
 function pointsAt(m: AccountMapping, row: MappedRow): boolean {
+  if (row === "home") return m.localId === HOME_LOCAL_ID;
   const t = mappingWithTypedIds(m);
   if ("performanceAccountId" in row)
     return t.performanceAccountId === row.performanceAccountId;

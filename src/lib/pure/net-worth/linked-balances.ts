@@ -3,12 +3,11 @@
 import {
   buildMortgageInputs,
   computeMortgageBalance,
-  getActiveMortgageLoan,
 } from "@/lib/pure/debts/mortgage-balance";
 import { unpaidByDate } from "@/lib/pure/debts/debt-balance";
 import { addMonths, endReached } from "@/lib/pure/debts/loan-dates";
 import { resolveOtherAssetsForYear } from "@/lib/pure/net-worth/historical";
-import { homeMarketValue } from "@/lib/pure/net-worth/home-value";
+import { homeMarketValue, type Home } from "@/lib/pure/net-worth/home-value";
 import { addDays, calendarYear, utcDayOf } from "@/lib/utils/date";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import { toNumber } from "@/lib/utils/numbers";
@@ -40,10 +39,11 @@ export type LinkedAccounts = {
   /** Null: cash is a typed figure. */
   cash: readonly string[] | null;
   creditCards: readonly string[];
-  /** Budget account by the debt's, loan's or home loan's id, and by the asset's name. */
+  /** Budget account by the debt's or loan's id, and by the asset's name. */
   debts: ReadonlyMap<number, string>;
   loans: ReadonlyMap<number, string>;
-  homes: ReadonlyMap<number, string>;
+  /** The home's; null when none feeds it. */
+  home: string | null;
   assets: ReadonlyMap<string, string>;
   debtRows: readonly Debt[];
   typedLiabilities: number;
@@ -53,10 +53,10 @@ export type LinkedAccounts = {
   closedOn: ReadonlyMap<number, string>;
 };
 
-type Loan = Parameters<typeof computeMortgageBalance>[0][number] &
-  Parameters<typeof homeMarketValue>[0][number];
+type Loan = Parameters<typeof computeMortgageBalance>[0][number];
 
 type DayInputs = {
+  home: Home | null;
   mortgageLoans: Loan[];
   extraPayments: Parameters<typeof computeMortgageBalance>[1];
   todayOtherAssets: number;
@@ -232,19 +232,17 @@ function mortgageOn(
  *  home was bought or sold since, as cash and its loan would then be from another day. */
 function homeOn(
   accounts: LinkedAccounts,
-  { mortgageLoans }: DayInputs,
+  { home, mortgageLoans }: DayInputs,
   row: YearEndRow,
   day: string,
 ): { value: number; isLinked: boolean } | null {
-  const active = getActiveMortgageLoan(mortgageLoans);
-  const linked = active && accounts.homes.get(active.id);
-  if (linked !== undefined) {
-    const value = balanceOnDay(accounts.history, linked, day);
+  if (home && accounts.home !== null) {
+    const value = balanceOnDay(accounts.history, accounts.home, day);
     return value === null ? null : { value, isLinked: true };
   }
   const atYearEnd = toNumber(row.houseValue);
   const wasBoughtOrSold =
-    atYearEnd > 0 !== homeMarketValue(mortgageLoans) > 0 ||
+    atYearEnd > 0 !== homeMarketValue(home) > 0 ||
     mortgageLoans.some(
       (l) =>
         l.refinancedFromId === null && l.firstPaymentDate > row.yearEndDate,

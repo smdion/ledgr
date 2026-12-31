@@ -794,9 +794,7 @@ export const REVIEWED_HOUSEHOLDS: Household[] = [
       termYears: 30,
       originalLoanAmount: "480000",
       firstPaymentDate: "2022-06-01",
-      propertyValuePurchase: "600000",
-      propertyValueEstimated: "680000",
-      usePurchaseOrEstimated: "estimated",
+      home: { purchasePrice: "600000", estimatedValue: "680000" },
     },
     savingsGoals: [
       {

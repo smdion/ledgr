@@ -57,6 +57,7 @@ export function AssetsLiabilitiesCards({
   totalLiabilities,
   useMarketValue,
   hasHouse,
+  homeEntered,
   onSettingUpdate,
 }: {
   portfolioTotal: number;
@@ -82,7 +83,10 @@ export function AssetsLiabilitiesCards({
   };
   totalLiabilities: number;
   useMarketValue: boolean;
+  /** A home or a mortgage is entered. */
   hasHouse: boolean;
+  /** False, a mortgage alone: the home and its equity show a dash. */
+  homeEntered: boolean;
   /** Absent for a viewer who can't save: the typed figures read only. */
   onSettingUpdate?: SettingUpdate;
 }) {
@@ -150,7 +154,7 @@ export function AssetsLiabilitiesCards({
                 Home {useMarketValue ? "(Market)" : "(Cost Basis)"}
               </span>
               <span className="font-medium">
-                {formatCurrency(displayHomeValue)}
+                {currencyOrDash(homeEntered ? displayHomeValue : null)}
               </span>
             </div>
           )}
@@ -255,7 +259,9 @@ export function AssetsLiabilitiesCards({
                 <HelpTip text={ASSETS_LIABILITIES_TIPS.homeEquity} />
               </span>
               <span className="font-medium text-green-700">
-                {formatCurrency(displayHomeValue - mortgageBalance)}
+                {currencyOrDash(
+                  homeEntered ? displayHomeValue - mortgageBalance : null,
+                )}
               </span>
             </div>
           </div>

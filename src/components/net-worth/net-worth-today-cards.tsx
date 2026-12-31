@@ -116,6 +116,7 @@ export function NetWorthTodayCards({
     otherLiabilities,
     otherLiabilitiesParts,
     hasHouse,
+    homeEntered,
   } = data;
   return (
     <>
@@ -165,6 +166,7 @@ export function NetWorthTodayCards({
           totalLiabilities={result.totalLiabilities}
           useMarketValue={useMarketValue}
           hasHouse={hasHouse}
+          homeEntered={homeEntered}
           onSettingUpdate={handleSettingUpdate}
         />
       </CardBoundary>

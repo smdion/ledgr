@@ -4,6 +4,7 @@ import { asc } from "drizzle-orm";
 import type { z } from "zod/v4";
 import type { Db } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
+import { getHome } from "@/server/data/homes";
 import { getExtraPayments, getMortgageLoans } from "@/server/data/mortgages";
 import { getHomeImprovements } from "@/server/data/home-improvements";
 import {
@@ -21,6 +22,7 @@ import {
   getActiveMortgageLoan,
 } from "@/lib/pure/debts/mortgage-balance";
 import { homeMarketValue } from "@/lib/pure/net-worth/home-value";
+import { HOME_LOCAL_ID } from "@/lib/pure/sync/account-mapping";
 import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { toNumber } from "@/lib/utils/numbers";
 import { getActiveBudgetApi } from "@/lib/budget-api";
@@ -67,12 +69,14 @@ export async function computeAssetSummary(
   const [
     { years, homeImprovements, otherAssets, notes, warnings },
     apiConnections,
+    home,
     mortgageLoans,
     mortgageExtras,
     allSettings,
   ] = await Promise.all([
     loadYearAssets(ctx.db, ctx.scope.asOf, input),
     ctx.db.select().from(schema.apiConnections),
+    getHome(ctx.db),
     getMortgageLoans(ctx.db),
     getExtraPayments(ctx.db),
     ctx.db.select().from(schema.appSettings),
@@ -85,7 +89,6 @@ export async function computeAssetSummary(
   const mappedAssetIds = new Set(
     mappings.flatMap((m) => (m.assetId != null ? [m.assetId] : [])),
   );
-  const mortgageMappings = mappings.filter((m) => m.loanId != null);
 
   const {
     cash: currentCash,
@@ -94,25 +97,22 @@ export async function computeAssetSummary(
   } = await getEffectiveCash(ctx.db, allSettings);
 
   const activeLoan = getActiveMortgageLoan(mortgageLoans);
-  const houseValue = homeMarketValue(mortgageLoans);
+  const houseValue = homeMarketValue(home);
   const mortgageBalance = computeMortgageBalance(
     mortgageLoans,
     mortgageExtras,
     ctx.scope.asOf,
   );
 
-  const houseValueSynced = activeLoan
-    ? mortgageMappings.some(
-        (m) => m.loanId === activeLoan.id && m.loanMapType === "propertyValue",
-      )
-    : false;
+  const houseValueSynced =
+    home !== null && mappings.some((m) => m.localId === HOME_LOCAL_ID);
   const mortgageFromFeed =
     activeLoan != null &&
     (await loansFedBySimplefin(ctx.db)).has(activeLoan.id);
   const mortgageSynced =
     mortgageFromFeed ||
     (activeLoan
-      ? mortgageMappings.some(
+      ? mappings.some(
           (m) => m.loanId === activeLoan.id && m.loanMapType === "loanBalance",
         )
       : false);
@@ -166,20 +166,21 @@ export async function computeAssetSummary(
     0,
   );
 
-  // A house "exists" if there's an active mortgage loan OR home improvements
-  const hasHouse = !!activeLoan || homeImprovements.length > 0;
+  // A house "exists" with a home, a mortgage loan or home improvements entered.
+  const hasHouse = home !== null || !!activeLoan || homeImprovements.length > 0;
 
   return {
     current: {
       cash: currentCash,
       cashEntered,
       cashSource,
-      houseValue,
+      // Null, a dash, with no home entered. The total counts it as $0.
+      houseValue: home && houseValue,
       houseValueSynced,
       mortgageBalance,
       mortgageSynced,
       mortgageFromFeed,
-      houseEquity: houseValue - mortgageBalance,
+      houseEquity: home && houseValue - mortgageBalance,
       // Improvements need no snapshot: with no row for today, the items to date
       homeImprovements: latestHistory
         ? latestHistory.homeImprovements

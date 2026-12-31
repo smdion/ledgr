@@ -59,6 +59,7 @@ export const DEMO_DATA_TABLES: readonly string[] = [
   "mortgage_loans",
   "mortgage_extra_payments",
   "mortgage_what_if_scenarios",
+  "homes",
   "other_asset_items",
   "property_taxes",
   "home_improvement_items",
@@ -87,6 +88,8 @@ export const DEMO_EMPTY_TABLES: Readonly<Record<string, string>> = {
   year_close_records:
     "written when a year is closed in Ledgr; a demo's past years never were",
   annual_performance_before_bridge:
+    "what the bridge read when it converted a household; a demo is never converted",
+  loan_home_values_before_bridge:
     "what the bridge read when it converted a household; a demo is never converted",
   change_log: "the audit trail of edits",
   state_versions: "saved versions; a demo is rebuilt, never versioned",
@@ -142,6 +145,7 @@ export const ON_PURPOSE: Record<
     reason: "debt-free persona",
   },
   mortgage_loans: { profiles: ["single-income"], reason: "rents" },
+  homes: { profiles: ["single-income"], reason: "rents" },
   property_taxes: { profiles: ["single-income"], reason: "rents" },
   home_improvement_items: { profiles: ["single-income"], reason: "rents" },
   "house: assets.listPropertyTaxes": {

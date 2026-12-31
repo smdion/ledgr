@@ -58,7 +58,6 @@ describe("a budget row that's gone", () => {
       termYears: 30,
       originalLoanAmount: "280000",
       firstPaymentDate: "2022-09-01",
-      propertyValuePurchase: "350000",
     });
     const itemId = seedBudgetItem(db, profile.id, { subcategory: "Mortgage" });
     const pick = { budgetProfileId: profile.id, loanId: loan!.id };

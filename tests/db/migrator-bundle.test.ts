@@ -86,6 +86,7 @@ describe("the migrator bundle", () => {
         "src/lib/db/migrate/v0124-figures-through.ts",
         "src/lib/db/migrate/v0124-limited-account-scaling.ts",
         "src/lib/db/migrate/v0126-portfolio-brokerage-only.ts",
+        "src/lib/db/migrate/v0128-home.ts",
         // The performance history converter runs today's totals and tomorrow's.
         "src/lib/db/migrate/v0128-performance-history.ts",
         "src/lib/db/migrate/v0128-history-rows.ts",

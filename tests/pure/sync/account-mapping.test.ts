@@ -37,26 +37,16 @@ describe("mappingWithTypedIds", () => {
 
   it("populates loanId and loanMapType from mortgage localId", () => {
     const input: AccountMapping = {
-      localId: "mortgage:3:propertyValue",
-      localName: "Home Value",
-      remoteAccountId: "remote-3",
-      syncDirection: "pull",
-    };
-    expect(mappingWithTypedIds(input)).toEqual({
-      ...input,
-      loanId: 3,
-      loanMapType: "propertyValue",
-    });
-  });
-
-  it("populates loanBalance variant", () => {
-    const input: AccountMapping = {
       localId: "mortgage:9:loanBalance",
       localName: "Loan",
       remoteAccountId: "remote-4",
       syncDirection: "pull",
     };
-    expect(mappingWithTypedIds(input).loanMapType).toBe("loanBalance");
+    expect(mappingWithTypedIds(input)).toEqual({
+      ...input,
+      loanId: 9,
+      loanMapType: "loanBalance",
+    });
   });
 
   it("does not overwrite an explicit performanceAccountId", () => {
@@ -83,7 +73,7 @@ describe("mappingWithTypedIds", () => {
 
   it("does not overwrite an explicit loan pair", () => {
     const input: AccountMapping = {
-      localId: "mortgage:1:propertyValue",
+      localId: "mortgage:1:loanBalance",
       localName: "x",
       remoteAccountId: "r",
       syncDirection: "pull",
@@ -156,7 +146,7 @@ describe("mappingWithTypedIds", () => {
 
   it("rejects mortgage localId with non-numeric loan id", () => {
     const input: AccountMapping = {
-      localId: "mortgage:abc:propertyValue",
+      localId: "mortgage:abc:loanBalance",
       localName: "x",
       remoteAccountId: "r",
       syncDirection: "pull",
@@ -210,7 +200,7 @@ describe("debt mappings", () => {
     ["an investment account", { localId: "performance:3" }, "push"],
     ["one with only its typed id", { performanceAccountId: 3 }, "push"],
     ["an asset", { localId: "asset:1" }, "pull"],
-    ["a home's value", { localId: "mortgage:3:propertyValue" }, "pull"],
+    ["the home's value", { localId: "home" }, "pull"],
     ["a loan's balance", { localId: "mortgage:3:loanBalance" }, "pull"],
     ["a debt", { localId: "debt:7" }, "pull"],
     ["cash", { localId: "cash" }, "pull"],
@@ -229,7 +219,7 @@ describe("debt mappings", () => {
     expect(taken({ debtId: 7 })).toEqual(["pull"]);
     expect(taken({ localId: "cash" })).toEqual(["pull"]);
     expect(taken({ localId: "asset:1" })).toEqual(["pull"]);
-    expect(taken({ localId: "mortgage:3:propertyValue" })).toEqual(["pull"]);
+    expect(taken({ localId: "home" })).toEqual(["pull"]);
   });
 
   it("a budget account pulled into two places is reported once; pushes don't count", () => {
@@ -252,14 +242,18 @@ describe("debt mappings", () => {
         m("debt:5", "r2", "both"),
         m("debt:5", "r3", "push"),
         m("mortgage:3:loanBalance", "r4"),
-        m("mortgage:3:propertyValue", "r5"),
+        m("home", "r5"),
         m("asset:2", "r6"),
         m("cash", "r7"),
         m("cash", "r8"),
         m("creditCard", "r9"),
         m("creditCard", "r10"),
+        m("home", "r11"),
       ]),
-    ).toEqual([{ target: "debt:5", entries: [0, 1] }]);
+    ).toEqual([
+      { target: "debt:5", entries: [0, 1] },
+      { target: "home", entries: [4, 10] },
+    ]);
   });
 
   it("a Ledgr row pulled twice from one budget account is that account's duplicate, not this one", () => {

@@ -2,11 +2,11 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts` (`scripts/gen-schema-docs.ts`) from drizzle's own table config of `src/lib/db/schema-pg.ts`. Do not edit by hand. Run `pnpm docs:update` to regenerate.
 
-**80 tables.** The PostgreSQL schema; the SQLite schema is generated from it (`scripts/gen-sqlite-schema.ts`). A jsonb column's shapes are listed in `scripts/schema-jsonb-shapes.ts`.
+**82 tables.** The PostgreSQL schema; the SQLite schema is generated from it (`scripts/gen-sqlite-schema.ts`). A jsonb column's shapes are listed in `scripts/schema-jsonb-shapes.ts`.
 
 ## Schema version
 
-**Schema version: `0025_v0128_changes_by_profile`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0027_v0128_drop_loan_home_values`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                              | PostgreSQL | SQLite |
 | ---- | --------------------------------- | ---------- | ------ |
@@ -36,6 +36,8 @@
 | 0023 | v0128_drop_unread                 | yes        | yes    |
 | 0024 | v0128_one_value                   | yes        | yes    |
 | 0025 | v0128_changes_by_profile          | yes        | yes    |
+| 0026 | v0128_home                        | yes        | yes    |
+| 0027 | v0128_drop_loan_home_values       | yes        | yes    |
 
 ## Relations
 
@@ -307,6 +309,11 @@ erDiagram
     numeric_14_2 cost
     text note
   }
+  homes {
+    serial id PK
+    numeric_14_2 purchase_price
+    numeric_14_2 estimated_value
+  }
   investment_transactions {
     serial id PK
     integer simplefin_account_id FK
@@ -341,6 +348,13 @@ erDiagram
     numeric_14_2 after_tax_contribution_amount
     integer after_tax_contribution_year
     integer first_check_early_year
+  }
+  loan_home_values_before_bridge {
+    serial id PK
+    integer loan_id
+    numeric_14_2 property_value_purchase
+    numeric_14_2 property_value_estimated
+    text use_purchase_or_estimated
   }
   local_admins {
     serial id PK
@@ -404,9 +418,6 @@ erDiagram
     integer term_years
     numeric_14_2 original_loan_amount
     date first_payment_date
-    numeric_14_2 property_value_purchase
-    numeric_14_2 property_value_estimated
-    text use_purchase_or_estimated
     numeric_14_2 api_balance
     date api_balance_date
   }
@@ -1368,6 +1379,14 @@ erDiagram
 | cost        | numeric(14, 2) | yes      |         |       |
 | note        | text           |          |         |       |
 
+### homes
+
+| Column          | Type           | Not null | Default | Notes |
+| --------------- | -------------- | -------- | ------- | ----- |
+| id              | serial         | yes      |         | PK    |
+| purchase_price  | numeric(14, 2) | yes      |         |       |
+| estimated_value | numeric(14, 2) |          |         |       |
+
 ### investment_transactions
 
 | Column               | Type                     | Not null | Default | Notes                                           |
@@ -1418,6 +1437,16 @@ erDiagram
 | first_check_early_year        | integer        |          |         |                                     |
 
 - Unique: (person_id) where is_speculative = true
+
+### loan_home_values_before_bridge
+
+| Column                    | Type           | Not null | Default | Notes |
+| ------------------------- | -------------- | -------- | ------- | ----- |
+| id                        | serial         | yes      |         | PK    |
+| loan_id                   | integer        | yes      |         |       |
+| property_value_purchase   | numeric(14, 2) | yes      |         |       |
+| property_value_estimated  | numeric(14, 2) |          |         |       |
+| use_purchase_or_estimated | text           | yes      |         |       |
 
 ### local_admins
 
@@ -1494,26 +1523,23 @@ erDiagram
 
 ### mortgage_loans
 
-| Column                    | Type           | Not null | Default      | Notes                                       |
-| ------------------------- | -------------- | -------- | ------------ | ------------------------------------------- |
-| id                        | serial         | yes      |              | PK                                          |
-| name                      | text           | yes      |              |                                             |
-| is_active                 | boolean        | yes      | `false`      |                                             |
-| refinanced_from_id        | integer        |          |              | FK → mortgage_loans.id (on delete set null) |
-| paid_off_date             | date           |          |              |                                             |
-| principal_and_interest    | numeric(14, 2) | yes      |              |                                             |
-| pmi                       | numeric(14, 2) | yes      | `'0'`        |                                             |
-| insurance_and_taxes       | numeric(14, 2) | yes      | `'0'`        |                                             |
-| total_escrow              | numeric(14, 2) | yes      | `'0'`        |                                             |
-| interest_rate             | numeric(8, 6)  | yes      |              |                                             |
-| term_years                | integer        | yes      |              |                                             |
-| original_loan_amount      | numeric(14, 2) | yes      |              |                                             |
-| first_payment_date        | date           | yes      |              |                                             |
-| property_value_purchase   | numeric(14, 2) | yes      |              |                                             |
-| property_value_estimated  | numeric(14, 2) |          |              |                                             |
-| use_purchase_or_estimated | text           | yes      | `'purchase'` |                                             |
-| api_balance               | numeric(14, 2) |          |              |                                             |
-| api_balance_date          | date           |          |              |                                             |
+| Column                 | Type           | Not null | Default | Notes                                       |
+| ---------------------- | -------------- | -------- | ------- | ------------------------------------------- |
+| id                     | serial         | yes      |         | PK                                          |
+| name                   | text           | yes      |         |                                             |
+| is_active              | boolean        | yes      | `false` |                                             |
+| refinanced_from_id     | integer        |          |         | FK → mortgage_loans.id (on delete set null) |
+| paid_off_date          | date           |          |         |                                             |
+| principal_and_interest | numeric(14, 2) | yes      |         |                                             |
+| pmi                    | numeric(14, 2) | yes      | `'0'`   |                                             |
+| insurance_and_taxes    | numeric(14, 2) | yes      | `'0'`   |                                             |
+| total_escrow           | numeric(14, 2) | yes      | `'0'`   |                                             |
+| interest_rate          | numeric(8, 6)  | yes      |         |                                             |
+| term_years             | integer        | yes      |         |                                             |
+| original_loan_amount   | numeric(14, 2) | yes      |         |                                             |
+| first_payment_date     | date           | yes      |         |                                             |
+| api_balance            | numeric(14, 2) |          |         |                                             |
+| api_balance_date       | date           |          |         |                                             |
 
 ### mortgage_what_if_scenarios
 

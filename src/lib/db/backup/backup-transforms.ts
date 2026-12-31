@@ -87,6 +87,8 @@ export const REBUILT_ON_RESTORE: Readonly<Record<string, string>> = {
   retirement_budget_changes: "retirement_budget_overrides",
   performance_history: "annual_performance",
   annual_performance_before_bridge: "annual_performance",
+  homes: "mortgage_loans",
+  loan_home_values_before_bridge: "mortgage_loans",
 };
 
 /**

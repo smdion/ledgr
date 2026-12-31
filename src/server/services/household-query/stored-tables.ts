@@ -171,6 +171,11 @@ export const STORED_TABLES: readonly HouseholdTable[] = [
     "mortgage_extra_payments",
     "Extra payments, once or monthly over a range of dates.",
   ),
+  stored(
+    schema.homes,
+    "homes",
+    "The household's home, with or without a mortgage; no row is no home entered. Its value today is coalesce(estimated_value, purchase_price).",
+  ),
   stored(schema.propertyTaxes, "property_taxes", "One row a year."),
   stored(schema.utilityService, "utility_service", "Each metered utility."),
   stored(

@@ -303,10 +303,9 @@ export const debtPayoffProfile: DemoProfile = {
       termYears: 30,
       originalLoanAmount: "220000",
       firstPaymentDate: "2022-01-01",
-      propertyValuePurchase: "250000",
-      propertyValueEstimated: "260000",
     },
   ],
+  home: { purchasePrice: "250000", estimatedValue: "260000" },
 
   accountPerformance: [
     {

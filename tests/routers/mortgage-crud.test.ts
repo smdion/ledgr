@@ -45,7 +45,6 @@ describe("mortgage.mortgageLoans", () => {
     termYears: 30,
     originalLoanAmount: "280000",
     firstPaymentDate: "2022-09-01",
-    propertyValuePurchase: "350000",
   };
 
   describe("list", () => {
@@ -166,7 +165,6 @@ describe("mortgage.mortgageLoans", () => {
         pmi: "50",
         insuranceAndTaxes: "200",
         totalEscrow: "300",
-        propertyValueEstimated: "400000",
       });
       expect(created!.refinancedFromId).toBe(first!.id);
       expect(created!.paidOffDate).toBe("2024-06-01");
@@ -198,7 +196,6 @@ describe("mortgage.mortgageWhatIfScenarios", () => {
       termYears: 30,
       originalLoanAmount: "250000",
       firstPaymentDate: "2023-01-01",
-      propertyValuePurchase: "300000",
     });
     loanId = loan!.id;
   });
@@ -283,7 +280,6 @@ describe("mortgage.mortgageExtraPayments", () => {
       termYears: 30,
       originalLoanAmount: "250000",
       firstPaymentDate: "2023-01-01",
-      propertyValuePurchase: "300000",
     });
     loanId = loan!.id;
   });

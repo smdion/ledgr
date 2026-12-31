@@ -306,6 +306,7 @@ export const singleIncomeProfile: DemoProfile = {
   debts: [],
 
   mortgageLoans: [],
+  home: null,
 
   accountPerformance: [
     {
