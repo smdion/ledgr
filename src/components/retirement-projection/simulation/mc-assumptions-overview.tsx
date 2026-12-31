@@ -2,6 +2,7 @@ import type { SimulationInputs } from "./mc-simulation-types";
 import { formatPercent } from "@/lib/utils/format";
 import { Callout } from "@/components/ui/callout";
 import {
+  BLENDED_RETURN_TILE,
   growthRateToday,
   YOUR_RATE_NOTE,
 } from "@/lib/config/display-labels/simulation";
@@ -64,7 +65,12 @@ export function AssumptionsOverview({
         <span className="text-secondary font-semibold">
           {formatPercent(inputs.blendedVol, 1)}
         </span>{" "}
-        yearly swings. The fan chart&apos;s band:{" "}
+        yearly swings, so a typical run grows{" "}
+        <span className="text-secondary font-semibold">
+          {formatPercent(inputs.blendedMedianRate, 2)}
+        </span>{" "}
+        a year: the page&apos;s &ldquo;{BLENDED_RETURN_TILE.name}&rdquo;. The
+        fan chart&apos;s band:{" "}
         {
           SIMULATION_BANDS[fanBandRange === "off" ? "p25-p75" : fanBandRange]
             .name

@@ -37,7 +37,7 @@ export const YOUR_RATE_NOTE =
 /** The blended growth rate the Simulation card, its Assumptions row and sentence, and the chat's
  *  plan settings show: today's, at the current age. It isn't a rate for the whole plan. */
 export const GROWTH_RATE_TODAY = {
-  label: "Growth rate today",
+  label: "Yearly average growth today",
   means: `Today's average yearly growth of the mix at your current age. The asset classes' returns are weighted by the glide path. It changes with age, so it is not a rate for the whole plan. ${OWN_RATE_PICKS_TEXT} A typical run and the plan compound below it, because yearly swings cost growth.`,
 } as const;
 /** The same label inside a sentence or under a figure. */
@@ -86,7 +86,7 @@ export const BLENDED_RETURN_TILE = {
   note: INFLATION_INCLUDED,
   tipHead: (yearlyAverage: number) => [
     "What a typical run compounds at a year, including your plan's inflation, at today's mix. Yearly swings cost growth, so it is below the yearly average.",
-    `${GROWTH_RATE_TODAY.label}, the yearly average: ${formatPercent(yearlyAverage, 2)}. Its typical range is 5-10%.`,
+    `${GROWTH_RATE_TODAY.label}: ${formatPercent(yearlyAverage, 2)}. Its typical range is 5-10%.`,
     `${GROWTH_RATE_TODAY.means} Today's mix:`,
   ],
   tipTail:
