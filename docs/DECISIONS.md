@@ -163,7 +163,7 @@ All 12-27 unless dated.
 - **The bridge is the last v0.12 release, with conversions only.** v0.13.0 refuses anything older, before changing it.
 - No migration ships between them. What the bridge read stays one more release.
 - After the bridge, bad stored data stops with a clear error.
-- Budget links that never sent anything go. A push never becomes a pull. A save names what wasn't sent. The bridge asks once about investment links that pull.
+- Budget links that never sent anything go. A push never becomes a pull. A save names what wasn't sent. An investment link keeps its saved direction, and Settings changes it.
 - A pull gives each owner's part of an account its own linked balance.
 - Turning a budget item into a goal keeps its amount: each Budget profile's goal gets that profile's own amount.
 
