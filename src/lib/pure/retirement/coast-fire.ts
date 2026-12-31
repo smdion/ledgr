@@ -214,10 +214,13 @@ export function findCoastFireAge(input: ProjectionInput): CoastFireResult {
   // Binary search for earliest passing age in [currentAge + 1, maxCoastAge].
   let lo = currentAge + 1;
   let hi = maxCoastAge;
+  let passedAtHi = stopLate;
   while (lo < hi) {
     const mid = Math.floor((lo + hi) / 2);
-    if (passes(probeAt(mid))) {
+    const probe = probeAt(mid);
+    if (passes(probe)) {
       hi = mid;
+      passedAtHi = probe;
     } else {
       lo = mid + 1;
     }
@@ -225,8 +228,8 @@ export function findCoastFireAge(input: ProjectionInput): CoastFireResult {
 
   return resultFrom(
     input,
-    { coastFireAge: lo, status: "found" },
-    probeAt(lo),
+    { coastFireAge: hi, status: "found" },
+    passedAtHi,
     false,
   );
 }

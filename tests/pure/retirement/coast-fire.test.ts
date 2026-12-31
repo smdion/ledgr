@@ -20,12 +20,14 @@ import type {
 import {
   buildCoastFireProfileSwitches,
   findCoastFireAge,
+  meetsFirstYearNeed,
   retiredCoastFireAnswer,
   simulatedCoastFireMaxFailures,
   simulatedCoastFirePasses,
 } from "@/lib/pure/retirement/coast-fire";
 import { simulationSuccessRate } from "@/lib/pure/simulation/success-rate";
 import { calculateProjection } from "@/lib/pure/engine";
+import { observeEngineRuns } from "@/lib/utils/engine-runs";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import { cents } from "../../fixtures/answer-key";
 import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
@@ -139,6 +141,34 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
     overrides,
   );
 }
+
+/** A 30-year-old with $500 saved and 35 years of saving ahead. */
+const lateStarter = (expenses: number) =>
+  makeInput({
+    currentAge: 30,
+    retirementYear: AS_OF.getFullYear() + 35,
+    currentSalary: 150_000,
+    annualExpenses: expenses,
+    decumulationAnnualExpenses: expenses,
+    startingBalances: {
+      preTax: 500,
+      taxFree: 0,
+      afterTax: 0,
+      afterTaxBasis: 0,
+      hsa: 0,
+    },
+    startingAccountBalances: {
+      "401k": {
+        structure: "roth_traditional",
+        traditional: 500,
+        roth: 0,
+      },
+      "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
+      hsa: { structure: "single_bucket", balance: 0 },
+      ira: { structure: "roth_traditional", traditional: 0, roth: 0 },
+      brokerage: { structure: "basis_tracking", balance: 0, basis: 0 },
+    },
+  });
 
 describe("findCoastFireAge", () => {
   it("returns already_coast when user can stop contributing today", () => {
@@ -415,31 +445,7 @@ describe("findCoastFireAge", () => {
     // Near-zero balance → can't coast today (stopNow fails).
     // 35 years of contributions at $150k salary → easily passes if stopping
     // at retirementAge-1 (stopLate passes). Forces the binary search branch.
-    const input = makeInput({
-      currentAge: 30,
-      retirementYear: AS_OF.getFullYear() + 35,
-      currentSalary: 150_000,
-      annualExpenses: 60_000,
-      decumulationAnnualExpenses: 60_000,
-      startingBalances: {
-        preTax: 500,
-        taxFree: 0,
-        afterTax: 0,
-        afterTaxBasis: 0,
-        hsa: 0,
-      },
-      startingAccountBalances: {
-        "401k": {
-          structure: "roth_traditional",
-          traditional: 500,
-          roth: 0,
-        },
-        "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
-        hsa: { structure: "single_bucket", balance: 0 },
-        ira: { structure: "roth_traditional", traditional: 0, roth: 0 },
-        brokerage: { structure: "basis_tracking", balance: 0, basis: 0 },
-      },
-    });
+    const input = lateStarter(60_000);
 
     const result = findCoastFireAge(input);
 
@@ -450,6 +456,48 @@ describe("findCoastFireAge", () => {
     expect(result.sustainableWithdrawal).toBeGreaterThanOrEqual(
       result.projectedExpensesAtRetirement,
     );
+  });
+
+  it("finds the age and figures trying every age finds, and runs no age twice", () => {
+    const found = new Set<number>();
+    for (let expenses = 30_000; expenses <= 130_000; expenses += 10_000) {
+      const input = lateStarter(expenses);
+      let runs = 0;
+      observeEngineRuns(() => runs++);
+      const result = findCoastFireAge(input);
+      observeEngineRuns(null);
+      if (result.status !== "found") continue;
+      found.add(result.coastFireAge);
+
+      const last = planWithdrawalsStartAge(input) - 1;
+      const stopAt = (age: number) =>
+        calculateProjection({
+          ...input,
+          profileSwitches: buildCoastFireProfileSwitches(input, age),
+        });
+      let earliest = input.currentAge;
+      let expected = stopAt(earliest);
+      while (
+        earliest < last &&
+        !(assessPlan(expected).succeeded && meetsFirstYearNeed(expected))
+      )
+        expected = stopAt(++earliest);
+      expect(result.coastFireAge).toBe(earliest);
+      expect(result.endRetirementBalance).toBe(
+        expected.projectionByYear.at(-1)!.retirementBalance,
+      );
+      expect(result.sustainableWithdrawal).toBe(expected.sustainableWithdrawal);
+
+      // The first and last ages, then one run each time the ages left are halved.
+      let halvings = 0;
+      for (let lo = input.currentAge + 1, hi = last; lo < hi; halvings++) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (mid >= earliest) hi = mid;
+        else lo = mid + 1;
+      }
+      expect(runs).toBe(2 + halvings);
+    }
+    expect(found.size).toBeGreaterThan(3);
   });
 
   it("returns an earliest-age result (binary search invariant)", () => {
