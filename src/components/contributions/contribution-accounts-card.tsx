@@ -178,7 +178,8 @@ export function AccountCard({
     >
       {/* Header row — always visible fields */}{" "}
       <div
-        className={`hover:bg-surface-sunken flex cursor-pointer items-center gap-3 px-4 py-2.5 focus-visible:-outline-offset-2 ${isExpanded ? bgLight : "bg-surface-primary"}`}
+        // On a phone the details take a second line, so the name has the first.
+        className={`hover:bg-surface-sunken flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 focus-visible:-outline-offset-2 sm:flex-nowrap ${isExpanded ? bgLight : "bg-surface-primary"}`}
         {...asButton(onToggleExpand, isExpanded)}
       >
         {/* Color indicator */}
@@ -200,31 +201,32 @@ export function AccountCard({
             )}
           </div>
         </div>
+        <span aria-hidden="true" className="order-2 w-full sm:hidden" />
         {/* Account Type */}
-        <div className="text-muted w-20 text-center text-xs">
+        <div className="text-muted order-2 text-xs sm:order-none sm:w-20 sm:text-center">
           {cfg?.displayLabel ?? "—"}
         </div>
         {/* Balance */}
-        <div className="text-muted w-24 text-right font-mono text-xs">
+        <div className="text-muted order-2 font-mono text-xs sm:order-none sm:w-24 sm:text-right">
           {balance !== null ? formatCurrency(balance) : "—"}
         </div>
         {/* Owner */}
-        <div className="text-muted w-20 text-center text-xs">
+        <div className="text-muted order-2 text-xs sm:order-none sm:w-20 sm:text-center">
           {pa.partsOwner ?? ownerDisplayName(pa.ownerPersonId, people)}
         </div>
         {/* Category */}
-        <div className="text-muted w-20 text-center text-xs">
+        <div className="text-muted order-2 text-xs sm:order-none sm:w-20 sm:text-center">
           {pa.parentCategory}
         </div>
         {/* Contrib count */}
-        <div className="text-caption text-faint w-16 text-center">
+        <div className="text-caption text-faint order-2 sm:order-none sm:w-16 sm:text-center">
           {activeContributions.length > 0
             ? `${activeContributions.length} contrib${activeContributions.length > 1 ? "s" : ""}`
             : ""}{" "}
         </div>{" "}
         {/* Expand indicator */}{" "}
         <span
-          className={`text-faint text-xs transition-transform ${isExpanded ? "rotate-90" : ""}`}
+          className={`text-faint order-1 text-xs transition-transform sm:order-none ${isExpanded ? "rotate-90" : ""}`}
         >
           {" "}
           &#9654;{" "}
