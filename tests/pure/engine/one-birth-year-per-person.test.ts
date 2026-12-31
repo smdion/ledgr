@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
+import { validateEngineInputs } from "@/lib/pure/engine/input-validation";
 import type {
   EngineDecumulationYear,
   ProjectionInput,
@@ -185,8 +186,8 @@ describe("one birth year per person", () => {
       "perPersonBirthYears 1976, 1980 disagree with the people's birth years 1976, 1976",
     ],
   ])("refuses %s", (_case, overrides, message) => {
-    expect(() => calculateProjection({ ...couple(), ...overrides })).toThrow(
-      message,
-    );
+    expect(() =>
+      validateEngineInputs({ ...couple(), ...overrides }, []),
+    ).toThrow(message);
   });
 });
