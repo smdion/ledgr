@@ -1,5 +1,6 @@
 /** The Allocations tab's bulk buttons: update percents, pull in new pay, push monthly targets. */
 
+import { Button } from "@/components/ui/button";
 import type { RouterOutputs } from "@/lib/trpc";
 import type {
   RecalcIncomeParams,
@@ -30,10 +31,12 @@ export function AllocationActions({
   recalcIncomeParams,
 }: AllocationActionsProps) {
   return (
-    <div className="flex justify-end gap-2">
+    <div className="flex flex-wrap justify-end gap-2">
       {rawGoals.some((g) => g.allocationPercent != null) && (
         <>
-          <button
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() =>
               apiSync.buildLockInAllPreview(
                 rawGoals,
@@ -44,14 +47,15 @@ export function AllocationActions({
               )
             }
             disabled={apiSync.lockInAllocationPercent.isPending}
-            className="text-label border-surface-strong bg-surface-elevated text-faint hover:text-primary hover:bg-surface-strong rounded border px-2.5 py-1 transition-colors disabled:opacity-50"
             title="Keep every percentage-based goal's dollar amount as-is; just update its % to reflect current income"
           >
             {apiSync.lockInAllocationPercent.isPending
               ? "Updating..."
               : "Update % (dollar unchanged)"}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() =>
               apiSync.buildRecalculateAllPreview(
                 rawGoals,
@@ -62,17 +66,18 @@ export function AllocationActions({
               )
             }
             disabled={apiSync.recalculateAllocation.isPending}
-            className="text-label border-surface-strong bg-surface-elevated text-faint hover:text-primary hover:bg-surface-strong rounded border px-2.5 py-1 transition-colors disabled:opacity-50"
             title="Preview and recompute every percentage-based goal's dollar amount from current income"
           >
             {apiSync.recalculateAllocation.isPending
               ? "Pulling in pay..."
               : "Pull In New Pay →"}
-          </button>
+          </Button>
         </>
       )}
       {apiBalancesData?.service && (
-        <button
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() =>
             apiSync.buildPushAllPreview(
               rawGoals,
@@ -82,11 +87,10 @@ export function AllocationActions({
             )
           }
           disabled={apiSync.pushToApiPending}
-          className="text-label border-surface-strong bg-surface-elevated text-faint hover:text-primary hover:bg-surface-strong rounded border px-2.5 py-1 transition-colors disabled:opacity-50"
           title="Push monthly allocation amounts as budget API goal targets"
         >
           {apiSync.pushToApiPending ? "Pushing..." : "Push Monthly Targets →"}
-        </button>
+        </Button>
       )}
     </div>
   );

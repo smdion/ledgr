@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { TextAction } from "@/components/ui/text-action";
 import { formatCurrency } from "@/lib/utils/format";
 import type { ExtraPaycheckRule } from "@/lib/db/schema-pg";
 import { extraPaycheckIn } from "@/lib/pure/paycheck/extra-paycheck-pay";
@@ -142,22 +143,16 @@ export function RuleFormFields({
             />
             <span className="text-caption text-muted">%</span>
             {addForm.splits.length > 1 && (
-              <button
-                onClick={() => removeSplit(si)}
-                className="text-faint text-xs transition-colors hover:text-red-600"
-              >
+              <TextAction tone="danger" onClick={() => removeSplit(si)}>
                 ×
-              </button>
+              </TextAction>
             )}
           </div>
         ))}
         <div className="flex items-center justify-between">
-          <button
-            onClick={addSplit}
-            className="text-xs text-blue-600 hover:text-blue-700"
-          >
+          <TextAction tone="link" onClick={addSplit}>
             + add fund
-          </button>
+          </TextAction>
           <span
             className={`text-caption tabular-nums ${
               Math.abs(splitTotal - 100) < 0.01
@@ -241,18 +236,16 @@ export function RuleTable({
                       : formatCurrency(netPerCheck)}
                   </td>
                   <td className="py-1 text-right">
-                    <button
+                    <TextAction
+                      tone="link"
                       onClick={() => openEdit(index)}
-                      className="mr-2 text-xs text-blue-600 hover:text-blue-700"
+                      className="mr-2"
                     >
                       Edit
-                    </button>
-                    <button
-                      onClick={() => deleteRule(index)}
-                      className="text-faint text-xs transition-colors hover:text-red-600"
-                    >
+                    </TextAction>
+                    <TextAction tone="danger" onClick={() => deleteRule(index)}>
                       ×
-                    </button>
+                    </TextAction>
                   </td>
                 </tr>
               );

@@ -1,4 +1,5 @@
 import { InlineEdit } from "@/components/ui/inline-edit";
+import { TextAction } from "@/components/ui/text-action";
 import { useToday } from "@/lib/hooks/use-today";
 import { currencyOrDash, formatCurrency, formatDate } from "@/lib/utils/format";
 import { sumBy } from "@/lib/utils/math";
@@ -87,26 +88,26 @@ export function FundMonthlySaving({
         {canEdit !== false && rawGoal.allocationPercent != null && (
           <>
             {onLockInAllocationPercent && (
-              <button
+              <TextAction
+                tone="link"
                 onClick={onLockInAllocationPercent}
                 disabled={lockInAllocationPercentPending}
-                className="text-caption text-blue-600 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                 title="Keep this goal's dollar amount as-is; just update its % to reflect current income"
               >
                 {lockInAllocationPercentPending ? "Updating..." : "Update %"}
-              </button>
+              </TextAction>
             )}
             {onRecalculateAllocation && (
-              <button
+              <TextAction
+                tone="link"
                 onClick={onRecalculateAllocation}
                 disabled={recalculateAllocationPending}
-                className="text-caption text-blue-600 hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                 title={`Recompute this goal's dollar amount from its ${rawGoal.allocationPercent}% allocation and current income`}
               >
                 {recalculateAllocationPending
                   ? "Pulling in pay..."
                   : "Pull In Pay"}
-              </button>
+              </TextAction>
             )}
           </>
         )}

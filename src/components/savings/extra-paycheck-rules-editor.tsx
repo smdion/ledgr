@@ -9,6 +9,7 @@ import { isAdmin, useUser } from "@/lib/context/user-context";
 import { useToday } from "@/lib/hooks/use-today";
 import { sumBy } from "@/lib/utils/math";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { FieldRow } from "@/components/ui/field-row";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -456,12 +457,9 @@ function ExtraPaycheckJobPanel({
           )}
 
           {!addForm && (
-            <button
-              onClick={openAdd}
-              className="text-label border-surface-strong bg-surface-elevated text-faint hover:text-primary hover:bg-surface-strong rounded border px-2.5 py-1 transition-colors"
-            >
+            <Button variant="secondary" size="sm" onClick={openAdd}>
               + Add rule
-            </button>
+            </Button>
           )}
         </>
       )}

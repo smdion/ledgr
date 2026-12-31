@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
+import { Button } from "@/components/ui/button";
 import { formatCurrency, MONTH_NAMES_SHORT } from "@/lib/utils/format";
 import { FUND_COLORS } from "@/lib/utils/colors";
 import type { GoalProjection } from "./types";
@@ -179,21 +180,23 @@ export function SavingsTrajectoryTable({
             <option value="12">1 year history</option>
             <option value="all">All history</option>
           </select>
-          <button
+          <Button
+            variant="secondary"
+            size="xs"
             onClick={() => setShowAllocations(!showAllocations)}
-            className="border-surface-strong text-faint hover:text-primary hover:border-primary text-label flex items-center gap-1 rounded border px-2 py-0.5 transition-colors"
           >
             <span>{showAllocations ? "▾" : "▸"}</span>
             <span>{showAllocations ? "Hide" : "Show"} allocations</span>
-          </button>
+          </Button>
           {hasAnyEvents && (
-            <button
+            <Button
+              variant="secondary"
+              size="xs"
               onClick={() => setShowEvents(!showEvents)}
-              className="border-surface-strong text-faint hover:text-primary hover:border-primary text-label flex items-center gap-1 rounded border px-2 py-0.5 transition-colors"
             >
               <span>{showEvents ? "▾" : "▸"}</span>
               <span>{showEvents ? "Hide" : "Show"} transactions</span>
-            </button>
+            </Button>
           )}
         </div>
       </div>

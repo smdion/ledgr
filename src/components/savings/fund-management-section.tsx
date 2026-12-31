@@ -22,6 +22,7 @@ import type { SavingsPool } from "@/lib/pure/savings/savings-capacity";
 import { poolShareText, type GoalUpdateMulti } from "./savings-pool-edit";
 import type { TargetMode } from "@/lib/config/enum-values";
 import type { PushPreviewItem } from "@/components/ui/push-preview-modal";
+import { TextAction } from "@/components/ui/text-action";
 import {
   syncedFund,
   syncedGoalTarget,
@@ -453,12 +454,13 @@ export function FundManagementSection({
           </h2>
           <div className="border-subtle/50 flex-1 border-t" />
           {canEdit && (
-            <button
+            <TextAction
+              tone="link"
               onClick={() => _setShowNewFund(true)}
-              className="shrink-0 text-xs font-medium text-blue-600 hover:text-blue-700"
+              className="shrink-0"
             >
               + New Fund
-            </button>
+            </TextAction>
           )}
         </div>
 

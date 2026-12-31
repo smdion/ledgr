@@ -2,6 +2,7 @@ import type { Dispatch, SetStateAction } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EditLockToggle } from "@/components/ui/edit-lock-toggle";
+import { TextAction } from "@/components/ui/text-action";
 import type {
   PlannedTransaction,
   PlannedTxId,
@@ -36,12 +37,13 @@ export function TransactionsToolbar({
       <div className="text-label text-faint flex items-center justify-between gap-4 px-1">
         <div className="flex items-center gap-2">
           {canEdit !== false && !adding && (
-            <button
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => setAdding(true)}
-              className="text-label bg-surface-elevated text-faint hover:text-primary hover:bg-surface-strong rounded border px-2.5 py-1"
             >
               + Add transaction
-            </button>
+            </Button>
           )}
           {plannedTransactions.some((tx) => tx.source === "rule") && (
             <button
@@ -146,7 +148,8 @@ export function SettlementSuggestions({
               >
                 {settleMany.isPending ? "Settling…" : "Settle all"}
               </Button>
-              <button
+              <TextAction
+                tone="muted"
                 onClick={() =>
                   setDismissedSuggestions(
                     (prev) =>
@@ -158,10 +161,9 @@ export function SettlementSuggestions({
                       ]),
                   )
                 }
-                className="text-faint hover:text-primary text-xs"
               >
                 Dismiss
-              </button>
+              </TextAction>
             </div>
           </div>
           <ul className="space-y-1">
@@ -179,7 +181,8 @@ export function SettlementSuggestions({
                     ({s.occurrenceMonth})
                   </span>
                   <div className="flex shrink-0 items-center gap-2">
-                    <button
+                    <TextAction
+                      tone="link"
                       onClick={() =>
                         settleTx.mutate({
                           plannedTxId: s.plannedTxId,
@@ -187,20 +190,19 @@ export function SettlementSuggestions({
                         })
                       }
                       disabled={settleTx.isPending}
-                      className="font-medium text-blue-600 hover:text-blue-800"
                     >
                       Settle
-                    </button>
-                    <button
+                    </TextAction>
+                    <TextAction
+                      tone="muted"
                       onClick={() =>
                         setDismissedSuggestions(
                           (prev) => new Set([...prev, key]),
                         )
                       }
-                      className="text-faint hover:text-primary"
                     >
                       Dismiss
-                    </button>
+                    </TextAction>
                   </div>
                 </li>
               );

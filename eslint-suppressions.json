@@ -233,11 +233,6 @@
       "count": 1
     }
   },
-  "src/app/(dashboard)/savings/allocation-actions.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 3
-    }
-  },
   "src/app/(dashboard)/savings/pool-growth-line.tsx": {
     "ratchet/no-guarded-division": {
       "count": 1
@@ -1627,17 +1622,12 @@
       "count": 1
     }
   },
-  "src/components/savings/add-transaction-form.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 1
-    }
-  },
   "src/components/savings/api-category-link-dialog.tsx": {
     "ratchet/no-abbreviation": {
       "count": 1
     },
     "ratchet/no-raw-button": {
-      "count": 2
+      "count": 1
     }
   },
   "src/components/savings/api-sync-section.tsx": {
@@ -1647,7 +1637,7 @@
   },
   "src/components/savings/contribution-grid.tsx": {
     "ratchet/no-raw-button": {
-      "count": 9
+      "count": 7
     },
     "ratchet/no-raw-input": {
       "count": 2
@@ -1662,9 +1652,6 @@
     }
   },
   "src/components/savings/extra-paycheck-growth.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 5
-    },
     "ratchet/no-raw-input": {
       "count": 2
     },
@@ -1673,9 +1660,6 @@
     }
   },
   "src/components/savings/extra-paycheck-month-overrides.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 5
-    },
     "ratchet/no-raw-input": {
       "count": 1
     },
@@ -1686,15 +1670,9 @@
   "src/components/savings/extra-paycheck-rules-editor.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 1
     }
   },
   "src/components/savings/extra-paycheck-rules.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 4
-    },
     "ratchet/no-raw-input": {
       "count": 3
     },
@@ -1708,17 +1686,11 @@
     }
   },
   "src/components/savings/fund-card-progress.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 2
-    },
     "ratchet/no-raw-input": {
       "count": 1
     }
   },
   "src/components/savings/fund-card-sub-goals.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 4
-    },
     "ratchet/no-raw-input": {
       "count": 2
     }
@@ -1731,9 +1703,6 @@
   "src/components/savings/fund-management-section.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 1
     }
   },
   "src/components/savings/fund-mini-chart.tsx": {
@@ -1743,17 +1712,12 @@
   },
   "src/components/savings/fund-overrides-summary.tsx": {
     "ratchet/no-raw-button": {
-      "count": 5
-    }
-  },
-  "src/components/savings/fund-timeline-detail.tsx": {
-    "ratchet/no-raw-button": {
       "count": 1
     }
   },
   "src/components/savings/fund-transaction-list.tsx": {
     "ratchet/no-raw-button": {
-      "count": 8
+      "count": 1
     },
     "ratchet/no-raw-input": {
       "count": 4
@@ -1761,17 +1725,12 @@
   },
   "src/components/savings/month-override-modal.tsx": {
     "ratchet/no-raw-button": {
-      "count": 9
-    }
-  },
-  "src/components/savings/new-fund-form-card.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 2
+      "count": 1
     }
   },
   "src/components/savings/pool-distribution-editor.tsx": {
     "ratchet/no-raw-button": {
-      "count": 5
+      "count": 3
     },
     "ratchet/no-raw-input": {
       "count": 4
@@ -1790,9 +1749,6 @@
   "src/components/savings/savings-trajectory-table.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 2
     }
   },
   "src/components/savings/transactions/editor.tsx": {
@@ -1811,13 +1767,10 @@
       "count": 1
     },
     "ratchet/no-raw-button": {
-      "count": 5
+      "count": 1
     }
   },
   "src/components/savings/transactions/row.tsx": {
-    "ratchet/no-raw-button": {
-      "count": 2
-    },
     "ratchet/no-raw-input": {
       "count": 3
     }

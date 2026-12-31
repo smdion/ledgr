@@ -2,7 +2,8 @@
 
 import React, { useState, useMemo, useCallback, useId } from "react";
 import { Modal } from "@/components/ui/modal";
-import { IconButton } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
+import { TextAction } from "@/components/ui/text-action";
 import {
   PoolDistributionEditor,
   type FundAllocation,
@@ -280,17 +281,17 @@ export function MonthOverrideModal({
                     className="border-strong flex items-center justify-between rounded-lg border border-dashed px-3 py-2"
                   >
                     <span className="text-muted text-sm">{f.name}</span>
-                    <button
+                    <TextAction
+                      tone="link"
                       onClick={() => {
                         setVisibleFundIds(
                           (prev) => new Set([...prev, f.goalId]),
                         );
                         setShowAddFunds(false);
                       }}
-                      className="text-xs font-medium text-blue-600 hover:text-blue-700"
                     >
                       + Add
-                    </button>
+                    </TextAction>
                   </div>
                 ))}
               </div>
@@ -314,67 +315,66 @@ export function MonthOverrideModal({
                 : `This applies to ${monthLabel} only.`}
             </p>
             <div className="flex items-center justify-end gap-2">
-              <button
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => {
                   setPendingApply(false);
                   setPendingFillForward(false);
                 }}
-                className="border-strong text-muted hover:bg-surface-sunken rounded-lg border px-3 py-1.5 text-xs"
               >
                 Go back
-              </button>
-              <button
+              </Button>
+              <Button
+                size="sm"
                 onClick={pendingFillForward ? doFillForward : doApply}
-                className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-medium text-black hover:bg-amber-400"
               >
                 {pendingFillForward ? "Fill forward anyway" : "Apply anyway"}
-              </button>
+              </Button>
             </div>
           </div>
         )}
 
         {/* Reset row */}
         <div className="flex items-center gap-3">
-          <button
+          <TextAction
+            tone="danger"
             onClick={handleReset}
             disabled={!thisMonthHasOverrides}
-            className="text-muted text-xs transition-colors hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-30"
             title="Remove this month's changes"
           >
             Reset this month
-          </button>
-          <button
+          </TextAction>
+          <TextAction
+            tone="danger"
             onClick={handleResetForward}
             disabled={!hasOverridesFromHere}
-            className="text-muted text-xs transition-colors hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-30"
             title="Remove the changes from this month on"
           >
             Reset this month forward
-          </button>
+          </TextAction>
         </div>
         {/* Action row */}
-        <div className="flex items-center justify-end gap-2">
-          <button
-            onClick={onClose}
-            className="border-strong text-muted hover:bg-surface-sunken rounded-lg border px-3 py-1.5 text-xs"
-          >
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button variant="secondary" size="sm" onClick={onClose}>
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={handleFillForward}
             disabled={isOverAllocated || !hasChanges}
-            className="bg-surface-strong text-secondary hover:bg-surface-strong rounded-lg px-3 py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-40"
             title="Apply this distribution from this month to the end of projections"
           >
             Fill forward
-          </button>
-          <button
+          </Button>
+          <Button
+            size="sm"
             onClick={handleApply}
             disabled={isOverAllocated || !hasChanges}
-            className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Apply this month
-          </button>
+          </Button>
         </div>
       </div>
     </Modal>

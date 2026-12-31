@@ -4,6 +4,7 @@ import { CheckCircle2 } from "lucide-react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
 import { CellButton } from "@/components/ui/cell-button";
+import { TextAction } from "@/components/ui/text-action";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
 import {
   occurrenceKey,
@@ -125,7 +126,8 @@ export function ActionsCell({
                       {openForMonths}mo ago — still open?
                     </span>
                   )}
-                  <button
+                  <TextAction
+                    tone="link"
                     onClick={() =>
                       settleTx.mutate({
                         plannedTxId: tx.id,
@@ -134,14 +136,14 @@ export function ActionsCell({
                     }
                     disabled={settleTx.isPending}
                     title="Mark settled — this happened, exclude it from future projections"
-                    className="text-faint text-xs transition-colors hover:text-green-600 disabled:opacity-50"
                   >
                     Settle
-                  </button>
+                  </TextAction>
                 </>
               ))}
             {!tableLocked && !isRuleRow && typeof id === "number" && (
-              <button
+              <TextAction
+                tone="danger"
                 onClick={() =>
                   isTransfer && tx.transferPairId
                     ? deleteTransfer.mutate({
@@ -150,10 +152,9 @@ export function ActionsCell({
                     : deleteTx.mutate({ id })
                 }
                 disabled={deleteTx.isPending || deleteTransfer.isPending}
-                className="text-faint text-xs transition-colors hover:text-red-600 disabled:opacity-50"
               >
                 ×
-              </button>
+              </TextAction>
             )}
           </div>
         </td>

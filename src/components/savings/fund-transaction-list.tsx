@@ -13,7 +13,9 @@ import {
   type PlannedTxId,
 } from "@/lib/pure/savings/savings-projection";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { TextAction } from "@/components/ui/text-action";
 
 function txToForm(tx: PlannedTransaction): PlannedTxForm {
   return {
@@ -118,16 +120,16 @@ export function FundTransactionList({
           Transactions ({transactions.length})
         </button>
         {canEdit !== false && (
-          <button
+          <TextAction
+            tone="link"
             onClick={() => {
               setAddingTx(true);
               setIsOpen(true);
               setTxForm(emptyTxForm(goalId));
             }}
-            className="text-caption text-blue-600 hover:text-blue-700"
           >
             + Add
-          </button>
+          </TextAction>
         )}
       </div>
 
@@ -152,12 +154,13 @@ export function FundTransactionList({
 
           {past.length > 0 && (
             <>
-              <button
+              <TextAction
+                tone="muted"
                 onClick={() => setShowHistory(!showHistory)}
-                className="text-caption text-muted hover:text-primary mt-1"
+                className="mt-1"
               >
                 {showHistory ? "Hide history" : `Show history (${past.length})`}
-              </button>
+              </TextAction>
               {showHistory && (
                 <div className="opacity-50">
                   {past.map((tx) => (
@@ -320,7 +323,8 @@ function TransactionRow({
           </div>
         </div>
         <div className="mt-3 flex gap-2">
-          <button
+          <Button
+            size="sm"
             onClick={async () => {
               if (
                 !editForm.transactionDate ||
@@ -340,19 +344,19 @@ function TransactionRow({
             disabled={
               submitting || (editForm.isRecurring && !editForm.recurrenceMonths)
             }
-            className="rounded bg-blue-600 px-3 py-1 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
           >
             {submitting ? "Saving..." : "Save"}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => {
               setEditForm(txToForm(tx));
               setEditing(false);
             }}
-            className="text-faint hover:bg-surface-elevated rounded border px-3 py-1 text-sm"
           >
             Cancel
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -386,16 +390,16 @@ function TransactionRow({
           {formatCurrency(tx.amount)}
         </span>
         {canEdit !== false && !isTransfer && onUpdate && (
-          <button
+          <TextAction
+            tone="muted"
             onClick={() => {
               setEditForm(txToForm(tx));
               setEditing(true);
             }}
-            className="text-muted/50 text-xs hover:text-blue-600"
             title="Edit"
           >
             ✎
-          </button>
+          </TextAction>
         )}
         {canEdit !== false &&
           !tx.isRecurring &&
@@ -410,27 +414,27 @@ function TransactionRow({
               <CheckCircle2 className="h-3 w-3" />
             </span>
           ) : (
-            <button
+            <TextAction
+              tone="muted"
               onClick={() =>
                 onSettleTx({
                   plannedTxId: tx.id,
                   occurrenceMonth: tx.transactionDate.slice(0, 7),
                 })
               }
-              className="text-muted/50 text-xs hover:text-green-600"
               title="Mark settled — this happened, exclude it from future projections"
             >
               ✓
-            </button>
+            </TextAction>
           ))}
         {canEdit !== false && onDelete && (
-          <button
+          <TextAction
+            tone="danger"
             onClick={onDelete}
-            className="text-xs text-red-600/50 hover:text-red-600"
             title={isTransfer ? "Delete transfer (both sides)" : "Delete"}
           >
             &times;
-          </button>
+          </TextAction>
         )}
       </div>
     </div>

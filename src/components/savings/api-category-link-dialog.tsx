@@ -2,6 +2,7 @@
 
 import React, { useId } from "react";
 import { Modal } from "@/components/ui/modal";
+import { TextAction } from "@/components/ui/text-action";
 
 export interface ApiCategoryGroup {
   id: string;
@@ -34,12 +35,9 @@ export function ApiCategoryLinkDialog({
         <h3 id={titleId} className="text-secondary text-sm font-semibold">
           Link to API Category
         </h3>
-        <button
-          onClick={onClose}
-          className="text-faint hover:text-muted text-xs"
-        >
+        <TextAction tone="muted" onClick={onClose}>
           Close
-        </button>
+        </TextAction>
       </div>
       {groups.length === 0 ? (
         <p className="text-faint py-4 text-center text-xs">
