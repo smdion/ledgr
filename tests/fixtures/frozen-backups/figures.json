@@ -288,5 +288,15 @@
     "performance.computeSummary": "d6dafa9ec27556d2",
     "mortgage.computeActiveSummary": "9c2327e826e5c79c",
     "projection.computeProjection": "54b315c958714ab7"
+  },
+  "v0.12.7": {
+    "paycheck.computeSummary": "dcbf03177b47d26d",
+    "contribution.computeSummary": "43a675464d814138",
+    "budget.computeActiveSummary": "6b3b4f32d0153583",
+    "savings.computeSummary": "47694ab1daa72543",
+    "netWorth.computeSummary": "bec4b417e1052d4b",
+    "performance.computeSummary": "d6dafa9ec27556d2",
+    "mortgage.computeActiveSummary": "9c2327e826e5c79c",
+    "projection.computeProjection": "54b315c958714ab7"
   }
 }

@@ -8,6 +8,185 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 # v0.12
 
+## [0.12.7] - 2026-12-31
+
+v0.12.7 makes the view buttons (Projected, Year-end, YTD) mean the same thing on every page, and judges yearly goals on a full year's pay. It puts the answer first on the Retirement page. **If you had one job all year, no Retirement Contribution Cap, and pay that covers your spending, most of your figures don't move.** Access is simpler: an admin edits, and everyone else looks. It upgrades from v0.12.6, v0.12.5, v0.12.4, v0.12.3, v0.12.2, v0.12.1, v0.12.0, v0.11.4 or v0.11.3.
+
+### Upgrading
+
+**Before you upgrade:**
+
+1. **Back up the database itself.** On PostgreSQL, make a `pg_dump -Fc` dump. On SQLite, stop Ledgr and copy the database file, with any `-wal` or `-shm` file beside it.
+2. **If people sign in with Authentik, check who is in your Admin group.** Anyone outside it can only look after the upgrade, even if they could edit something before. Add the people who should edit.
+3. **Coming from an older version?** Read the Upgrading notes of each version in between too. If you run something older than v0.11.3, start v0.11.3 once first.
+
+**After you upgrade:**
+
+1. **Reload every open Ledgr tab.** A page left open from before can show errors until you do.
+2. **If you typed a Retirement Contribution Cap in Changes by year, check that your contributions are entered.** The cap no longer saves anything by itself.
+3. **Look at Settings → Access Control → Roles.** With Authentik on, it names the people who saved changes before, so you can see who may have lost the right to edit. A group change takes effect at the next sign-in.
+4. **If you opened a demo inside your own Ledgr, that is gone.** The demo now needs a server of its own, started with `DEMO_ONLY=true`. A demo server you already run needs no change.
+
+**What the database step does.** Coming from v0.12.6, there is none.
+
+**To go back:** stop Ledgr, restore the dump or copy you made, then start your old version. On SQLite, first remove any `-wal` or `-shm` file the newer version left.
+
+### Changed figures
+
+In each entry the new figure is the right one. All the households are made up.
+
+**The retirement plan**
+
+- **A Retirement Contribution Cap is only a cap.** This is the change you add in Changes by year. With no contribution entered, Ledgr used to save the whole cap each year, as if you had typed a savings rate. Now it only holds down what you entered.
+  - Take a single person of 35 on $120,000 with $100,000 in a 401(k), a 15% cap from 2027 and nothing entered. Their saving in 2027 was $19,096. It is now $0. Their balance at the end of 2054 was $3,816,745. It is now $1,119,749.
+  - The same goes for years after a switch to a Contribution Profile with nothing entered. The person above, saving 10% until 2035 and nothing after, ended with $3,673,193. They now end with $2,175,885.
+  - If you have contributions entered for every working year, your Projection doesn't move. To save more, enter a contribution.
+- **Coast FIRE no longer keeps saving after you stop.** With a cap typed, its test for when you could stop saving went on saving the cap, so the age came too early.
+  - Take the person above with 15% entered, a 15% cap and $60,000 a year of spending in retirement. Ledgr said they could stop at 35. It now says 37, the same as with no cap.
+- **In working years, the plan takes off the tax you really owe, not what your paychecks withhold.** It matters only when your pay doesn't cover your spending and the plan draws the rest from your accounts.
+  - **It is largest for two people who both work on standard W-4s.** Each paycheck withholds as if it were the only one, so too little is taken, and Ledgr counted the rest as money to spend.
+  - Take a couple of 35 and 34 who earn $95,000 and $70,000 and spend $11,500 a month. Their paychecks withhold $6,640 less than they owe. The plan drew $17,302 in 2026, and now draws $26,778. Their money ran out in 2077. It now runs out in 2065. Their success rate goes from 38.6% to 13.1%.
+  - It also goes the other way. If your W-4 withholds too much, or you have children under 17 that it doesn't claim, the plan now draws less.
+  - What to do: compare "Withheld so far" with the tax on the Taxes page. If too little is withheld, a new W-4 avoids a bill in April. It doesn't change the plan.
+  - Paycheck, What-If and Budget still show the take-home your paychecks give you.
+- **Working years use this year's filing status.** The one in your Retirement Profile now starts in the year withdrawals start. It used to cover your working years too. On Auto, nothing moves.
+  - Take a single parent of 45 on $72,000 who spends $5,500 a month and files as Head of Household, with Single in the profile. With this and the change above, their balance at retirement goes from $526,824 to $559,391. Their money lasts until 2053, not 2051.
+- **In the year you retire, contributions count months, as your pay does.** They used to count paychecks. Only a last day typed inside that year can move anything.
+  - Take a person of 61 on $85,000 who saves 15% and stops on April 10, 2029. Their 401(k) gets $3,870 that year, not $3,751. Their balance at retirement goes from $764,858 to $765,003.
+- **A Roth conversion is in whole dollars.** Ledgr also works out the sale that pays its tax in one step. Balances move by less than $50 in the retired couples we checked.
+- **Only the paycheck reads the withholding tables.** If you edited one by hand in Settings, it no longer changes the Taxes page or your retirement plan. If you never did, nothing moves.
+  - Take a single person on $150,000 with the 10% band edited to 30%. Their income tax on the Taxes page read $27,214. It is now $24,734.
+
+**The view buttons**
+
+If you have one job, and your pay and contributions stayed the same all year, only What-If moves. In YTD it now counts the paychecks paid and the money in so far. In every view its contributions now include a joint account's.
+
+- **After a job change, each button counts the jobs it names.** Projected is the job you hold today, on its own paychecks this year. Year-end is every job this year. YTD is what they have all paid. Household Income had this backwards.
+  - Take Sam, who left an $80,000 job on June 30 and started a $100,000 one on July 1. On November 1 their pay in Projected goes from $90,000 to $50,000. In Year-end it goes from $50,000 to $90,000, and in YTD from $37,500 to $77,500.
+- **The Dashboard's income tax follows the buttons too.** Sam's in Projected goes from $8,990 to $3,220, the tax on $50,000 of pay. The tax you really owe is in Year-end and on the Taxes page. It doesn't move.
+- **Yearly take-home and contributions follow the buttons on Paycheck and What-If.** What-If multiplied your next paycheck by a full year of paydays, whatever you pressed.
+  - Take Cara, on $120,000, who raised her 401(k) from 5% to 20% on November 1. Her take-home in Projected goes from $86,815 to $74,530 on Paycheck. In Year-end on What-If it goes from $74,530 to $86,815.
+  - Someone with two jobs at once now sees both in the year's take-home. For $120,000 and $40,000, it goes from $83,890 to $118,210.
+- **Another tax year counts its own jobs, paychecks, contributions and limits.** On Paycheck, What-If and Taxes, picking 2027 used to change only the tax tables. With this year picked, nothing moves.
+  - With 2027 picked, Sam's pay on the Taxes page goes from $90,000 to $100,000, and the income tax from $8,710 to $10,690. The take-home on Paycheck goes from $35,830, on 12 paychecks, to $71,660, on 24.
+- **Brokerage's direct contributions follow the buttons.** "Direct contributions", "Total inflow" and By Account showed the Projected amount in all three.
+  - Cara put $500 a month into a brokerage through October, and $1,000 from November. Year-end goes from $12,000 to $7,000, and YTD to $5,000.
+- **In YTD, a total says when it leaves money out.** Totals on Contributions, Brokerage, Paycheck and the Dashboard now carry their accounts' marks: "estimated", "part not recorded" or "Not recorded". No amount moves, except that a $0 made only of missing money becomes "Not recorded".
+  - Take someone with $13,500 recorded and an IRA that has no record yet. Their Retirement total read $13,500.00. It now reads "$13,500.00 part not recorded". If the IRA were their only account, $0.00 would become "Not recorded".
+
+**Budgets and goals**
+
+These are now judged on one thing: a full year at today's rate, whichever button you press. That means the jobs you hold today, counted as if you held them all year. If your job or your contributions didn't change this year, nothing moves.
+
+- **The Dashboard's Budget & Spending card compares a full year's budget with a full year's pay.** Sam's take-home there goes from $65,125 to $71,380. Housing goes from 35%, above the range, to 32%, inside it.
+  - If nobody has a job today, the card asks you to add one.
+- **The Financial Checkup's savings rate no longer changes with the buttons.** Cara's read 26%, 8% or 5%, depending on the button. It is 26%.
+- **Savings goals, housing, car payments, the income multiples and "money works harder" use a full year's pay.** They used this year's pay only, so a job that started in July was judged on half a year.
+  - Take Noa, whose first job started on July 1 at $72,000. Housing goes from 50% of pay to 25%, which meets the rule. Her car payment goes from 13.3% to 6.7%, which does too. Her savings go from 2.8 times her pay, "on track", to 1.4 times, "behind".
+  - To reach a 25% savings rate she needs $1,200 more a month, not $600.
+- **With no job today, those rules say "Needs income".** Before, they used what an ended job had paid. A retired couple's Readiness compared their savings with $0 of pay.
+- **Two jobs held at once both count** in Contributions, the savings rate, the Checkup and Milestones. Only the job that started first did.
+  - Take Mia, with jobs at $60,000 and $20,000, who saves 10% at the first only. Her savings rate read 10%. It is 7.5%.
+  - If she saves 10% at both, the room left under her 401(k) limit goes from $18,500 to $16,500.
+- **The room left under a yearly limit counts the money already in.** The Dashboard's Retirement card took a full year at today's rate off the limit instead. Cara's room goes from $500 to $16,250. Milestones now counts what an ended job put in as well: Sam's room goes from $19,500 to $15,500.
+
+**This year**
+
+- **On December 31, a yearly amount still counts what you planned.** v0.12.6 switched to what you had recorded a day too early. Take a couple who plan $7,000 a year for an IRA and have recorded $1,750. On December 31 their room read $5,750. It now reads $500, as on December 30. From January 1 the year counts what you recorded. Closing the year on December 31 still saves the take-home of what you recorded.
+- **An extra paycheck's take-home follows your 401(k) at once.** Ledgr saved the amount and missed money recorded later.
+  - Take a job at $120,000 with $1,500 a paycheck into a 401(k) that reaches its limit. After $5,000 more was recorded, each extra paycheck read $2,964.73. It now reads $3,279.02.
+  - If Ledgr can't work out a job's take-home, no amount shows. It used to show the last one it saved.
+- **The total under your budget-app links counts only what is sent.** This is in Settings → Integrations. With IRAs of $50,000 and $30,000 and a $9,000 car linked, it read $89,000. It now reads $80,000. No balance moves.
+- **A bank account you add again in SimpleFIN is counted twice until you merge it.** Ledgr used to pair it with the old one after a day, which was a guess that could delete a row. Now the Dashboard and Settings warn you.
+  - A $50,000 account that comes back as $51,000 reads $101,000 until an admin merges the two in Settings → Integrations.
+
+**The chat**
+
+- **In a year the money runs short, the chat gives what the plan could pay,** as the Retirement page does. Take a single retiree with a $60,000 budget whose savings run out in 2070. For 2071 the chat said $60,000. It now says $21,600, their Social Security.
+
+### Added
+
+- **Spending and Gap to Retirement budget,** two columns for retirement years in the Retirement page's table. A line above it gives the first year's budget.
+- **A one-time setup code for a new install.** Creating the first admin needs a code from the server's log, so nobody else can claim your Ledgr first. With Docker: `docker logs ledgr 2>&1 | grep setup_code`. An install that already has an admin never asks for it.
+- **A line on each page the view buttons don't change,** while Year-end or YTD is pressed.
+- **A line that says the Strategy Comparison is running.** The first time can take a few minutes.
+
+### Changed
+
+- **The Retirement page starts with the answer and the chart.** The settings are behind Adjust, and it stays open or closed as you leave it. One line shows what the page is using, with unusual choices in amber.
+- **Two roles: an admin edits, a viewer looks.** The nine separate permissions are gone. A local admin is always an admin. With Authentik, the people in one group are admins.
+  - A viewer now sees everything the pages show, including holdings, bank deposits and Brokerage goals. In the chat, a viewer can ask about single transactions. Keys, connections, sign-ins and backups stay with admins.
+  - Only an admin can sync, apply a Plan, or export and restore a backup.
+- **A backup no longer holds local admins,** and a restore never changes who can sign in.
+- **The demo runs only as its own server.** Setup no longer offers it.
+- **Setup asks for the admin last,** if you use Authentik and have no admin yet.
+- **The pay-stub check only compares.** Each figure is Matches or Off, with both amounts. It no longer guesses a cause.
+- **A budget-app link shows its one direction.** Investment accounts send, and everything else reads.
+- **"Post-Retirement" shows a later change too,** in Profiles → Retirement: "8.3%, then 5.6% from 65". If the rate changes more than once, it shows the first and the last: "7.4% at 61, 6.7% by 72".
+- **Buttons, headings, tables, warnings and tabs look the same on more pages.** A missing figure is "—". The last button of a restore or an import is now red, because it replaces your data.
+- **Seven pages are easier to read on a phone.** Wide tables scroll inside their card. Savings → Manage and Portfolio's account settings now show each name there, and Settings → Integrations shows whole rows.
+- **Screen readers now name the "×" buttons,** such as "Remove fund" and "Unlink".
+
+### Removed
+
+- **Overflow Priority is gone from brokerage contributions, and Projection Health no longer checks the contribution order.** Ledgr puts money where you entered it, so neither changes anything now.
+- **The Overflow column and the "Retirement overflow" line are gone from the Brokerage page,** and the overflow badge from the Retirement page. Money over an IRS limit isn't saved anywhere else. It stays in your take-home pay.
+- **Account Routing in Changes by year is for retirement years only.** One you saved for a working year is still listed. It no longer does anything, and you can delete it.
+- **"Try the demo first" in setup, and Exit Demo.**
+
+### Fixed
+
+- **A backup or version that started during a restore could be saved empty,** on PostgreSQL. It looked like a good one. Now it waits for the restore. If you made one while a restore was running, make a new one.
+- **The savings-rate tooltip on the Retirement page gives the real reason when nothing is saved.** It blamed your accounts and the IRS limits when no contribution was entered.
+- **Retirement's and Performance's year tables fade at the edge when more columns are hidden.**
+- **The Dashboard says the FI year once,** and an account named after its owner shows the name once.
+- **The pay-stub check says "Nothing to compare."** when it skipped every figure you typed. It said they matched.
+- **The Growth rate bar runs from today's age to the end of the plan.** Money Guy's change at 65 always looked halfway.
+- **Trends' Projected FI Year names what is missing,** such as the growth choice, and links to it.
+- **On Savings, Allocated is red only when it is more than the pool.**
+- **The Retirement chart's marks no longer print over each other.** The legend explains each one.
+- **A required withdrawal on the Retirement page names the person.** For some households of one it said "Account owner".
+
+### If you run your own scripts
+
+This is only for scripts that call Ledgr's API. `docs/API_ROUTERS.md` lists today's procedures.
+
+**Who may call what**
+
+- Every procedure that saves something needs an admin, except three: creating the first admin, choosing a demo profile and recording a milestone. So does exporting or restoring a backup.
+- `settings.createLocalAdmin` requires `setupCode`.
+- `settings.rbacGroups.get` returns `{ adminGroup, pastEditors }`, and `save` takes `{ adminGroup }`.
+
+**The Projection:** `projection.computeProjection`
+
+- It no longer returns `firstOverflowYear`, `firstOverflowAmount`, `firstOverflowAge`, `brokerageContribution`, `brokerageRampContribution`, `grossedUpNeed`, `totalTaxAdvSpace`, `workContributions`, `rmdReassignedAmount`, `unchargedOneTimeExpenses`, `irsGroupLimits` or `settings.returnAfterRetirement`.
+- A working year loses `overflowToBrokerage`, its accounts lose `overflowContribution`, and its slots lose `cappedByTaxType`.
+- A working year's `config` loses `routingMode`, `accountOrder`, `accountSplits` and `taxTypeCaps`. They are ignored if sent in `accumulationOverrides`.
+- A working year has `noRetirementContribution: true` when no retirement contribution is entered. Otherwise the field is absent.
+- Its Projection Health part no longer has `accumulationOrder`.
+- `returnRateSummary.postRetirementRate` is now `postRetirementRates`, the rates by age in retirement. `returnRateSummary` also gains `currentAge`.
+
+**Contributions**
+
+- `contribution.accounts.create` and `update` no longer take `allocationPriority`. They ignore it if sent. `contribution.accounts.list`, `create` and `update` still show the stored number, which nothing reads. A later version drops it.
+- `contribution.computeSummary` no longer returns `allocationPriority` or a person's `periodsPerYear`. It gains `checkRoom`, the room each paycheck has left. `salary`, `bonusGross` and `totalCompensation` count every job held today.
+- In its `perContribData`, each row gains `employerMatch`, with one amount for each view.
+- It takes `taxYearOverride`, as `paycheck.computeSummary` does. Both take `isFullYear`, for a full year at today's rate.
+
+**Paychecks and savings**
+
+- `paycheck.computeSummary` gains `householdIncomeViews` and `projectedTax`. A person loses `blendedAnnual` and `otherJobsWithheld`.
+- `GET /api/paycheck/net-pay-renewal` is gone. Nothing needs renewing.
+- `budget.computeActiveSummary` no longer returns `budgetIncomeAdjustmentThisMonth`.
+- `savings.computeSummary` no longer returns `efundMonthsCovered`. Use `efund`. An extra paycheck that isn't settled yet has text as its `id` in `plannedTransactions`.
+- `savings.extraPaycheckRouting.save` no longer fails when the take-home can't be worked out.
+
+**The demo**
+
+- `demo.deactivateDemo` is gone, and `demo.listProfiles` returns only `profiles`. Both the list and choosing a profile are refused on a server without `DEMO_ONLY=true`.
+
+---
+
 ## [0.12.6] - 2026-12-30
 
 v0.12.6 removes four retirement settings that repeated others or hid a cost, and corrects several figures. **If you never changed those settings, most plans don't move.** Only a brokerage account can now be Portfolio money, so a 401(k) or IRA marked that way counts toward retirement. It upgrades from v0.12.5, v0.12.4, v0.12.3, v0.12.2, v0.12.1, v0.12.0, v0.11.4 or v0.11.3.
