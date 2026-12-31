@@ -167,13 +167,16 @@ export async function loadPaycheckData(
     input?.sandboxSalaryEntries,
     new Map(),
   );
-  const { salaryMap: salaryProfileActiveMap, notes: salaryNotes } =
-    await loadEffectiveSalaryProfileNoted(
-      ctx.db,
-      input?.salaryProfileId,
-      allJobs,
-      countedJobs(allJobs, asOfDate),
-    );
+  const {
+    salaryMap: salaryProfileActiveMap,
+    notes: salaryNotes,
+    lacksProfile: lacksSalaryProfile,
+  } = await loadEffectiveSalaryProfileNoted(
+    ctx.db,
+    input?.salaryProfileId,
+    allJobs,
+    countedJobs(allJobs, asOfDate),
+  );
   const profileResult = await loadAndApplyContribProfile(
     ctx.db,
     input?.contributionProfileId,
@@ -253,6 +256,7 @@ export async function loadPaycheckData(
     limitsMap,
     effectiveSalaryMap,
     salaryProfileActiveMap,
+    lacksSalaryProfile,
     profileResult,
     accountActiveFields,
     effectiveJobs,

@@ -19,6 +19,8 @@ import {
 } from "./setup";
 import { createTestCaller } from "./setup-app";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
+import { projectionWarnings } from "@/server/services/projection/compute-projection";
+import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { activeProfileRunNotes } from "@/server/services/profiles/active-profile-notes";
 
 let h: Awaited<ReturnType<typeof createTestCaller>>;
@@ -72,7 +74,7 @@ describe("switching the active profile moves the figures it feeds", () => {
       expect(await notes()).toEqual(
         id === null
           ? [
-              "No Contribution Profile is active, so no contributions are counted. Make one active in Profiles and Plans.",
+              "No Contribution Profile is active, so no contributions are counted. Make one active on Profiles → Contributions.",
             ]
           : [],
       );
@@ -91,8 +93,60 @@ describe("switching the active profile moves the figures it feeds", () => {
     await h.caller.salaryProfile.setActive({ id: null });
     expect((await takeHome()) ?? 0).toBeLessThan(lower);
     expect(await notes()).toEqual([
-      "No Salary Profile is active, so no salaries are counted. Make one active in Profiles and Plans.",
+      "No Salary Profile is active, so no salaries are counted. Make one active on Profiles → Salary.",
     ]);
+  });
+
+  describe("with none active, each page says so once and sends nobody to add what they have", () => {
+    beforeEach(() => {
+      h.db
+        .insert(schema.retirementSettings)
+        .values({ annualInflation: "0.03" })
+        .run();
+      seedFirstProfileWithRaise(h.db, null, { retirementAge: 65, endAge: 95 });
+    });
+    const planNotes = async () => {
+      const data = await fetchRetirementData(h.rawDb);
+      const { accounts, baseEngineInput } = (await buildEnginePayload(
+        h.rawDb,
+        data,
+        { asOf: new Date() },
+      ))!;
+      return projectionWarnings(accounts, baseEngineInput.inputWarnings ?? []);
+    };
+
+    it("Salary: the Projection names no job, and Paycheck, Contributions and Historical say it once", async () => {
+      const [sixty] = earners();
+      await h.caller.salaryProfile.setActive({ id: sixty! });
+      expect(
+        (await h.caller.paycheck.computeSummary()).lacksSalaryProfile,
+      ).toBe(false);
+      await h.caller.salaryProfile.setActive({ id: null });
+      const about = (list: readonly string[]) =>
+        list.filter((n) => /Salary/.test(n));
+      const HERE =
+        "No Salary Profile is active, so pay counts as $0 here. Make one active on Profiles → Salary.";
+      expect(about(await planNotes())).toEqual([
+        "No Salary Profile is active, so no salaries are counted. Make one active on Profiles → Salary.",
+      ]);
+      const paycheck = await h.caller.paycheck.computeSummary();
+      expect(paycheck.lacksSalaryProfile).toBe(true);
+      expect(about(paycheck.unknownTypeNotes)).toEqual([HERE]);
+      expect(
+        about((await h.caller.contribution.computeSummary()).unknownTypeNotes),
+      ).toEqual([HERE]);
+      expect(
+        about((await h.caller.historical.computeSummary()).payNotes),
+      ).toEqual([HERE]);
+    });
+
+    it("Contribution: the Projection doesn't say there are no accounts", async () => {
+      savers();
+      await h.caller.contributionProfile.setActive({ id: null! });
+      expect((await planNotes()).filter((n) => /ontribution/.test(n))).toEqual([
+        "No Contribution Profile is active, so no contributions are counted. Make one active on Profiles → Contributions.",
+      ]);
+    });
   });
 
   it("Budget: the budget page totals the active one", async () => {

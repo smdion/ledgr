@@ -29,6 +29,8 @@ export type WhatIfContributionsStepProps = {
   paycheckLoading: boolean;
   sandbox: ReturnType<typeof useSandboxState>;
   views: PaycheckPersonView[];
+  /** Said in place of the editor when `views` is empty. */
+  noPayText: string;
 };
 
 export function WhatIfContributionsStep({
@@ -42,6 +44,7 @@ export function WhatIfContributionsStep({
   paycheckLoading,
   sandbox,
   views,
+  noPayText,
 }: WhatIfContributionsStepProps) {
   const isSoFar = viewMode === "ytd";
   const unit = isSoFar ? "" : "/yr";
@@ -70,9 +73,7 @@ export function WhatIfContributionsStep({
       {paycheckLoading ? (
         <Skeleton className="h-24 w-full" />
       ) : views.length === 0 ? (
-        <p className="text-caption text-faint italic">
-          No active jobs to preview.
-        </p>
+        <p className="text-caption text-faint italic">{noPayText}</p>
       ) : (
         <WhatIfContributionsEditor
           views={views}

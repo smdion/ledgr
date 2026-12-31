@@ -21,7 +21,8 @@ type Job = JobLike & { id: number; employerName: string };
 
 /** The plan's job years (`jobYears`) and planned jobs' other pay (`jobOtherWages`) on the active
  *  Salary Profile, and a note per ended or planned job with no entry there: the Projection counts
- *  its pay as $0. An unreadable entry has its own note (`unreadableSalaryNotes`). */
+ *  its pay as $0. An unreadable entry has its own note (`unreadableSalaryNotes`), and so has no
+ *  active profile (`activeProfileRunNotes`). */
 export function payloadJobYears<
   J extends Job &
     Parameters<typeof jobYears>[0][number] &
@@ -79,8 +80,9 @@ export function payloadJobYears<
     return { wages, bonusUndated, grossOnly: true };
   };
   const years = jobYears(planned, jobs, dates, endedPayOf);
+  // With no profile, `activeProfileRunNotes` says so once instead.
   const noSalaryNote = (job: Job, ended = "") =>
-    unreadable && salaryUnreadable(unreadable, job.id)
+    unreadable === undefined || salaryUnreadable(unreadable, job.id)
       ? []
       : [
           `The job at ${job.employerName}${ended} has no salary in the active Salary Profile, so the Projection counts its pay as $0. Add its salary in Profiles → Salary.`,

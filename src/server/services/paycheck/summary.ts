@@ -276,6 +276,8 @@ export async function computePaycheckSummary(
   const incomes = results.flatMap((r) => r.income ?? []);
   return {
     people: results,
+    /** Someone holds a job, and there is no pay because no Salary Profile is active. */
+    lacksSalaryProfile: data.lacksSalaryProfile,
     jointContribs,
     /** The whole year's, every job's: what the tax is on. */
     householdIncome,

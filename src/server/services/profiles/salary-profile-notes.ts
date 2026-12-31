@@ -5,33 +5,45 @@ import {
   salaryUnreadable,
   unreadableSalaryNotes,
 } from "@/lib/db/stored-salary-entries";
-import { noPayRecordedNote } from "@/lib/config/pay-refusals";
+import {
+  NO_SALARY_PROFILE_NOTE,
+  noPayRecordedNote,
+} from "@/lib/config/pay-refusals";
 import { fetchEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 
 type NamedJob = { id: number; employerName: string };
 
+type SalaryProfile = Awaited<ReturnType<typeof fetchEffectiveSalaryProfile>>;
+
+/** The page counts a job's pay, and no Salary Profile is active to say what it is. */
+const lacksSalaryProfile = (
+  profile: SalaryProfile,
+  counted: readonly NamedJob[],
+): boolean => profile === null && counted.length > 0;
+
 /** A read profile's notes: each entry of a job in `jobs` the read left out, and each job in
- *  `counted`, whose pay the page counts, that has no entry. */
+ *  `counted`, whose pay the page counts, that has no entry. One note for all when there is no
+ *  profile. */
 export function salaryProfileNotes(
-  profile: Awaited<ReturnType<typeof fetchEffectiveSalaryProfile>>,
+  profile: SalaryProfile,
   jobs: readonly NamedJob[],
   counted: readonly NamedJob[],
 ): string[] {
+  if (lacksSalaryProfile(profile, counted)) return [NO_SALARY_PROFILE_NOTE];
+  if (!profile) return [];
   const salaryMap = applySalaryProfileRow(profile);
   const missing = counted.filter(
     (job) =>
-      !salaryMap.has(job.id) &&
-      !(profile && salaryUnreadable(profile.unreadable, job.id)),
+      !salaryMap.has(job.id) && !salaryUnreadable(profile.unreadable, job.id),
   );
   return [
-    ...(profile ? unreadableSalaryNotes(profile, jobs) : []),
-    ...missing.map((job) =>
-      noPayRecordedNote(job.employerName, profile?.name ?? null),
-    ),
+    ...unreadableSalaryNotes(profile, jobs),
+    ...missing.map((job) => noPayRecordedNote(job.employerName, profile.name)),
   ];
 }
 
-/** loadEffectiveSalaryProfile's map, with the profile's notes (`salaryProfileNotes`). */
+/** loadEffectiveSalaryProfile's map, with the profile's notes (`salaryProfileNotes`) and whether
+ *  one is lacking (`lacksSalaryProfile`). */
 export async function loadEffectiveSalaryProfileNoted(
   db: DbOrTx,
   salaryProfileId: number | null | undefined,
@@ -42,5 +54,6 @@ export async function loadEffectiveSalaryProfileNoted(
   return {
     salaryMap: applySalaryProfileRow(profile),
     notes: salaryProfileNotes(profile, jobs, counted),
+    lacksProfile: lacksSalaryProfile(profile, counted),
   };
 }

@@ -21,6 +21,9 @@ import { EMPTY_PAGE_LINKS } from "@/lib/config/display-labels/empty-pages";
 export function TaxesContent() {
   const summary = useTaxesPageSummary();
   const { data } = summary;
+  const payLink = data?.lacksSalaryProfile
+    ? EMPTY_PAGE_LINKS.salaryProfile
+    : EMPTY_PAGE_LINKS.job;
   return (
     <div className="space-y-4">
       <PageHeader
@@ -50,11 +53,13 @@ export function TaxesContent() {
                 </Callout>
               ) : (
                 <p className="text-faint mb-2 text-xs">
-                  No one has a paycheck set up, so there&apos;s no tax for this
-                  year to show. The filing status still sets the retirement
-                  projection&apos;s brackets.{" "}
-                  <Link href={EMPTY_PAGE_LINKS.job.href} className={LINK_CLASS}>
-                    {EMPTY_PAGE_LINKS.job.label}
+                  {data.lacksSalaryProfile
+                    ? "No Salary Profile is active"
+                    : "No one has a paycheck set up"}
+                  , so there&apos;s no tax for this year to show. The filing
+                  status still sets the retirement projection&apos;s brackets.{" "}
+                  <Link href={payLink.href} className={LINK_CLASS}>
+                    {payLink.label}
                   </Link>
                 </p>
               )}

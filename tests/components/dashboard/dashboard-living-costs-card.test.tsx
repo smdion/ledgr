@@ -184,6 +184,20 @@ describe("LivingCostsCard with no pay", () => {
     ).toBeVisible();
     expect(screen.getByRole("link")).toHaveAttribute("href", "/historical");
   });
+
+  it("with no Salary Profile active, sends people to make one active", () => {
+    setQuery("paycheck.computeSummary", { ...noPay, lacksSalaryProfile: true });
+    render(<LivingCostsCard />);
+    expect(
+      screen.getByText(
+        "Make a Salary Profile active on Profiles → Salary to calculate living cost ratios.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole("link")).toHaveAttribute(
+      "href",
+      "/profiles?tab=salary",
+    );
+  });
 });
 
 it("asks for a full year at today's rate, for its pay, tax and contributions", () => {

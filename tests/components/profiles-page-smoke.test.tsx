@@ -123,6 +123,24 @@ describe("Profiles page", () => {
     expect(localStorage.getItem("ledgr:budget:locked")).toBe("true");
   });
 
+  it("What-If says no Salary Profile is active, not that there are no jobs", async () => {
+    const { caller, ids } = page.household();
+    await caller.salaryProfile.setActive({ id: null });
+    page.fresh();
+    try {
+      await open("whatif");
+      expect(
+        screen.getAllByText(
+          "No Salary Profile is active, so there is no pay to preview.",
+        ),
+      ).toHaveLength(2);
+      expect(screen.queryByText("No active jobs to preview.")).toBeNull();
+    } finally {
+      await caller.salaryProfile.setActive({ id: ids.salaryProfile! });
+      page.fresh();
+    }
+  });
+
   it("shows the live pool on Savings, and Make active sends the viewed budget profile", async () => {
     const { caller } = page.household();
     const created = await caller.budget.createProfile({ name: "Later" });

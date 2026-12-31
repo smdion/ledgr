@@ -15,6 +15,8 @@ export const PROFILE_TABS = [
 export const RETIREMENT_PROFILE_PLACE = "Profiles → Retirement";
 /** A page's line with no retirement settings to project from. */
 export const NO_RETIREMENT_DATA = "No retirement data available.";
+/** Where Salary Profiles are edited and made active, held to its tab the same way. */
+export const SALARY_PROFILE_PLACE = "Profiles → Salary";
 /** Where Contribution Profiles' amounts, methods and matches are edited, held to its tab the same way. */
 export const CONTRIBUTION_PROFILE_PLACE = "Profiles → Contributions";
 

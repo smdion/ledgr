@@ -246,10 +246,17 @@ export function PaycheckContent() {
       ))}
       <StoredDataNotes notes={rawData?.unknownTypeNotes ?? []} />
       {views.length === 0 ? (
-        <EmptyState
-          message="No active jobs found."
-          link={EMPTY_PAGE_LINKS.job}
-        />
+        rawData?.lacksSalaryProfile ? (
+          <EmptyState
+            message="No Salary Profile is active, so there is no paycheck to show."
+            link={EMPTY_PAGE_LINKS.salaryProfile}
+          />
+        ) : (
+          <EmptyState
+            message="No active jobs found."
+            link={EMPTY_PAGE_LINKS.job}
+          />
+        )
       ) : (
         <div
           className={`grid grid-cols-1 ${views.length > 1 ? "lg:grid-cols-2" : ""} grid-rows-[auto_auto_auto] gap-6`}
