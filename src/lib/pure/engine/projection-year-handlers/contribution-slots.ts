@@ -24,39 +24,39 @@ import type {
 } from "./contribution-target";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
 
-/** The specs capped per person, and the year's IRS limit per slot. */
-export function yearContributionLimits(
-  contributionSpecs: ProjectionLoopState["contributionSpecs"],
-  year: number,
-  input: Pick<ProjectionContext["input"], "irsLimitCaps" | "limitGrowthRate">,
-  lgf: YearCapRun["amounts"]["limitGrowthFactor"],
-  projectedSalary: number,
-  currentSalary: number,
-  personPay: ReturnType<typeof yearContributionTarget>["personPay"],
-  yearEmployerMatch: Record<AccountCategory, number>,
-  wagesByPerson: YearCapRun["year"]["wagesByPerson"],
+/** What sizes a year's slots: its rows, or year 0's paycheck amounts, and its employer match. */
+type YearBasis = {
+  contributionSpecs: ProjectionLoopState["contributionSpecs"];
   useRealContributions: ReturnType<
     typeof partYearBasis
-  >["useRealContributions"],
-  activeBaseYearContributions: ProjectionLoopState["activeBaseYearContributions"],
-  employerWeight: ReturnType<typeof yearContributionTarget>["employerWeight"],
+  >["useRealContributions"];
+  activeBaseYearContributions: ProjectionLoopState["activeBaseYearContributions"];
+  yearEmployerMatch: Record<AccountCategory, number>;
+};
+
+/** The specs capped per person, and the year's IRS limit per slot. */
+export function yearContributionLimits(
+  input: Pick<ProjectionContext["input"], "irsLimitCaps" | "limitGrowthRate">,
+  sized: YearBasis & {
+    year: number;
+    /** The year's pay and the plan's first, which size its rows. */
+    amounts: YearCapRun["amounts"];
+    wagesByPerson: YearCapRun["year"]["wagesByPerson"];
+    employerWeight: ReturnType<typeof yearContributionTarget>["employerWeight"];
+  },
 ) {
+  const { contributionSpecs, useRealContributions } = sized;
   // IRS limits: the year's own stored limits, grown at the limit growth rate;
   // the specs are capped per person (ages at Dec 31 of this year), and the
   // slot limits come from the household's group limits, once each.
   const capRun: YearCapRun = {
-    amounts: {
-      projectedSalary,
-      salaryBase: currentSalary,
-      limitGrowthFactor: lgf,
-      personPay,
-    },
+    amounts: sized.amounts,
     year: {
-      ctx: yearCapContext(input, year),
+      ctx: yearCapContext(input, sized.year),
       people: input.irsLimitCaps.people,
-      employerMatch: yearEmployerMatch,
-      employerWeight,
-      wagesByPerson,
+      employerMatch: sized.yearEmployerMatch,
+      employerWeight: sized.employerWeight,
+      wagesByPerson: sized.wagesByPerson,
     },
   };
   const specs = contributionSpecs ?? [];
@@ -67,7 +67,9 @@ export function yearContributionLimits(
   });
   const yearLimits = slotLimits(
     capped.groupLimits,
-    useRealContributions ? activeBaseYearContributions! : cappedByCategory,
+    useRealContributions
+      ? sized.activeBaseYearContributions!
+      : cappedByCategory,
   );
 
   return { capped, yearLimits, capRun };
@@ -76,23 +78,23 @@ export function yearContributionLimits(
 /** The year's contribution slots: year 0's from the paycheck, any other's from its specs (with
  *  none, only employer money). */
 export function routeYearSlots(
-  useRealContributions: ReturnType<
-    typeof partYearBasis
-  >["useRealContributions"],
-  activeBaseYearContributions: ProjectionLoopState["activeBaseYearContributions"],
-  yearEmployerMatch: Record<AccountCategory, number>,
-  proRate: number,
-  lateYearCut: Record<AccountCategory, number>,
-  yearLimits: ReturnType<typeof slotLimits>,
-  config: ReturnType<typeof resolveAccumulationConfig>,
-  contributionSpecs: ProjectionLoopState["contributionSpecs"],
-  capped: ReturnType<typeof yearContributionLimits>["capped"],
-  contribution: ContributionState,
-  projectedSalary: number,
-  overLimit: readonly number[], // what the limits took off each spec in the part (partOverLimit)
+  sized: YearBasis & {
+    config: ReturnType<typeof resolveAccumulationConfig>;
+    capped: ReturnType<typeof yearContributionLimits>["capped"];
+    yearLimits: ReturnType<typeof slotLimits>;
+    contribution: ContributionState;
+    projectedSalary: number;
+    proRate: number;
+    lateYearCut: Record<AccountCategory, number>;
+    /** What the limits took off each spec in the part (partOverLimit). */
+    overLimit: readonly number[];
+  },
 ) {
-  const specs = contributionSpecs ?? [];
-  const routeWarnings = overLimitNotes(specs, overLimit);
+  const { useRealContributions, activeBaseYearContributions } = sized;
+  const { yearEmployerMatch, yearLimits, capped, config } = sized;
+  const { proRate, lateYearCut } = sized;
+  const specs = sized.contributionSpecs ?? [];
+  const routeWarnings = overLimitNotes(specs, sized.overLimit);
   let slots: AccumulationSlot[];
   let rateCeilingScale: number | null = null; // set when rate ceiling scales down contributions
 
@@ -152,8 +154,8 @@ export function routeYearSlots(
     // The retirement-rate ceiling on the spec slots.
     rateCeilingScale = applyRateCeiling(
       slots,
-      contribution,
-      projectedSalary,
+      sized.contribution,
+      sized.projectedSalary,
       config,
       proRate,
     );

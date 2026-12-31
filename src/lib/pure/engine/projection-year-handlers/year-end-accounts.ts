@@ -7,22 +7,23 @@ import type { ProjectionContext, ProjectionLoopState } from "./types";
 
 /** The year's per-account rows and its year-end balances. */
 export function closeYearAccounts(
-  ctx: Pick<ProjectionContext, "holdsRealAccount">,
-  indAccounts: ProjectionContext["indAccounts"],
-  indKey: ProjectionContext["indKey"],
-  indBalance: ProjectionLoopState["indBalance"],
-  indParentCat: ProjectionContext["indParentCat"],
-  indContributions: Map<string, number>,
-  indMatch: Map<string, number>,
-  indGrowth: Map<string, number>,
-  indIntentional: Map<string, number>,
-  indRamp: Map<string, number>,
-  indBasis: ProjectionLoopState["indBasis"],
-  brokBasis: ProjectionLoopState["brokBasis"],
-  gapRun: ReturnType<typeof yearGapDraw>["gapRun"],
-  balances: ProjectionLoopState["balances"],
+  ctx: ProjectionContext,
+  state: ProjectionLoopState,
+  year: {
+    /** What the year put in each account, by account key. */
+    accountFlows: {
+      contributions: Map<string, number>;
+      match: Map<string, number>;
+      growth: Map<string, number>;
+      intentional: Map<string, number>;
+      ramp: Map<string, number>;
+    };
+    gapRun: ReturnType<typeof yearGapDraw>["gapRun"];
+  },
 ) {
-  const { holdsRealAccount } = ctx;
+  const { indAccounts, indKey, indParentCat, holdsRealAccount } = ctx;
+  const { indBalance, indBasis, brokBasis, balances } = state;
+  const { accountFlows, gapRun } = year;
   // A gap year's draw maps (withdrawal, basis draws, Roth tax) and eligibility.
   const { eligibility, ...gapMaps } = gapRun.accounts ?? {
     eligibility: undefined,
@@ -34,11 +35,11 @@ export function closeYearAccounts(
     indParentCat,
     "accumulation",
     {
-      contribs: indContributions,
-      match: indMatch,
-      growth: indGrowth,
-      intentional: indIntentional,
-      ramp: indRamp,
+      contribs: accountFlows.contributions,
+      match: accountFlows.match,
+      growth: accountFlows.growth,
+      intentional: accountFlows.intentional,
+      ramp: accountFlows.ramp,
       basis: indBasis,
       brokerageBasis: brokBasis,
       ...gapMaps,

@@ -33,23 +33,23 @@ export function creditYearLumpSums(
 
 /** The year's contributions, match and ramp, spread to each account. */
 export function distributeYearContributions(
-  contributionSpecs: ProjectionLoopState["contributionSpecs"],
-  cappedAmounts: readonly number[],
-  indAccounts: ProjectionContext["indAccounts"],
-  indKey: ProjectionContext["indKey"],
-  indBalance: ProjectionLoopState["indBalance"],
-  brokBasis: ProjectionLoopState["brokBasis"],
-  slots: AccumulationSlot[],
-  indParentCat: ProjectionContext["indParentCat"],
-  specToAccount: ProjectionLoopState["specToAccount"],
-  accountsWithSpecs: ProjectionLoopState["accountsWithSpecs"],
-  specCuts: readonly number[],
-  proRate: number,
-  useRealContributions: boolean,
-  rampAmount: number,
-  matchBySpec: readonly number[],
-  indBasis: ProjectionLoopState["indBasis"],
+  ctx: ProjectionContext,
+  state: ProjectionLoopState,
+  sized: {
+    contributionSpecs: ProjectionLoopState["contributionSpecs"];
+    slots: AccumulationSlot[];
+    /** Each spec's capped money, part-year cut and employer match, in spec order. */
+    cappedAmounts: readonly number[];
+    specCuts: readonly number[];
+    matchBySpec: readonly number[];
+    proRate: number;
+    useRealContributions: boolean;
+    rampAmount: number;
+  },
 ) {
+  const { indAccounts, indKey, indParentCat } = ctx;
+  const { indBalance, indBasis, brokBasis } = state;
+  const { specToAccount, accountsWithSpecs } = state;
   // Contributions, match and the ramp are cash in: new basis.
   const { indContributions, indMatch, indIntentional, indRamp } = followInflows(
     indAccounts,
@@ -58,20 +58,20 @@ export function distributeYearContributions(
     brokBasis,
     () =>
       distributeContributions({
-        slots,
-        contributionSpecs: contributionSpecs ?? [],
-        cappedAmounts,
+        slots: sized.slots,
+        contributionSpecs: sized.contributionSpecs ?? [],
+        cappedAmounts: sized.cappedAmounts,
         indAccounts,
         indKey,
         indBalance,
         indParentCat,
         specToAccount,
         accountsWithSpecs,
-        specCuts,
-        proRate,
-        useRealContributions,
-        rampAmount,
-        matchBySpec,
+        specCuts: sized.specCuts,
+        proRate: sized.proRate,
+        useRealContributions: sized.useRealContributions,
+        rampAmount: sized.rampAmount,
+        matchBySpec: sized.matchBySpec,
       }),
   );
   // Tracked Roth basis grows by this year's contribution, which excludes

@@ -176,19 +176,14 @@ export function routeYearContributions(
     effectiveSalary: projectedSalary,
     effectiveSalaryByPerson: projectedSalaryByPerson,
   } = setup;
-  const { input, firstYearFraction } = ctx;
-  const currentSalary = setup.jobsPay.total;
-  const { activeBaseYearContributions, activeBaseYearEmployerMatch } = state;
+  const { input } = ctx;
+  const { activeBaseYearContributions } = state;
 
-  const basis = partYearBasis(
+  const basis = partYearBasis(ctx, state, setup, {
     yearIndex,
-    setup,
-    activeBaseYearContributions,
-    activeBaseYearEmployerMatch,
-    firstYearFraction,
     contributionSpecs,
     hasOwnSpecs,
-  );
+  });
   const { useRealContributions, proRate } = basis;
   const target = yearContributionTarget(ctx, state, setup, basis, {
     config,
@@ -198,20 +193,25 @@ export function routeYearContributions(
   });
   const { targetContribution, yearEmployerMatch, personPay, contribution } =
     target;
-  const { capped, yearLimits, capRun } = yearContributionLimits(
+  const sizedBy = {
     contributionSpecs,
-    year,
-    input,
-    lgf,
-    projectedSalary,
-    currentSalary,
-    personPay,
-    yearEmployerMatch,
-    wagesByPersonOf(ctx, projectedSalary, projectedSalaryByPerson) ?? null,
     useRealContributions,
     activeBaseYearContributions,
-    target.employerWeight,
-  );
+    yearEmployerMatch,
+  };
+  const { capped, yearLimits, capRun } = yearContributionLimits(input, {
+    ...sizedBy,
+    year,
+    amounts: {
+      projectedSalary,
+      salaryBase: setup.jobsPay.total,
+      limitGrowthFactor: lgf,
+      personPay,
+    },
+    wagesByPerson:
+      wagesByPersonOf(ctx, projectedSalary, projectedSalaryByPerson) ?? null,
+    employerWeight: target.employerWeight,
+  });
   const cappedAmounts = capped.capped.map((c) => c.cappedAnnual);
   const { lateYearCut, specCuts } = basis.inYearMoney(capped.capped);
   // Year 0 from the paycheck sizes each spec on its own capped and configured money.
@@ -233,20 +233,17 @@ export function routeYearContributions(
     ),
     held,
   );
-  const { slots, routeWarnings, rateCeilingScale } = routeYearSlots(
-    useRealContributions,
-    activeBaseYearContributions,
-    yearEmployerMatch,
-    proRate,
-    lateYearCut,
-    yearLimits,
+  const { slots, routeWarnings, rateCeilingScale } = routeYearSlots({
+    ...sizedBy,
     config,
-    contributionSpecs,
     capped,
+    yearLimits,
     contribution,
     projectedSalary,
+    proRate,
+    lateYearCut,
     overLimit,
-  );
+  });
   const fullYear = specs.map((s, i) =>
     useRealContributions ? s.baseAnnual : cappedAmounts[i]!,
   );

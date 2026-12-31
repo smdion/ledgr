@@ -80,28 +80,20 @@ function workMonthsContributions(
   const specs = setup.yearSpecs ?? state.contributionSpecs;
   const terms = { yearIndex, config, lgf, specs };
   const sized = routeYearContributions(ctx, state, setup, terms);
-  const { slots, cappedAmounts, specCuts, proRate } = sized;
+  const { slots } = sized;
   const { held, capRun } = sized.capsHeld;
   const workPart = { specs: specs ?? [], held, capRun };
   // The brokerage ramp is 0: a retirement year's ramp is reported, never credited.
-  const credits = distributeYearContributions(
-    specs,
-    cappedAmounts,
-    ctx.indAccounts,
-    ctx.indKey,
-    state.indBalance,
-    state.brokBasis,
+  const credits = distributeYearContributions(ctx, state, {
+    contributionSpecs: specs,
     slots,
-    ctx.indParentCat,
-    state.specToAccount,
-    state.accountsWithSpecs,
-    specCuts,
-    proRate,
-    false,
-    0,
-    sized.matchBySpec,
-    state.indBasis,
-  );
+    cappedAmounts: sized.cappedAmounts,
+    specCuts: sized.specCuts,
+    matchBySpec: sized.matchBySpec,
+    proRate: sized.proRate,
+    useRealContributions: false,
+    rampAmount: 0,
+  });
   settle(ctx, state, "decumulation.workMonthsContributions");
   const { iraDeductionOn } = sized;
   return { saving: { slots, iraDeductionOn, credits }, workPart };

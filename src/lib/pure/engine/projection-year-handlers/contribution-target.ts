@@ -23,25 +23,27 @@ import type {
 
 /** A part year's basis (year 0; a split year): paycheck amounts or specs, share, late-year cut. */
 export function partYearBasis(
-  yearIndex: number,
+  ctx: ProjectionContext,
+  state: ProjectionLoopState,
   setup: PreYearSetup,
-  activeBaseYearContributions: ProjectionLoopState["activeBaseYearContributions"],
-  activeBaseYearEmployerMatch: ProjectionLoopState["activeBaseYearEmployerMatch"],
-  firstYearFraction: number,
-  contributionSpecs: ProjectionLoopState["contributionSpecs"],
-  /** The year's specs aren't the plan's: someone away, or some saving cut. */
-  hasOwnSpecs: boolean,
+  terms: {
+    yearIndex: number;
+    contributionSpecs: ProjectionLoopState["contributionSpecs"];
+    /** The year's specs aren't the plan's: someone away, or some saving cut. */
+    hasOwnSpecs: boolean;
+  },
 ) {
+  const { yearIndex, contributionSpecs, hasOwnSpecs } = terms;
   // Year 0 reads the paycheck's per-account amounts, unless the year has specs of its own: only
   // they know what isn't saved. A job that starts or ends: its cut below.
   const useRealContributions =
     yearIndex === 0 &&
     !hasOwnSpecs &&
-    activeBaseYearContributions &&
-    activeBaseYearEmployerMatch;
+    state.activeBaseYearContributions &&
+    state.activeBaseYearEmployerMatch;
 
   // Pro-rated by the part year (contributionPart); each spec's cut, summed per category, comes off.
-  const share = contributionPart(yearIndex, setup, firstYearFraction);
+  const share = contributionPart(yearIndex, setup, ctx.firstYearFraction);
   const cuts = basisCuts(contributionSpecs ?? [], yearIndex, share);
   return { useRealContributions, proRate: share.proRate, ...cuts };
 }

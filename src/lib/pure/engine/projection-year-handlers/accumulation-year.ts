@@ -47,13 +47,9 @@ export function runAccumulationYear(
     input,
     salaryOverrideMap,
     perPersonSalaryOverrides,
-    indAccounts,
-    indKey,
-    indParentCat,
     firstYearFraction,
   } = ctx;
   const { balances, accountBalance } = state;
-  const { indBalance, indBasis, brokBasis } = state;
 
   const config = accumulationYearConfig(ctx, state, year);
   const lgf = rowLimitGrowth(input, year); // dollar rows' growth with their limits
@@ -73,22 +69,7 @@ export function runAccumulationYear(
   const { gapDraw, effectiveReturn, goalWithdrawals, brokerageWithdrawals } =
     flows;
   const { accountView, allAccountsBalance, retirementBalance } =
-    closeYearAccounts(
-      ctx,
-      indAccounts,
-      indKey,
-      indBalance,
-      indParentCat,
-      flows.individualContributions,
-      flows.individualMatch,
-      flows.individualGrowth,
-      flows.individualIntentional,
-      flows.individualRamp,
-      indBasis,
-      brokBasis,
-      flows.gapRun,
-      balances,
-    );
+    closeYearAccounts(ctx, state, flows);
 
   const yearProjection: EngineAccumulationYear = {
     year,
