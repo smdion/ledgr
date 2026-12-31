@@ -4,11 +4,15 @@
  * refuses, untouched. A v0.11.3 install is the baseline's schema with the 49
  * frozen hashes recorded; the household rows are invented.
  */
-import { createHash } from "node:crypto";
+import * as crypto from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { snapshotColumns, UpgradePathError } from "../../db-migrate";
+import {
+  schemaLabel,
+  snapshotColumns,
+  UpgradePathError,
+} from "../../db-migrate";
 import type { SquashedLine } from "@/lib/db/migrate/squashed-lines";
 import { sampleJournalPoints } from "../helpers/journal-sample";
 import { CASES, CLASSES, reading } from "./correlation-source-cases";
@@ -92,7 +96,8 @@ const MIGRATIONS = "__drizzle_migrations";
 
 const GROWTH_TAG = "0018_v0125_growth_choice";
 
-const sha = (text: string) => createHash("sha256").update(text).digest("hex");
+const sha = (text: string) =>
+  crypto.createHash("sha256").update(text).digest("hex");
 
 const HOUSEHOLD = [
   `INSERT INTO "people" ("id", "name", "date_of_birth") VALUES (1, 'Alex', '1980-06-15')`,
@@ -711,6 +716,23 @@ export function squashCases(db: SquashDatabase): void {
       delete after.tables[MIGRATIONS];
       expect(after).toEqual(before);
       expect(db.backups()).toHaveLength(1);
+    });
+
+    it("a cleared record is labelled by its columns, never by a later tag that only converts data", async () => {
+      const dropTag = addTag(DROP_PART_D, dropsPartD);
+      await db.migrate();
+      addInventedTag(db.folder, "-- Data only.", undefined, "9999_data_only");
+      const columns = new Map(
+        [...(await db.columns())].map(([table, c]) => [table, new Set(c)]),
+      );
+      const label = schemaLabel(
+        { entries: entries() },
+        db.folder,
+        new Set(),
+        columns,
+        crypto,
+      );
+      expect(label).toBe(dropTag);
     });
 
     it("an install on this journal whose baseline hash differs recovers", async () => {

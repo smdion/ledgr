@@ -346,6 +346,10 @@ export function snapshotColumns(
   );
 }
 
+/** A snapshot's columns in the form the database's are read in. */
+const asSets = (m: Map<string, string[]>) =>
+  new Map([...m].map(([table, cols]) => [table, new Set(cols)]));
+
 /** What a snapshot has that the database doesn't ("table" or "table.column"). */
 export function missingFromSnapshot(
   expected: Map<string, string[]>,
@@ -381,7 +385,9 @@ function columnMap(
  * journal cleared by a failed run), else — the baseline's schema — the
  * squashed line's tip. The label restore transforms key on: a database not
  * yet past a drop must never be labelled at or after it, or its backup
- * would skip the restore step that removes the dropped column.
+ * would skip the restore step that removes the dropped column. An entry
+ * that changes no column is passed over: the columns can't show that its
+ * data was converted, so a restore converts it again, as the replay does.
  */
 export function schemaLabel(
   journal: Journal,
@@ -402,6 +408,11 @@ export function schemaLabel(
     const at = snapshotColumns(migrationsFolder, entry.idx);
     if (missingFromSnapshot(at, actual).length > 0) continue;
     const before = snapshotColumns(migrationsFolder, entry.idx - 1);
+    if (
+      missingFromSnapshot(at, asSets(before)).length === 0 &&
+      missingFromSnapshot(before, asSets(at)).length === 0
+    )
+      continue;
     const dropped = [...before].some(([table, cols]) => {
       const kept = at.get(table);
       return cols.some((c) => !kept?.includes(c) && actual.get(table)?.has(c));
@@ -423,8 +434,6 @@ function isPastBaseline(
   const [baseline, ...later] = journal.entries;
   if (!baseline) return false;
   const base = snapshotColumns(migrationsFolder, baseline.idx);
-  const asSets = (m: Map<string, string[]>) =>
-    new Map([...m].map(([table, cols]) => [table, new Set(cols)]));
   return later.some((entry) => {
     const at = snapshotColumns(migrationsFolder, entry.idx);
     if (missingFromSnapshot(at, actual).length > 0) return false;
