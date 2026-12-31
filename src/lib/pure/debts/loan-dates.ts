@@ -51,9 +51,10 @@ export function startReached(
     : asOfDate >= loanStartDate(loan, loans);
 }
 
-/** When an inactive loan ended: its payoff date, else a month before its refinancing loan's
- *  first payment (interest is paid in arrears). Undefined when neither is known: no date says
- *  when it stopped, so the loan is left out of every balance. */
+/** When a loan ends: its payoff date, else a month before its refinancing loan's first payment
+ *  (interest is paid in arrears), ticked Active or not: nothing unticks a refinanced loan.
+ *  Undefined when neither is known: an active loan runs on, and an inactive one is left out of
+ *  every balance, as no date says when it stopped. */
 export function loanEndDate(
   loan: MortgageLoanInput,
   loans: readonly MortgageLoanInput[],
@@ -65,28 +66,28 @@ export function loanEndDate(
   );
 }
 
-/** When a loan ended, as of `asOfDate`: an inactive one at `loanEndDate`, an active one on its
- *  Paid Off Date once reached (the date the projection ends its payment). Else undefined. */
+/** When a loan ended, as of `asOfDate`: an inactive one at `loanEndDate`, an active one only
+ *  once that is reached. Else undefined. */
 export function loanEndedOn(
   loan: MortgageLoanInput,
   loans: readonly MortgageLoanInput[],
   asOfDate: Date,
 ): Date | undefined {
-  if (!loan.isActive) return loanEndDate(loan, loans);
-  const end = loan.paidOffDate;
-  return end && endReached(loan, loans, asOfDate) ? end : undefined;
+  return !loan.isActive || endReached(loan, loans, asOfDate)
+    ? loanEndDate(loan, loans)
+    : undefined;
 }
 
 /** Has a loan's end come by `asOfDate`? A Paid Off Date is a stored day, reached on the as-of's
- *  pay-calendar day. An inactive loan's refinance end is a schedule date (12:00 UTC), reached at
- *  the instant, as its successor's start is. An active loan ends only at its Paid Off Date. */
+ *  pay-calendar day. A refinance end is a schedule date (12:00 UTC), reached at the instant, as
+ *  its successor's start is. */
 export function endReached(
   loan: MortgageLoanInput,
   loans: readonly MortgageLoanInput[],
   asOfDate: Date,
 ): boolean {
   if (loan.paidOffDate) return payCalendarDay(asOfDate) >= loan.paidOffDate;
-  const end = loan.isActive ? undefined : loanEndDate(loan, loans);
+  const end = loanEndDate(loan, loans);
   return end !== undefined && asOfDate >= end;
 }
 

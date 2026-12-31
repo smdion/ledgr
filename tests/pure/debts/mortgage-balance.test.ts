@@ -10,6 +10,7 @@ vi.mock("@/lib/db", () => ({ db: {} }));
 import {
   buildMortgageInputs,
   computeMortgageBalance,
+  getActiveMortgageLoan,
   leftOutMortgageNotes,
   owedMortgageBalance,
 } from "@/lib/pure/debts/mortgage-balance";
@@ -332,10 +333,23 @@ describe("computeMortgageBalance at a past date: every loan owed then", () => {
       expect(at(day)).toBe(250_000);
   });
 
-  it("with no payoff date, it takes over a month before its first payment", () => {
-    expect(chainAt("2021-04-30")).toBe(alone(original, "2021-04-30"));
-    expect(chainAt("2021-05-02")).toBe(250_000);
-  });
+  // The form ticks Active for a new loan, and nothing unticks the one it refinances.
+  it.each([
+    ["unticked", false],
+    ["still ticked Active", true],
+  ])(
+    "with no payoff date, it takes over a month before its first payment (old loan %s)",
+    (_, isActive) => {
+      const at = (date: string) =>
+        computeMortgageBalance(
+          [{ ...original, isActive }, refinance] as never,
+          [],
+          new Date(date),
+        );
+      expect(at("2021-04-30")).toBe(alone(original, "2021-04-30"));
+      expect(at("2021-05-02")).toBe(250_000);
+    },
+  );
 
   it("an inactive loan with no end date and no successor stays out, with a note naming it", () => {
     const switchedOff = makeLoanRow({ isActive: false });
@@ -379,6 +393,14 @@ describe("computeMortgageBalance at a past date: every loan owed then", () => {
 
   it("a loan with an end gets no note", () => {
     expect(leftOutMortgageNotes([original, refinance] as never)).toEqual([]);
+  });
+});
+
+describe("getActiveMortgageLoan", () => {
+  it("is the refinance when the loan it replaced is still ticked Active", () => {
+    const old = makeLoanRow();
+    const refi = makeLoanRow({ id: 2, refinancedFromId: 1 });
+    expect(getActiveMortgageLoan([old, refi])).toBe(refi);
   });
 });
 

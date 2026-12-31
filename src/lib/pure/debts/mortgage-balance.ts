@@ -41,13 +41,20 @@ type MortgageExtraPaymentRow = {
 
 /**
  * The active mortgage loan — the only place that should resolve `isActive`
- * from an already-loaded loans array. Falls back to the first loan (by id)
- * if none is marked active. Returns undefined only when no loans exist.
+ * from an already-loaded loans array. One that another loan refinances gives way
+ * to it, though it may still be ticked Active. Falls back to the first loan (by
+ * id) if none is marked active. Returns undefined only when no loans exist.
  */
-export function getActiveMortgageLoan<T extends { isActive: boolean }>(
-  mortgageLoans: T[],
-): T | undefined {
-  return mortgageLoans.find((l) => l.isActive) ?? mortgageLoans[0];
+export function getActiveMortgageLoan<
+  T extends { id: number; isActive: boolean; refinancedFromId: number | null },
+>(mortgageLoans: T[]): T | undefined {
+  const isRefinanced = (loan: T) =>
+    mortgageLoans.some((l) => l.refinancedFromId === loan.id);
+  return (
+    mortgageLoans.find((l) => l.isActive && !isRefinanced(l)) ??
+    mortgageLoans.find((l) => l.isActive) ??
+    mortgageLoans[0]
+  );
 }
 
 /** `start` plus `months` calendar months (UTC, matching how the ISO date

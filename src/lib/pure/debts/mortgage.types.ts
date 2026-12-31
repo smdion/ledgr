@@ -74,7 +74,7 @@ export type MortgageLoanResult = {
    *  asOfDate (same counting method as remainingMonths). Used for totalMonthsSaved computation. */
   fullTermStandardRemainingMonths?: number;
   /** Date the loan was paid off or refinanced: an inactive loan's end, or an active loan's
-   *  Paid Off Date once the date reaches it (`payoff`). */
+   *  once the date reaches it (`payoff`). */
   paidOffDate?: Date;
   /** Balance at the time the loan was paid off / refinanced. */
   endedBalance?: number;
