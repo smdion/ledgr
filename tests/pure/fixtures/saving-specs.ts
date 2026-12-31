@@ -19,8 +19,6 @@ import { roundToCents, safeDivide, sumBy } from "@/lib/utils/math";
 export type SavingSource = Pick<
   ProjectionInput,
   | "salaryByPerson"
-  | "salaryPersonId"
-  | "currentSalary"
   | "accumulationDefaults"
   | "employerMatchRateByCategory"
   | "baseYearContributions"
@@ -36,13 +34,19 @@ const FIRST_ID = 900_001;
 /** One tax side of an account type, as a share of pay. */
 type Row = Pick<ContributionSpec, "category" | "taxTreatment" | "value">;
 
+/** The household's yearly pay: its earners' added. */
+export const totalPayOf = (
+  salaryByPerson: ProjectionInput["salaryByPerson"],
+): number => sumBy(Object.values(salaryByPerson), (pay) => pay);
+
 /** Each account type's share of pay: year 0's own amounts, else the rate split over the types.
  *  A type that takes both kinds gives a Traditional row and a Roth row. */
 function rowsOf(source: SavingSource): Row[] {
-  const { accumulationDefaults, baseYearContributions, currentSalary } = source;
+  const { accumulationDefaults, baseYearContributions } = source;
+  const pay = totalPayOf(source.salaryByPerson);
   return getAllCategories().flatMap((category): Row[] => {
     const share = baseYearContributions
-      ? safeDivide(baseYearContributions[category] ?? 0, currentSalary, 0)
+      ? safeDivide(baseYearContributions[category] ?? 0, pay, 0)
       : accumulationDefaults.contributionRate * (source.splits[category] ?? 0);
     const type = getAccountTypeConfig(category);
     const rows: Row[] = type.supportsRothSplit
@@ -115,10 +119,10 @@ export function savingSpecs(
   syntheticParents?: Partial<Record<AccountCategory, ParentCategory>>,
 ): ContributionSpec[] {
   const rows = rowsOf(source);
-  const pay: [number, number][] = source.salaryByPerson
-    ? Object.entries(source.salaryByPerson).map(([id, p]) => [Number(id), p])
-    : [[source.salaryPersonId ?? 1, source.currentSalary]];
-  const total = sumBy(pay, ([, p]) => p);
+  const pay = Object.entries(source.salaryByPerson).map(
+    ([id, own]) => [Number(id), own] as const,
+  );
+  const total = totalPayOf(source.salaryByPerson);
   const firstOf = (category: AccountCategory) =>
     rows.findIndex((row) => row.category === category);
   const matched = (category: AccountCategory) =>

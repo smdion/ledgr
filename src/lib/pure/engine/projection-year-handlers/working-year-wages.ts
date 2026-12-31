@@ -12,7 +12,7 @@ import type { IraDeductionOn } from "@/lib/pure/tax/ira-deduction";
 import type { IncomeBesideWages, YearIncome } from "@/lib/pure/tax/year-income";
 import type { AccumulationSlot } from "../types/routing";
 import { monthsBeforePlan, yearZeroPayShare } from "./at-work";
-import { salaryByPersonOf, wagesByPersonOf } from "./salary-by-person";
+import { salaryByPersonOf } from "./salary-by-person";
 import { otherWagesOn } from "./other-wages";
 import type { PreYearSetup, ProjectionContext } from "./types";
 
@@ -121,16 +121,15 @@ export function workingYearWages(
   saved: YearSaving,
   before: number,
 ): { wages: number; inPlan: number } {
-  const salary = setup.effectiveSalary;
-  const salaries = salaryByPersonOf(ctx, salary, setup.effectiveSalaryByPerson);
+  const salaries = salaryByPersonOf(setup.effectiveSalaryByPerson);
   const other = otherWagesOn(setup.jobsPay, salaries);
-  const wages = fullYearWages(salary + other.total, saved);
+  const wages = fullYearWages(setup.effectiveSalary + other.total, saved);
   if (setup.year !== ctx.input.asOfDate.getFullYear())
     return {
       wages: lessIraDeduction(wages + before, saved.iraDeductionOn),
       inPlan: 1,
     };
-  const earners = Object.entries(other.withOther ?? {}).map(([id, pay]) => ({
+  const earners = Object.entries(other.withOther).map(([id, pay]) => ({
     pay,
     months: 1,
     worked: yearZeroPayShare(ctx, Number(id), setup.jobsPay),
@@ -142,10 +141,7 @@ export function workingYearWages(
   };
 }
 
-type YearZeroContext = Pick<
-  ProjectionContext,
-  "input" | "jobs" | "hasPerPersonSalary"
->;
+type YearZeroContext = Pick<ProjectionContext, "input" | "jobs">;
 
 export type YearZeroSetup = Pick<
   PreYearSetup,
@@ -159,11 +155,11 @@ export type YearZeroSetup = Pick<
 
 /** Each person's pay in a retirement year as an IRA's limit reads it (IRC § 219(b)(1)(B)), by person
  *  id: their salary (as a working year's limit) for their work months and year 0's worked before
- *  the plan, plus ended jobs' wages. $0 with none; null when work months name no one's pay. */
+ *  the plan, plus ended jobs' wages. $0 with none. */
 export function retirementYearWages(
   ctx: YearZeroContext,
   setup: YearZeroSetup,
-): ReadonlyMap<number, number> | null {
+): ReadonlyMap<number, number> {
   const { input } = ctx;
   const wages = new Map(input.irsLimitCaps.people.map(({ id }) => [id, 0]));
   const add = (id: number, pay: number) => {
@@ -176,13 +172,7 @@ export function retirementYearWages(
       add(Number(id), pay);
   const { workMonths } = setup;
   if (!workMonths) return wages;
-  const salaries = wagesByPersonOf(
-    ctx,
-    setup.effectiveSalary,
-    setup.effectiveSalaryByPerson,
-  );
-  if (!salaries) return null;
-  for (const [id, salary] of salaries) {
+  for (const [id, salary] of setup.effectiveSalaryByPerson) {
     const months = workMonths[id];
     if (months === undefined) continue;
     const worked = months + (isYear0 ? monthsBeforePlan(ctx, id) : 0);
@@ -206,9 +196,9 @@ export function wagesBeforePlan(
   );
   const salaries = otherWagesOn(
     setup.jobsPay,
-    salaryByPersonOf(ctx, setup.effectiveSalary, setup.effectiveSalaryByPerson),
+    salaryByPersonOf(setup.effectiveSalaryByPerson),
   ).withOther;
-  const unpaid = sumBy(Object.entries(salaries ?? {}), ([id, salary]) =>
+  const unpaid = sumBy(Object.entries(salaries), ([id, salary]) =>
     setup.workMonths?.[Number(id)] === 0
       ? (salary * monthsBeforePlan(ctx, Number(id))) / MONTHS_PER_YEAR
       : 0,

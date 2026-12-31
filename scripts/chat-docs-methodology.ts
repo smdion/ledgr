@@ -30,7 +30,7 @@ const CODE_WORDS: Readonly<Record<string, string>> = {
   contributionRate: "contribution rate",
   limitGrowthRate: "limit growth rate",
   salaryCap: "salary cap",
-  salaryGrowthRate: "salary growth rate",
+  salaryGrowthRateByPerson: "salary growth rate",
 };
 const CODE_NAME = new RegExp(
   `\\b(?:${Object.keys(CODE_WORDS).join("|")})\\b`,

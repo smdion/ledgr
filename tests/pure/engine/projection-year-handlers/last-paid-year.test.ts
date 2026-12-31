@@ -11,11 +11,9 @@ import { household } from "../../fixtures/two-person-household";
 
 const ctx = {
   input: household([], {
-    currentSalary: 100_000,
     salaryByPerson: { 1: 60_000, 2: 40_000 },
     limitGrowthRate: 0.02,
   }),
-  hasPerPersonSalary: true,
 };
 const paidYear = (year: number, ann: number, bo: number) => ({
   year,

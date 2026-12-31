@@ -11,6 +11,7 @@ import type {
   ProjectionInput,
 } from "@/lib/pure/engine/types";
 import {
+  ANN_401K,
   BO_401K,
   boBrokerageSaving,
   twoEarners,
@@ -101,6 +102,76 @@ describe("pay that moves apart", () => {
     });
   });
 
+  // Ann goes from 90,000 to 108,000 in 2028, when both take a 5% match under a new profile, whose
+  // dollars the payload sizes on the new pay: Ann 5,400, Bo 3,000.
+  const switchedMatch = (salaryByPerson: Record<number, number>) => {
+    const dollars = Object.values(salaryByPerson).length > 1 ? 8400 : 5400;
+    const match = (amount: number) => ({
+      "401k": amount,
+      "403b": 0,
+      hsa: 0,
+      ira: 0,
+      brokerage: 0,
+    });
+    const input = twoEarners({
+      salaryByPerson,
+      salaryGrowthRateByPerson: { 1: 0, 2: 0 },
+      perPersonSalaryOverrides: [{ personId: 1, year: 2028, value: 108000 }],
+    });
+    const bo = input.contributionSpecs![0]!;
+    const share = 5400 / dollars;
+    const years = accumulation({
+      ...input,
+      profileSwitches: [
+        {
+          year: 2028,
+          contributionSpecs: [
+            {
+              ...bo,
+              name: "Ann",
+              personId: 1,
+              ownerName: "Ann",
+              employerShare: share,
+              contributionAccountId: 2,
+              account: ANN_401K,
+            },
+            ...(share < 1 ? [{ ...bo, employerShare: 1 - share }] : []),
+          ],
+          employerMatchRateByCategory: match(0.05),
+          baseYearContributions: match(0),
+          baseYearEmployerMatch: match(dollars),
+          contributionRate: 0.05,
+        },
+      ],
+    });
+    return matchOn(years.find((y) => y.year === 2028)!);
+  };
+
+  it("two earners' match in a year switch grows from its dollars; a sole earner's is the rate", () => {
+    // 5,400 × 108,000 ÷ 90,000 + 3,000: the dollars were already on the new pay.
+    expect(switchedMatch({ 1: 90000, 2: 60000 })).toBeCloseTo(9480, 2);
+    expect(switchedMatch({ 1: 90000 })).toBeCloseTo(5400, 2);
+  });
+
+  // Ann earns 100,000 and Bo, with no job, has a row of his own whose employer money is 1,000 a
+  // year: 1% of the household's pay, which is Ann's. Her 10% raise makes it 1,100.
+  it("employer money on the row of someone with no pay follows the sole earner's pay", () => {
+    const years = accumulation(
+      twoEarners({
+        salaryByPerson: { 1: 100000 },
+        salaryGrowthRateByPerson: { 1: 0.1 },
+        employerMatchRateByCategory: {
+          "401k": 0.01,
+          "403b": 0,
+          hsa: 0,
+          ira: 0,
+          brokerage: 0,
+        },
+      }),
+    );
+    expect(matchOn(years[1]!)).toBeCloseTo(1100, 2);
+  });
+
   it("raises that match keep the household figure", () => {
     const years = accumulation(
       twoEarners({ salaryGrowthRateByPerson: { 1: 0.03, 2: 0.03 } }),
@@ -110,32 +181,15 @@ describe("pay that moves apart", () => {
 });
 
 describe("whose salary a working year's is", () => {
-  /** One earner, Bo: the salary runs for the household, as Bo's. */
-  const boAlone = (overrides: Partial<ProjectionInput> = {}) =>
-    twoEarners({
-      currentSalary: 60000,
-      salaryByPerson: undefined,
-      salaryGrowthRateByPerson: undefined,
-      ...overrides,
-    });
-
-  it("a household salary is all its named earner's; others have none", () => {
-    const years = accumulation(boAlone({ salaryPersonId: 2 }));
+  it("with one earner, it is all theirs; the other person has none", () => {
+    const years = accumulation(
+      twoEarners({
+        salaryByPerson: { 2: 60000 },
+        salaryGrowthRateByPerson: { 2: 0.03 },
+      }),
+    );
     for (const y of years.slice(0, 3))
       expect(y.projectedSalaryByPerson).toEqual({ 2: y.projectedSalary });
     expect(years[2]!.projectedSalary).toBeGreaterThan(60000);
-  });
-
-  it("names no one when the input doesn't, and moves no figure", () => {
-    const named = accumulation(boAlone({ salaryPersonId: 2 }));
-    // The fixture names its one earner when a test doesn't: here the input names none.
-    const unnamed = accumulation({ ...boAlone(), salaryPersonId: undefined });
-    expect(unnamed[0]!.projectedSalaryByPerson).toBeUndefined();
-    expect(unnamed.map((y) => y.projectedSalary)).toEqual(
-      named.map((y) => y.projectedSalary),
-    );
-    expect(unnamed.map((y) => y.totalEmployee)).toEqual(
-      named.map((y) => y.totalEmployee),
-    );
   });
 });

@@ -23,6 +23,7 @@ import {
   filingRules,
 } from "@/lib/config/filing-status";
 import { engineInput, withAccountIds, type FixtureInput } from "./engine-input";
+import { totalPayOf } from "./saving-specs";
 
 export const AS_OF = new Date("2025-03-07");
 
@@ -562,7 +563,7 @@ export function withAccountsAndSpecs(input: ProjectionInput): ProjectionInput {
     method: "percent_of_salary" as const,
     value: rate * share,
     salaryFraction: 1,
-    baseAnnual: input.currentSalary * rate * share,
+    baseAnnual: totalPayOf(input.salaryByPerson) * rate * share,
     taxTreatment,
     parentCategory: "Retirement",
     contributionAccountId: i + 1,

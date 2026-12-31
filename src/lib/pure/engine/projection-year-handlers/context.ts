@@ -28,7 +28,6 @@ import type { EnginePart } from "../../accounts/account-balances.types";
 export function buildProjectionContext(
   input: ProjectionInput,
   validated: {
-    salaryGrowthRate: number | null;
     inflationRate: number;
     postRetirementRaise: number | undefined;
   },
@@ -98,7 +97,6 @@ export function buildProjectionContext(
 
   return {
     input,
-    salaryGrowthRate: validated.salaryGrowthRate,
     validatedPostRetirementRaise: validated.postRetirementRaise,
     inflation,
     ...payRulesOf(input),

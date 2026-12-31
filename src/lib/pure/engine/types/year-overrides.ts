@@ -92,16 +92,14 @@ export type PlannedBrokerageDraw = BrokerageDraw & {
   requested: number;
 };
 
-/** Override salary or budget at a specific calendar year in the projection. */
-export type RetirementYearOverride = {
+/** A budget change for a year, monthly and in today's dollars: the engine
+ *  inflates it to its year. `nominal` marks one already in that year's dollars. */
+export type BudgetYearOverride = {
   year: number;
   value: number;
   notes?: string;
+  nominal?: true;
 };
-
-/** A budget change for a year, monthly and in today's dollars: the engine
- *  inflates it to its year. `nominal` marks one already in that year's dollars. */
-export type BudgetYearOverride = RetirementYearOverride & { nominal?: true };
 
 /** Why a lump sum picks no single part: its stored account has no part of
  *  its tax type and owner, or its name (with no id) matches none or several. */

@@ -126,7 +126,6 @@ describe("gap-year draw", () => {
     // Ann's typed year is 2030; her $30,000 job runs to the end of 2032.
     const input = couple({
       salaryByPerson: { 1: 30_000, 2: 60_000 },
-      currentSalary: 90_000,
       jobs: planJobs({
         1: { pay: 30_000, end: 2032 },
         2: { pay: 60_000 },
@@ -284,7 +283,6 @@ describe("what goes into a gap year's shortfall", () => {
       couple(
         {
           salaryByPerson: high,
-          currentSalary: 500000,
           annualExpenses: 400000,
           decumulationAnnualExpenses: 400000,
         },
@@ -299,7 +297,6 @@ describe("what goes into a gap year's shortfall", () => {
       couple(
         {
           salaryByPerson: { 1: 100000, 2: 400000 },
-          currentSalary: 500000,
           annualExpenses: 400000,
           decumulationAnnualExpenses: 400000,
         },

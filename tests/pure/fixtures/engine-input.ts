@@ -20,7 +20,7 @@ import {
 } from "@/lib/config/account-types";
 import { PERF_CATEGORY_RETIREMENT } from "@/lib/config/display-labels";
 import { fixturePaychecks } from "./fixture-paychecks";
-import { savingSpecs } from "./saving-specs";
+import { savingSpecs, totalPayOf } from "./saving-specs";
 
 /** Starting money as fixtures write it: the tax buckets and the
  *  per-category balances, with accounts optional. */
@@ -77,15 +77,32 @@ export type FixtureDefaults = AccumulationDefaults & {
  *  age, instead of their entry. */
 export type OneBenefit = { socialSecurityAnnual: number; ssStartAge: number };
 
-/** An engine input as fixtures write it. With `socialSecurityEntries`, the one benefit isn't read. */
+/** One earner's pay as fixtures may write it, instead of `salaryByPerson`: person 1's unless it
+ *  names whose. The raise is also that of an earner `salaryGrowthRateByPerson` leaves out. */
+export type OneSalary = {
+  currentSalary: number;
+  salaryPersonId?: number;
+  salaryGrowthRate: number | null;
+  salaryOverrides: { year: number; value: number; notes?: string }[];
+};
+
+type PayFields = "salaryByPerson" | "salaryGrowthRateByPerson";
+
+/** An engine input as fixtures write it. With `socialSecurityEntries`, the one benefit isn't read,
+ *  and with `salaryByPerson`, the one salary and its changes aren't. */
 export type FixtureInput = Omit<
   ProjectionInput,
-  "individualAccounts" | "accumulationDefaults" | "socialSecurityEntries"
+  | "individualAccounts"
+  | "accumulationDefaults"
+  | "socialSecurityEntries"
+  | PayFields
 > &
   StartingMoney & {
     accumulationDefaults: FixtureDefaults;
     socialSecurityEntries?: SocialSecurityEntries;
-  } & Partial<OneBenefit>;
+  } & Partial<OneBenefit> &
+  Partial<Pick<ProjectionInput, PayFields>> &
+  Partial<OneSalary>;
 
 type SocialSecurityEntries = ProjectionInput["socialSecurityEntries"];
 
@@ -122,29 +139,57 @@ function withSocialSecurity<T extends object>(given: T) {
 /** Whose the pay is when a fixture's one salary names no one. */
 const SOLE_EARNER = 1;
 
+/** A fixture's pay as the payload gives it: each earner's own, with their raise and changes. */
+function withPay<T extends object>(given: T) {
+  const input: Partial<FixtureInput> = given;
+  const {
+    currentSalary,
+    salaryPersonId = SOLE_EARNER,
+    salaryGrowthRate = null,
+    salaryOverrides,
+    ...rest
+  } = input;
+  const own = rest.salaryByPerson;
+  if (own === undefined && currentSalary === undefined) return rest;
+  const salaryByPerson = own ?? { [salaryPersonId]: currentSalary ?? 0 };
+  return {
+    ...rest,
+    salaryByPerson,
+    salaryGrowthRateByPerson: {
+      ...Object.fromEntries(
+        Object.keys(salaryByPerson).map((id) => [id, salaryGrowthRate]),
+      ),
+      ...rest.salaryGrowthRateByPerson,
+    },
+    ...(own || !salaryOverrides
+      ? {}
+      : {
+          perPersonSalaryOverrides: salaryOverrides.map(({ year, value }) => ({
+            personId: salaryPersonId,
+            year,
+            value,
+          })),
+        }),
+  };
+}
+
 /** A paid fixture's paychecks, as the payload always gives them: a working year's take-home is read
  *  from them, so one written without any would bring home nothing. */
 function withPaychecks<T extends object>(given: T): T {
   const input: Partial<ProjectionInput> = given;
-  if (input.paychecks || !input.decumulationDefaults || !input.asOfDate)
-    return given;
+  const { salaryByPerson, asOfDate, decumulationDefaults } = input;
+  if (input.paychecks || !decumulationDefaults || !asOfDate) return given;
   // No pay, no paychecks.
-  if (!input.salaryByPerson && !input.currentSalary) return given;
-  const source = {
-    ...input,
-    asOfDate: input.asOfDate,
-    decumulationDefaults: input.decumulationDefaults,
-    currentSalary: input.currentSalary ?? 0,
-    contributionSpecs: input.contributionSpecs,
-    filingStatus: input.filingStatus,
-    ...(input.salaryByPerson
-      ? {}
-      : { salaryPersonId: input.salaryPersonId ?? SOLE_EARNER }),
-  };
+  if (!salaryByPerson || totalPayOf(salaryByPerson) === 0) return given;
   return {
     ...given,
-    ...(input.salaryByPerson ? {} : { salaryPersonId: source.salaryPersonId }),
-    paychecks: fixturePaychecks(source),
+    paychecks: fixturePaychecks({
+      asOfDate,
+      decumulationDefaults,
+      salaryByPerson,
+      contributionSpecs: input.contributionSpecs,
+      filingStatus: input.filingStatus,
+    }),
   };
 }
 
@@ -162,7 +207,9 @@ function withSavingSpecs<T extends object>(
   const rest = { ...given, accumulationDefaults };
   if (input.contributionSpecs || !accumulationDefaults.contributionRate)
     return rest;
-  if (!input.currentSalary || !employerMatchRateByCategory) return rest;
+  const { salaryByPerson } = input;
+  if (!salaryByPerson || !employerMatchRateByCategory) return rest;
+  if (totalPayOf(salaryByPerson) === 0) return rest;
   if (!accountSplits)
     throw new Error("A fixture that saves by a rate names its accountSplits");
   return {
@@ -172,9 +219,7 @@ function withSavingSpecs<T extends object>(
         accumulationDefaults,
         splits: accountSplits,
         employerMatchRateByCategory,
-        currentSalary: input.currentSalary,
-        salaryByPerson: input.salaryByPerson,
-        salaryPersonId: input.salaryPersonId,
+        salaryByPerson,
         baseYearContributions: input.baseYearContributions,
         baseYearEmployerMatch: input.baseYearEmployerMatch,
       },
@@ -193,10 +238,17 @@ function withSavingSpecs<T extends object>(
 export function engineInput(fixture: FixtureInput): ProjectionInput;
 export function engineInput<T extends StartingMoney>(
   fixture: T,
-): Omit<T, keyof StartingMoney | keyof OneBenefit | "socialSecurityEntries"> & {
-  individualAccounts: IndividualAccountInput[];
-  socialSecurityEntries: SocialSecurityEntries;
-};
+): Omit<
+  T,
+  | keyof StartingMoney
+  | keyof OneBenefit
+  | keyof OneSalary
+  | "socialSecurityEntries"
+  | PayFields
+> &
+  Pick<ProjectionInput, "socialSecurityEntries" | PayFields> & {
+    individualAccounts: IndividualAccountInput[];
+  };
 export function engineInput(fixture: StartingMoney) {
   const {
     startingBalances,
@@ -209,7 +261,7 @@ export function engineInput(fixture: StartingMoney) {
   const holds = parts.some(isHeldPart);
   const rest = withPaychecks(
     withSavingSpecs(
-      withSocialSecurity(given),
+      withPay(withSocialSecurity(given)),
       holds ? parts : null,
       syntheticParents,
     ),

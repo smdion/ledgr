@@ -11,9 +11,7 @@ import { calendarFrom } from "../../helpers/pay-calendar";
 type PaycheckSource = Pick<
   ProjectionInput,
   | "asOfDate"
-  | "currentSalary"
   | "salaryByPerson"
-  | "salaryPersonId"
   | "filingStatus"
   | "contributionSpecs"
   | "decumulationDefaults"
@@ -49,11 +47,9 @@ export function fixturePaychecks(
         }))
       : [{ min: 0, max: null, rate: rates.traditionalFallbackRate }];
   const w4Adjustment = table.length > 0 ? (rates.standardDeduction ?? 0) : 0;
-  const earners: [number, number][] = input.salaryByPerson
-    ? Object.entries(input.salaryByPerson).map(([id, pay]) => [Number(id), pay])
-    : input.salaryPersonId !== undefined
-      ? [[input.salaryPersonId, input.currentSalary]]
-      : [];
+  const earners = Object.entries(input.salaryByPerson).map(
+    ([id, pay]) => [Number(id), pay] as const,
+  );
   const paycheckOf = (personId: number, salary: number): PaycheckInput => ({
     annualSalary: salary,
     payPeriod: "monthly",

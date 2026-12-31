@@ -288,6 +288,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
       years(
         {
           ...WORKING,
+          salaryPersonId: 2,
           retirementYear: 2027,
           decumulationAnnualExpenses: 40_000,
           retirementYearWorkMonths: { 2: 6 },
@@ -398,7 +399,6 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
   // only (no gap draw): Bo's 100,000 of pay, the draw and tax as above.
   it("engine/D3-work-no-gap-draw [ENG-05] a gap year's split year takes no gap draw: the draw 22,857.14, its tax 2,857.14", () => {
     const y = workMonths({
-      currentSalary: 150_000,
       salaryByPerson: { 1: 50_000, 2: 100_000 },
       jobs: planJobs({ 1: { pay: 50_000, end: 2026 } }),
     });

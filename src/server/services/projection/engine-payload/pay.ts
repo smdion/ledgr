@@ -86,10 +86,9 @@ export function salariesByPerson(
       ),
     ]),
   );
-  const hasMultiplePeople = earnerIds.length > 1;
-  // One earner: the household salary is theirs (maybe not the primary's).
-  const soleEarnerId =
-    earnerIds.length === 1 ? earnerIds[0]! : primaryPerson.id;
+  // The engine pays at least one person: with no jobs, the primary person, $0.
+  const enginePay =
+    earnerIds.length > 0 ? salaryByPerson : { [primaryPerson.id]: 0 };
 
   // A salary override row that names a Contribution or Salary Profile is a profile switch.
   const plainSalaryOverrides = salaryOverrideRows.filter(
@@ -99,28 +98,19 @@ export function salariesByPerson(
     (o) => !!o.contributionProfileId || !!o.salaryProfileId,
   );
 
-  // Salary overrides from DB — household-level fallback (only when single person)
-  const dbSalaryOverrides = plainSalaryOverrides
-    .filter((o) => !hasMultiplePeople && o.personId === soleEarnerId)
+  // A change typed for someone the plan doesn't pay has no pay to change.
+  const perPersonSalaryOverrides = plainSalaryOverrides
+    .filter((o) => o.personId in enginePay)
     .map((o) => ({
+      personId: o.personId,
       year: o.projectionYear,
       value: toNumber(o.overrideSalary),
-      notes: o.notes ?? undefined,
     }));
-
-  // Per-person salary overrides (all people) — excludes profile-switch rows
-  const perPersonSalaryOverrides = plainSalaryOverrides.map((o) => ({
-    personId: o.personId,
-    year: o.projectionYear,
-    value: toNumber(o.overrideSalary),
-  }));
 
   return {
     salaryByPerson,
-    hasMultiplePeople,
-    soleEarnerId,
+    enginePay,
     profileSwitchOverrides,
-    dbSalaryOverrides,
     perPersonSalaryOverrides,
   };
 }

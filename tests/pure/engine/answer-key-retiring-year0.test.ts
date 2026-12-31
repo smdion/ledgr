@@ -134,6 +134,7 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
         {
           ...WORKING,
           currentSalary: 120_000,
+          salaryPersonId: 2,
           retirementYear: 2026,
           decumulationAnnualExpenses: 40_000,
           retirementYearWorkMonths: { 2: 4 },
@@ -212,6 +213,7 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
         {
           ...WORKING,
           currentSalary: 120_000,
+          salaryPersonId: 2,
           retirementYear: 2026,
           decumulationAnnualExpenses: 40_000,
           retirementYearWorkMonths: { 2: 4 },

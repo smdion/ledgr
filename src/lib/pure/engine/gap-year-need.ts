@@ -10,7 +10,6 @@ import { yearCapContext } from "./spec-routing";
 import { computeTaxableSS } from "./tax-estimation";
 import { taxAloneOn } from "./projection-year-handlers/work-pay";
 import { oneTimeExpenseOf } from "./one-time-expenses";
-import { startingSalaryOf } from "./projection-year-handlers/other-wages";
 import type { ProjectionReason } from "../../config/projection-notes";
 import type {
   PreYearSetup,
@@ -30,8 +29,8 @@ export function gapYearNeed(
     age: number;
     /** The part of the year the plan covers (year 0 is partial). */
     fraction: number;
-    /** A whole year's pay, by person (`salaryPersonId`'s with one salary for the household). */
-    payByPerson: ReadonlyMap<number | undefined, number>;
+    /** A whole year's pay, by person. */
+    payByPerson: ReadonlyMap<number, number>;
     /** The year's budget, scaled to `fraction`. */
     budget: number;
     /** Where the year's spending comes from (`spendingSourceOf`). */
@@ -146,7 +145,7 @@ function childCreditOn({ input }: ProjectionContext, year: number) {
 function paychecksBeforeIncomeTax(
   ctx: ProjectionContext,
   year: number,
-  payByPerson: ReadonlyMap<number | undefined, number>,
+  payByPerson: ReadonlyMap<number, number>,
   hsaPayroll: number,
 ) {
   const { input } = ctx;
@@ -157,16 +156,12 @@ function paychecksBeforeIncomeTax(
   );
   const paid = [...payByPerson].flatMap(([personId, pay]) => {
     if (pay <= 0) return [];
-    const paycheck =
-      personId === undefined ? undefined : input.paychecks?.byPerson[personId];
+    const paycheck = input.paychecks?.byPerson[personId];
     // Today's pay: the paycheck's year is scaled by the year's pay over it.
-    const today =
-      personId === undefined ? undefined : startingSalaryOf(input, personId);
+    const today = input.salaryByPerson[personId];
     if (paycheck && today !== undefined && today > 0)
       return [{ paycheck, pay, scale: pay / today }];
-    // One salary for the household names no one.
-    const person =
-      personId === undefined ? undefined : ctx.personNameOf(personId);
+    const person = ctx.personNameOf(personId);
     warnings.push({ kind: "paycheck-missing", year, person });
     return [];
   });

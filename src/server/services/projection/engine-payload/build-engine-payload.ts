@@ -312,19 +312,15 @@ export async function buildEnginePayload(
 
   const {
     salaryByPerson,
-    hasMultiplePeople,
-    soleEarnerId,
+    enginePay,
     profileSwitchOverrides,
-    dbSalaryOverrides,
     perPersonSalaryOverrides,
   } = salariesByPerson(jobSalaries, primaryPerson, salaryOverrideRows);
   // What each plan year's pay is read from, here and in the engine.
   const payInput = {
     asOfDate,
     retirementYear: timeline.retirementYear,
-    retirementYearByPerson: hasMultiplePeople
-      ? timeline.retirementYearByPerson
-      : undefined,
+    retirementYearByPerson: timeline.retirementYearByPerson,
     ...years.splitMonths,
     jobs: planJobsOn(
       planned,
@@ -332,13 +328,8 @@ export async function buildEnginePayload(
       currentYear,
       years.otherWages,
     ),
-    currentSalary: totalCompensation,
-    salaryByPerson: hasMultiplePeople ? salaryByPerson : undefined,
-    salaryPersonId: hasMultiplePeople ? undefined : soleEarnerId,
-    salaryOverrides: dbSalaryOverrides,
-    perPersonSalaryOverrides: hasMultiplePeople
-      ? perPersonSalaryOverrides
-      : undefined,
+    salaryByPerson: enginePay,
+    perPersonSalaryOverrides,
   };
 
   const { switchProfileMap, switchSalaryProfileMap, switchWarnings } =
@@ -445,25 +436,23 @@ export async function buildEnginePayload(
   );
   const contributionSpecs = contributionData.contributionSpecs;
 
-  const { profileSwitches, perPersonSalaryAdds, householdSalaryAdds } =
-    buildProfileSwitches({
-      profileSwitchOverrides,
-      switchProfileMap,
-      switchSalaryProfileMap,
-      data,
-      planned,
-      payInput,
-      salaryProfileActiveMap,
-      perPersonSettings,
-      inflationRate: toNumber(settings.annualInflation),
-      hasMultiplePeople,
-      profileContribCtx,
-      capHousehold: {
-        ...capHousehold,
-        asOf: asOfDate,
-        ended: { pay: [], rows: [], known },
-      },
-    });
+  const { profileSwitches, perPersonSalaryAdds } = buildProfileSwitches({
+    profileSwitchOverrides,
+    switchProfileMap,
+    switchSalaryProfileMap,
+    data,
+    planned,
+    payInput,
+    salaryProfileActiveMap,
+    perPersonSettings,
+    inflationRate: toNumber(settings.annualInflation),
+    profileContribCtx,
+    capHousehold: {
+      ...capHousehold,
+      asOf: asOfDate,
+      ended: { pay: [], rows: [], known },
+    },
+  });
   // The active profile on each year's jobs, capped at its ages, until the first switch: step 0 is
   // year 0; a later year that differs (a job's start or end, ages 50, 60–63, 64) switches.
   const firstContribSwitchYear = Math.min(
@@ -514,7 +503,6 @@ export async function buildEnginePayload(
   addAccountNotes(unlinkedSpecsNote(contributionSpecs, profileSwitches));
   // A switch row's salary goes after the plain rows, so it wins a year both set.
   perPersonSalaryOverrides.push(...perPersonSalaryAdds);
-  dbSalaryOverrides.push(...householdSalaryAdds);
 
   // Derive accumulation defaults from real paycheck/contribution data
   const totalRealContrib = sumBy(
@@ -568,22 +556,19 @@ export async function buildEnginePayload(
     projectionEndYear: timeline.projectionEndYear,
     paychecks: earnerPaychecks(paycheckData, jobSalaries),
     budgetContributionLines: accumulationContributionLines,
-    // The sole earner's own rate, else the primary person's. Null (none typed): pay follows
-    // inflation, which the engine reads by year.
-    salaryGrowthRate: toNumberOrNull(
-      (
-        perPersonSettings.find((p) => p.personId === soleEarnerId) ??
-        perPersonSettings.find((p) => p.personId === primaryPerson.id)
-      )?.salaryAnnualIncrease,
+    // Each earner's own raise, or the primary person's for one with no settings (a dependent with a
+    // job). Null (none typed): pay follows inflation, which the engine reads by year.
+    salaryGrowthRateByPerson: Object.fromEntries(
+      Object.keys(enginePay).map((id) => [
+        id,
+        toNumberOrNull(
+          (
+            perPersonSettings.find((p) => p.personId === Number(id)) ??
+            perPersonSettings.find((p) => p.personId === primaryPerson.id)
+          )?.salaryAnnualIncrease,
+        ),
+      ]),
     ),
-    salaryGrowthRateByPerson: hasMultiplePeople
-      ? Object.fromEntries(
-          perPersonSettings.map((p) => [
-            p.personId,
-            toNumberOrNull(p.salaryAnnualIncrease),
-          ]),
-        )
-      : undefined,
     salaryCap: settings.salaryCap ? toNumber(settings.salaryCap) : null,
     budgetOverrides: typed.dbBudgetOverrides,
     irsLimitCaps: {
@@ -672,7 +657,6 @@ export async function buildEnginePayload(
     employerMatchByCategory,
     employerMatchRateByCategory: contributionData.employerMatchRateByCategory,
     salaryByPerson,
-    hasMultiplePeople,
     salaryOverrideRows,
     budgetOverrideRows: typed.budgetChanges,
     perPersonSettings,
@@ -713,7 +697,6 @@ export async function buildEnginePayload(
     perfCategoryMap,
     perfRetirementBehaviorMap,
     perfAccountMap,
-    dbSalaryOverrides,
     dbBudgetOverrides: typed.dbBudgetOverrides,
     baseEngineInput,
   };

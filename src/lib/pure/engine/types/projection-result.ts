@@ -18,7 +18,6 @@ import type {
   BudgetYearOverride,
   OneTimeExpense,
   PlannedBrokerageWithdrawal,
-  RetirementYearOverride,
   LumpSum,
 } from "./year-overrides";
 import type {
@@ -91,25 +90,14 @@ export type ProjectionInput = {
   budgetContributionLines: number;
   /** The projection's last year, its last row (the last person's end age). */
   projectionEndYear: number;
-  currentSalary: number;
-  /** The yearly raise. Null: none is typed, so pay follows each year's inflation (a trial's own).
-   *  0 is a typed freeze. */
-  salaryGrowthRate: number | null;
-  /** Each person's own raise rate, by person id, for per-person salaries
-   *  (`salaryByPerson`), null as above; a person missing here grows at `salaryGrowthRate`.
-   *  A scenario that sets one household rate leaves this undefined. */
-  salaryGrowthRateByPerson?: Record<number, number | null>;
+  /** Each earner's yearly pay today (personId → $): with nobody paid, the primary person's $0. */
+  salaryByPerson: Record<number, number>;
+  /** Each earner's own yearly raise (personId → rate). Null: none is typed, so pay follows each
+   *  year's inflation (a trial's own). 0 is a typed freeze. */
+  salaryGrowthRateByPerson: Record<number, number | null>;
   /** The most each earner's raises take their pay to, in today's dollars; null: no cap. */
   salaryCap: number | null;
-  salaryOverrides: RetirementYearOverride[];
-  /** Per-person starting salaries (personId → annual), summing to currentSalary; lets per-person
-   *  salary overrides affect only that person's specs. */
-  salaryByPerson?: Record<number, number>;
-  /** Whose pay the salary is with no `salaryByPerson`: one earner's, or the primary's. */
-  salaryPersonId?: number;
-  /** Per-person salary overrides. Each entry overrides a specific person's
-   *  salary for a given year. Takes precedence over salaryOverrides (which
-   *  are household-level). Sticky-forward per person. */
+  /** Each earner's salary changes by year. Sticky-forward per person. */
   perPersonSalaryOverrides?: {
     personId: number;
     year: number;

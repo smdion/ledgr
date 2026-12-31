@@ -13,10 +13,10 @@ import { planMonthsLeft } from "./household-timeline";
 /** A job's first and last day (YYYY-MM-DD; no last day: still running). */
 export type JobDates = { startDate: string; endDate: string | null };
 
-/** A job in the plan: whose it is (null: the household's one salary, naming no one), its yearly pay
- *  and its federally taxable other pay in today's dollars, and its dates. */
+/** A job in the plan: whose it is, its yearly pay and its federally taxable other pay in today's
+ *  dollars, and its dates. */
 export type PlanJob = JobDates & {
-  personId: number | null;
+  personId: number;
   pay: number;
   otherWages: number;
 };

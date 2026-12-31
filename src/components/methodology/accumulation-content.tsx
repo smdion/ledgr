@@ -120,8 +120,8 @@ export function AccumulationMethodologyContent() {
         </h4>
         <ul className="list-disc space-y-1.5 pl-5">
           <li>
-            <strong>salaryGrowthRate</strong> — annual salary increase rate
-            (e.g. 0.03 = 3%; null = follows inflation). In a two-person
+            <strong>salaryGrowthRateByPerson</strong> — annual salary increase
+            rate (e.g. 0.03 = 3%; null = follows inflation). In a two-person
             household each person&apos;s salary grows at their own rate.
           </li>
           <li>

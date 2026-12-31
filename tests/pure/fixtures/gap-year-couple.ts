@@ -61,7 +61,6 @@ export function couple(
     retirementYearByPerson: { 1: 2030, 2: 2035 },
     projectionEndYear: 2045,
     salaryByPerson: { 1: 100000, 2: 60000 },
-    currentSalary: 160000,
     salaryGrowthRate: 0,
     annualExpenses: 100000,
     decumulationAnnualExpenses: 100000,

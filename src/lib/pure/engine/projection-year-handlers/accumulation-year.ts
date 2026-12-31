@@ -43,12 +43,7 @@ export function runAccumulationYear(
     effectiveSalary: projectedSalary,
     effectiveSalaryByPerson: projectedSalaryByPerson,
   } = setup;
-  const {
-    input,
-    salaryOverrideMap,
-    perPersonSalaryOverrides,
-    firstYearFraction,
-  } = ctx;
+  const { input, perPersonSalaryOverrides, firstYearFraction } = ctx;
   const { balances, accountBalance } = state;
 
   const config = accumulationYearConfig(ctx, state, year);
@@ -77,14 +72,9 @@ export function runAccumulationYear(
     priceLevel: ctx.inflation.growth(yearIndex),
     phase: "accumulation",
     projectedSalary: roundToCents(projectedSalary),
-    projectedSalaryByPerson: salaryByPersonOf(
-      ctx,
-      projectedSalary,
-      projectedSalaryByPerson,
-    ),
+    projectedSalaryByPerson: salaryByPersonOf(projectedSalaryByPerson),
     projectedExpenses: roundToCents(state.projectedExpenses),
-    hasSalaryOverride:
-      salaryOverrideMap.has(year) || perPersonSalaryOverrides.has(year),
+    hasSalaryOverride: perPersonSalaryOverrides.has(year),
     ...setup.source,
     proRateFraction:
       yearIndex === 0 && firstYearFraction < 1 ? firstYearFraction : null,

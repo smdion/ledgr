@@ -23,7 +23,6 @@ import {
   wagesBeforePlan,
   workingYearWages,
 } from "./working-year-wages";
-import { wagesByPersonOf } from "./salary-by-person";
 import type { ContributionState } from "@/lib/pure/contributions/contribution-state";
 import type {
   PreYearSetup,
@@ -47,13 +46,8 @@ export function sizeYearContributions(
   },
 ) {
   const { yearIndex } = terms;
-  const {
-    year,
-    age,
-    effectiveSalary: projectedSalary,
-    effectiveSalaryByPerson: projectedSalaryByPerson,
-  } = setup;
-  const { input, hasPerPersonSalary } = ctx;
+  const { year, age, effectiveSalaryByPerson: projectedSalaryByPerson } = setup;
+  const { input } = ctx;
   // This year's specs: someone not at work this year has theirs zeroed.
   const specs = setup.yearSpecs ?? state.contributionSpecs;
   const route = (s: typeof specs) =>
@@ -73,9 +67,7 @@ export function sizeYearContributions(
       year,
       age,
       fraction: proRate,
-      payByPerson: hasPerPersonSalary
-        ? projectedSalaryByPerson
-        : new Map([[input.salaryPersonId, projectedSalary]]),
+      payByPerson: projectedSalaryByPerson,
       budget: state.projectedExpenses * proRate,
       spendingSource: setup.source.spendingSource,
       employeeContributions:
@@ -208,8 +200,7 @@ export function routeYearContributions(
       limitGrowthFactor: lgf,
       personPay,
     },
-    wagesByPerson:
-      wagesByPersonOf(ctx, projectedSalary, projectedSalaryByPerson) ?? null,
+    wagesByPerson: projectedSalaryByPerson,
     employerWeight: target.employerWeight,
   });
   const cappedAmounts = capped.capped.map((c) => c.cappedAnnual);

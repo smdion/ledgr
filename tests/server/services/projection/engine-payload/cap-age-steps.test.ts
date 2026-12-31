@@ -65,9 +65,7 @@ function steps(rows: ReturnType<typeof row>[], held: Held[], through: number) {
     {
       asOfDate: new Date(2030, 0, 1),
       retirementYear: 2060,
-      currentSalary: held[0]!.salary,
-      salaryPersonId: 1,
-      salaryOverrides: [],
+      salaryByPerson: { 1: held[0]!.salary },
       jobs: planJobs({
         1: held.map((h) => ({
           pay: h.salary,

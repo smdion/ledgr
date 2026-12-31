@@ -402,7 +402,7 @@ describe("engine invariants", () => {
           expect(input.currentAge).toBe(snapshot.currentAge);
           expect(input.retirementYear).toBe(snapshot.retirementYear);
           expect(input.projectionEndYear).toBe(snapshot.projectionEndYear);
-          expect(input.currentSalary).toBe(snapshot.currentSalary);
+          expect(input.salaryByPerson).toEqual(snapshot.salaryByPerson);
           expect(input.annualExpenses).toBe(snapshot.annualExpenses);
           // The opening parts (the starting money) are left as given.
           expect(JSON.stringify(input.individualAccounts)).toBe(

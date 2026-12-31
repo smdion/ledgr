@@ -1,5 +1,5 @@
 /** A year's pay from the jobs' dates: each job pays in the months it is held, worked by hand from
- *  its yearly pay. One household salary with no job listed is a job held throughout. */
+ *  its yearly pay. A salary with no job listed is a job held throughout. */
 import { describe, expect, it } from "vitest";
 import {
   type PayInput,
@@ -13,9 +13,7 @@ import { household } from "../../fixtures/two-person-household";
 const input = (changes: Partial<PayInput> = {}): PayInput => ({
   asOfDate: new Date(2026, 0, 1),
   retirementYear: 2040,
-  currentSalary: 180_000,
   salaryByPerson: { 1: 120_000, 2: 60_000 },
-  salaryOverrides: [],
   ...changes,
 });
 const payIn = (year: number, changes: Partial<PayInput>) => {
@@ -123,10 +121,9 @@ describe("todaysPayByYear", () => {
     expect(payIn(2033, retired).away).toEqual([2]);
   });
 
-  it("one household salary stops with its earner's job", () => {
+  it("a sole earner's salary stops with their job", () => {
     const pay = payIn(2027, {
-      salaryByPerson: undefined,
-      salaryPersonId: 1,
+      salaryByPerson: { 1: 180_000 },
       jobs: planJobs({ 1: { pay: 180_000, end: 2026 } }),
     });
     expect(pay).toMatchObject({ salary: 0, nobodyAtWork: true });

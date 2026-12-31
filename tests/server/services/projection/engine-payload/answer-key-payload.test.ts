@@ -912,7 +912,7 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
     expect(input.jobs.map((j) => [j.personId, j.otherWages])).toEqual([
       [id, 6_500],
     ]);
-    expect(input.currentSalary).toBe(100_000);
+    expect(input.salaryByPerson).toEqual({ [id]: 100_000 });
   });
 
   // A job with other pay and no salary: other pay is held as a share of salary, so it counts

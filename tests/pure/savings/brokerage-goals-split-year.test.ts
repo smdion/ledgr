@@ -43,6 +43,7 @@ function brokerageYear(
     household([acct("Bo IRA", "ira", 1_000_000, 2), boBrokerage], {
       asOfDate: AS_OF,
       currentSalary: 120_000,
+      salaryPersonId: 2,
       retirementYear,
       decumulationAnnualExpenses: 40_000,
       retirementYearWorkMonths: { 2: workMonths },

@@ -154,6 +154,8 @@ describe("engine snapshot parity", () => {
       },
     ];
     const input = makeInput({
+      // The rows' 60% and 40% of 150,000.
+      salaryByPerson: { 1: 90000, 2: 60000 },
       contributionSpecs: specs,
       employerMatchRateByCategory: {
         "401k": 0.05,

@@ -89,7 +89,6 @@ export function buildProfileSwitches<TJob extends CapJob>({
   salaryProfileActiveMap,
   perPersonSettings,
   inflationRate,
-  hasMultiplePeople,
   profileContribCtx,
   capHousehold,
 }: {
@@ -111,7 +110,6 @@ export function buildProfileSwitches<TJob extends CapJob>({
   }[];
   /** The plan's inflation rate: the raise of a person with none typed. */
   inflationRate: number;
-  hasMultiplePeople: boolean;
   profileContribCtx: Parameters<typeof buildProfileContribData>[3];
   /** The household's cap context — each switch's rows are capped like the
    *  active profile's, on that profile's pay. */
@@ -123,11 +121,6 @@ export function buildProfileSwitches<TJob extends CapJob>({
     personId: number;
     year: number;
     value: number;
-  }[] = [];
-  const householdSalaryAdds: {
-    year: number;
-    value: number;
-    notes: string | undefined;
   }[] = [];
   const lastStepYear = lastJobStepYear(
     planned,
@@ -206,13 +199,6 @@ export function buildProfileSwitches<TJob extends CapJob>({
     for (const { year, pay } of switchedPay) {
       const value = pay * Math.pow(1 + personRaiseRate, year - currentYear);
       perPersonSalaryAdds.push({ personId: override.personId, year, value });
-      // Also add to household-level overrides for single-person fallback
-      if (!hasMultiplePeople)
-        householdSalaryAdds.push({
-          year,
-          value,
-          notes: `Profile: ${salaryProfile?.name}`,
-        });
     }
 
     // Contribution side. A salary-only switch has nothing to build here.
@@ -265,5 +251,5 @@ export function buildProfileSwitches<TJob extends CapJob>({
   }
 
   profileSwitches.sort((a, b) => a.year - b.year);
-  return { profileSwitches, perPersonSalaryAdds, householdSalaryAdds };
+  return { profileSwitches, perPersonSalaryAdds };
 }

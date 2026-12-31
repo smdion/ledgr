@@ -40,7 +40,7 @@ export function planYearSaving(
     : 1;
 
   const { jobs } = payRulesOf(input);
-  const earners = [...new Set(jobs.flatMap((job) => job.personId ?? []))];
+  const earners = [...new Set(jobs.map((job) => job.personId))];
   const retired = earners.filter((id) =>
     jobs.every((job) => job.personId !== id || !runsInto(input, job, year)),
   );

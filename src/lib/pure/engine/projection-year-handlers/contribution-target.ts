@@ -5,6 +5,7 @@ import {
 } from "../../../config/account-types";
 import { roundToCents, safeDivide, sumBy } from "../../../utils/math";
 import type { ContributionSpec } from "../types/contribution-spec";
+import { hasSeveralEarners } from "./salary-by-person";
 import { pauseStopsMatch, specMatchOf } from "./spec-match";
 import {
   basisCuts,
@@ -63,7 +64,6 @@ export function yearContributionTarget(
 ) {
   const { useRealContributions, proRate, totalLateYearCut } = basis;
   const { config, lgf, contributionSpecs } = terms;
-  const { hasPerPersonSalary } = ctx;
   const { effectiveSalary: projectedSalary, jobsPay } = setup;
   const projectedSalaryByPerson = setup.effectiveSalaryByPerson;
   const activeBaseYearContributions = state.activeBaseYearContributions;
@@ -74,9 +74,7 @@ export function yearContributionTarget(
     projectedSalary,
     salaryBase: jobsPay.total,
     limitGrowthFactor: lgf,
-    personPay: hasPerPersonSalary
-      ? { projected: projectedSalaryByPerson, base: jobsPay.byPerson }
-      : undefined,
+    personPay: { projected: projectedSalaryByPerson, base: jobsPay.byPerson },
   };
   const specs = contributionSpecs ?? [];
   let targetContribution: number;
@@ -114,9 +112,11 @@ export function yearContributionTarget(
     salary: projectedSalary,
   });
   const paused = contribution.kind === "paused";
-  // With pay per person, a category's match is the sum of its specs' own.
+  // With several earners, a category's match is the sum of its specs' own.
   const specMatch =
-    !useRealContributions && hasPerPersonSalary && contributionSpecs
+    !useRealContributions &&
+    hasSeveralEarners(projectedSalaryByPerson) &&
+    contributionSpecs
       ? specMatchOf(state, setup, { partYearShare: match.share, paused })
       : undefined;
   if (specMatch) {

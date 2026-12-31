@@ -145,11 +145,9 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
   const people = h.people.map((p, i) => ({ ...p, id: i + 1 }));
   const primary = people[0]!;
   const earners = people.filter((p) => p.job);
-  const multi = earners.length > 1;
   const retirementYear = earners.length
     ? Math.max(...earners.map((p) => p.job!.lastYear + 1))
     : YEAR;
-  const totalPay = earners.reduce((s, p) => s + p.job!.salary, 0);
   const ownerRetirementYear = primary.job
     ? primary.job.lastYear + 1
     : undefined;
@@ -310,23 +308,17 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
       medicarePartD: true,
     })),
     retirementYear,
-    retirementYearByPerson: multi
-      ? Object.fromEntries(earners.map((p) => [p.id, p.job!.lastYear + 1]))
-      : undefined,
+    retirementYearByPerson: Object.fromEntries(
+      earners.map((p) => [p.id, p.job!.lastYear + 1]),
+    ),
     budgetContributionLines: 0,
     projectionEndYear: h.endYear,
-    currentSalary: totalPay,
-    salaryPersonId: multi ? undefined : earners[0]?.id,
-    salaryGrowthRate: 0,
-    salaryGrowthRateByPerson: multi
-      ? Object.fromEntries(earners.map((p) => [p.id, 0]))
-      : undefined,
-    salaryCap: null,
-    salaryOverrides: [],
-    salaryByPerson: multi
+    salaryByPerson: earners.length
       ? Object.fromEntries(earners.map((p) => [p.id, p.job!.salary]))
-      : undefined,
-    perPersonSalaryOverrides: multi ? [] : undefined,
+      : { [primary.id]: 0 },
+    salaryGrowthRateByPerson: Object.fromEntries(people.map((p) => [p.id, 0])),
+    salaryCap: null,
+    perPersonSalaryOverrides: [],
     jobs: planJobs(
       Object.fromEntries(
         earners.map((p) => [

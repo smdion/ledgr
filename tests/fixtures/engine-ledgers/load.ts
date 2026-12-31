@@ -244,7 +244,6 @@ export function ledgerInput(
   const person = (id: string) => people.find((p) => p.id === id)!;
   const account = (id: string) => accounts.find((a) => a.id === id)!;
   const earners = people.filter((p) => p.jobs.length > 0);
-  const multi = earners.length > 1;
   const lastJobYear = (p: LedgerPerson) => yearOf(p.jobs.at(-1)!.end);
   const salaryOf = (p: LedgerPerson) =>
     p.jobs.reduce((s, j) => s + j.salary, 0);
@@ -465,32 +464,24 @@ export function ledgerInput(
       medicarePartD: true,
     })),
     retirementYear,
-    retirementYearByPerson: multi
-      ? Object.fromEntries(
-          earners.map((p) => [PERSON_ID[p.id], lastJobYear(p) + 1]),
-        )
-      : undefined,
+    retirementYearByPerson: Object.fromEntries(
+      earners.map((p) => [PERSON_ID[p.id], lastJobYear(p) + 1]),
+    ),
     budgetContributionLines: 0,
     projectionEndYear: h.endYear,
-    currentSalary: totalPay,
-    salaryPersonId: multi || !earners[0] ? undefined : PERSON_ID[earners[0].id],
-    salaryGrowthRate: earners.length
-      ? Number(earners[0]!.jobs[0]!.salaryGrowth)
-      : 0,
-    salaryGrowthRateByPerson: multi
+    salaryByPerson: earners.length
+      ? Object.fromEntries(earners.map((p) => [PERSON_ID[p.id], salaryOf(p)]))
+      : { [PERSON_ID[primary.id]!]: 0 },
+    salaryGrowthRateByPerson: earners.length
       ? Object.fromEntries(
           earners.map((p) => [
             PERSON_ID[p.id],
             Number(p.jobs[0]!.salaryGrowth),
           ]),
         )
-      : undefined,
+      : { [PERSON_ID[primary.id]!]: 0 },
     salaryCap: null,
-    salaryOverrides: [],
-    salaryByPerson: multi
-      ? Object.fromEntries(earners.map((p) => [PERSON_ID[p.id], salaryOf(p)]))
-      : undefined,
-    perPersonSalaryOverrides: multi ? [] : undefined,
+    perPersonSalaryOverrides: [],
     jobs: planJobs(
       Object.fromEntries(
         earners.map((p) => [

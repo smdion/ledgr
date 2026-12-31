@@ -17,9 +17,7 @@ const BO = { name: "Bo", rate: 0.02 };
 const input = (changes: Partial<Input> = {}): Input => ({
   asOfDate: new Date("2026-06-01T12:00:00"),
   retirementYear: 2046,
-  currentSalary: 160_000,
   salaryByPerson: PAY,
-  salaryOverrides: [],
   salaryCap: null,
   ...changes,
 });
@@ -30,18 +28,16 @@ describe("growingPay", () => {
   });
 
   it("leaves out a person with no pay, and still names the one left", () => {
-    expect(
-      growingPay(input({ salaryByPerson: undefined }), { 2: 70_000 }, PEOPLE),
-    ).toEqual([BO]);
+    const pay = { 2: 70_000 };
+    expect(growingPay(input({ salaryByPerson: pay }), pay, PEOPLE)).toEqual([
+      BO,
+    ]);
   });
 
   it("names nobody in a household of one", () => {
+    const pay = { 1: 90_000 };
     expect(
-      growingPay(
-        input({ salaryByPerson: undefined }),
-        { 1: 90_000 },
-        PEOPLE.slice(0, 1),
-      ),
+      growingPay(input({ salaryByPerson: pay }), pay, PEOPLE.slice(0, 1)),
     ).toEqual([{ name: null, rate: 0.04 }]);
   });
 

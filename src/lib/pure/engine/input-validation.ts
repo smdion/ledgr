@@ -12,7 +12,6 @@ import {
 } from "@/lib/pure/simulation/inflation-rate";
 import { bookedTaxType } from "../../config/tax-treatment-buckets";
 import { planMonthsLeft } from "@/lib/pure/household/household-timeline";
-import { startingSalaryOf } from "./projection-year-handlers/other-wages";
 
 /**
  * Validate and clamp engine inputs. Pushes warnings for any clamped values.
@@ -22,7 +21,6 @@ export function validateEngineInputs(
   input: ProjectionInput,
   warnings: ProjectionNote[],
 ): {
-  salaryGrowthRate: number | null;
   inflationRate: number;
   postRetirementRaise: number | undefined;
 } {
@@ -52,24 +50,17 @@ export function validateEngineInputs(
   validateJobs(input);
   validateWagesBefore(input);
   // A blank raise, on spending or pay, stays blank: each year reads its inflation in its place.
-  let { salaryGrowthRate, inflationRate, postRetirementRaise } = input;
+  let { inflationRate, postRetirementRaise } = input;
 
-  // Each earner's raise is their own, else the household's (year-salary.ts, where pay floors at
-  // $0, so a rate below -100% reads as -100%). Each rate the year reads warns once.
-  const earners = Object.keys(input.salaryByPerson ?? {});
-  const own = earners.map((pid) => input.salaryGrowthRateByPerson?.[+pid]);
-  if (salaryGrowthRate !== null && salaryGrowthRate < -1) {
-    if (earners.length === 0 || own.includes(undefined))
-      warnings.push({
-        kind: "salary-growth-clamped",
-        whose: "household",
-        rate: salaryGrowthRate,
-      });
-    salaryGrowthRate = -1;
-  }
-  for (const rate of own)
+  // Pay floors at $0 (year-salary.ts), so a raise below -100% reads as -100%. A sole earner's is
+  // the household's.
+  const earners = Object.keys(input.salaryByPerson).map(Number);
+  const whose = earners.length === 1 ? "household" : "person";
+  for (const id of earners) {
+    const rate = input.salaryGrowthRateByPerson[id];
     if (rate != null && rate < -1)
-      warnings.push({ kind: "salary-growth-clamped", whose: "person", rate });
+      warnings.push({ kind: "salary-growth-clamped", whose, rate });
+  }
 
   const clampedInflation = clampInflationRate(inflationRate);
   if (!Object.is(clampedInflation, inflationRate)) {
@@ -104,7 +95,7 @@ export function validateEngineInputs(
     warnings.push({ kind: "contributions-all-zero" });
   }
 
-  return { salaryGrowthRate, inflationRate, postRetirementRaise };
+  return { inflationRate, postRetirementRaise };
 }
 
 /** The primary person: `primaryPersonId`'s, else the first in `people`. */
@@ -181,7 +172,7 @@ function validateOneBirthYearPerPerson(input: ProjectionInput): void {
  *  of the pay, so they need some. */
 function validateJobs(input: ProjectionInput): void {
   for (const { personId, pay, otherWages } of input.jobs ?? []) {
-    if (personId === null || startingSalaryOf(input, personId) === undefined)
+    if (input.salaryByPerson[personId] === undefined)
       throw new Error(`A job names person ${personId}, who has no salary`);
     if (![pay, otherWages].every((w) => Number.isFinite(w) && w >= 0))
       throw new Error(
@@ -212,8 +203,7 @@ function validateWagesBefore(input: ProjectionInput): void {
 }
 
 /** Each earner's retirement-year work months are a number of months, 0 to 12, or in year 0 to its
- *  months left; two earners' are paid each by their own pay, so they need `salaryByPerson`, with
- *  every earner in it. */
+ *  months left, and each one's are paid by their own pay, in `salaryByPerson`. */
 function validateWorkMonths(input: ProjectionInput): void {
   const work = input.retirementYearWorkMonths;
   if (work === undefined) return;
@@ -227,13 +217,9 @@ function validateWorkMonths(input: ProjectionInput): void {
     throw new Error(
       `Retirement-year work months must each be 0 to ${most}: ${months.join(", ")}`,
     );
-  const paid = Object.keys(input.salaryByPerson ?? {});
-  if (months.length > 1 && paid.length === 0)
-    throw new Error(
-      "Two earners' retirement-year work months need each one's pay (salaryByPerson)",
-    );
+  const paid = Object.keys(input.salaryByPerson);
   const unpaid = Object.keys(work).filter((id) => !paid.includes(id));
-  if (paid.length > 0 && unpaid.length > 0)
+  if (unpaid.length > 0)
     throw new Error(
       `Retirement-year work months name person ${unpaid.join(", ")}, who has no salaryByPerson pay`,
     );

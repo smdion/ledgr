@@ -1,28 +1,6 @@
 /** The jobs' federally taxable other pay in a year's wages (`PlanJob.otherWages`). */
 import { roundToCents, sumBy } from "../../../utils/math";
-import type { ProjectionInput } from "../types/projection-result";
 import type { JobsPay } from "../types/year-pay";
-
-/** Whether the household tracks each earner's own pay: a `salaryByPerson` naming someone. An empty
- *  map is one salary for the household. */
-export function hasPerPersonSalary(
-  input: Pick<ProjectionInput, "salaryByPerson">,
-): boolean {
-  return Object.keys(input.salaryByPerson ?? {}).length > 0;
-}
-
-/** An earner's pay today: their own (`salaryByPerson`), else the household's for
- *  `salaryPersonId`; undefined for anyone else. */
-export function startingSalaryOf(
-  input: Pick<
-    ProjectionInput,
-    "salaryByPerson" | "salaryPersonId" | "currentSalary"
-  >,
-  personId: number,
-): number | undefined {
-  if (hasPerPersonSalary(input)) return input.salaryByPerson?.[personId];
-  return personId === input.salaryPersonId ? input.currentSalary : undefined;
-}
 
 /** One earner's other pay on `own`, their pay this year: their jobs' other pay as a share of the
  *  same jobs' pay, so it grows with raises and stops with the pay. */
@@ -42,9 +20,8 @@ function otherPayOn(
  *  earner's pay with it (`withOther`). Wages only: never a contribution base or take-home. */
 export function otherWagesOn(
   jobsPay: JobsPay,
-  pay: Readonly<Record<number, number>> | undefined,
-): { total: number; withOther: Record<number, number> | undefined } {
-  if (!pay) return { total: 0, withOther: undefined };
+  pay: Readonly<Record<number, number>>,
+): { total: number; withOther: Record<number, number> } {
   const parts = Object.entries(pay).map(
     ([id, own]) => [id, own, otherPayOn(jobsPay, Number(id), own)] as const,
   );

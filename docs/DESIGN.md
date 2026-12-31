@@ -175,7 +175,7 @@ The Dashboard and the chat call the same query, so they show the same number.
 A typed salary crosses many files and changes shape many times before it reaches the tile. These are the places a reader gets lost. Most have an entry in [Not true yet](#not-true-yet).
 
 - **The payload builder.** `buildEnginePayload` does three jobs in one function: it picks the profile, builds the engine's input, and builds extra fields the pages read. Nothing separates the engine's fields from the page's until near the end.
-- **One-person and two-person fields.** `ProjectionInput` (`engine/types/projection-result.ts`) has dozens of fields, most optional. With one earner it uses `salaryPersonId`; with two, `salaryByPerson`. A person's age has several copies. The engine branches on `hasPerPersonSalary` in many files.
+- **Many engine inputs.** `ProjectionInput` (`engine/types/projection-result.ts`) has dozens of fields, most optional. A person's age has several copies.
 - **Two contribution paths.** One `if` in `contribution-slots.ts` picks. The first year reads the paycheck's totals. Later years read the specs, so a household with none entered saves nothing: a Retirement Contribution Cap only holds saving down.
 - **Limits applied in three places.** On the pages (`capForRequest`), in the payload for each later year that differs (`profileYearSteps`), and in the engine every year (`capSpecs`). The rule itself is shared.
 - **Many words for a part year.** "Year 0", "part year", "split year", "work months", "pro rate" and "first-year fraction" name parts of one idea.
