@@ -110,7 +110,7 @@ describe("capOnYearJobs", () => {
   });
 
   it("keeps the split year's rows whole: their part-year entry takes the part", () => {
-    const split = { year: 2032, lastDays: { 1: "2032-09-30" }, jobs: [] };
+    const split = { year: 2032, leavers: [1], jobs: [] };
     const year = capOnYearJobs(
       [row(10, 1), row(20, 2)],
       { ...HOUSEHOLD, taxYear: 2032, retirementYear: 2032, split },

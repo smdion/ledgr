@@ -8,6 +8,7 @@ import { jobOtherWages } from "@/lib/pure/household/job-other-wages";
 import { jobEarningLines } from "@/lib/pure/paycheck/paycheck-lines";
 import { salaryUnreadable } from "@/lib/db/stored-salary-entries";
 import { endedJobPay } from "@/lib/pure/paycheck/ended-job-pay";
+import type { JobForPaycheckInput } from "@/lib/pure/paycheck/paycheck-input";
 import type { PaycheckData } from "@/server/services/paycheck/paycheck-setup";
 import {
   jobPayYear,
@@ -22,7 +23,9 @@ type Job = JobLike & { id: number; employerName: string };
  *  Salary Profile, and a note per ended or planned job with no entry there: the Projection counts
  *  its pay as $0. An unreadable entry has its own note (`unreadableSalaryNotes`). */
 export function payloadJobYears<
-  J extends Job & Parameters<typeof jobYears>[0][number],
+  J extends Job &
+    Parameters<typeof jobYears>[0][number] &
+    Pick<JobForPaycheckInput, "firstCheckEarlyYear">,
 >(
   planned: readonly J[],
   jobs: readonly J[],

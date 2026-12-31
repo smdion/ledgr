@@ -122,7 +122,7 @@ A working year draws what its spending needs beyond take-home pay and Social Sec
 **The year someone retires** comes in two kinds.
 
 - **One person stops before the other.** The years between are still working years, and draw as any working year does. A profile can stop all saving in the years someone has stopped (`gapYearStopSaving`).
-- **The last person stops.** That year is a retirement year. A job with a last day pays until that day, whatever retirement age is typed, so a later last day moves the retirement year (`stopsWorkingYear`). A job with no last day stops at the typed age. The months worked in it are paid as wages (`work-pay.ts`), and the draw is taxed on top of them.
+- **The last person stops.** That year is a retirement year. A job with a last day pays until that day, whatever retirement age is typed, so a later last day moves the retirement year (`stopsWorkingYear`). A job with no last day stops at the typed age. The months worked in it are paid as wages (`work-pay.ts`), after year 0 each contribution counts the same months of its own job (`partYearFields`), and the draw is taxed on top of the wages.
 
 The first year of a plan is a part year: it counts the months left from the start date.
 

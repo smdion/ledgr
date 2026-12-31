@@ -52,8 +52,9 @@ export type ContributionSpec = {
   /** Over its IRS limit: `value` and `baseAnnual` as configured (the spec's are capped), capped each
    *  year; with no `partYear`, year 0's late-year rule reads it. */
   configured?: { value: number; baseAnnual: number };
-  /** Part years: the checks' `share` (the employer's, where it differs: `matchShare`), year 0's
-   *  checks `paid`; in `baseAnnual`'s money, `left`, and `over`, what the limits took off it. */
+  /** Part years: the row's `share` of the year. A split retirement year's is its job's months, and
+   *  has nothing else. Year 0's is its checks left (the employer's, where it differs: `matchShare`),
+   *  with the checks `paid`; in `baseAnnual`'s money, `left`, and `over`, what the limits took off it. */
   partYear?: Partial<
     Record<
       number,

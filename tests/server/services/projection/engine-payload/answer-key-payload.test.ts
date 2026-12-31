@@ -497,15 +497,16 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
   });
 
   // The same job paid every other Thursday from 2027-01-14, with a 401(k)
-  // of 13,000 a year (500 a check): Jan 14, 28 … Jun 3, 17 are paid by
-  // June 30, 12 of the schedule's 26 checks, so 2027's 401(k) entry is
-  // 12/26 of its year, 13,000 × 12/26 = 6,000 in year-0 money.
-  it("payload/D3-work-checks [ENG-05] biweekly checks to 2027-06-30: 12 of 26, 6,000 of the 401(k)", async () => {
+  // of 13,000 a year. Its pay counts January–June, 6 of 12 months, and so
+  // do its contributions, whichever paydays fall by June 30
+  // (DECISIONS: "A part year counts in months"): 13,000 × 6/12 = 6,500
+  // saved in 2027, in year-0 money.
+  it("payload/D3-work-months [ENG-05] biweekly checks to 2027-06-30: 6 of 12 months, 6,500 of the 401(k)", async () => {
     await withCaller(freshDb, async ({ db, appDb }) => {
-      const { share, left } = await midYearRetirementPay(db, appDb, {
+      const { share, saves } = await midYearRetirementPay(db, appDb, {
         biweekly401k: 13_000,
       });
-      cents({ share, left }, { share: 12 / 26, left: 6_000 });
+      cents({ share, saves }, { share: 6 / 12, saves: 6_500 });
     });
   });
 
@@ -539,7 +540,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
 });
 
 /** engine/D3's household, run through the payload: 2027's pay, the work months the payload sends
- *  and, with a biweekly 401(k), its 2027 entry. */
+ *  and, with a biweekly 401(k), its share of 2027 and what 2027 saves. */
 async function midYearRetirementPay(
   db: SqliteDb,
   appDb: Db,
@@ -616,7 +617,7 @@ async function midYearRetirementPay(
     workPay: "workPay" in y ? (y.workPay?.total ?? 0) : 0,
     workMonths: input.retirementYearWorkMonths?.[id] ?? 0,
     share: entry?.share ?? Number.NaN,
-    left: entry?.left ?? Number.NaN,
+    saves: (specs?.[0]?.baseAnnual ?? 0) * (entry?.share ?? Number.NaN),
   };
 }
 

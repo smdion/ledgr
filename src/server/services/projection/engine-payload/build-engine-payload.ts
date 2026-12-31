@@ -465,8 +465,7 @@ export async function buildEnginePayload(
       },
     });
   // The active profile on each year's jobs, capped at its ages, until the first switch: step 0 is
-  // year 0; a later year that differs (a job's start or end, ages 50, 60–63, 64; a split year's
-  // parts) switches.
+  // year 0; a later year that differs (a job's start or end, ages 50, 60–63, 64) switches.
   const firstContribSwitchYear = Math.min(
     ...profileSwitchOverrides
       .filter(

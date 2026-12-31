@@ -339,19 +339,19 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
   });
 
   // The match follows year 0's rule: two 401(k) rows of 13,000 a year, each
-  // holding half the employer's 8% of pay (8,000 a year). One is on its
-  // job's schedule, 14 of its 26 checks by June 30; the other has none, so
-  // its months, 6/12. Employee money 13,000 × 14/26 + 13,000 × 6/12 =
-  // 7,000 + 6,500 = 13,500; the match 8,000 × (6/12 + ½ × (14/26 − 6/12)) =
-  // 8,000 × 27/52 = 4,153.85.
-  it("engine/D3-work-contributions-match [ENG-05] one row by its checks (14/26), one by months (6/12): 13,500 put in, matched 4,153.85", () => {
+  // holding half the employer's 8% of pay (8,000 a year). One is on a job
+  // that ends March 31, 3 of 12 months; the other is on no job, so it takes
+  // the year's work months, 6/12. Employee money 13,000 × 3/12 + 13,000 ×
+  // 6/12 = 3,250 + 6,500 = 9,750; the match 4,000 × 3/12 + 4,000 × 6/12 =
+  // 1,000 + 2,000 = 3,000.
+  it("engine/D3-work-contributions-match [ENG-05] one row by its job's months (3/12), one by the work months (6/12): 9,750 put in, matched 3,000", () => {
     const y = workMonths({
       contributionSpecs: [
         boSaving({
           value: 13_000,
           baseAnnual: 13_000,
           employerShare: 0.5,
-          partYear: { 2027: { share: 14 / 26 } },
+          partYear: { 2027: { share: 3 / 12 } },
         }),
         boSaving({
           name: "Bo 401k (second row)",
@@ -363,7 +363,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
       ],
       employerMatchRateByCategory: match401k(0.08),
     });
-    cents(putIn(y), { employee: 13_500, employer: 4_153.85 });
+    cents(putIn(y), { employee: 9_750, employer: 3_000 });
   });
 
   // A split year runs only the contribution steps of a working year. Its
