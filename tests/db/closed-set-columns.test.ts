@@ -132,7 +132,7 @@ describe("the closed-set table", () => {
     expect([...listed].sort()).toEqual([...typed, ...UNTYPED_CHECKED].sort());
   });
 
-  it("lets a value outside its set in only where Profiles → Retirement sets it again", () => {
+  it("lets a value outside its set in only where Profiles sets it again and the plan stops on it", () => {
     expect(
       CLOSED_SET_COLUMNS.filter((c) => c.hasScreen).map(
         (c) => `${c.table}.${c.column}`,
@@ -144,6 +144,7 @@ describe("the closed-set table", () => {
       "retirement_profiles.growth_choice",
       "retirement_profiles.return_source",
       "retirement_profiles.fi_spending",
+      "contribution_accounts.employer_match_type",
     ]);
   });
 

@@ -1,5 +1,6 @@
-/** The Portfolio Snapshot the page's runs start from; nothing to pick with fewer than two. In
- *  Adjust on the Projection tab, above the content on the other two. */
+/** The Portfolio Snapshot the page's runs start from; nothing to pick with fewer than two, unless
+ *  the saved pick can't be read: the plan waits on that, and Reset clears it. In Adjust on the
+ *  Projection tab, above the content on the other two. */
 import { Button } from "@/components/ui/button";
 import { SHOWING_LINE_LABELS } from "@/lib/config/display-labels/retirement-projection";
 import type { RouterOutputs } from "@/lib/trpc";
@@ -10,15 +11,18 @@ const LABEL = SHOWING_LINE_LABELS.snapshot;
 export function SnapshotPicker({
   snapshots,
   snapshotId,
+  unreadable,
   setSnapshotId,
   admin,
 }: {
   snapshots: RouterOutputs["netWorth"]["listSnapshotTotals"];
   snapshotId: number | null;
+  /** A pick is saved that isn't an id. */
+  unreadable: boolean;
   setSnapshotId: (id: number | null) => void;
   admin: boolean;
 }) {
-  if (snapshots.length <= 1) return null;
+  if (snapshots.length <= 1 && !unreadable) return null;
   return (
     <div className="flex items-center gap-2 print:hidden">
       <label className="text-muted text-xs">{LABEL}:</label>
@@ -38,7 +42,7 @@ export function SnapshotPicker({
           </option>
         ))}
       </select>
-      {admin && snapshotId != null && (
+      {admin && (snapshotId != null || unreadable) && (
         <Button
           variant="ghost"
           size="xs"

@@ -114,15 +114,19 @@ export function closedSetColumns(): ClosedSetColumn[] {
     ),
     ...columnsOf(s.netWorthAnnual, { fiSpending: FI_SPENDING_VALUES }),
     ...columnsOf(s.savingsGoals, { targetMode: TARGET_MODE_VALUES }),
-    ...columnsOf(s.contributionAccounts, {
-      parentCategory: parent,
-      accountType: categories,
-      taxTreatment: TAX_TREATMENT_VALUES,
-      employerMatchType: EMPLOYER_MATCH_TYPE_VALUES,
-      employerMatchTaxTreatment: MATCH_TAX_TREATMENT_VALUES,
-      hsaCoverageType: HSA_COVERAGE_TYPE_VALUES,
-      ownership: ACCOUNT_OWNERSHIP_VALUES,
-    }),
+    ...columnsOf(
+      s.contributionAccounts,
+      {
+        parentCategory: parent,
+        accountType: categories,
+        taxTreatment: TAX_TREATMENT_VALUES,
+        employerMatchType: EMPLOYER_MATCH_TYPE_VALUES,
+        employerMatchTaxTreatment: MATCH_TAX_TREATMENT_VALUES,
+        hsaCoverageType: HSA_COVERAGE_TYPE_VALUES,
+        ownership: ACCOUNT_OWNERSHIP_VALUES,
+      },
+      ["employerMatchType"],
+    ),
     ...columnsOf(s.portfolioAccounts, {
       parentCategory: parent,
       accountType: categories,

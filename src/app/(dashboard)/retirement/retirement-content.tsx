@@ -26,6 +26,7 @@ import { useActiveRetirementProfile } from "@/lib/hooks/use-active-retirement-pr
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { usePlanEngineInput } from "@/lib/hooks/use-plan-engine-input";
 import { useUser, isAdmin } from "@/lib/context/user-context";
+import { isUnreadableRowId } from "@/lib/utils/stored-integer";
 import { ProjectionCard } from "@/components/retirement-projection";
 import { ProfileSettingsBand } from "@/components/retirement/profile-settings-band";
 import { shownProfileName } from "@/components/retirement/profile-picker";
@@ -144,7 +145,7 @@ export function RetirementContent() {
     salaryProfileId: effectiveSalaryProfileId,
     snapshotId,
   } = plan.ids;
-  const [, setSnapshotId] = usePersistedSetting<number | null>(
+  const [savedSnapshotPick, setSnapshotId] = usePersistedSetting<number | null>(
     "retirement_snapshot_id",
     null,
   );
@@ -225,6 +226,7 @@ export function RetirementContent() {
     <SnapshotPicker
       snapshots={snapshots}
       snapshotId={snapshotId}
+      unreadable={isUnreadableRowId(savedSnapshotPick)}
       setSnapshotId={setSnapshotId}
       admin={admin}
     />

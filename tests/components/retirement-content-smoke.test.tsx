@@ -284,6 +284,26 @@ describe("RetirementContent smoke", () => {
     }
   });
 
+  it("offers the reset for a snapshot pick that can't be read, with nothing else to pick", async () => {
+    const { SnapshotPicker } =
+      await import("@/app/(dashboard)/retirement/snapshot-picker");
+    const setSnapshotId = vi.fn();
+    const picker = (unreadable: boolean) => (
+      <SnapshotPicker
+        snapshots={[]}
+        snapshotId={null}
+        unreadable={unreadable}
+        setSnapshotId={setSnapshotId}
+        admin
+      />
+    );
+    const { rerender } = renderWithApp(picker(false), { role: "admin" });
+    expect(screen.queryByLabelText("Portfolio Snapshot")).toBeNull();
+    rerender(picker(true));
+    fireEvent.click(screen.getByRole("button", { name: "Reset to latest" }));
+    expect(setSnapshotId).toHaveBeenCalledWith(null);
+  });
+
   it("keeps the Profile panel when the projection fails to render", async () => {
     const { RetirementContent } =
       await import("@/app/(dashboard)/retirement/retirement-content");
