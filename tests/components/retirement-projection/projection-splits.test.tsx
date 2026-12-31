@@ -31,6 +31,9 @@ vi.mock("recharts", () => ({
   YAxis: () => null,
   CartesianGrid: () => null,
   Tooltip: () => null,
+  ReferenceLine: ({ label }: { label?: { value?: string } }) => (
+    <span data-testid="chart-mark">{label?.value}</span>
+  ),
   ResponsiveContainer: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="responsive-container">{children}</div>
   ),
@@ -641,6 +644,30 @@ describe("ProjectionChart", () => {
     });
     render(<ProjectionChart state={s} />);
     expect(screen.getByText("Alice")).toBeInTheDocument();
+  });
+
+  it("the legend names a raise once, however many years have one", async () => {
+    const { ProjectionChart } =
+      await import("@/components/retirement-projection/projection-chart");
+    const result = {
+      ...chartResult,
+      projectionByYear: chartResult.projectionByYear.map((year, i) => ({
+        ...year,
+        phase: i < 5 ? "accumulation" : "decumulation",
+        strategyAction: i < 6 ? null : "increase",
+        ssIncome: 0,
+        totalWithdrawal: 40_000,
+        rmdAmount: 0,
+        rmdExcessAmount: 0,
+        reinvested: { rmd: 0, socialSecurity: 0 },
+      })),
+    };
+    render(<ProjectionChart state={baseMockState({ result })} />);
+    const marks = screen
+      .getAllByTestId("chart-mark")
+      .filter((mark) => mark.textContent === "▲");
+    expect(marks).toHaveLength(4);
+    expect(screen.getAllByText(/raise/)).toHaveLength(1);
   });
 
   describe("Example runs", () => {
