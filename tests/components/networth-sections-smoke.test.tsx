@@ -38,13 +38,21 @@ import {
 } from "@/lib/config/display-labels";
 import { socialSecurityMark } from "@/lib/config/display-labels/retirement-projection";
 import type { FiSpendingBasis } from "@/lib/pure/net-worth/fi-target";
+import type { ProjectionNotConfigured } from "@/lib/pure/simulation/not-configured";
 
 let projectedFi: {
   isLoading: boolean;
   hasProjection: boolean;
   isScenario: boolean;
+  notConfigured: ProjectionNotConfigured | null;
   fi: { year: number; age: number } | null;
-} = { isLoading: false, hasProjection: false, isScenario: false, fi: null };
+} = {
+  isLoading: false,
+  hasProjection: false,
+  isScenario: false,
+  notConfigured: null,
+  fi: null,
+};
 const ADMIN: AppUser = { role: "admin" };
 vi.mock("@/lib/hooks/use-dashboard-projection", () => ({
   useProjectedFiYear: () => projectedFi,
@@ -304,10 +312,26 @@ describe("FinancialIndependenceCard smoke", () => {
       isLoading: false,
       hasProjection: false,
       isScenario: false,
+      notConfigured: null,
       fi: null,
     };
     renderWithApp(<FinancialIndependenceCard {...baseProps} />, ADMIN);
     expect(screen.getByText("Set up retirement")).toBeInTheDocument();
+  });
+
+  it("asks for the one thing the projection waits for, with its link", () => {
+    projectedFi = {
+      isLoading: false,
+      hasProjection: false,
+      isScenario: false,
+      notConfigured: "no_growth_choice",
+      fi: null,
+    };
+    renderWithApp(<FinancialIndependenceCard {...baseProps} />, ADMIN);
+    expect(screen.queryByText("Set up retirement")).toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Choose what it grows at" }),
+    ).toHaveAttribute("href", expect.stringContaining("tab=retirement"));
   });
 
   it("says when the projection never reaches FI", () => {
@@ -315,6 +339,7 @@ describe("FinancialIndependenceCard smoke", () => {
       isLoading: false,
       hasProjection: true,
       isScenario: false,
+      notConfigured: null,
       fi: null,
     };
     renderWithApp(<FinancialIndependenceCard {...baseProps} />, ADMIN);
@@ -328,6 +353,7 @@ describe("FinancialIndependenceCard smoke", () => {
       isLoading: false,
       hasProjection: true,
       isScenario: false,
+      notConfigured: null,
       fi: { year: 2045, age: 55 },
     };
     renderWithApp(<FinancialIndependenceCard {...baseProps} />, ADMIN);
@@ -340,6 +366,7 @@ describe("FinancialIndependenceCard smoke", () => {
       isLoading: false,
       hasProjection: true,
       isScenario: false,
+      notConfigured: null,
       fi: null,
     };
     renderWithApp(
