@@ -31,6 +31,8 @@ export const SK_RETIREMENT_COASTFIRE_SIMULATION_AUTOLOAD =
   "retirement_coastfire_mc_autoload";
 export const SK_RETIREMENT_COMPARISON_EXPANDED =
   "retirement_comparison_expanded";
+/** Whether the Retirement page's Adjust panel stands open; unset = closed. */
+export const SK_RETIREMENT_ADJUST_OPEN = "retirement_adjust_open";
 /** The snapshot the Retirement page's runs start from (a row id); unset = the latest. */
 export const SK_RETIREMENT_SNAPSHOT_ID = "retirement_snapshot_id";
 /** Yearly growth of IRS contribution limits in projections (fraction, e.g. 0.02); unset → the
@@ -112,16 +114,12 @@ export const SK_TAX_DATA_SYNC_ENABLED = "tax_data_sync_enabled";
 /** The last community tax-data check: `{ at, result, detail? }`. */
 export const SK_TAX_DATA_LAST_CHECK = "tax_data_last_check";
 
-/** Onboarding finished (true), or the first-admin gate is open (false): first-run.ts. */
-export const SK_ONBOARDING_COMPLETED = "onboarding_completed";
-
 /** The Trials and Tax Mode every Simulation runs on: `{ numTrials?, taxMode? }` (run-settings.ts). */
 export const SK_SIMULATION_RUN_SETTINGS = "simulation_run_settings";
 
 // ── Chat (shapes and defaults: server/data/chat-settings.ts) ────────
-/** Every chat key's start. Only an admin writes them, but for the usage count, so a
- *  non-admin's restore keeps today's (installation-rows.ts). A key anyone can set
- *  takes another prefix. */
+/** Every chat key's start: a backup file that left them out keeps today's by it
+ *  (installation-rows.ts). */
 export const CHAT_SETTINGS_PREFIX = "chat_";
 export const SK_CHAT_ENABLED = "chat_enabled";
 /** The model in use, the models allowed and the effort: written only by

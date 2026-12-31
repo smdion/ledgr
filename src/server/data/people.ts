@@ -2,7 +2,6 @@ import { and, asc, eq, ne } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
-import { lockForTransaction } from "@/server/data/lock-row";
 import type { Reads } from "@/server/data/request-scope";
 
 /** Every person, ordered by id. Returns the thenable query builder, for `Promise.all`. */
@@ -30,13 +29,8 @@ export async function loadMarkedPrimaryPerson(reads: Reads) {
   return primary?.isPrimaryUser ? primary : null;
 }
 
-/** Taken first by a save that writes more than one person's row (marking a person primary), so such saves run one at a time and never lock rows crosswise. */
-export function lockPeopleRows(tx: DbOrTx): Promise<void> {
-  return lockForTransaction(tx, "people-rows");
-}
-
 /** A household has one primary person: a save that marks `personId` primary unmarks everyone
- *  else, in the save's transaction (after `lockPeopleRows`). */
+ *  else, in the save's transaction. */
 export async function clearOtherPrimaryPeople(
   tx: DbOrTx,
   personId: number,

@@ -228,10 +228,7 @@ function jsonbNote(key: string, input: SchemaDocInput): string {
   };
   if (shape?.shape) {
     parts.push(
-      `shape ${named(shape.shape, "shape")}` +
-        (shape.parsed === "nowhere"
-          ? ", parsed nowhere"
-          : `, parsed on ${shape.parsed ?? "?"}`),
+      `shape ${named(shape.shape, "shape")}, parsed on ${shape.parsed ?? "?"}`,
     );
   }
   if (shape?.reader)

@@ -18,14 +18,15 @@ import { snapshotAccountKey } from "@/lib/pure/accounts/portfolio";
 import { snapshotRowLabel } from "@/lib/pure/accounts/snapshot-row-label";
 import { TrendingUp, TrendingDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
 import { SettingsLink } from "@/components/ui/settings-link";
+import { TextAction } from "@/components/ui/text-action";
 import { PortfolioAccountsLink } from "@/components/portfolio/portfolio-accounts-link";
 import {
   AddSnapshotAccount,
   type SnapshotAccountDraft,
 } from "@/components/portfolio/add-snapshot-account";
 import { YearStartField } from "@/components/portfolio/year-start-field";
-import { hasPermission, useUser } from "@/lib/context/user-context";
 import { SimplefinFillNote } from "@/components/portfolio/simplefin-fill-note";
 import { SnapshotDateAndNotes } from "@/components/portfolio/snapshot-date-and-notes";
 import { SnapshotStartNote } from "@/components/portfolio/snapshot-start-note";
@@ -149,7 +150,7 @@ export function NewSnapshotForm({
   });
 
   const { data: snapshotTotals } = trpc.netWorth.listSnapshotTotals.useQuery();
-  // Hidden (no error shown) without the portfolio permission it needs.
+  // The form works without them, so a failed load shows no error.
   const { data: suggestions } =
     trpc.investments.listSnapshotSuggestions.useQuery(undefined, {
       retry: false,
@@ -248,8 +249,6 @@ export function NewSnapshotForm({
   };
 
   const [adding, setAdding] = useState<SnapshotAccountDraft | null>(null);
-  // Closing a year lists that year's accounts only. Saving a new one adds a performance account.
-  const canAdd = hasPermission(useUser(), "performance") && !closing;
 
   const savedRows = rows.filter(isSavedRow);
   const handleSave = () => {
@@ -311,20 +310,12 @@ export function NewSnapshotForm({
             .
           </span>
           <span className="flex shrink-0 gap-2">
-            <button
-              type="button"
-              onClick={resumeDraft}
-              className="font-semibold text-blue-700 hover:underline"
-            >
+            <TextAction tone="link" onClick={resumeDraft}>
               Resume
-            </button>
-            <button
-              type="button"
-              onClick={discardDraft}
-              className="text-blue-600 hover:underline"
-            >
+            </TextAction>
+            <TextAction tone="muted" onClick={discardDraft}>
               Discard
-            </button>
+            </TextAction>
           </span>
         </div>
       )}
@@ -337,21 +328,22 @@ export function NewSnapshotForm({
               : "Fill balances from your linked SimpleFIN accounts."}
           </span>
           {!filled && (
-            <button
+            <Button
               type="button"
+              variant="secondary"
+              size="xs"
               onClick={fillFromSimplefin}
-              className="rounded bg-blue-600 px-2 py-0.5 text-white hover:bg-blue-700"
             >
               Fill from SimpleFIN
-            </button>
+            </Button>
           )}
         </div>
       )}
       {form.takesLinked && suggestions && suggestions.unplaced.length > 0 && (
-        <div className="rounded border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900">
-          <p className="font-medium">
-            SimpleFIN shows money no part of this snapshot holds:
-          </p>
+        <Callout
+          tone="warn"
+          title="SimpleFIN shows money no part of this snapshot holds:"
+        >
           <ul className="mt-0.5 list-disc pl-4">
             {suggestions.unplaced.map((u) => {
               const pa = (perfAccounts ?? []).find(
@@ -379,7 +371,7 @@ export function NewSnapshotForm({
             />
             .
           </p>
-        </div>
+        </Callout>
       )}
 
       {!closing && (
@@ -559,7 +551,8 @@ export function NewSnapshotForm({
             );
           },
         )}
-        {canAdd && isReady && question !== undefined && (
+        {/* Closing a year lists that year's accounts only. */}
+        {!closing && isReady && question !== undefined && (
           <AddSnapshotAccount
             owners={people ?? []}
             accounts={perfAccounts ?? []}
@@ -601,22 +594,14 @@ export function NewSnapshotForm({
         )}
         <div className="flex-1" />
         {draftSavedAt != null && (
-          <button
-            type="button"
-            onClick={discardDraft}
-            className="text-muted px-2 py-1.5 text-sm hover:text-red-600"
-          >
+          <TextAction tone="danger" onClick={discardDraft}>
             Discard draft
-          </button>
+          </TextAction>
         )}
-        <button
-          type="button"
-          onClick={onClose}
-          className="text-muted hover:text-primary border-strong rounded border px-3 py-1.5 text-sm"
-        >
+        <Button type="button" variant="secondary" onClick={onClose}>
           {closing ? "Cancel" : "Close"}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           onClick={handleSave}
           disabled={
@@ -629,14 +614,13 @@ export function NewSnapshotForm({
             ) ||
             savedRows.length === 0
           }
-          className="rounded bg-blue-600 px-4 py-1.5 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
         >
           {createMutation.isPending
             ? "Saving..."
             : closing
               ? "Save and continue"
               : "Save Snapshot"}
-        </button>
+        </Button>
       </div>
 
       {(createMutation.error ?? form.error) && (

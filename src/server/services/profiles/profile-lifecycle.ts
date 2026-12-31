@@ -1,6 +1,5 @@
 // Create, duplicate, delete and make active for Contribution, Salary and
-// Retirement Profiles, each kind keeping its router's own rules. Permission
-// checks stay in each router's procedure type.
+// Retirement Profiles, each kind keeping its router's own rules.
 import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
@@ -24,7 +23,7 @@ import {
 } from "@/server/services/profiles/plans";
 import { assertNoYearUses } from "@/server/services/profiles/salary-changes";
 import { upsertSetting } from "@/server/data/settings";
-import { lockPickedProfile, lockProfileChoices } from "@/server/data/lock-row";
+import { lockPickedProfile } from "@/server/data/lock-row";
 import {
   ACTIVE_SETTING_KEY,
   activeProfileIdFrom,
@@ -262,7 +261,6 @@ export function deleteProfile(
   id: number,
 ): Promise<Ack> {
   return db.transaction(async (tx) => {
-    await lockProfileChoices(tx);
     const activeSettingRows = await tx
       .select()
       .from(schema.appSettings)

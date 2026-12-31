@@ -181,7 +181,7 @@ export async function switchProfileLimitWarning(
   if (check.profileId === (await activeProfileId(db, "contribution")))
     return null;
   const thisYear = asOf.getFullYear();
-  const [switchRows, profiles, retirementYear] = await Promise.all([
+  const [switchRows, profiles, withdrawalsStartYear] = await Promise.all([
     db
       .select({
         year: schema.retirementSalaryOverrides.projectionYear,
@@ -194,7 +194,7 @@ export async function switchProfileLimitWarning(
     householdWithdrawalsStart(db, asOf),
   ]);
   const lastWorkingYear =
-    retirementYear !== null ? retirementYear - 1 : thisYear;
+    withdrawalsStartYear !== null ? withdrawalsStartYear - 1 : thisYear;
   // Rows naming a profile that still exists (as the projection reads them).
   const profileIds = new Set(profiles.map((p) => p.id));
   const contribSwitches = switchRows.filter(

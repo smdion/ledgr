@@ -4,6 +4,7 @@
 "use client";
 
 import { HelpTip } from "@/components/ui/help-tip";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { HEALTHCARE_TIPS } from "@/lib/config/display-labels/retirement-help";
 import { RunBadge } from "../run-badge";
 import type { Settings, UpsertSettingsMutation, IsEditable } from "./types";
@@ -23,9 +24,7 @@ export function HealthcareSection({
   return (
     <div className="bg-surface-sunken rounded-lg p-3">
       <div className="mb-2 flex items-center gap-2">
-        <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
-          Healthcare
-        </h4>
+        <SectionHeading>Healthcare</SectionHeading>
         <RunBadge both />
         <div className="flex-1 border-t" />
       </div>

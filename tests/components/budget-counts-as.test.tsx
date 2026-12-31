@@ -139,7 +139,7 @@ describe("Budget table, Counts as", () => {
     expect(screen.queryByRole("button", { name: /^Brokerage/ })).toBeNull();
   });
 
-  it("is plain text without Budget access", () => {
+  it("is plain text for a viewer", () => {
     show({ canEdit: false });
     expect(screen.getByText("Transportation")).toBeInTheDocument();
     expect(screen.getByText("Not sorted")).toBeInTheDocument();

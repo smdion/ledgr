@@ -7,8 +7,9 @@
 
 import React, { useRef, useState, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
-import { useUser, isAdmin, hasPermission } from "@/lib/context/user-context";
+import { useUser, isAdmin } from "@/lib/context/user-context";
 import { HelpTip } from "@/components/ui/help-tip";
+import { TextAction } from "@/components/ui/text-action";
 import { CollapsibleSection } from "@/components/ui/collapsible-section";
 import {
   PERF_CATEGORY_RETIREMENT,
@@ -34,8 +35,6 @@ import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 export function ContributionAccountsSettings() {
   const user = useUser();
   const admin = isAdmin(user);
-  const canEditAccounts = hasPermission(user, "performance");
-  const canEditSubAccounts = hasPermission(user, "portfolio");
   const { data: people } = trpc.people.list.useQuery();
   const { data: jobs } = trpc.jobs.list.useQuery();
   const { data: contribs } = trpc.contribution.accounts.list.useQuery();
@@ -43,18 +42,13 @@ export function ContributionAccountsSettings() {
     trpc.performance.performanceAccounts.list.useQuery();
   const { data: latestSnap } =
     trpc.netWorth.portfolioSnapshots.getLatest.useQuery();
-  // SimpleFIN detail per account, asked only with the portfolio permission
-  // these procedures check.
-  const canReadFeeds = hasPermission(user, "portfolio");
+  // SimpleFIN detail per account.
   const { data: insights } = trpc.investments.computeAccountInsights.useQuery(
     undefined,
-    { enabled: canReadFeeds, retry: false },
+    { retry: false },
   );
   const { data: holdingsOverview } =
-    trpc.investments.getHoldingsOverview.useQuery(undefined, {
-      enabled: canReadFeeds,
-      retry: false,
-    });
+    trpc.investments.getHoldingsOverview.useQuery(undefined, { retry: false });
   const insightByPerfId = useMemo(
     () => new Map((insights ?? []).map((i) => [i.performanceAccountId, i])),
     [insights],
@@ -229,14 +223,13 @@ export function ContributionAccountsSettings() {
               "An account card's collapsible sections:",
               <>
                 <strong>Account Settings</strong> — Edit name, owner, category,
-                institution. Danger zone (close/delete) is hidden by default.
-                {!canEditAccounts && " It shows with Performance access."}
+                institution. Danger zone (close/delete) is hidden by
+                default.{" "}
               </>,
               <>
                 <strong>Sub-Accounts</strong> — Tax-type breakdowns from your
                 latest snapshot (Roth, Traditional, etc.).
-                {canEditSubAccounts &&
-                  " You can add, deactivate, or change owners here."}
+                {admin && " You can add, deactivate, or change owners here."}
               </>,
               <>
                 <strong>Contributions</strong> — Paycheck rules (how much you
@@ -266,12 +259,8 @@ export function ContributionAccountsSettings() {
         />
 
         <div>
-          {canEditAccounts && (
-            <AddAccountButton
-              canAddSubAccounts={canEditSubAccounts}
-              canAddContributions={admin}
-              onClick={() => setCreatingAccount(true)}
-            />
+          {admin && (
+            <AddAccountButton onClick={() => setCreatingAccount(true)} />
           )}
 
           {creatingAccount && (
@@ -319,17 +308,15 @@ export function ContributionAccountsSettings() {
                   )
                 }
                 onPerfUpdate={
-                  canEditAccounts
-                    ? (updates) => handlePerfUpdate(pa, updates)
-                    : undefined
+                  admin ? (updates) => handlePerfUpdate(pa, updates) : undefined
                 }
                 onContributionUpdate={admin ? handleContribUpdate : undefined}
                 onDelete={
-                  canEditAccounts
+                  admin
                     ? () => {
                         if (
                           confirm(
-                            `Delete this account? Linked contributions will be unlinked.${admin ? "" : " Only an admin can link them again."}`,
+                            "Delete this account? Linked contributions will be unlinked.",
                           )
                         ) {
                           deletePerfMut.mutate({ id: pa.id });
@@ -350,7 +337,7 @@ export function ContributionAccountsSettings() {
                     : undefined
                 }
                 onSubAccountUpdate={
-                  canEditSubAccounts
+                  admin
                     ? (id, updates) =>
                         updatePortfolioAccountMut.mutate({
                           id,
@@ -365,7 +352,7 @@ export function ContributionAccountsSettings() {
                     : undefined
                 }
                 onCreateSubAccount={
-                  canEditSubAccounts && latestSnap
+                  admin && latestSnap
                     ? (data) =>
                         createPortfolioAccountMut.mutate({
                           ...data,
@@ -386,14 +373,14 @@ export function ContributionAccountsSettings() {
 
           {closedAccounts.length > 0 && (
             <div className="mt-3 border-t pt-2">
-              <button
+              <TextAction
+                tone="muted"
                 onClick={() => setShowClosed(!showClosed)}
-                className="text-muted hover:text-secondary text-xs"
               >
                 {showClosed ? "Hide" : "Show"} {closedAccounts.length} closed
                 account
                 {closedAccounts.length > 1 ? "s" : ""}
-              </button>
+              </TextAction>
             </div>
           )}
         </div>

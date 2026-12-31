@@ -1,8 +1,16 @@
 import { Button } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { TextAction } from "@/components/ui/text-action";
 import { formatCurrency } from "@/lib/utils/format";
 import type { ExtraPaycheckRule } from "@/lib/db/schema-pg";
-import { projectedNetPay } from "@/lib/pure/paycheck/net-pay-growth";
+import { extraPaycheckIn } from "@/lib/pure/paycheck/extra-paycheck-pay";
 import { fmt, type YearlyGrowth } from "./extra-paycheck-growth";
+
+/** Where an extra paycheck can go. */
+export const EXTRA_PAYCHECK_OPTIONS = [
+  { value: "savings", label: "Savings" },
+  { value: "budget", label: "Budget" },
+] as const;
 
 export function RuleFormActions({
   saveForm,
@@ -135,22 +143,20 @@ export function RuleFormFields({
             />
             <span className="text-caption text-muted">%</span>
             {addForm.splits.length > 1 && (
-              <button
+              <TextAction
+                tone="danger"
                 onClick={() => removeSplit(si)}
-                className="text-faint text-xs transition-colors hover:text-red-600"
+                aria-label="Remove fund"
               >
                 ×
-              </button>
+              </TextAction>
             )}
           </div>
         ))}
         <div className="flex items-center justify-between">
-          <button
-            onClick={addSplit}
-            className="text-xs text-blue-600 hover:text-blue-700"
-          >
+          <TextAction tone="link" onClick={addSplit}>
             + add fund
-          </button>
+          </TextAction>
           <span
             className={`text-caption tabular-nums ${
               Math.abs(splitTotal - 100) < 0.01
@@ -168,16 +174,17 @@ export function RuleFormFields({
 
 export function RuleTable({
   rules,
-  baseNetPayDisplay,
-  baseYearDisplay,
+  netPay,
+  thisYear,
   yearlyGrowth,
   goals,
   openEdit,
   deleteRule,
 }: {
   rules: ExtraPaycheckRule[];
-  baseNetPayDisplay: number | null;
-  baseYearDisplay: number;
+  /** Net pay per check today; null when there is none. */
+  netPay: number | null;
+  thisYear: number;
   yearlyGrowth: YearlyGrowth;
   goals: { id: number; name: string }[];
   openEdit: (index: number) => void;
@@ -189,7 +196,7 @@ export function RuleTable({
       {rules.length > 0 && (
         <table className="w-full border-collapse text-xs">
           <thead>
-            <tr className="border-subtle text-faint border-b">
+            <tr className="border-subtle text-muted border-b">
               <th className="py-1 pr-2 text-left font-medium">From</th>
               <th className="py-1 pr-2 text-left font-medium">To</th>
               <th className="py-1 pr-2 text-left font-medium">Routing</th>
@@ -199,14 +206,12 @@ export function RuleTable({
           </thead>
           <tbody>
             {rules.map((rule, index) => {
-              const ruleYear = parseInt(rule.from.slice(0, 4));
               const netPerCheck =
-                baseNetPayDisplay === null
+                netPay === null
                   ? null
-                  : projectedNetPay(
-                      baseNetPayDisplay,
-                      ruleYear,
-                      baseYearDisplay,
+                  : extraPaycheckIn(
+                      rule.from,
+                      { netPay, thisYear },
                       yearlyGrowth,
                     );
               return (
@@ -235,18 +240,20 @@ export function RuleTable({
                       : formatCurrency(netPerCheck)}
                   </td>
                   <td className="py-1 text-right">
-                    <button
+                    <TextAction
+                      tone="link"
                       onClick={() => openEdit(index)}
-                      className="mr-2 text-xs text-blue-600 hover:text-blue-700"
+                      className="mr-2"
                     >
                       Edit
-                    </button>
-                    <button
+                    </TextAction>
+                    <TextAction
+                      tone="danger"
                       onClick={() => deleteRule(index)}
-                      className="text-faint text-xs transition-colors hover:text-red-600"
+                      aria-label="Delete rule"
                     >
                       ×
-                    </button>
+                    </TextAction>
                   </td>
                 </tr>
               );
@@ -277,35 +284,21 @@ export function RoutingDestination({
   return (
     <>
       <span className="text-caption text-muted">Extra paycheck goes to:</span>
-      <div className="border-default text-caption inline-flex overflow-hidden rounded border">
-        <button
-          onClick={() =>
-            rules.length > 0
-              ? setEnabledMutation.mutate({ jobId: job.id, enabled: true })
-              : openAdd()
-          }
-          className={`px-2 py-1 ${
-            !budgetMode
-              ? "bg-blue-600 text-white"
-              : "bg-surface-primary text-muted hover:text-primary"
-          }`}
-        >
-          Savings
-        </button>
-        <button
-          onClick={() =>
-            rules.length > 0 &&
-            setEnabledMutation.mutate({ jobId: job.id, enabled: false })
-          }
-          className={`px-2 py-1 ${
-            budgetMode
-              ? "bg-blue-600 text-white"
-              : "bg-surface-primary text-muted hover:text-primary"
-          }`}
-        >
-          Budget
-        </button>
-      </div>
+      <SegmentedControl
+        ariaLabel="Extra paycheck goes to"
+        value={budgetMode ? "budget" : "savings"}
+        options={EXTRA_PAYCHECK_OPTIONS}
+        // With no rules yet, Savings is chosen and a click on it opens the first one.
+        reselect
+        onChange={(goesTo) => {
+          if (rules.length > 0)
+            setEnabledMutation.mutate({
+              jobId: job.id,
+              enabled: goesTo === "savings",
+            });
+          else if (goesTo === "savings") openAdd();
+        }}
+      />
       {setEnabledMutation.isPending && (
         <span className="text-caption text-faint">Saving…</span>
       )}

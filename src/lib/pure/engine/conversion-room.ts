@@ -1,15 +1,14 @@
 /** A Roth conversion's room this year: the bracket target it fills to and the income under that target's top. */
 import { roundToCents } from "../../utils/math";
 import { incomeCapForMarginalRate } from "./tax-estimation";
-import type { WithholdingBracket } from "./tax-estimation";
+import type { RateTableRow } from "@/lib/pure/tax/rate-tables";
 import { getAllCategories } from "../../config/account-types";
 import type {
   AccountBalances,
   TaxBuckets,
 } from "../accounts/account-balances.types";
 import type { NonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
-import type { ConversionIncome } from "./conversion-income";
-import { largestUnder } from "./conversion-tax";
+import { largestConversion, type ConversionIncome } from "./conversion-income";
 
 /** The Traditional money a conversion can draw on: the pre-tax balance less Portfolio-parented
  *  Traditional, which isn't retirement money. */
@@ -37,8 +36,8 @@ export const conversionRate = (
 ) => config.rothConversionTarget ?? taxRates.rothConversionTarget;
 
 /** What routing's conversion reservation reads, as `performRothConversion` resolves it: the
- *  target (the rate, else the bracket target; the year's first), whether the year converts
- *  (`conversionOff` on the rate), and the Traditional it can draw on before this year's draws. */
+ *  target (the rate, else the bracket target; the year's first), and, when the year converts
+ *  (`conversionOff` on the rate), the Traditional it can draw on before this year's draws. */
 export function conversionRoutingInputs(
   config: { rothConversionTarget?: number; rothBracketTarget?: number },
   taxRates: {
@@ -53,8 +52,10 @@ export function conversionRoutingInputs(
     rate ?? config.rothBracketTarget ?? taxRates.rothBracketTarget;
   return {
     conversionTarget,
-    conversionsEnabled: taxRates.enableRothConversions && !conversionOff(rate),
-    conversionSource: convertiblePreTax(...source),
+    conversion:
+      taxRates.enableRothConversions && !conversionOff(rate)
+        ? { source: convertiblePreTax(...source) }
+        : undefined,
   };
 }
 
@@ -62,19 +63,23 @@ interface ConversionRoomInput {
   /** The conversion rate (`conversionRate`; never 0 here: 0 opts out before). */
   configTarget: number | undefined;
   rothBracketTarget: number | undefined;
+  /** The Traditional money there is to convert (`convertiblePreTax`). */
+  convertible: number;
   yearTaxableIncome: number;
   /** The income a conversion adds, the benefits it makes taxable included. */
   income: Pick<ConversionIncome, "ordinary" | "within">;
-  /** The gains a conversion's tax sale realizes (`conversionSaleGains`); the benefits they make
+  /** The gains a conversion's tax sale realizes (`conversionTaxOf`); the benefits they make
    *  taxable fill the band too (`income.ordinary`), the gains themselves are taxed above it. */
-  saleGainsAt: ((conversion: number) => number) | undefined;
-  taxBrackets: WithholdingBracket[];
+  saleGainsAt: (conversion: number) => number;
+  taxBrackets: RateTableRow[];
   standardDeduction?: number;
 }
 
-/** The conversion that fills the target's room, in cents (≥ 0). Null when there is no target. */
+/** The conversion that fills the target's room (≥ 0), at most `convertible`. Null when there is no
+ *  target. */
 export function conversionRoomFor(input: ConversionRoomInput): number | null {
   const {
+    convertible,
     yearTaxableIncome,
     income,
     saleGainsAt,
@@ -93,9 +98,10 @@ export function conversionRoomFor(input: ConversionRoomInput): number | null {
       ) - yearTaxableIncome,
     ),
   );
-  // The sale's benefits only add income, so the room is at most the conversion's alone; the top
-  // bracket's room has no top to search below.
-  const alone = income.within(limit);
-  if (!saleGainsAt || !Number.isFinite(alone)) return alone;
-  return largestUnder(alone, (c) => income.ordinary(c, saleGainsAt(c)), limit);
+  // The sale's benefits only add income, so the room is at most the conversion's alone, which needs
+  // no tax priced; with no benefits left to tax, that one stands.
+  return largestConversion(
+    income.within(limit, convertible),
+    (c) => income.ordinary(c, saleGainsAt(c)) <= limit,
+  );
 }

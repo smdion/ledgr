@@ -8,7 +8,8 @@ import type { PortfolioTaxType } from "./enum-values";
 export type BalanceStructure =
   "roth_traditional" | "single_bucket" | "basis_tracking";
 
-/** How withdrawals from this account type are taxed. */
+/** How withdrawals from this account type are taxed: as income (its Roth side aside), not at all
+ *  (an HSA's, spent on medical costs), or as a sale, on the gain alone. */
 type WithdrawalTaxType = "income" | "none" | "capital_gains";
 
 /** Display grouping for paycheck/contribution views. */
@@ -21,10 +22,19 @@ export type EmployerMoneyKind = "match" | "discount";
 // IRS limit key mapping
 // ---------------------------------------------------------------------------
 
-type IrsLimitKeys = {
+/** Extra money allowed on top of the base limit at these ages (reached by Dec 31). */
+export type CatchUp = {
+  fromAge: number;
+  /** The last age it applies at; null when it has no end. */
+  toAge: number | null;
+  key: string;
+};
+
+export type IrsLimitKeys = {
   base: string;
-  catchup: string;
-  superCatchup?: string;
+  /** Narrower ages after wider ones: the last entry an age fits is the one it gets, so the larger
+   *  catch-up at 60 to 63 (SECURE 2.0) replaces the one from 50. */
+  catchUps: readonly CatchUp[];
   coverageVariant?: string; // e.g. HSA family vs individual
   /** IRC 415(c) total-additions limit (employee + employer + after-tax) for
    *  employer plans — what's left is after-tax ("mega backdoor") room. */
@@ -109,19 +119,18 @@ export type AccountTypeConfig = {
    *  & HSA), else null. Step 6 (max out retirement) isn't a type property:
    *  it covers every account in the Retirement parent category. */
   fooStep: 5 | null;
-  /** Age at which catchup contributions begin (null = no catchup). */
-  catchupAge: number | null;
-  /** Age range for super-catchup (SECURE 2.0), e.g. [60, 63]. null = no super-catchup. */
-  superCatchupAgeRange: readonly [number, number] | null;
 
   // --- Prior-year contributions ---
   /** Whether contributions can be designated for the prior tax year (IRS window: Jan 1 – ~Apr 15). */
   supportsPriorYearContrib: boolean;
 
   // --- Routing ---
+  /** Where money with no other home lands: required withdrawals not spent, lump sums. How its
+   *  sales are taxed is `withdrawalTaxType`. */
   isOverflowTarget: boolean;
+  /** Its Retirement money pays the tax on a Roth conversion. */
+  paysConversionTax: boolean;
   fixedContribScalesWithSalary: boolean;
-  generateOverflowWarnings: boolean;
   defaultWithdrawalSplit: number;
   /** Position in the default withdrawal order (lowest drawn first). */
   decumulationRank: number;
@@ -138,20 +147,11 @@ export type AccountTypeConfig = {
    *  whether the money is for retirement, so creating one asks, with no default. */
   parentCategory: "Retirement" | "Portfolio" | null;
   displayGroup: DisplayGroup;
-  participatesInEngine: boolean;
-  engineParent: string | null; // sub-types roll up (ESPP → brokerage)
 
   // --- UI ---
   colors: ColorSet;
   /** Chart hex (Recharts/SVG): the standard and the lighter Roth shade. */
   chartHex: { standard: string; roth: string };
-  employerMatchLabel: string;
-  hasDiscountBar: boolean;
-  /** employer_contributions as real cash ("match") or a purchase-price discount ("discount",
-   *  e.g. ESPP). Says what a typed percent is worth (computeEmployerMatch) and drives the
-   *  cash-basis (gainLoss + employerContributions) annotations; hasDiscountBar only controls
-   *  progress-bar rendering. */
-  employerContribKind: EmployerMoneyKind;
   subTypeOptions: readonly string[];
   /** The sub-type (one of subTypeOptions) that holds employer match money,
    *  when the plan tracks it as its own part. Used to place estimated new
@@ -169,6 +169,10 @@ export type AccountTypeConfig = {
         description: string;
         hasDiscountBar: boolean;
         employerMatchLabel: string;
+        /** employer_contributions as real cash ("match") or a purchase-price discount ("discount",
+         *  e.g. ESPP). Says what a typed percent is worth (computeEmployerMatch) and drives the
+         *  cash-basis (gainLoss + employerContributions) annotations; hasDiscountBar only
+         *  controls progress-bar rendering. */
         employerContribKind: EmployerMoneyKind;
         colors: ColorSet;
       }

@@ -50,7 +50,7 @@ export function retiree(h: Retiree): ProjectionInput {
     {
       currentAge: AGE,
       birthYear: BIRTH_YEAR,
-      retirementYear: 2026,
+      withdrawalsStartYear: 2026,
       projectionEndYear: 2026 + h.years - 1,
       asOfDate: SIM_AS_OF,
       annualExpenses: h.spend,

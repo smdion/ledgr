@@ -119,13 +119,11 @@
     {
       "why": "Single fixture files, each with its tests.",
       "paths": [
-        "tests/fixtures/extra-paycheck-materializer-rows.json",
         "tests/fixtures/known-schema-versions-v0.10.0.json",
         "tests/fixtures/profile-lifecycle-rows.json",
         "tests/fixtures/v08-migration-hashes-v0.10.1.json"
       ],
       "tests": [
-        "tests/server/services/budget/extra-paycheck-materializer-rows.test.ts",
         "tests/db/known-schema-versions.test.ts",
         "tests/routers/profile-lifecycle-rows.test.ts",
         "tests/db/squashed-lines.test.ts"

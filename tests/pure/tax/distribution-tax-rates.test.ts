@@ -9,9 +9,9 @@ import { buildDistributionTaxRates } from "@/lib/pure/tax/distribution-tax-rates
 import { readTaxMultiplier } from "@/lib/pure/tax/tax-multiplier";
 import { MAX_TAX_MULTIPLIER } from "@/lib/constants";
 import {
+  shippedRateTable,
   shippedTaxTables,
   taxDataLimitMap,
-  taxDataWithholding,
 } from "../../helpers/tax-data";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 
@@ -65,9 +65,9 @@ describe("buildDistributionTaxRates", () => {
     const r = buildDistributionTaxRates({
       ...base,
       bracketData: [
-        { threshold: 20000, baseWithholding: 0, rate: 0.1 },
-        { threshold: 90000, baseWithholding: 2000, rate: 0.12 },
-        { threshold: Infinity, baseWithholding: 10400, rate: 0.22 },
+        { threshold: 20000, baseTax: 0, rate: 0.1 },
+        { threshold: 90000, baseTax: 2000, rate: 0.12 },
+        { threshold: Infinity, baseTax: 10400, rate: 0.22 },
       ],
     });
     expect(r.traditionalFallbackRate).toBeGreaterThan(0);
@@ -77,9 +77,9 @@ describe("buildDistributionTaxRates", () => {
 
   describe("the brokerage rate goal draws price their gains at, under the tax multiplier", () => {
     const brackets = [
-      { threshold: 20000, baseWithholding: 0, rate: 0.1 },
-      { threshold: 90000, baseWithholding: 2000, rate: 0.12 },
-      { threshold: Infinity, baseWithholding: 10400, rate: 0.22 },
+      { threshold: 20000, baseTax: 0, rate: 0.1 },
+      { threshold: 90000, baseTax: 2000, rate: 0.12 },
+      { threshold: Infinity, baseTax: 10400, rate: 0.22 },
     ];
     const rates = (taxMultiplier: string) =>
       buildDistributionTaxRates({
@@ -221,12 +221,7 @@ describe("answer key: buildDistributionTaxRates per status, shipped 2026 limits"
       annualExpensesVal: spending,
       filingStatus,
       limitsMap: limits2026,
-      bracketData: taxDataWithholding().find(
-        (t) =>
-          t.taxYear === 2026 &&
-          t.filingStatus === filingStatus &&
-          !t.w4Checkbox,
-      )!.brackets,
+      bracketData: shippedRateTable(filingStatus),
       ltcgBracketData: tables.ltcgBrackets,
       irmaaBracketData: tables.irmaaBrackets,
     });

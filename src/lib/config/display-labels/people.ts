@@ -1,10 +1,9 @@
 // People labels: what Settings → People says about the household's people.
 
-import { remedyText, type CanTake, type Remedy } from "./remedy";
+import { remedyText, type Remedy } from "./remedy";
 
 /** Picking the primary person: a person save (`people.update`, admin only). */
 const PICK_PRIMARY_PERSON: Remedy = {
-  gate: "admin",
   how: "To use someone else, edit them and save with Primary User checked: that clears it on everyone else.",
   what: "pick another",
 };
@@ -14,7 +13,7 @@ const PICK_PRIMARY_PERSON: Remedy = {
 export function manyPrimaryPeopleNote(
   readName: string,
   otherNames: readonly string[],
-  canTake: CanTake,
+  canTake: boolean,
 ): string {
   const names = [readName, ...otherNames];
   const listed = `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;

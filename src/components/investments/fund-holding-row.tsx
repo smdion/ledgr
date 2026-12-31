@@ -10,7 +10,10 @@ import { TickerLink } from "./ticker-link";
 import { adviseStandIn } from "@/lib/pure/advice/standin-advice";
 import { useState } from "react";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { Button } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
+import { TextAction } from "@/components/ui/text-action";
 import { Tooltip } from "@/components/ui/tooltip";
 import {
   formatCurrency,
@@ -240,10 +243,11 @@ export function HoldingRow({
   editable,
 }: {
   h: Holding;
-  /** Show the household's controls (Portfolio); read-only elsewhere. */
+  /** Show an admin's controls (Portfolio); read-only elsewhere. */
   editable: boolean;
 }) {
   const utils = trpc.useUtils();
+  const canAnswer = isAdmin(useUser());
   const [editing, setEditing] = useState(false);
   const [replacingStandIn, setReplacingStandIn] = useState(false);
   const refresh = () => utils.investments.invalidate();
@@ -291,30 +295,27 @@ export function HoldingRow({
           <span className="text-amber-600">· facts over 15 months old</span>
         )}
         {editable && (
-          <button
-            className="hover:text-primary underline"
-            onClick={() => setEditing(!editing)}
-          >
+          <TextAction tone="link" onClick={() => setEditing(!editing)}>
             {editing ? "close" : "edit facts"}
-          </button>
+          </TextAction>
         )}
         {editable && h.factsBasis === "standin" && !h.standInPending && (
-          <button
-            className="hover:text-primary underline"
+          <TextAction
+            tone="link"
             disabled={reject.isPending}
             onClick={() => reject.mutate({ securityId: h.securityId })}
           >
             stop using stand-in
-          </button>
+          </TextAction>
         )}
         {editable && h.factsBasis === "none" && (
-          <button
-            className="hover:text-primary underline"
+          <TextAction
+            tone="link"
             disabled={find.isPending}
             onClick={() => find.mutate({ securityId: h.securityId })}
           >
             {find.isPending ? "looking…" : "look for a stand-in again"}
-          </button>
+          </TextAction>
         )}
       </div>
       {find.isSuccess && !find.data.suggestion && (
@@ -323,7 +324,7 @@ export function HoldingRow({
           instead.
         </p>
       )}
-      {!editable && h.standInPending && (
+      {!editable && canAnswer && h.standInPending && (
         <p className="text-caption mt-0.5 text-amber-700 dark:text-amber-400">
           A possible stand-in fund needs your OK —{" "}
           <PortfolioAccountsLink className="underline" />, this account.
@@ -397,100 +398,108 @@ function StandInPrompt({
         .join(", ")
     : null;
   return (
-    <div className="mt-1 space-y-1 rounded bg-amber-50 p-2 text-amber-900">
-      <p>
-        SEC has no filings for this fund (plan-only funds don&apos;t file with
-        SEC). By name it looks like{" "}
-        <span className="font-medium">{h.factsSeriesName}</span>, a registered
-        fund that likely follows the same strategy.
-      </p>
-      {preview?.error && (
-        <p className="text-caption text-red-700 dark:text-red-400">
-          The last check of that fund&apos;s filings failed ({preview.error}).
-          {preview.coverage !== null || preview.expenseRatio !== null
-            ? " Showing what was found before."
-            : ""}
-        </p>
-      )}
-      {check.data?.stoppedBySec && (
-        <p className="text-caption">
-          SEC asked Ledgr to slow down — try again later.
-        </p>
-      )}
-      {check.data && check.data.errors.length > 0 && (
-        <p className="text-caption text-red-700 dark:text-red-400">
-          {check.data.errors.join("; ")}
-        </p>
-      )}
-      {advice.mix === "checking" ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <span>
-            Ledgr hasn&apos;t checked that fund&apos;s own filings yet.
-          </span>
-          <Button
-            size="xs"
-            variant="secondary"
-            disabled={check.isPending}
-            onClick={() => check.mutate({ securityId: h.securityId })}
-          >
-            {check.isPending ? "Checking…" : "Check now"}
-          </Button>
-        </div>
-      ) : (
+    <Callout tone="warn" className="mt-1">
+      <div className="space-y-1">
         <p>
-          {preview!.coverage === null
-            ? "That fund files no holdings report, so its mix can't be checked."
-            : `Its filings explain ${formatPercent(preview!.coverage, 0)} of what it holds${mix ? ` (${mix})` : ""}${preview!.asOf ? `, as of ${shortDay(preview!.asOf)}` : ""}.`}
-          {preview!.expenseRatio !== null &&
-            ` Its cheapest share class costs ${formatPercent(preview!.expenseRatio, 2)} a year — a retail fee, not your plan's.`}
+          SEC has no filings for this fund (plan-only funds don&apos;t file with
+          SEC). By name it looks like{" "}
+          <span className="font-medium">{h.factsSeriesName}</span>, a registered
+          fund that likely follows the same strategy.
         </p>
-      )}
-      {advice.mix === "use" && (
-        <p className="font-medium">
-          Recommended: use it for the mix, then enter your plan&apos;s own fee.
-        </p>
-      )}
-      {advice.mix === "enter" && (
-        <p className="font-medium">
-          Recommended: enter this fund&apos;s mix and fee yourself
-          {advice.coverage !== null
-            ? ` — the stand-in's filings only explain ${formatPercent(advice.coverage, 0)} of it`
-            : ""}
-          .
-        </p>
-      )}
-      <p className="text-caption">{PLAN_DOCS}</p>
-      <div className="flex flex-wrap gap-2">
-        {advice.mix === "enter" ? (
-          <>
-            <Button
-              size="xs"
-              variant="primary"
-              disabled={busy}
-              onClick={onEnterOwn}
-            >
-              Enter from my plan&apos;s documents
-            </Button>
-            <Button size="xs" variant="ghost" disabled={busy} onClick={onUse}>
-              Use it anyway
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button size="xs" variant="primary" disabled={busy} onClick={onUse}>
-              {busy ? "Fetching…" : "Use it"}
-            </Button>
-            <Button
-              size="xs"
-              variant="ghost"
-              disabled={busy}
-              onClick={onEnterOwn}
-            >
-              Not a match — I&apos;ll enter it
-            </Button>
-          </>
+        {preview?.error && (
+          <p className="text-caption text-red-700 dark:text-red-400">
+            The last check of that fund&apos;s filings failed ({preview.error}).
+            {preview.coverage !== null || preview.expenseRatio !== null
+              ? " Showing what was found before."
+              : ""}
+          </p>
         )}
+        {check.data?.stoppedBySec && (
+          <p className="text-caption">
+            SEC asked Ledgr to slow down — try again later.
+          </p>
+        )}
+        {check.data && check.data.errors.length > 0 && (
+          <p className="text-caption text-red-700 dark:text-red-400">
+            {check.data.errors.join("; ")}
+          </p>
+        )}
+        {advice.mix === "checking" ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span>
+              Ledgr hasn&apos;t checked that fund&apos;s own filings yet.
+            </span>
+            <Button
+              size="xs"
+              variant="secondary"
+              disabled={check.isPending}
+              onClick={() => check.mutate({ securityId: h.securityId })}
+            >
+              {check.isPending ? "Checking…" : "Check now"}
+            </Button>
+          </div>
+        ) : (
+          <p>
+            {preview!.coverage === null
+              ? "That fund files no holdings report, so its mix can't be checked."
+              : `Its filings explain ${formatPercent(preview!.coverage, 0)} of what it holds${mix ? ` (${mix})` : ""}${preview!.asOf ? `, as of ${shortDay(preview!.asOf)}` : ""}.`}
+            {preview!.expenseRatio !== null &&
+              ` Its cheapest share class costs ${formatPercent(preview!.expenseRatio, 2)} a year — a retail fee, not your plan's.`}
+          </p>
+        )}
+        {advice.mix === "use" && (
+          <p className="font-medium">
+            Recommended: use it for the mix, then enter your plan&apos;s own
+            fee.
+          </p>
+        )}
+        {advice.mix === "enter" && (
+          <p className="font-medium">
+            Recommended: enter this fund&apos;s mix and fee yourself
+            {advice.coverage !== null
+              ? ` — the stand-in's filings only explain ${formatPercent(advice.coverage, 0)} of it`
+              : ""}
+            .
+          </p>
+        )}
+        <p className="text-caption">{PLAN_DOCS}</p>
+        <div className="flex flex-wrap gap-2">
+          {advice.mix === "enter" ? (
+            <>
+              <Button
+                size="xs"
+                variant="primary"
+                disabled={busy}
+                onClick={onEnterOwn}
+              >
+                Enter from my plan&apos;s documents
+              </Button>
+              <Button size="xs" variant="ghost" disabled={busy} onClick={onUse}>
+                Use it anyway
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button
+                size="xs"
+                variant="primary"
+                disabled={busy}
+                onClick={onUse}
+              >
+                {busy ? "Fetching…" : "Use it"}
+              </Button>
+              <Button
+                size="xs"
+                variant="ghost"
+                disabled={busy}
+                onClick={onEnterOwn}
+              >
+                Not a match — I&apos;ll enter it
+              </Button>
+            </>
+          )}
+        </div>
       </div>
-    </div>
+    </Callout>
   );
 }

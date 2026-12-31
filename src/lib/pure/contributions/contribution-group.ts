@@ -5,9 +5,8 @@ import {
   hasOwnSubTypeDisplay,
   isAfterTaxTreatment,
   isHsaTreatment,
-  isKnownCategory,
-  isOverflowTarget,
   isRetirementMoney,
+  isTaxableCategory,
   isTaxFree,
 } from "@/lib/config/account-types";
 import type { TaxTreatment } from "@/lib/config/enum-values";
@@ -50,8 +49,8 @@ export type ContributionGroup = {
 export type ContributionGroupEntry = Omit<ContributionGroup, "groupKey"> & {
   employee: number;
   match: number;
-  /** What the year's limit counts of the rows' money: money in, and the plan on the checks left.
-   *  `employee` and `match` are the plan all year. */
+  /** What the year's limit counts of the rows' money: money in, and the plan on the checks left; an
+   *  ended job's line has only the money in. `employee` and `match` are the plan all year. */
   limitMoney: AccountMoney;
   matchAvailable: number;
   preTax: number;
@@ -64,7 +63,6 @@ export type ContributionGroupEntry = Omit<ContributionGroup, "groupKey"> & {
   hasDiscountBar: boolean;
   employerMatchLabel: string;
   targetAnnual: number | null;
-  allocationPriority: number;
   priorYearAmount: number;
   priorYearContributions: { id: number; amount: number }[];
   /** The rows' money so far; one that isn't recorded adds nothing. */
@@ -77,6 +75,8 @@ export type ContributionGroupEntry = Omit<ContributionGroup, "groupKey"> & {
   soFarBySide: TaxSideMoney;
   yearEndBySide: TaxSideMoney;
   performanceAccountIds: Set<number>;
+  /** The current jobs its rows run on. With two, no one percent is a share of its pay. */
+  jobIds: Set<number>;
   /** Sum of this account's percent-of-pay elections; null once any of its contributions is a fixed
    *  amount, and for a joint group, which has no pay. */
   electedPercent: number | null;
@@ -117,13 +117,10 @@ export function newCategoryMap() {
   return { categoryMap: new Map<string, ContributionGroupEntry>() };
 }
 
-/** A group's entry before its rows' money: its target, priority and labels are its first row's. */
+/** A group's entry before its rows' money: its target and labels are its first row's. */
 export function newGroupEntry(
   group: ContributionGroup,
-  row: Pick<
-    ContributionAccountRow,
-    "accountType" | "subType" | "targetAnnual" | "allocationPriority"
-  >,
+  row: Pick<ContributionAccountRow, "accountType" | "subType" | "targetAnnual">,
   isJoint = false,
 ): ContributionGroupEntry {
   const display = getDisplayConfig(row.accountType, row.subType);
@@ -145,7 +142,6 @@ export function newGroupEntry(
     hasDiscountBar: display.hasDiscountBar,
     employerMatchLabel: display.employerMatchLabel,
     targetAnnual: row.targetAnnual ? Number(row.targetAnnual) : null,
-    allocationPriority: row.allocationPriority,
     priorYearAmount: 0,
     priorYearContributions: [],
     ytd: NOTHING,
@@ -155,6 +151,7 @@ export function newGroupEntry(
     soFarBySide: noTaxSideMoney(),
     yearEndBySide: noTaxSideMoney(),
     performanceAccountIds: new Set<number>(),
+    jobIds: new Set<number>(),
     electedPercent: isJoint ? null : 0,
     bonus: 0,
     fullMatchShareOfPay: null,
@@ -195,11 +192,8 @@ export function limitSums(
   const limitOf = (key: string) => getLimitGroup(key) ?? key;
   for (const d of categoryMap.values()) {
     if (limitOf(d.categoryKey) !== limitOf(categoryKey)) continue;
-    // An ended job's line plans $0, and its money so far still fills the year's limit.
-    sums.employee += d.endedJob
-      ? d.blendedEmployee
-      : d.limitMoney.contributions;
-    sums.match += d.endedJob ? d.blendedMatch : d.limitMoney.employerMatch;
+    sums.employee += d.limitMoney.contributions;
+    sums.match += d.limitMoney.employerMatch;
     sums.blendedEmployee += d.blendedEmployee;
     sums.blendedMatch += d.blendedMatch;
     sums.ytd = addMoney(sums.ytd, d.ytd);
@@ -293,19 +287,19 @@ export function contributionGroup(
   };
 }
 
-/** The name shown beside an overflow account's type: its sub-type's own
+/** The name shown beside a brokerage account's type: its sub-type's own
  *  label, else its label, else its sub-type; null when it has neither. */
 export function contributionSubTypeLabel(
   row: Pick<GroupRow, "accountType" | "subType" | "label">,
 ): string | null {
-  if (!isOverflowType(row.accountType) || !(row.subType || row.label))
+  if (!isTaxableCategory(row.accountType) || !(row.subType || row.label))
     return null;
   return hasOwnSubTypeDisplay(row.accountType, row.subType)
     ? getDisplayConfig(row.accountType, row.subType).displayLabel
     : (row.label ?? row.subType);
 }
 
-/** Its type's label (a sub-type's own first, as ESPP). An overflow type takes the
+/** Its type's label (a sub-type's own first, as ESPP). A brokerage takes the
  *  linked account's name (identity: its id), then "<label> Brokerage", then a
  *  brokerage of its own stored parent category. */
 function groupName(
@@ -315,7 +309,7 @@ function groupName(
 ): { label: string; identity: string | number } {
   const named = (label: string) => ({ label, identity: label });
   const display = getDisplayConfig(row.accountType, row.subType);
-  if (!isOverflowType(row.accountType) || ownSubType)
+  if (!isTaxableCategory(row.accountType) || ownSubType)
     return named(display.displayLabel);
   if (linkedAccountLabel)
     return {
@@ -328,9 +322,4 @@ function groupName(
       ? UNNAMED_BROKERAGE_LABEL.retirement
       : UNNAMED_BROKERAGE_LABEL.portfolio,
   );
-}
-
-/** A stored type this version doesn't know absorbs no overflow. */
-function isOverflowType(accountType: string): boolean {
-  return isKnownCategory(accountType) && isOverflowTarget(accountType);
 }

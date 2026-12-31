@@ -8,9 +8,7 @@ import {
   type FilingStatusKey,
 } from "../../config/filing-status";
 import { roundToCents } from "../../utils/math";
-
-/** One Rev. Proc. rate-table row: `baseTax` plus `rate` of taxable income over `threshold`. */
-export type RateTableRow = { threshold: number; baseTax: number; rate: number };
+import type { RateTableRow } from "./rate-tables";
 
 /** One Pub 15-T row: `baseWithholding` plus `rate` of the adjusted annual wage over
  *  `threshold` (columns A, C, D). Keys in the order the stored tables have them. */

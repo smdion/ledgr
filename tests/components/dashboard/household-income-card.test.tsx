@@ -33,10 +33,25 @@ const bonusEstimate = (gross: number, net: number) => ({
   bonusContributions: 0,
   bonusFicaWages: gross,
 });
+/** Cash pay and take-home, the bonus in both. */
+const income = (
+  gross: number,
+  net: number,
+  bonusGross: number,
+  bonusNet: number,
+) => ({ gross, net, bonusGross, bonusNet });
+// 60,000 + the 6,000 bonus; three checks of 5,000 gross and 3,900 net so far, no bonus yet.
+const patIncome = {
+  projected: income(66_000, 49_900, 6000, 4300),
+  blended: income(66_000, 49_900, 6000, 4300),
+  ytd: income(15_000, 11_700, 0, 0),
+};
 const summary = {
+  householdIncomeViews: patIncome as typeof patIncome | null,
   people: [
     {
       person: { id: 1, name: "Pat" },
+      income: patIncome,
       job: { bonusMonth: null, bonusDayOfMonth: null },
       salary: 60000,
       // No IRA rows: no traditional IRA money for the Roth room.
@@ -50,24 +65,15 @@ const summary = {
         federalWithholding: 600,
         ficaSS: 310,
         ficaMedicare: 72.5,
-        // Withholding so far comes from the year schedule (the undated
-        // bonus is on the last check).
-        yearSchedule: Array.from({ length: 12 }, (_, i) => ({
-          gross: 5000,
-          netPay: i < 4 ? 3900 : 3750,
-          federalWithholding: 600,
-          ficaSS: 310,
-          ficaMedicare: 72.5,
-          bonusGross: i === 11 ? 6000 : 0,
-          bonusWithholding: i === 11 ? 1320 : 0,
-          bonusFica: i === 11 ? 380 : 0,
-        })),
+      },
+      // Three checks paid; the undated bonus is on the last one.
+      years: {
+        ytd: { federal: 1800, bonusFederal: 0, fica: 1147.5, bonusFica: 0 },
       },
       // The year's figures; the bonus's net is its schedule row's.
       earnings: { bonus: 6000, netRegular: 45600, netBonus: 4300 },
       fullFormulaBonusEstimate: bonusEstimate(9000, 6450),
       resolvedBonusTerms: { bonusOverride: 6000 },
-      blendedAnnual: { gross: 60000, netPay: 45600 },
       unpricedNotes: [],
     },
   ],
@@ -95,6 +101,15 @@ const summary = {
     effectiveRate: 4000 / 63000,
     marginalRate: 0.12,
     totalTax: 9049,
+    warnings: ["Additional Medicare Tax: example note"],
+  },
+  // More saved before tax at today's rate all year, so less tax.
+  projectedTax: {
+    federalTax: 3000,
+    ficaSS: 4092,
+    ficaMedicare: 957,
+    effectiveRate: 3000 / 63000,
+    marginalRate: 0.1,
     warnings: ["Additional Medicare Tax: example note"],
   },
   taxYear: 2026,
@@ -144,7 +159,6 @@ beforeEach(() => {
   setQuery("salaryProfile.list", []);
   setQuery("contributionProfile.list", []);
   setQuery("paycheck.computeSummary", summary);
-  // Answers only when the component enables it (portfolio access).
   setQuery("investments.getRothIraInputs", rothInputs);
   // The old stand-ins never settled these writes.
   holdMutation("settings.appSettings.upsert");
@@ -179,7 +193,9 @@ describe("HouseholdIncomeCard", () => {
       ...summary,
       people: [],
       householdIncome: null,
+      householdIncomeViews: null,
       householdTax: null,
+      projectedTax: null,
       rothIra: null,
     });
     for (const mode of ["projected", "ytd", "blended"]) {
@@ -190,11 +206,15 @@ describe("HouseholdIncomeCard", () => {
     }
   });
 
-  it("projected and year-end taxes are the household tax; notes stay on the Taxes page", () => {
-    for (const mode of ["projected", "blended"]) {
+  it("Projected shows its own tax, Year-end the year's; notes stay on the Taxes page", () => {
+    for (const [mode, total, marginal] of [
+      ["projected", "$8,049.00", "10.0% marginal"],
+      ["blended", "$9,049.00", "12.0% marginal"],
+    ] as const) {
       viewMode = mode;
       const { unmount } = renderWithApp(<HouseholdIncomeCard />, user);
-      expect(screen.getByText("$9,049.00")).toBeInTheDocument();
+      expect(screen.getByText(total)).toBeInTheDocument();
+      expect(document.body).toHaveTextContent(marginal);
       expect(
         screen.queryByText("Additional Medicare Tax: example note"),
       ).not.toBeInTheDocument();
@@ -208,6 +228,7 @@ describe("HouseholdIncomeCard", () => {
       setQuery("paycheck.computeSummary", {
         ...summary,
         householdTax: null,
+        projectedTax: null,
         rothIra: null,
         returnNotCovered: reason,
       });
@@ -236,7 +257,7 @@ describe("HouseholdIncomeCard", () => {
       thirdAdultLeftOut: true,
     });
     const { unmount } = renderWithApp(<HouseholdIncomeCard />, user);
-    expect(screen.getByText("$9,049.00")).toBeInTheDocument();
+    expect(screen.getByText("$8,049.00")).toBeInTheDocument();
     expect(screen.getByText(THIRD_ADULT_LEFT_OUT)).toBeInTheDocument();
     unmount();
     renderWithApp(<TaxesContent />, user);
@@ -244,15 +265,7 @@ describe("HouseholdIncomeCard", () => {
     expect(screen.getByText(THIRD_ADULT_LEFT_OUT)).toBeInTheDocument();
   });
 
-  it("without portfolio access: the wage AGI, no Roth verdict", () => {
-    renderWithApp(<HouseholdIncomeCard />, user);
-    expect(screen.getByText("AGI from wages (est.)")).toBeInTheDocument();
-    expect(screen.getByText("$63,000.00")).toBeInTheDocument();
-    expect(screen.queryByText(/Roth IRA MAGI/)).not.toBeInTheDocument();
-  });
-
-  it("with portfolio access: one Roth IRA line — MAGI and the advice's step", () => {
-    user = { role: "admin" };
+  it("one Roth IRA line, a viewer's too: MAGI and the advice's step", () => {
     renderWithApp(<HouseholdIncomeCard />, user);
     // 63,000 wage AGI + 4,500 investment income, inside 60k–75k: too close
     // to call, and Pat's pre-tax IRA money rules out the backdoor.
@@ -266,76 +279,72 @@ describe("HouseholdIncomeCard", () => {
     expect(screen.queryByText(/range width/)).not.toBeInTheDocument();
   });
 
-  it("year-end: a bonus after the job's last day isn't in the total", () => {
+  it("no bonus in the view's pay: no bonus row, and the total is the salary", () => {
     viewMode = "blended";
-    const person = summary.people[0]!;
+    // The bonus falls after the job's last day, so no view pays it.
+    const salaryOnly = {
+      projected: income(60_000, 45_600, 0, 0),
+      blended: income(60_000, 45_600, 0, 0),
+      ytd: income(15_000, 11_700, 0, 0),
+    };
     setQuery("paycheck.computeSummary", {
       ...summary,
-      people: [
-        {
-          ...person,
-          // The year's bonus isn't paid (its schedule row is empty).
-          paycheck: {
-            ...person.paycheck,
-            bonusAfterEnd: true,
-            yearSchedule: person.paycheck.yearSchedule.map((r) => ({
-              ...r,
-              bonusGross: 0,
-              bonusWithholding: 0,
-              bonusFica: 0,
-            })),
-          },
-          earnings: { ...person.earnings, bonus: 0, netBonus: 0 },
-        },
-      ],
+      householdIncomeViews: salaryOnly,
+      people: [{ ...summary.people[0]!, income: salaryOnly }],
     });
     renderWithApp(<HouseholdIncomeCard />, user);
-    // 60,000 salary, not 66,000 with the bonus; no bonus row.
-    expect(screen.getAllByText("$60,000.00").length).toBeGreaterThan(0);
-    expect(screen.queryByText("$66,000.00")).not.toBeInTheDocument();
-    expect(screen.queryByText(/\$6,000\.00 gross/)).not.toBeInTheDocument();
+    expect(screen.getAllByText("$60,000.00").length).toBe(2);
+    expect(screen.queryByText(/\d gross \//)).not.toBeInTheDocument();
   });
 
-  it("a job changed this year: the bonus beside this job's pay is this job's, not the year's", () => {
-    const person = summary.people[0]!;
-    // The year's earnings pool the old job's $3,000 bonus (paid, net $2,100)
-    // with this job's $6,000; the schedule row is this job's alone.
-    const changed = {
-      ...person,
-      // This job's bonus is paid on check 2.
-      paycheck: {
-        ...person.paycheck,
-        bonusPeriod: 2,
-        yearSchedule: person.paycheck.yearSchedule.map((r, i) => ({
-          ...r,
-          bonusGross: i === 1 ? 6000 : 0,
-          bonusWithholding: i === 1 ? 1320 : 0,
-          bonusFica: i === 1 ? 380 : 0,
-        })),
-      },
-      earnings: { ...person.earnings, bonus: 9000, netBonus: 6400 },
-    };
-    setQuery("paycheck.computeSummary", { ...summary, people: [changed] });
-    viewMode = "blended";
-    const blended = renderWithApp(<HouseholdIncomeCard />, user);
-    // 60,000 this job's year + its 6,000 bonus, not + 9,000.
-    expect(screen.getByText("$66,000.00")).toBeInTheDocument();
-    expect(screen.queryByText("$69,000.00")).not.toBeInTheDocument();
+  it("year to date names a bonus still to come as pending, and leaves it out of the total", () => {
+    viewMode = "ytd";
+    renderWithApp(<HouseholdIncomeCard />, user);
+    expect(screen.getAllByText("$15,000.00").length).toBe(2);
+    expect(screen.getByText("(pending)")).toBeInTheDocument();
     expect(
       screen.getByText(/\$6,000\.00 gross \/ \$4,300\.00 net/),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/\$9,000\.00 gross/)).not.toBeInTheDocument();
-    // Net: 45,600 + 4,300.
-    expect(screen.getByText("$49,900.00")).toBeInTheDocument();
-    blended.unmount();
+  });
 
-    viewMode = "ytd";
-    renderWithApp(<HouseholdIncomeCard />, user);
-    // Three checks (15,000) + this job's bonus, paid on check 2.
-    expect(screen.getByText("$21,000.00")).toBeInTheDocument();
-    expect(screen.getByText("(paid)")).toBeInTheDocument();
-    // Net so far: 3 × 3,900 + 4,300.
-    expect(screen.getByText("$16,000.00")).toBeInTheDocument();
+  it("someone between jobs shows in the views that count their ended job, not in Projected", () => {
+    const none = income(0, 0, 0, 0);
+    const ended = income(30_000, 22_000, 0, 0);
+    const between = { projected: none, blended: ended, ytd: ended };
+    setQuery("paycheck.computeSummary", {
+      ...summary,
+      householdIncomeViews: {
+        projected: patIncome.projected,
+        blended: income(96_000, 71_900, 6000, 4300),
+        ytd: income(45_000, 33_700, 0, 0),
+      },
+      people: [
+        summary.people[0]!,
+        {
+          person: { id: 2, name: "Sam" },
+          paycheck: null,
+          income: between,
+          rawContribs: [],
+          years: {
+            ytd: { federal: 0, bonusFederal: 0, fica: 0, bonusFica: 0 },
+          },
+          unpricedNotes: [],
+        },
+      ],
+    });
+    for (const [mode, total] of [
+      ["projected", "$66,000.00"],
+      ["blended", "$96,000.00"],
+      ["ytd", "$45,000.00"],
+    ] as const) {
+      viewMode = mode;
+      const { unmount } = renderWithApp(<HouseholdIncomeCard />, user);
+      expect(screen.getByText(total)).toBeInTheDocument();
+      expect(screen.queryAllByText("Sam").length).toBe(
+        mode === "projected" ? 0 : 1,
+      );
+      unmount();
+    }
   });
 
   it("YTD taxes are withholding so far, without the annual notes", () => {
@@ -397,6 +406,12 @@ describe("Taxes page", () => {
   it("names the tax year picked on the Paycheck page, and only then", () => {
     const { unmount } = renderWithApp(<TaxesContent />, user);
     expect(screen.queryByText(/picked on the/)).not.toBeInTheDocument();
+    // In Projected too, where the Dashboard's tax is another figure.
+    expect(
+      screen.getByText(
+        "Your expected tax for the whole year. The view buttons don't change it.",
+      ),
+    ).toBeInTheDocument();
     unmount();
     setQuery("paycheck.computeSummary", {
       ...summary,
@@ -406,7 +421,7 @@ describe("Taxes page", () => {
     renderWithApp(<TaxesContent />, user);
     expect(
       screen.getByText(
-        "Showing 2027's tables, the tax year picked on the Paycheck page. Pick 2026 there to go back.",
+        "Showing 2027's pay and tax, the tax year picked on the Paycheck page. Pick 2026 there to go back.",
       ),
     ).toBeInTheDocument();
   });
@@ -418,8 +433,7 @@ describe("Taxes page", () => {
     expect(select).toHaveDisplayValue("Single (the Retirement Profile's)");
   });
 
-  it("with portfolio access: the full Roth IRA check", () => {
-    user = { role: "admin" };
+  it("shows a viewer the full Roth IRA check", () => {
     renderWithApp(<TaxesContent />, user);
     expect(screen.getByText("$67,500.00")).toBeInTheDocument();
     // 7000 × (1 − 7,500/15,000) = 3,500

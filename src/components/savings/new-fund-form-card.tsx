@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { FormField, FormInput, FormSelect } from "@/components/forms";
 import { NewFundForm } from "./types";
@@ -116,19 +117,16 @@ export function NewFundFormCard({
         )}
       </div>
       <div className="mt-3 flex gap-2">
-        <button
+        <Button
+          size="sm"
           onClick={onSubmit}
           disabled={isPending || !newFund.name}
-          className="rounded bg-blue-600 px-3 py-1 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
         >
           {isPending ? "Creating..." : "Create"}
-        </button>
-        <button
-          onClick={onCancel}
-          className="hover:bg-surface-sunken rounded border px-3 py-1 text-sm"
-        >
+        </Button>
+        <Button variant="secondary" size="sm" onClick={onCancel}>
           Cancel
-        </button>
+        </Button>
       </div>
       <p className="text-caption text-faint mt-2">
         New funds start at $0 for every budget profile — set how much each

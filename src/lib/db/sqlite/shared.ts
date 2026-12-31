@@ -29,28 +29,18 @@ export type ExtraPaycheckRoutingData = {
   rules: ExtraPaycheckRule[];
   overrides?: ExtraPaycheckOverride[];
   /**
-   * Net pay per check from the paycheck calculator, snapshotted when rules/growth are saved.
-   * Used as the base for projecting future extra-paycheck amounts via yearlyGrowth.
+   * An earlier version's saved copy of the job's net pay and schedule. Nothing reads these four:
+   * both are worked out on each read. They stay in stored entries until the bridge release.
    */
   baseNetPayPerCheck?: number;
-  /**
-   * The calendar year when baseNetPayPerCheck was recorded. Anchors compounding so that
-   * rules applied in future years accumulate the correct number of growth steps.
-   */
   baseYear?: number;
+  payPeriod?: PayPeriod;
+  anchorPayDate?: string | null;
   /**
    * Per-year growth keyed by year ("2027"): pct = % increase (3 = 3%); dollar = a one-time
    * bump compounding into later years. Missing years grow 0%.
    */
   yearlyGrowth?: Record<string, YearlyGrowthEntry>;
-  /**
-   * Pay schedule snapshotted with baseNetPayPerCheck/baseYear, so later job or Salary Profile
-   * edits don't move materialized dates. Absent → the job's entry in the active Salary Profile.
-   */
-  payPeriod?: PayPeriod;
-  /** Snapshotted with payPeriod. `null` = "no anchor, use start date"; absent = no snapshot
-   *  (or the schedule couldn't be resolved at save time). */
-  anchorPayDate?: string | null;
   /**
    * false = "Budget" mode: the extra paycheck stays regular income, but `rules` are kept so
    * routing can resume. Absent/true = route to savings goals per rules/overrides.

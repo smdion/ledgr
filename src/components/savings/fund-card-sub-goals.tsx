@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
 import { confirm } from "@/components/ui/confirm-dialog";
+import { TextAction } from "@/components/ui/text-action";
 import type { NewFundForm, RawGoal } from "./types";
 
 export function AddSubGoal({
@@ -83,7 +84,8 @@ export function AddSubGoal({
           </Button>
         </div>
       ) : (
-        <button
+        <TextAction
+          tone="link"
           onClick={() => {
             setAddingSubGoalForFund(rawGoal.id);
             setNewFund({
@@ -94,10 +96,9 @@ export function AddSubGoal({
               parentGoalId: rawGoal.id,
             });
           }}
-          className="text-xs text-blue-600 transition-colors hover:text-blue-700"
         >
           + Add goal
-        </button>
+        </TextAction>
       )}
     </>
   );
@@ -155,12 +156,12 @@ export function SubGoalProgressAndMove({
                   </option>
                 ))}
             </select>
-            <button
+            <TextAction
+              tone="muted"
               onClick={() => setReassigningChildId(null)}
-              className="text-xs text-blue-600 transition-colors hover:text-blue-700"
             >
               Cancel
-            </button>
+            </TextAction>
           </div>
         )}
     </>
@@ -188,29 +189,29 @@ export function SubGoalActions({
   return (
     <>
       {canEdit !== false && onUpdateParent && availableParents && (
-        <button
+        <TextAction
+          tone="link"
           onClick={() =>
             setReassigningChildId(
               reassigningChildId === child.id ? null : child.id,
             )
           }
-          className="text-xs text-blue-600 transition-colors hover:text-blue-700"
           title="Move to another fund"
         >
           &#8596;
-        </button>
+        </TextAction>
       )}
       {canEdit !== false && (
-        <button
+        <TextAction
+          tone="danger"
           onClick={async () => {
             if (await confirm(`Delete "${child.name}"?`))
               onDeleteGoal({ id: child.id });
           }}
-          className="text-faint text-xs transition-colors hover:text-red-600"
           title="Delete goal"
         >
           &times;
-        </button>
+        </TextAction>
       )}
     </>
   );

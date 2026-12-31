@@ -20,7 +20,6 @@ import { engineInput, type FixtureInput } from "./engine-input";
 
 const CAPTURED: Omit<FixtureInput, "asOfDate"> = {
   accumulationDefaults: makeAccumulationDefaults({
-    accountOrder: ["401k", "403b", "ira", "hsa", "brokerage"],
     accountSplits: {
       "401k": 0,
       "403b": 0,
@@ -38,7 +37,7 @@ const CAPTURED: Omit<FixtureInput, "asOfDate"> = {
   people: [
     { personId: 1, birthYear: 1969, birthMonth: 6, medicarePartD: true },
   ],
-  retirementYear: 2025,
+  withdrawalsStartYear: 2025,
   projectionEndYear: 2069,
   budgetContributionLines: 0,
   currentSalary: 0,
@@ -101,7 +100,6 @@ const CAPTURED: Omit<FixtureInput, "asOfDate"> = {
       },
     ],
     filingStatus: "Single",
-    accounts: [],
   },
   limitGrowthRate: 0.02,
   employerMatchRateByCategory: {
@@ -247,44 +245,39 @@ const CAPTURED: Omit<FixtureInput, "asOfDate"> = {
       brokerage: 0,
       taxBrackets: [
         {
-          rate: 0,
-          threshold: 0,
-          baseWithholding: 0,
-        },
-        {
           rate: 0.1,
-          threshold: 7500,
-          baseWithholding: 0,
+          threshold: 0,
+          baseTax: 0,
         },
         {
           rate: 0.12,
-          threshold: 19900,
-          baseWithholding: 1240,
+          threshold: 12400,
+          baseTax: 1240,
         },
         {
           rate: 0.22,
-          threshold: 57900,
-          baseWithholding: 5800,
+          threshold: 50400,
+          baseTax: 5800,
         },
         {
           rate: 0.24,
-          threshold: 113200,
-          baseWithholding: 17966,
+          threshold: 105700,
+          baseTax: 17966,
         },
         {
           rate: 0.32,
-          threshold: 209275,
-          baseWithholding: 41024,
+          threshold: 201775,
+          baseTax: 41024,
         },
         {
           rate: 0.35,
-          threshold: 263725,
-          baseWithholding: 58448,
+          threshold: 256225,
+          baseTax: 58448,
         },
         {
           rate: 0.37,
-          threshold: 648100,
-          baseWithholding: 192979.25,
+          threshold: 640600,
+          baseTax: 192979.25,
         },
       ],
       ltcgBrackets: {

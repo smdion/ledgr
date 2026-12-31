@@ -50,8 +50,6 @@ export function projectionFigures(result: Projection | null | undefined) {
       "Employer match": (y) => working(y)?.totalEmployer,
       "Contributions to Roth": (y) => working(y)?.totalRoth,
       "Contributions to Traditional": (y) => working(y)?.totalTraditional,
-      "Contributions over a limit, to brokerage": (y) =>
-        working(y)?.overflowToBrokerage,
       "Spending before retirement": (y) => working(y)?.projectedExpenses,
       "Need before withdrawals start": (y) => working(y)?.gapDraw?.need,
       "Drawn before withdrawals start": (y) => working(y)?.gapDraw?.withdrawal,
@@ -122,10 +120,6 @@ export function projectionFigures(result: Projection | null | undefined) {
     }),
     "By account: balance": byAccount(years, (a) => a.balance),
     "By account: your contribution": byAccount(years, (a) => a.contribution),
-    "By account: contributed from over a limit": byAccount(
-      years,
-      (a) => a.overflowContribution,
-    ),
     "By account: employer match": byAccount(years, (a) => a.employerMatch),
     "By account: growth": byAccount(years, (a) => a.growth),
     "By account: withdrawal": byAccount(years, (a) => a.draw?.withdrawal),
@@ -155,7 +149,8 @@ export function planFigures(read: Read) {
     "Household pay": plan?.combinedSalary,
     "Starting balance by tax type": plan?.portfolioByTaxType,
     "Growth rate now": plan?.returnRateSummary?.currentRate,
-    "Growth rate in retirement": plan?.returnRateSummary?.postRetirementRate,
+    "Growth rate in retirement":
+      plan?.returnRateSummary?.postRetirementRates?.[0]?.rate,
     "Social Security a month from the start age, own": by(
       plan?.perPersonSettings,
       (person) => person.name,

@@ -2,7 +2,6 @@ import { isNull, asc } from "drizzle-orm";
 import { addPersonToRetirementProfile } from "@/server/services/profiles/duplicate-retirement-profile";
 import * as schema from "@/lib/db/schema";
 import { SK_ACTIVE_RETIREMENT_PROFILE_ID } from "@/lib/constants/settings-keys";
-import { lockForTransaction } from "@/server/data/lock-row";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { DEFAULT_SIMULATION, DEFAULT_WITHDRAWAL_RATE } from "@/lib/constants";
 import type { DbOrTx, Db } from "@/lib/db";
@@ -12,11 +11,6 @@ import { missingAgesError } from "@/server/services/profiles/retirement-profile-
 
 /** The name of an install's first Retirement profile. */
 export const FIRST_RETIREMENT_PROFILE_NAME = "Current Retirement";
-
-/** Held by whatever may create the first profile, inside its transaction. */
-export function lockFirstRetirementProfile(tx: DbOrTx): Promise<void> {
-  return lockForTransaction(tx, "first-retirement-profile");
-}
 
 type PersonRow = typeof schema.retirementProfilePeople.$inferInsert;
 
@@ -30,8 +24,6 @@ export async function adoptFirstRetirementProfile(
   values: ReadonlyMap<number, Partial<PersonRow>> = new Map(),
 ): Promise<number | null> {
   return (db as Db).transaction(async (tx) => {
-    // Two saves at once: the second waits here, then finds the profile.
-    await lockFirstRetirementProfile(tx);
     const [anyProfile] = await tx
       .select({ id: schema.retirementProfiles.id })
       .from(schema.retirementProfiles)

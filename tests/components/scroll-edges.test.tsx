@@ -80,7 +80,7 @@ describe("Tabs on a scrolling strip", () => {
 
   it("fades both sides as the strip scrolls", () => {
     const { container } = render(
-      <Tabs look="underline-xs" value="a" onChange={() => {}} tabs={tabs} />,
+      <Tabs look="underline" value="a" onChange={() => {}} tabs={tabs} />,
     );
     expect(fades(container)).toHaveLength(1);
     const strip = screen.getByRole("tablist");

@@ -5,14 +5,12 @@
 import { payrollElection } from "@/lib/pure/contributions/row-pay";
 import { mergedMatchRate } from "@/lib/pure/contributions/employer-match";
 import React, { useId, useState } from "react";
-import { HelpTip } from "@/components/ui/help-tip";
 import {
   TAX_TREATMENT_LABELS as TAX_LABELS,
   EMPLOYER_MATCH_LABELS as MATCH_LABELS,
   MATCH_TAX_LABELS,
   HSA_COVERAGE_LABELS,
 } from "@/lib/config/display-labels";
-import { OVERFLOW_PRIORITY_TIP } from "@/lib/config/display-labels/overflow-tip";
 import {
   ACCOUNT_TYPE_CONFIG,
   getDefaultTaxTreatment,
@@ -39,7 +37,10 @@ import {
 import { isRothIraContribution } from "@/lib/pure/contributions/roth-ira";
 import { RothRouteSelect } from "@/components/contributions/roth-route-select";
 import type { RothIraRoute } from "@/lib/config/enum-values";
+import { Button } from "@/components/ui/button";
 import { LabelOptions } from "@/components/ui/label-options";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { TextAction } from "@/components/ui/text-action";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 export function ContributionRow({
@@ -196,24 +197,23 @@ export function ContributionRow({
             {/* Removing stops counting the account; restoring (a value in a
              *  Contribution Profile) lives in the Profile editor and Compare. */}
             {onUpdate && c.isActive && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onUpdate({ isActive: false });
-                }}
-                className="text-caption text-muted hover:text-secondary shrink-0"
+              <TextAction
+                tone="muted"
+                onClick={() => onUpdate({ isActive: false })}
+                className="shrink-0"
                 title="Keeps this account's history; stops it appearing as a place to direct contributions"
               >
                 Remove as funding target
-              </button>
+              </TextAction>
             )}
             {onUpdate && (
-              <button
+              <TextAction
+                tone="link"
                 onClick={() => setShowAdvanced(true)}
-                className="text-caption text-faint hover:text-secondary shrink-0"
+                className="shrink-0"
               >
                 Edit
-              </button>
+              </TextAction>
             )}
           </div>
           {profileStatusText && (
@@ -227,15 +227,10 @@ export function ContributionRow({
       {showAdvanced && (
         <div className="px-3 py-2.5">
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-caption text-muted font-semibold tracking-wider uppercase">
-              Edit Contribution
-            </span>
-            <button
-              onClick={() => setShowAdvanced(false)}
-              className="text-caption text-indigo-600 hover:text-indigo-800"
-            >
+            <SectionHeading>Edit Contribution</SectionHeading>
+            <TextAction tone="link" onClick={() => setShowAdvanced(false)}>
               Done
-            </button>
+            </TextAction>
           </div>
           <p className="text-caption text-faint mb-2">
             Contribution amount is set per Contribution Profile — edit it on the
@@ -416,25 +411,6 @@ export function ContributionRow({
                 disabled={!onUpdate}
               />
             )}
-            {cfg?.isOverflowTarget && (
-              <div>
-                <div className="mb-0.5 flex items-center gap-1">
-                  <span className="text-caption text-muted">
-                    Overflow Priority
-                  </span>
-                  <HelpTip text={OVERFLOW_PRIORITY_TIP} />
-                </div>
-                <InlineText
-                  label=""
-                  value={String(c.allocationPriority)}
-                  placeholder="0"
-                  onSave={(val) =>
-                    onUpdate?.({ allocationPriority: parseInt(val, 10) || 0 })
-                  }
-                  disabled={!onUpdate}
-                />
-              </div>
-            )}
             {/* A Roth IRA's route: Paycheck's election, on the active profile. */}
             {activeProfileName && isRothIraContribution(c) && (
               <div className="col-span-2 flex items-end pb-1">
@@ -525,9 +501,7 @@ export function AddContributionForm({
 
   return (
     <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50/30 p-3">
-      <div className="text-caption text-muted font-semibold tracking-wider uppercase">
-        New Contribution
-      </div>
+      <SectionHeading>New Contribution</SectionHeading>
       <p className="text-caption text-faint">
         Set the contribution amount afterward on the Paycheck page or the
         Contribution Profiles tab — accounts don&apos;t carry a value of their
@@ -644,19 +618,16 @@ export function AddContributionForm({
         )}
       </div>
       <div className="flex gap-2 pt-1">
-        <button
+        <Button
+          size="sm"
           onClick={handleSubmit}
           disabled={personId === undefined}
-          className="rounded bg-blue-600 px-3 py-1 text-xs text-white hover:bg-blue-700 disabled:opacity-50"
         >
           {personId === undefined ? "Add a person first" : "Create"}
-        </button>
-        <button
-          onClick={onCancel}
-          className="text-muted hover:bg-surface-elevated rounded px-3 py-1 text-xs"
-        >
+        </Button>
+        <Button variant="secondary" size="sm" onClick={onCancel}>
           Cancel
-        </button>
+        </Button>
       </div>
     </div>
   );

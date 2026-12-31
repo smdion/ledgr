@@ -2,6 +2,8 @@
 
 /** Snooze / Dismiss with an optional "why" note — admins only. */
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { TextAction } from "@/components/ui/text-action";
 
 const NOTE_MAX = 280;
 
@@ -20,25 +22,23 @@ export function DismissControls({
   if (mode === null)
     return (
       <span className="text-caption flex gap-1.5 whitespace-nowrap">
-        <button
-          type="button"
-          className="text-muted hover:text-primary"
+        <TextAction
+          tone="muted"
           disabled={disabled}
           onClick={() => setMode("snooze")}
           title="Hide for 3 months"
         >
           Snooze
-        </button>
+        </TextAction>
         {onDismiss && (
-          <button
-            type="button"
-            className="text-muted hover:text-primary"
+          <TextAction
+            tone="muted"
             disabled={disabled}
             onClick={() => setMode("dismiss")}
             title="Hide unless it becomes urgent"
           >
             Dismiss
-          </button>
+          </TextAction>
         )}
       </span>
     );
@@ -65,23 +65,20 @@ export function DismissControls({
         className="bg-surface-primary w-48 rounded border px-1.5 py-0.5"
         onChange={(e) => setNote(e.target.value)}
       />
-      <button
-        type="submit"
-        disabled={disabled}
-        className="rounded bg-blue-600 px-2 py-0.5 text-white disabled:opacity-50"
-      >
+      <Button type="submit" size="xs" disabled={disabled}>
         {mode === "snooze" ? "Snooze" : "Dismiss"}
-      </button>
-      <button
+      </Button>
+      <Button
         type="button"
-        className="text-muted"
+        variant="secondary"
+        size="xs"
         onClick={() => {
           setMode(null);
           setNote("");
         }}
       >
         Cancel
-      </button>
+      </Button>
     </form>
   );
 }

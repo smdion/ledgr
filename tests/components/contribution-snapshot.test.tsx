@@ -268,13 +268,13 @@ describe("ContributionSnapshot", () => {
             accountType: "Shared Brokerage",
             groupKey: "shared",
             categoryKey: "brokerage",
-            soFar: { isEstimated: false, notRecorded: "none" },
             overBy: 0,
             capMessages: [],
             parentCategory: "Portfolio",
             hasDiscountBar: false,
             employerMatchLabel: "match",
             isJoint: true,
+            soFar: { isEstimated: false, notRecorded: "none" },
             employeeContrib: 2000,
             employerMatch: 0,
             totalContrib: 2000,
@@ -298,13 +298,13 @@ describe("ContributionSnapshot", () => {
     {
       who: "an estimate",
       soFar: { isEstimated: true, notRecorded: "none" },
-      shows: "$300.00estimated",
+      shows: "$300.00 estimated",
       hides: "Not recorded",
     },
     {
       who: "a part with no figure",
       soFar: { isEstimated: false, notRecorded: "part" },
-      shows: "$300.00part not recorded",
+      shows: "$300.00 part not recorded",
       hides: "estimated",
     },
     {
@@ -375,6 +375,7 @@ describe("ContributionSnapshot", () => {
             hasDiscountBar: false,
             employerMatchLabel: "match",
             isJoint: true,
+            soFar: { isEstimated: false, notRecorded: "none" },
             employeeContrib: 2000,
             employerMatch: 0,
             totalContrib: 2000,
@@ -426,6 +427,45 @@ describe("ContributionSnapshot", () => {
     shownView.mode = "projected";
     expect(screen.getByText(/^Pre-Tax:/)).toHaveTextContent(/\$1,500\.00$/);
     expect(screen.getByText(/^Tax-Free:/)).toHaveTextContent(/\$500\.00$/);
+  });
+
+  it("marks a Year to date total that leaves an account's money out", () => {
+    // $4,000 recorded in one account, and nothing known of the other.
+    const [person] = makeData().people;
+    const card = makeAccountType();
+    const money = (employeeContrib: number) => ({
+      ...card.views.projected,
+      employeeContrib,
+      employerMatch: 0,
+      totalContrib: employeeContrib,
+    });
+    const known = makeAccountType({
+      views: { ...card.views, ytd: money(4000) },
+      taxSides: taxSidesOf({ preTax: 4000 }),
+    });
+    const unknown = makeAccountType({
+      accountType: "ira",
+      categoryKey: "ira",
+      soFar: { isEstimated: false, notRecorded: "all" },
+      views: { ...card.views, ytd: money(0) },
+      taxSides: taxSidesOf({ preTax: 0 }),
+    });
+    const totals = person!.totals.views.projected;
+    summary(
+      makeData({
+        people: [
+          {
+            ...person,
+            accountTypes: [known, unknown],
+            totals: { views: { projected: totals, ytd: totals } },
+          },
+        ],
+      }),
+    );
+    shownView.mode = "ytd";
+    renderWithApp(<ContributionSnapshot />, VIEWER);
+    // The Retirement total and the grand total: $4,000 with a part missing.
+    expect(screen.getAllByText("part not recorded")).toHaveLength(2);
   });
 
   it("says how far over its limit a type is, not one of the type's cards", () => {

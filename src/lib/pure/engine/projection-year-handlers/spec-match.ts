@@ -1,4 +1,4 @@
-/** A year's employer match, spec by spec, when pay is known per person. */
+/** A year's employer match, spec by spec, with several earners. */
 import { isPortfolioParent } from "../../../config/account-types";
 import { safeDivide } from "../../../utils/math";
 import type { ContributionSpec } from "../types/contribution-spec";

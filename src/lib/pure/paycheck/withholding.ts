@@ -6,7 +6,7 @@ import {
   type W4FilingStatus,
 } from "@/lib/config/filing-status";
 import { requireLimit } from "@/lib/pure/tax/tax-limits";
-import type { TaxBracketInput } from "./paycheck.types";
+import type { PayrollTaxTerms, TaxBracketInput } from "./paycheck.types";
 
 /** One stored withholding table (a `tax_brackets` row): its year, W-4
  *  status, Step 2(c) box, and thresholds with their rates. */
@@ -16,6 +16,22 @@ export type WithholdingTableRow = {
   w4Checkbox: boolean;
   brackets: readonly { threshold: number; rate: number }[];
 };
+
+/** The year's Social Security and Medicare terms, from its limits. */
+export function payrollTaxTerms(
+  limits: Parameters<typeof requireLimit>[0],
+): PayrollTaxTerms {
+  return {
+    socialSecurityWageBase: requireLimit(limits, "ss_wage_base"),
+    socialSecurityRate: requireLimit(limits, "fica_ss_rate"),
+    medicareRate: requireLimit(limits, "fica_medicare_rate"),
+    medicareAdditionalRate: requireLimit(limits, "fica_medicare_surtax_rate"),
+    medicareAdditionalThreshold: requireLimit(
+      limits,
+      "fica_medicare_surtax_threshold",
+    ),
+  };
+}
 
 /** Build TaxBracketInput from DB bracket row + the paycheck year's limits. */
 export function buildBracketInput(
@@ -42,13 +58,6 @@ export function buildBracketInput(
     brackets,
     w4Adjustment,
     standardDeduction,
-    socialSecurityWageBase: requireLimit(limits, "ss_wage_base"),
-    socialSecurityRate: requireLimit(limits, "fica_ss_rate"),
-    medicareRate: requireLimit(limits, "fica_medicare_rate"),
-    medicareAdditionalRate: requireLimit(limits, "fica_medicare_surtax_rate"),
-    medicareAdditionalThreshold: requireLimit(
-      limits,
-      "fica_medicare_surtax_threshold",
-    ),
+    ...payrollTaxTerms(limits),
   };
 }

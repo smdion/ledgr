@@ -20,7 +20,6 @@ export type SliceTotal = Pick<
   | "employerMatch"
   | "growth"
   | "intentionalContribution"
-  | "overflowContribution"
   | "rampContribution"
 > & {
   /** The year's draw from the slice's parts. */

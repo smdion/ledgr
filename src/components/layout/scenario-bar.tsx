@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from "react";
 import { useScenario } from "@/lib/context/scenario-context";
-import { useUser, hasPermission, isAdmin } from "@/lib/context/user-context";
+import { useUser, isAdmin } from "@/lib/context/user-context";
 import { trpc } from "@/lib/trpc";
 import { confirm, confirmWithDiff } from "@/components/ui/confirm-dialog";
 import { diffContributionProfileSwap } from "@/lib/pure/contributions/contrib-profile-diff";
@@ -32,36 +32,29 @@ const VIEW_MODES = [
     mode: "projected",
     label: "Projected",
     title:
-      "Projected — your current rate all year. The room left under a yearly limit still counts the money already in",
+      "Projected — your current job at today's rate, on all of its paychecks this year. The room left under a yearly limit still counts the money already in",
   },
   {
     mode: "blended",
     label: "Year-end",
     title:
-      "Year-end estimate — using actual salary changes throughout the year",
+      "Year-end estimate — the money in so far, plus the plan for the paychecks left",
   },
   {
     mode: "ytd",
     label: "YTD",
-    title: "Year to date — amounts earned so far, by elapsed pay periods",
+    title: "Year to date — only the money in so far",
   },
 ] as const;
 
 /**
  * The header: a "Profiles" button (plus the matching Plan, if any) opening a panel that changes
  * the household's active profiles (a Plan changes all four), plus the view mode, which changes
- * every page's numbers and so stays one click away.
+ * this year's figures on many pages and so stays one click away.
  */
 export function ScenarioBar() {
   const { viewMode, setViewMode } = useScenario();
-  const user = useUser();
-  const canManagePlans = hasPermission(user, "scenario");
-  const canChangeBudget = hasPermission(user, "budget");
-  const canChangeContributionOrSalary = hasPermission(
-    user,
-    "contributionProfile",
-  );
-  const canChangeRetirement = isAdmin(user);
+  const canEdit = isAdmin(useUser());
 
   const { plans, activeIds, planInUse, lastAppliedPlan, sameAsActive, apply } =
     usePlans();
@@ -198,33 +191,28 @@ export function ScenarioBar() {
     kind: PlanProfileKind;
     profiles: readonly { id: number; name: string }[] | undefined;
     onChange: (id: number) => void;
-    canChange: boolean;
     isPending?: boolean;
   }[] = [
     {
       kind: "salary",
       profiles: salaryProfiles,
       onChange: (id) => setActiveSalaryId(id),
-      canChange: canChangeContributionOrSalary,
     },
     {
       kind: "contribution",
       profiles: contributionProfiles,
       onChange: (id) => void handleActivateContribution(id),
-      canChange: canChangeContributionOrSalary,
     },
     {
       kind: "budget",
       profiles: budgetProfiles,
       onChange: (id) => activateBudget.mutate({ id }),
-      canChange: canChangeBudget,
       isPending: activateBudget.isPending,
     },
     {
       kind: "retirement",
       profiles: retirementProfiles,
       onChange: (id) => setActiveRetirementId(id),
-      canChange: canChangeRetirement,
     },
   ];
   const activeName = (k: (typeof kinds)[number]) =>
@@ -301,11 +289,9 @@ export function ScenarioBar() {
                     <select
                       value={activeIds[k.kind] ?? ""}
                       onChange={(e) => k.onChange(Number(e.target.value))}
-                      disabled={!k.canChange || k.isPending}
+                      disabled={!canEdit || k.isPending}
                       title={
-                        k.canChange
-                          ? undefined
-                          : "You don't have permission to change this"
+                        canEdit ? undefined : "Only an admin can change this"
                       }
                       className="border-default bg-surface-primary text-primary max-w-[11rem] min-w-0 flex-1 rounded border px-2 py-1 text-xs disabled:opacity-60"
                     >
@@ -340,6 +326,7 @@ export function ScenarioBar() {
                     >
                       <button
                         onClick={() => handleApply(p.id)}
+                        disabled={!canEdit}
                         aria-current={inUse || undefined}
                         className="flex min-w-0 flex-1 items-center gap-2 text-left"
                       >
@@ -350,7 +337,7 @@ export function ScenarioBar() {
                           </span>
                         )}
                       </button>
-                      {canManagePlans && (
+                      {canEdit && (
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
@@ -381,7 +368,7 @@ export function ScenarioBar() {
                 })}
                 <FormError error={apply.error} prefix="Couldn't apply" />
 
-                {canManagePlans && (
+                {canEdit && (
                   <div className="space-y-1.5 p-2">
                     {!planInUse && lastAppliedPlan && activeSet && (
                       <button
@@ -467,7 +454,7 @@ export function ScenarioBar() {
           )}
         </div>
       </div>
-      {/* View mode — changes every page's numbers, so it stays one click away */}
+      {/* View mode: this year's figures on many pages, so it stays one click away */}
       <div className="flex shrink-0 items-center gap-2 max-sm:order-last max-sm:w-full max-sm:px-2 max-sm:pb-1.5">
         <span className="text-faint hidden sm:inline" id="view-mode-label">
           View

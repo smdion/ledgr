@@ -61,7 +61,7 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
       decumulationOverrides: [],
       currentAge: 45,
       people: onePerson(AS_OF.getFullYear() - 45),
-      retirementYear: AS_OF.getFullYear() + 5,
+      withdrawalsStartYear: AS_OF.getFullYear() + 5,
       projectionEndYear: AS_OF.getFullYear() + 13,
       currentSalary: 150000,
       salaryGrowthRate: 0.03,

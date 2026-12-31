@@ -16,6 +16,8 @@ import {
 } from "../integrations-types";
 import { StatusBadge, StoredLinkNote } from "../integrations-status-badge";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { TextAction } from "@/components/ui/text-action";
 import {
   SectionSummaryBadge,
   SectionSummaryRow,
@@ -236,12 +238,12 @@ export function BudgetSection({
       <div className="space-y-2 px-3 pb-3">
         {/* Inline details toggle for individual items */}
         <div className="flex items-center justify-between">
-          <button
+          <TextAction
+            tone="link"
             onClick={() => setExpandedBudget(!expandedBudget)}
-            className="text-caption text-blue-500 hover:text-blue-700"
           >
             {expandedBudget ? "Hide items" : "Show items"}
-          </button>
+          </TextAction>
         </div>
 
         <div className="text-micro text-faint flex flex-wrap items-center gap-2">
@@ -271,15 +273,16 @@ export function BudgetSection({
 
         {/* Apply all button */}
         {totalActionable > 0 && (
-          <button
+          <Button
+            size="sm"
             onClick={applyAllBudgetMatches}
             disabled={linkBudgetMut.isPending}
-            className="w-full rounded bg-blue-600 px-2 py-1.5 text-xs text-white hover:bg-blue-700 disabled:opacity-50"
+            className="w-full"
           >
             {linkBudgetMut.isPending
               ? "Linking..."
               : `Apply all suggested matches (${suggestedCount + overrideCount})`}
-          </button>
+          </Button>
         )}
 
         {/* Grouped by category */}
@@ -319,7 +322,7 @@ export function BudgetSection({
                     {items.map((m) => (
                       <div
                         key={m.budgetItemId}
-                        className="flex min-h-[24px] items-center gap-1 text-xs"
+                        className="flex min-h-[24px] items-center gap-1 text-xs max-sm:flex-wrap"
                       >
                         <StatusBadge status={m.status} />
                         <span
@@ -333,7 +336,7 @@ export function BudgetSection({
                         {m.status === "linked" && (
                           <>
                             <span
-                              className="text-muted flex-1 truncate"
+                              className="text-muted flex-1 truncate max-sm:min-w-20"
                               title={`${m.apiGroupName} > ${m.apiCategoryName}`}
                             >
                               {m.apiCategoryName}
@@ -352,7 +355,9 @@ export function BudgetSection({
                             {(m.nameDrifted || m.categoryDrifted) && (
                               <span className="flex gap-0.5">
                                 {m.nameDrifted && (
-                                  <button
+                                  <Button
+                                    variant="secondary"
+                                    size="xs"
                                     onClick={() =>
                                       renameBudgetToApiMut.mutate({
                                         budgetItemId: m.budgetItemId,
@@ -360,14 +365,16 @@ export function BudgetSection({
                                       })
                                     }
                                     disabled={renameBudgetToApiMut.isPending}
-                                    className="text-caption rounded bg-amber-50 px-1 py-0.5 whitespace-nowrap text-amber-600 hover:bg-amber-100 disabled:opacity-50"
+                                    className="whitespace-nowrap"
                                     title={`Rename "${m.ledgrName}" → "${m.apiCategoryName}"`}
                                   >
                                     Name
-                                  </button>
+                                  </Button>
                                 )}
                                 {m.categoryDrifted && m.apiGroupName && (
-                                  <button
+                                  <Button
+                                    variant="secondary"
+                                    size="xs"
                                     onClick={() =>
                                       moveBudgetToApiGroupMut.mutate({
                                         budgetItemId: m.budgetItemId,
@@ -376,13 +383,15 @@ export function BudgetSection({
                                       })
                                     }
                                     disabled={moveBudgetToApiGroupMut.isPending}
-                                    className="text-caption rounded bg-purple-50 px-1 py-0.5 whitespace-nowrap text-purple-600 hover:bg-purple-100 disabled:opacity-50"
+                                    className="whitespace-nowrap"
                                     title={`Move from "${m.ledgrCategory}" → "${m.apiGroupName}"`}
                                   >
                                     Group
-                                  </button>
+                                  </Button>
                                 )}
-                                <button
+                                <Button
+                                  variant="secondary"
+                                  size="xs"
                                   onClick={() => {
                                     if (m.nameDrifted)
                                       renameBudgetApiNameMut.mutate({
@@ -391,14 +400,15 @@ export function BudgetSection({
                                       });
                                   }}
                                   disabled={renameBudgetApiNameMut.isPending}
-                                  className="text-caption rounded bg-blue-50 px-1 py-0.5 whitespace-nowrap text-blue-600 hover:bg-blue-100 disabled:opacity-50"
+                                  className="whitespace-nowrap"
                                   title="Keep Ledgr names"
                                 >
                                   Keep
-                                </button>
+                                </Button>
                               </span>
                             )}
-                            <button
+                            <TextAction
+                              tone="danger"
                               onClick={() =>
                                 unlinkBudgetMut.mutate({
                                   budgetItemId: m.budgetItemId,
@@ -406,11 +416,11 @@ export function BudgetSection({
                                 })
                               }
                               disabled={unlinkBudgetMut.isPending}
-                              className="text-caption whitespace-nowrap text-red-400 hover:text-red-600"
                               title="Unlink"
+                              aria-label="Unlink"
                             >
                               &times;
-                            </button>
+                            </TextAction>
                           </>
                         )}
 
@@ -422,7 +432,8 @@ export function BudgetSection({
                             >
                               {m.apiCategoryName}
                             </span>
-                            <button
+                            <TextAction
+                              tone="link"
                               onClick={() =>
                                 applyBudgetLink(
                                   m.budgetItemId,
@@ -430,10 +441,9 @@ export function BudgetSection({
                                 )
                               }
                               disabled={linkBudgetMut.isPending}
-                              className="text-caption whitespace-nowrap text-blue-500 hover:text-blue-700"
                             >
                               Link
-                            </button>
+                            </TextAction>
                           </>
                         )}
 
@@ -484,7 +494,7 @@ export function BudgetSection({
             <div className="space-y-1">
               {budget.unmatchedApiCategories.map((c) => (
                 <div key={c.id} className="space-y-0.5">
-                  <div className="flex items-center gap-1.5 text-xs">
+                  <div className="flex items-center gap-1.5 text-xs max-sm:flex-wrap">
                     <Badge
                       color="purple"
                       size="sm"
@@ -494,7 +504,7 @@ export function BudgetSection({
                       API only
                     </Badge>
                     <span
-                      className="text-muted flex-1 truncate"
+                      className="text-muted flex-1 truncate max-sm:min-w-36"
                       title={`${c.groupName} > ${c.name}`}
                     >
                       {c.groupName} &rsaquo; {c.name}
@@ -504,14 +514,18 @@ export function BudgetSection({
                         {formatCurrency(c.budgeted)}
                       </span>
                     )}
-                    <button
+                    <Button
+                      variant="secondary"
+                      size="xs"
                       onClick={() => createFromApi(c)}
                       disabled={createItemMut.isPending}
-                      className="text-caption rounded bg-blue-50 px-1.5 py-0.5 whitespace-nowrap text-blue-600 hover:bg-blue-100 disabled:opacity-50"
+                      className="whitespace-nowrap"
                     >
                       + Budget item
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="xs"
                       onClick={async () => {
                         setCreatingSavingsFor(c.id);
                         try {
@@ -521,11 +535,13 @@ export function BudgetSection({
                         }
                       }}
                       disabled={creatingSavingsFor === c.id}
-                      className="text-caption rounded bg-green-50 px-1.5 py-0.5 whitespace-nowrap text-green-700 hover:bg-green-100 disabled:opacity-50"
+                      className="whitespace-nowrap"
                     >
                       + Sinking fund
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      size="xs"
                       onClick={() =>
                         skipCategoryMut.mutate({
                           service,
@@ -533,10 +549,10 @@ export function BudgetSection({
                         })
                       }
                       disabled={skipCategoryMut.isPending}
-                      className="text-caption bg-surface-sunken text-muted hover:bg-surface-elevated rounded px-1.5 py-0.5 whitespace-nowrap disabled:opacity-50"
+                      className="whitespace-nowrap"
                     >
                       Skip
-                    </button>
+                    </Button>
                   </div>
                   {/* Link to existing budget item or savings goal */}
                   {(unlinkedLedgrItems.length > 0 ||
@@ -584,7 +600,9 @@ export function BudgetSection({
                         )}
                       </select>
                       {apiToExisting[c.id] && (
-                        <button
+                        <Button
+                          variant="secondary"
+                          size="xs"
                           onClick={() => {
                             const val = apiToExisting[c.id]!;
                             if (val.startsWith("budget:")) {
@@ -598,10 +616,10 @@ export function BudgetSection({
                             }
                           }}
                           disabled={linkBudgetMut.isPending}
-                          className="text-caption rounded bg-green-50 px-1.5 py-0.5 whitespace-nowrap text-green-600 hover:bg-green-100 disabled:opacity-50"
+                          className="whitespace-nowrap"
                         >
                           Link
-                        </button>
+                        </Button>
                       )}
                     </div>
                   )}
@@ -630,7 +648,9 @@ export function BudgetSection({
                     >
                       {c.groupName} &rsaquo; {c.name}
                     </span>
-                    <button
+                    <Button
+                      variant="secondary"
+                      size="xs"
                       onClick={() =>
                         unskipCategoryMut.mutate({
                           service,
@@ -638,10 +658,10 @@ export function BudgetSection({
                         })
                       }
                       disabled={unskipCategoryMut.isPending}
-                      className="text-caption rounded bg-amber-50 px-1.5 py-0.5 whitespace-nowrap text-amber-600 hover:bg-amber-100 disabled:opacity-50"
+                      className="whitespace-nowrap"
                     >
                       Restore
-                    </button>
+                    </Button>
                   </div>
                 ))}
               </div>

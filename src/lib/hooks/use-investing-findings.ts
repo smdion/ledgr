@@ -5,7 +5,6 @@
  * judges each once. A traditional IRA mid-backdoor isn't counted as cash drag.
  */
 import { trpc } from "@/lib/trpc";
-import { useUser, hasPermission } from "@/lib/context/user-context";
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
 import { useHouseholdIncomeSummary } from "@/lib/hooks/use-household-income-summary";
 import { useRothIra } from "@/lib/hooks/use-roth-ira";
@@ -31,11 +30,7 @@ export function useInvestingFindings(): {
   harvest: HarvestFinding[];
   cheaper: CheaperFundFinding[];
 } {
-  const user = useUser();
-  const available = hasPermission(user, "portfolio");
-  const overview = trpc.investments.getHoldingsOverview.useQuery(undefined, {
-    enabled: available,
-  });
+  const overview = trpc.investments.getHoldingsOverview.useQuery();
   const summary = useHouseholdIncomeSummary();
   const roth = useRothIra(summary);
   const [bufferSetting] = usePersistedSetting<number | null>(
@@ -43,9 +38,9 @@ export function useInvestingFindings(): {
     null,
   );
   const o = overview.data;
-  if (!available || !o)
+  if (!o)
     return {
-      isLoading: available && overview.isLoading,
+      isLoading: overview.isLoading,
       drag: [],
       hsa: [],
       harvest: [],

@@ -5,7 +5,6 @@ import type { IndividualAccountInput } from "../../accounts/account-balances.typ
 import { roundToCents, sumBy } from "../../../utils/math";
 import {
   getAccountTypeConfig,
-  isOverflowTarget,
   isPreTaxType,
   isTaxFreeBucket,
   isRetirementMoney,
@@ -13,6 +12,7 @@ import {
 import type { ProjectionReason } from "../../../config/projection-notes";
 import type { EligibilityRecord } from "@/lib/pure/accounts/eligibility";
 import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
+import { isPortfolioBrokerage } from "@/lib/pure/accounts/brokerage-ramp";
 import { placeWhole } from "@/lib/pure/accounts/place-whole";
 
 /**
@@ -23,9 +23,8 @@ import { placeWhole } from "@/lib/pure/accounts/place-whole";
 export function goalFundingAccounts(
   indAccounts: IndividualAccountInput[],
 ): IndividualAccountInput[] {
-  return indAccounts.filter(
-    (ia) =>
-      isOverflowTarget(ia.category) && !isRetirementMoney(ia.parentCategory),
+  return indAccounts.filter((ia) =>
+    isPortfolioBrokerage(ia.category, ia.parentCategory),
   );
 }
 

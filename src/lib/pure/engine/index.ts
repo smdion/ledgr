@@ -7,6 +7,7 @@ export {
   spendingYears,
 } from "@/lib/pure/retirement/spending-years";
 export { isWorkingYear } from "./projection-year-handlers/year-phase";
+export { firstYearLimitsStatus } from "./projection-year-handlers/year-return";
 export { retiredShareOfYear } from "./projection-year-handlers/stated-need";
 export {
   type PayInput,
@@ -28,8 +29,6 @@ export {
   /** @public */ computeTaxableSS,
 } from "./tax-estimation";
 export { taxTableYears, yearTaxRates } from "./bracket-growth";
-
-export type { /** @public */ WithholdingBracket } from "./tax-estimation";
 
 export {
   /** @public */ walkDiscretionaryDraw,

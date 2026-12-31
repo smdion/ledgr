@@ -5,6 +5,7 @@
 
 import { useId } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { trpc } from "@/lib/trpc";
 import { accountDisplayName } from "@/lib/utils/format";
 import {
@@ -43,9 +44,7 @@ export function RmdHandlingSection({
   return (
     <div className="bg-surface-sunken rounded-lg p-3">
       <div className="mb-2 flex items-center gap-2">
-        <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
-          Required Withdrawals (RMD)
-        </h4>
+        <SectionHeading>Required Withdrawals (RMD)</SectionHeading>
         <RunBadge both />
         <div className="flex-1 border-t" />
       </div>

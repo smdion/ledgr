@@ -24,7 +24,6 @@ export type WizardBodyProps = {
   addAccount: () => void;
   admin: AdminDraft;
   currentStep: Step;
-  demoAvailable: boolean;
   error: string | null;
   filingStatus: ReturnFilingStatus | null;
   goNext: () => Promise<void>;
@@ -50,7 +49,6 @@ export function WizardBody({
   addAccount,
   admin,
   currentStep,
-  demoAvailable,
   error,
   filingStatus,
   goNext,
@@ -74,11 +72,7 @@ export function WizardBody({
     <>
       {/* Step content */}
       {currentStep === "Welcome" && (
-        <WelcomeStep
-          onNext={goNext}
-          onRestore={handleRestore}
-          demoAvailable={demoAvailable}
-        />
+        <WelcomeStep onNext={goNext} onRestore={handleRestore} />
       )}
       {currentStep === "Admin" && (
         <AdminStep admin={admin} setAdmin={setAdmin} />

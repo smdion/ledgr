@@ -5,6 +5,9 @@ import { CHART_COLORS } from "@/lib/utils/colors";
 
 type StrategyEventStyle = {
   color: string;
+  /** Marks the event's year on the chart. Words there would run into the next year's. */
+  symbol: string;
+  /** What the symbol means, beside it in the chart's legend. */
   label: string;
   tooltipText: string;
 };
@@ -37,35 +40,40 @@ export function buildStrategyEventStyle(
   return {
     increase: {
       color: CHART_COLORS.guardrailIncreaseMarker,
-      label: gkIncreasePct ? `▲ raise +${gkIncreasePct}` : "▲ raise",
+      symbol: "▲",
+      label: gkIncreasePct ? `raise +${gkIncreasePct}` : "raise",
       tooltipText: `Upper guardrail triggered — spending raised${gkIncreasePct ? ` ${gkIncreasePct}` : ""}`,
     },
     decrease: {
       color: CHART_COLORS.guardrailDecreaseMarker,
-      label: gkDecreasePct ? `▼ cut -${gkDecreasePct}` : "▼ cut",
+      symbol: "▼",
+      label: gkDecreasePct ? `cut -${gkDecreasePct}` : "cut",
       tooltipText: `Lower guardrail triggered — spending cut${gkDecreasePct ? ` ${gkDecreasePct}` : ""}`,
     },
     skip_inflation: {
       color: CHART_COLORS.guardrailSkipInflationMarker,
-      label: "⏸ no raise",
+      symbol: "⏸",
+      label: "no raise",
       tooltipText:
         "Withdrawal rule — inflation raise skipped after a loss year",
     },
     ceiling_applied: {
       color: CHART_COLORS.guardrailIncreaseMarker,
-      label: vdCeilingPercent ? `▲ capped @${vdCeilingPercent}` : "▲ capped",
+      symbol: "▲",
+      label: vdCeilingPercent ? `capped @${vdCeilingPercent}` : "capped",
       tooltipText: `Year-over-year ceiling reached${vdCeilingPercent ? ` (max +${vdCeilingPercent}/yr)` : ""} — raise capped, real spending still rose just not as much as your balance alone would set`,
     },
     vpw_cap: {
       color: CHART_COLORS.guardrailIncreaseMarker,
-      label: "▲ at cap",
+      symbol: "▲",
+      label: "at cap",
       tooltipText:
         "VPW's percentage has reached its cap — it holds there from now on",
     },
     floor_applied: {
       color: CHART_COLORS.guardrailSkipInflationMarker,
-      label:
-        yearOverYear && floorPercent ? `▼ floor @${floorPercent}` : "▼ floor",
+      symbol: "▼",
+      label: yearOverYear && floorPercent ? `floor @${floorPercent}` : "floor",
       tooltipText: yearOverYear
         ? `Year-over-year floor reached${floorPercent ? ` (max -${floorPercent}/yr)` : ""} — cut limited, real spending still fell just not as much as your balance alone would set`
         : `Nominal floor reached${floorPercent ? ` (${floorPercent} of your initial withdrawal)` : ""} — spending held at the floor instead of following your balance down further`,

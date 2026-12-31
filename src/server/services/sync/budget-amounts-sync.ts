@@ -86,7 +86,7 @@ async function writePull(
 async function prepareGoalWrites<T extends { subcategory: string }>(
   client: Pick<BudgetAPIClient, "prepareGoalWrite">,
   entries: readonly PushPlanEntry<T>[],
-  canTake: RequestScope["can"],
+  canTake: boolean,
 ) {
   // Items the provider can't write ("unsupported") or whose target has
   // another shape ("conflict", see BudgetAPIClient.prepareGoalWrite):
@@ -144,7 +144,7 @@ export async function syncBudgetToApi(ctx: { db: Db; scope: RequestScope }) {
   const { prepared, skippedUnsupported, skippedAs } = await prepareGoalWrites(
     client,
     plan.entries,
-    ctx.scope.can,
+    ctx.scope.isAdmin,
   );
 
   let pushed = 0;

@@ -7,9 +7,9 @@ import { drawStart } from "./draw-start";
 import {
   getAllCategories,
   getAccountTypeConfig,
-  isOverflowTarget,
+  isTaxedAsGains,
+  paysMedical,
   categoriesWithTaxPreference,
-  tradPreferenceEngineCategories,
 } from "../../../config/account-types";
 import type { AccountCategory } from "../../../config/account-types";
 import {
@@ -85,9 +85,8 @@ export function routeWithdrawalsBracketFilling(
   const rothTypeCap = config.withdrawalTaxTypeCaps.roth;
 
   // The user's `withdrawalOrder` filtered to Traditional-preference categories,
-  // shared by Phase 1 and `drawRothTierCapped`. `tradPreferenceEngineCategories()`
-  // is the membership test, not `categoriesWithTaxPreference()` (see its docblock).
-  const tradPreferenceCategories = new Set(tradPreferenceEngineCategories());
+  // shared by Phase 1 and `drawRothTierCapped`: the order is the user's, never the config's.
+  const tradPreferenceCategories = new Set(categoriesWithTaxPreference());
   const phase1Order = config.withdrawalOrder.filter((c) =>
     tradPreferenceCategories.has(c),
   );
@@ -205,10 +204,10 @@ export function routeWithdrawalsBracketFilling(
     }
   }
 
-  const overflowCats = getAllCategories().filter(isOverflowTarget);
+  const gainsCategories = getAllCategories().filter(isTaxedAsGains);
   function drawBrokerageTierCapped(cap: number): void {
     let tierRemaining = Math.min(remaining, cap);
-    for (const brokCat of overflowCats) {
+    for (const brokCat of gainsCategories) {
       if (remaining <= 0 || tierRemaining <= 0) break;
       const accountCap = config.withdrawalAccountCaps[brokCat];
       const alreadyDrawn = categoryWithdrawn.get(brokCat) ?? 0;
@@ -248,12 +247,10 @@ export function routeWithdrawalsBracketFilling(
     }
   }
 
-  const singleBucketCats = getAllCategories().filter(
-    (cat) => getAccountTypeConfig(cat).balanceStructure === "single_bucket",
-  );
+  const hsaCategories = getAllCategories().filter(paysMedical);
   function drawHsaTierCapped(cap: number): void {
     let tierRemaining = Math.min(remaining, cap);
-    for (const sbCat of singleBucketCats) {
+    for (const sbCat of hsaCategories) {
       if (remaining <= 0 || tierRemaining <= 0) break;
       const accountCap = config.withdrawalAccountCaps[sbCat];
       const alreadyDrawn = categoryWithdrawn.get(sbCat) ?? 0;
@@ -300,11 +297,11 @@ export function routeWithdrawalsBracketFilling(
       .filter((category) => rothRuleOf(category) === rule)
       .reduce((s, category) => s + getRothBalance(balances[category]), 0);
   const basisFirstTotal = rothTotal("basis_first");
-  const brokerageAvailableTotal = overflowCats.reduce(
+  const brokerageAvailableTotal = gainsCategories.reduce(
     (s, cat) => s + getTotalBalance(balances[cat]),
     0,
   );
-  const hsaAvailableTotal = singleBucketCats.reduce(
+  const hsaAvailableTotal = hsaCategories.reduce(
     (s, cat) => s + getTotalBalance(balances[cat]),
     0,
   );
@@ -319,11 +316,11 @@ export function routeWithdrawalsBracketFilling(
           rothBracketTarget: bracketInfo.conversionTarget,
         }).incomeCeiling
       : bracketRoom.incomeCeiling;
-  const { conversionSource = Infinity } = bracketInfo;
-  const sourceLeft = conversionSource - totalTradWithdrawn;
-  const reservation = bracketInfo.conversionsEnabled
-    ? { incomeCeiling, sourceLeft }
-    : undefined;
+  const { conversion } = bracketInfo;
+  const reservation = conversion && {
+    incomeCeiling,
+    sourceLeft: conversion.source - totalTradWithdrawn,
+  };
   const drawState = {
     ...drawStart(bracketInfo, totalTradWithdrawn, reservation),
     brokerageBasisRatio: ranking.brokerageBasisRatio,

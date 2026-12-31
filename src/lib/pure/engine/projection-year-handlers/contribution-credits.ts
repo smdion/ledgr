@@ -1,70 +1,19 @@
 import { followInflows } from "../brokerage-basis";
 import type { AccumulationSlot } from "../types/routing";
-import { roundToCents, sumBy, safeDivide } from "../../../utils/math";
-import { isOverflowTarget } from "../../../config/account-types";
-import { OVERFLOW_TOLERANCE } from "../../../constants";
+import { roundToCents, sumBy } from "../../../utils/math";
 import type { EngineAccumulationYear } from "../types/projection-result";
-import { specsSizeSaving } from "../contribution-projection";
 import { distributeContributions } from "../individual-accounts/contributions";
 import { accrueIndividualBasis } from "../individual-accounts/ledger";
 import { applyLumpSums, lumpSumsPastNeed } from "./lump-sum";
-import type { partYearBasis } from "./contribution-target";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
 
-/** The year's contribution totals and the overflow to brokerage. */
-export function yearContributionTotals(
-  slots: AccumulationSlot[],
-  useRealContributions: ReturnType<
-    typeof partYearBasis
-  >["useRealContributions"],
-  state: ProjectionLoopState,
-  projectedSalary: number,
-  currentSalary: number,
-  TAX_ADVANTAGED: ProjectionContext["TAX_ADVANTAGED"],
-  year: number,
-  age: number,
-) {
-  const totalEmployee = roundToCents(sumBy(slots, (s) => s.employeeContrib));
-  const totalEmployer = roundToCents(sumBy(slots, (s) => s.employerMatch));
-  const totalRoth = roundToCents(sumBy(slots, (s) => s.rothContrib));
-  const totalTraditional = roundToCents(
-    sumBy(slots, (s) => s.traditionalContrib),
-  );
-  // Overflow is what a rate sends to brokerage past the IRS limits, from a dollar, less the base
-  // year's own brokerage. It is Retirement money. A contribution stops at its limit, so the specs
-  // and the paycheck's year 0 have none.
-  let overflow = 0;
-  if (!useRealContributions && !specsSizeSaving(state.contributionSpecs)) {
-    const brokerageContribution =
-      slots.find((s) => isOverflowTarget(s.category))?.employeeContrib ?? 0;
-    // Base year brokerage is intentional; scale proportionally with salary
-    // (no spec sizes it, so nothing says whose it is: the household's pay).
-    const baseIntentional = state.activeBaseYearContributions?.brokerage ?? 0;
-    const salaryScale = safeDivide(projectedSalary, currentSalary, 1);
-    const intentional = roundToCents(baseIntentional * salaryScale);
-    const raw = Math.max(0, roundToCents(brokerageContribution - intentional));
-    overflow = raw < OVERFLOW_TOLERANCE ? 0 : raw;
-  }
-  const totalTaxAdvSpace = roundToCents(
-    slots
-      .filter((s) => TAX_ADVANTAGED.has(s.category))
-      .reduce((s, sl) => s + sl.irsLimit, 0),
-  );
-
-  // Track first overflow
-  if (overflow > 0 && state.firstOverflowYear === null) {
-    state.firstOverflowYear = year;
-    state.firstOverflowAge = age;
-    state.firstOverflowAmount = overflow;
-  }
-
+/** The year's contribution totals. */
+export function yearContributionTotals(slots: AccumulationSlot[]) {
   return {
-    totalEmployee,
-    totalEmployer,
-    totalRoth,
-    totalTraditional,
-    overflow,
-    totalTaxAdvSpace,
+    totalEmployee: roundToCents(sumBy(slots, (s) => s.employeeContrib)),
+    totalEmployer: roundToCents(sumBy(slots, (s) => s.employerMatch)),
+    totalRoth: roundToCents(sumBy(slots, (s) => s.rothContrib)),
+    totalTraditional: roundToCents(sumBy(slots, (s) => s.traditionalContrib)),
   };
 }
 
@@ -82,51 +31,52 @@ export function creditYearLumpSums(
   );
 }
 
-/** The year's contributions, match, overflow and ramp, spread to each account. */
+/** The year's contributions, match and ramp, spread to each account. */
 export function distributeYearContributions(
-  contributionSpecs: ProjectionLoopState["contributionSpecs"],
-  cappedAmounts: readonly number[],
-  indAccounts: ProjectionContext["indAccounts"],
-  indKey: ProjectionContext["indKey"],
-  indBalance: ProjectionLoopState["indBalance"],
-  brokBasis: ProjectionLoopState["brokBasis"],
-  slots: AccumulationSlot[],
-  indParentCat: ProjectionContext["indParentCat"],
-  specToAccount: ProjectionLoopState["specToAccount"],
-  accountsWithSpecs: ProjectionLoopState["accountsWithSpecs"],
-  specCuts: readonly number[],
-  proRate: number,
-  useRealContributions: boolean,
-  overflow: number,
-  rampAmount: number,
-  matchBySpec: readonly number[],
-  indBasis: ProjectionLoopState["indBasis"],
+  ctx: ProjectionContext,
+  state: ProjectionLoopState,
+  sized: {
+    contributionSpecs: ProjectionLoopState["contributionSpecs"];
+    slots: AccumulationSlot[];
+    /** Each spec's capped money, part-year cut and employer match, in spec order. */
+    cappedAmounts: readonly number[];
+    specCuts: readonly number[];
+    matchBySpec: readonly number[];
+    proRate: number;
+    useRealContributions: boolean;
+    rampAmount: number;
+  },
 ) {
-  // Contributions, match, overflow and the ramp are cash in: new basis.
-  // With no specs, every slot is one no spec claims (unclaimedSlot).
-  const { indContributions, indMatch, indIntentional, indOverflow, indRamp } =
-    followInflows(indAccounts, indKey, indBalance, brokBasis, () =>
+  const { indAccounts, indKey, indParentCat } = ctx;
+  const { indBalance, indBasis, brokBasis } = state;
+  const { specToAccount, accountsWithSpecs } = state;
+  // Contributions, match and the ramp are cash in: new basis.
+  const { indContributions, indMatch, indIntentional, indRamp } = followInflows(
+    indAccounts,
+    indKey,
+    indBalance,
+    brokBasis,
+    () =>
       distributeContributions({
-        slots,
-        contributionSpecs: contributionSpecs ?? [],
-        cappedAmounts,
+        slots: sized.slots,
+        contributionSpecs: sized.contributionSpecs ?? [],
+        cappedAmounts: sized.cappedAmounts,
         indAccounts,
         indKey,
         indBalance,
         indParentCat,
         specToAccount,
         accountsWithSpecs,
-        specCuts,
-        proRate,
-        useRealContributions,
-        overflow,
-        rampAmount,
-        matchBySpec,
+        specCuts: sized.specCuts,
+        proRate: sized.proRate,
+        useRealContributions: sized.useRealContributions,
+        rampAmount: sized.rampAmount,
+        matchBySpec: sized.matchBySpec,
       }),
-    );
+  );
   // Tracked Roth basis grows by this year's contribution, which excludes
   // employer match (roth-basis-tracking.ts's docblock says why).
   accrueIndividualBasis(indAccounts, indKey, indBasis, indContributions);
 
-  return { indContributions, indMatch, indIntentional, indOverflow, indRamp };
+  return { indContributions, indMatch, indIntentional, indRamp };
 }

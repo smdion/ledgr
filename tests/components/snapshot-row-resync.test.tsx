@@ -10,11 +10,6 @@ import {
 import { SnapshotRowActions } from "@/app/(dashboard)/portfolio/snapshot-rows";
 import { useToasts } from "@/lib/hooks/use-toast";
 
-vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({}),
-  hasPermission: () => true,
-}));
-
 type Props = Parameters<typeof SnapshotRowActions>[0];
 
 describe("SnapshotRowActions resync", () => {

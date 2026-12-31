@@ -6,13 +6,15 @@ import { useState, useMemo, useCallback } from "react";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
-import { hasPermission, isAdmin, useUser } from "@/lib/context/user-context";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { WarningBox } from "@/components/ui/warning-lines";
 import { formatDate } from "@/lib/utils/format";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import dynamic from "next/dynamic";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useViewChoice } from "@/lib/hooks/use-view-choice";
+import { ChartXAxisChoice } from "@/components/net-worth/chart-x-axis-choice";
 import { NetWorthCompare } from "@/components/net-worth/net-worth-compare";
 import { NetWorthTodayCards } from "@/components/net-worth/net-worth-today-cards";
 import { todayFigures } from "@/components/net-worth/today-figures";
@@ -49,13 +51,9 @@ export function NetWorthContent() {
   const summary = trpc.netWorth.computeSummary.useQuery(targeting);
   const { data } = summary;
   const { data: historyData } = trpc.netWorth.listHistory.useQuery(targeting);
-  // Today's estimate. Asked only with the portfolio permission its procedure
-  // checks.
+  // Today's estimate.
   const { data: liveSinceSnapshot } =
-    trpc.investments.getLiveSinceSnapshot.useQuery(undefined, {
-      enabled: hasPermission(user, "portfolio"),
-      retry: false,
-    });
+    trpc.investments.getLiveSinceSnapshot.useQuery(undefined, { retry: false });
   const primaryBirthYear = historyData?.primaryBirthYear;
   const [useMarketValue, setUseMarketValue] = useState(true);
   const [viewMode, setViewMode] = useViewChoice<"cards" | "spreadsheet">(
@@ -159,11 +157,12 @@ export function NetWorthContent() {
                 <p>Performance updated: {formatDate(performanceLastUpdated)}</p>
               )}
             </div>
-            <button
+            <Button
+              variant="secondary"
               onClick={() =>
                 setViewMode(viewMode === "cards" ? "spreadsheet" : "cards")
               }
-              className="bg-surface-elevated hover:bg-surface-strong text-muted ml-auto rounded-full border px-3 py-1 text-xs transition-colors"
+              className="ml-auto"
               title={
                 viewMode === "cards"
                   ? "Switch to spreadsheet view"
@@ -171,7 +170,7 @@ export function NetWorthContent() {
               }
             >
               {viewMode === "cards" ? "Spreadsheet View" : "Card View"}
-            </button>
+            </Button>
           </div>
         }
       />
@@ -212,22 +211,8 @@ export function NetWorthContent() {
         <>
           <CardBoundary title="Net Worth Charts">
             {/* Chart X-axis toggle */}
-            <div className="mb-2 flex justify-end">
-              <div className="flex items-center gap-1 text-xs">
-                <span className="text-muted">X-Axis:</span>
-                <button
-                  onClick={() => setChartXAxis("year")}
-                  className={`rounded-full px-2 py-0.5 transition-colors ${chartXAxis === "year" ? "bg-blue-600 text-white" : "bg-surface-elevated text-muted hover:bg-surface-strong"}`}
-                >
-                  Year
-                </button>
-                <button
-                  onClick={() => setChartXAxis("age")}
-                  className={`rounded-full px-2 py-0.5 transition-colors ${chartXAxis === "age" ? "bg-blue-600 text-white" : "bg-surface-elevated text-muted hover:bg-surface-strong"}`}
-                >
-                  Age
-                </button>
-              </div>
+            <div className="mb-2">
+              <ChartXAxisChoice value={chartXAxis} onChange={setChartXAxis} />
             </div>
             {displayHistory && displayHistory.length > 1 && (
               <NetWorthLineChart

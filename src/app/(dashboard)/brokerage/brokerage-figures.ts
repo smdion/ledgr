@@ -2,7 +2,9 @@ import type { DollarBasis } from "@/lib/config/enum-values";
 import { viewDeflator } from "@/lib/pure/simulation/dollars";
 import { calculateBrokerageGoals } from "@/lib/pure/savings/brokerage-goals";
 import { isPortfolioParent } from "@/lib/config/account-types";
-import { currentCards } from "@/lib/pure/contributions/ended-job-money";
+import { cardsIn } from "@/lib/pure/contributions/ended-job-money";
+import type { ViewMode } from "@/lib/pure/contributions/view-mode";
+import { marksOfTotal } from "@/lib/pure/contributions/money-so-far";
 import { sumBy } from "@/lib/utils/math";
 import type { RouterOutputs } from "@/lib/trpc";
 
@@ -19,6 +21,8 @@ export function brokerageFigures(
   activeProfileId: number | null,
   contributionProfiles:
     RouterOutputs["contributionProfile"]["list"] | undefined,
+  /** Which contributions show. The projection is the plan's in every view. */
+  viewMode: ViewMode,
 ) {
   const brokerageGoalsInput = {
     goals: data.brokerageGoals,
@@ -28,7 +32,9 @@ export function brokerageFigures(
 
   const portfolioAccounts = contributionData
     ? [
-        ...contributionData.people.flatMap((p) => currentCards(p.accountTypes)),
+        ...contributionData.people.flatMap((p) =>
+          cardsIn(p.accountTypes, viewMode),
+        ),
         ...contributionData.jointAccountTypes,
       ].filter((at) => isPortfolioParent(at.parentCategory))
     : [];
@@ -39,14 +45,12 @@ export function brokerageFigures(
   );
   const budgetLinks = brokerageData?.budgetLinks ?? [];
 
-  const firstYear = brokerageResult.projectionByYear[0];
   const deflate = viewDeflator(dollarMode, data.settings);
 
-  const totalDirectContribution = sumBy(
-    portfolioAccounts,
-    (at) => at.totalContrib,
-  );
-  const totalOverflow = firstYear?.overflow ?? 0;
+  const totalDirectContribution = {
+    amount: sumBy(portfolioAccounts, (at) => at.views[viewMode].totalContrib),
+    soFar: marksOfTotal(portfolioAccounts),
+  };
   // The annual increase as set (year 0 saves none of it).
   const brokerageRamp = data.settings.brokerageContributionIncrease;
 
@@ -64,7 +68,6 @@ export function brokerageFigures(
     budgetLinks,
     deflate,
     totalDirectContribution,
-    totalOverflow,
     brokerageRamp,
     activeProfileName,
     hasContextOverrides,

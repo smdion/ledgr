@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * Lifetime Tax Paid card, decumulation years only: accumulation years have no
- * projected per-year tax field (taxes there are implicit in withholding).
+ * Lifetime Tax Paid card, retirement years only: a working year's tax comes out
+ * of its pay, or out of what a year whose pay falls short draws.
  */
 import { useState } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -80,7 +80,7 @@ function TaxSummaryCardBody({ summary }: { summary: LifetimeTaxSummary }) {
               name="Lifetime Tax Paid"
               help={[
                 "Sum of every retirement year's estimated withdrawal tax, in today's purchasing power — traditional withdrawals taxed at ordinary rates plus brokerage gains at capital-gains rates.",
-                "Accumulation-phase (working years) taxes aren't included — those are paid via paycheck withholding, which this projection doesn't model as a separate year-by-year bill yet.",
+                "Tax before retirement isn't included. It comes out of your pay, or out of what you withdraw in a year your pay falls short.",
                 "Also left out: tax on Roth conversions, Medicare surcharges (IRMAA) and early-withdrawal penalties. The lifetime tax on the Roth & conversions page counts all three.",
               ]}
               note={

@@ -8,6 +8,7 @@
 import { useId } from "react";
 import type { RelocationScenarioParams } from "@/lib/db/schema";
 import { Button } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
 
 type ScenarioListItem = {
   id: number;
@@ -103,20 +104,22 @@ export function RelocationScenariosControls({
             </Button>
             {selectedScenarioId && (
               <>
-                <button
-                  className="bg-surface-strong text-secondary hover:bg-surface-strong rounded px-3 py-1 text-sm disabled:opacity-50"
+                <Button
+                  variant="secondary"
+                  size="sm"
                   disabled={!canSave}
                   onClick={onSaveAsClick}
                 >
                   Save As
-                </button>
-                <button
-                  className="rounded bg-red-100 px-3 py-1 text-sm text-red-700 hover:bg-red-200 disabled:opacity-50"
+                </Button>
+                <Button
+                  variant="danger-ghost"
+                  size="sm"
                   disabled={deleteIsPending}
                   onClick={onDeleteClick}
                 >
                   Delete
-                </button>
+                </Button>
               </>
             )}
           </>
@@ -125,15 +128,11 @@ export function RelocationScenariosControls({
       {scenarios
         .filter((s) => s.params === null)
         .map((s) => (
-          <p
-            key={s.id}
-            role="note"
-            className="mb-2 rounded bg-amber-50 px-2 py-1.5 text-xs text-amber-600"
-          >
+          <Callout key={s.id} tone="warn" role="note" className="mb-2">
             The saved scenario &quot;{s.name}&quot; can&apos;t be read by this
             version of Ledgr, so it can&apos;t be loaded. Update Ledgr, or
             delete it.
-          </p>
+          </Callout>
         ))}
       {/* Save dialog */}
       {showSaveDialog && (
@@ -168,12 +167,13 @@ export function RelocationScenariosControls({
           >
             {saveIsPending ? "Saving..." : "Save"}
           </Button>
-          <button
-            className="text-muted hover:text-secondary px-2 py-1 text-sm"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => setShowSaveDialog(false)}
           >
             Cancel
-          </button>
+          </Button>
         </div>
       )}
     </>

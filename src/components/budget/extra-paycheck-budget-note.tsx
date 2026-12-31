@@ -2,8 +2,8 @@
 
 /**
  * Budget page note: biweekly jobs whose extra paycheck isn't routed to savings, and
- * the months to expect it. In such a month it also shows that month's
- * `budget_income_adjustments` figure as its own line (DESIGN.md extraPaycheckRouting).
+ * the months to expect it. In such a month it also shows the check as its own line
+ * (DESIGN.md extraPaycheckRouting).
  */
 
 import { trpc } from "@/lib/trpc";
@@ -47,10 +47,10 @@ export function ExtraPaycheckBudgetNote() {
         personName: j.personName,
         employerName: j.employerName,
         months,
-        amount: j.extraPaycheckRouting?.baseNetPayPerCheck,
+        amount: j.netPay?.perCheck,
         // The current month's extra paycheck already landed as real income
-        // this cycle (see budget-income-materializer.ts) — surfaced as a
-        // separate line below, not merged into the "expected" list.
+        // this cycle — surfaced as a separate line below, not merged into the
+        // "expected" list.
         landsThisMonth: months.includes(thisMonthKey),
       };
     })
@@ -59,7 +59,11 @@ export function ExtraPaycheckBudgetNote() {
   if (entries.length === 0) return null;
 
   return (
-    <Callout tone="info" title="Extra paychecks not routed to savings">
+    <Callout
+      tone="info"
+      title="Extra paychecks not routed to savings"
+      className="mb-4"
+    >
       {entries.map((e) => (
         <div key={e.jobId} className="mt-1 space-y-0.5">
           <p>

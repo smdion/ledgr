@@ -247,24 +247,19 @@ describe("answer key: whose deductions an engine year counts", () => {
     // 2028 MFJ gap year. A, born 1958 (70), retired (a $0 job ended
     // 2025), Social Security 40,000; B, born 1968 (60), working, wages
     // 60,000 to 2028-12-31; spending 100,000. A gap year's pay brings home
-    // B's paycheck net (decision D7), and the Social Security beside it
-    // owes its own tax stacked on the wages (`taxOnIncome`: what the pay
-    // and the benefit lose besides contributions). Pub 915 Worksheet 1: L2
+    // B's checks less the year's tax (decision 29), worked out on the pay
+    // and the Social Security together (`taxOnIncome`: what the pay and
+    // the benefit lose besides contributions). Pub 915 Worksheet 1: L2
     // 20,000; L8 80,000; L10 48,000; L12 36,000; L15 = min(20,000, 6,000)
     // = 6,000; L16 30,600; L17 36,600 > L18 34,000: taxable 34,000. Income
     // 94,000.
-    // B's paycheck (monthly, withheld on the 2026 MFJ table, which knows
-    // nothing of A's age): 60,000 − 32,200 = 27,800 taxed, 2,480 + 12% ×
-    // 3,000 = 2,840 a year, 236.666… a check; FICA 310 + 72.50. Net
-    // 5,000 − 236.666… − 382.50 = 4,380.83; the year 52,569.96, so the
-    // pay loses 7,430.04.
+    // B's payroll tax: 310 + 72.50 = 382.50 a monthly check, 4,590 a year.
     // Decided (spec SD-1, SR-2): 32,200 + 1,650 (A only) + 6,000 (A's
     // senior; MAGI under 150,000 even with the draw) = 39,850; on 94,000,
-    // TI 54,150, tax 2,480 + 12% × 29,350 = 6,002; on the wages alone, TI
-    // 20,150, tax 2,015; the benefit's tax 3,987. The gap year's senior
+    // TI 54,150, tax 2,480 + 12% × 29,350 = 6,002. The gap year's senior
     // amount reads 2027's recorded tax year, its MAGI under 150,000. So
-    // `taxOnIncome` is 7,430.04 + 3,987 = 11,417.04.
-    it("tax/GAP-2028 [TAX-21] a gap year counts A's 65+ add-on and senior deduction: taxOnIncome 11,417.04", () => {
+    // `taxOnIncome` is 4,590 + 6,002 = 10,592.
+    it("tax/GAP-2028 [TAX-21] a gap year counts A's 65+ add-on and senior deduction: taxOnIncome 10,592", () => {
       const r = gapYear(
         {
           status: "MFJ",
@@ -284,7 +279,7 @@ describe("answer key: whose deductions an engine year counts", () => {
       );
       cents(
         { taxOnIncome: r.gapDraw.taxOnIncome },
-        { taxOnIncome: 7_430.04 + 3_987 },
+        { taxOnIncome: 4_590 + 6_002 },
       );
     });
   });

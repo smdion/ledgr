@@ -17,7 +17,7 @@ vi.mock("@/components/ui/help-tip", () => ({
 
 vi.mock("@/lib/context/user-context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
-  useUser: () => ({ name: "Alex", role: "admin", permissions: [] }),
+  useUser: () => ({ name: "Alex", role: "admin" }),
 }));
 
 /** The tooltips' text, joined. */
@@ -47,14 +47,6 @@ const inputs = (withdrawalStrategy: string) => ({
   spendingRaiseSet: true,
   computedAt: null,
 });
-
-const firstSpendingYear = {
-  year: 2055,
-  withdrawalSized: true,
-  spending: 60_000,
-  projectedExpenses: 60_000,
-  proRateFraction: 1,
-};
 
 describe("a stored strategy key is worded as the strategy it runs as", () => {
   it.each([
@@ -86,8 +78,12 @@ describe("a stored strategy key is worded as the strategy it runs as", () => {
   it("the first-year spending tile names an unknown key as Fixed", () => {
     render(
       <SimulationRunTiles
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the year's fields the tile reads
-        firstDecumYear={firstSpendingYear as any}
+        firstYear={{
+          year: 2055,
+          spending: 60_000,
+          budget: 60_000,
+          fromBalance: false,
+        }}
         deflate={(v: number) => v}
         // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the fields the tile reads
         si={inputs("future_strategy") as any}

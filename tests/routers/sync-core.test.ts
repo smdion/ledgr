@@ -1189,11 +1189,8 @@ describe("sync core — getPreview", () => {
     expect(result.savings.summary.orphaned).toBeGreaterThanOrEqual(1);
   });
 
-  // Found live, 2026-08-31: this preview's cash figure was an independent
-  // duplicate of getEffectiveCash's type-based auto-detection, so mapping
-  // "Cash" accounts on the Integrations page (server/services/budget/account-balances.ts's
-  // sumMappedAccountBalances) fixed Net Worth/Assets but this preview kept
-  // showing $0 — a second, differently-computed number for the same thing.
+  // The preview's cash is Net Worth's (cashAccountIds): accounts linked to
+  // Cash on the Integrations page count, whatever their type.
   it("uses mapped Cash accounts for the preview total when mappings exist, ignoring type", async () => {
     const mockAccounts = [
       // No recognizable "type" at all — matches Actual's account shape

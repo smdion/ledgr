@@ -35,52 +35,15 @@ export function runWorkingYearFlows(
 ) {
   const { yearIndex, config, sized } = terms;
   const { year, returnRate } = setup;
-  const {
-    indAccounts: individualAccounts,
-    indKey: individualKey,
-    indParentCat: individualParentCategory,
-    firstYearFraction,
-  } = ctx;
-  const {
-    indBalance: individualBalance,
-    indBasis: individualBasis,
-    brokBasis: brokerageBasis,
-    specToAccount,
-    accountsWithSpecs,
-  } = state;
-  const { slots, rampAmount, proRate } = sized;
-  const { overflow, contributionSpecs, gapNeed, routeWarnings } = sized;
+  const { firstYearFraction } = ctx;
+  const { proRate, gapNeed, routeWarnings } = sized;
 
   creditYearLumpSums(config, ctx, state);
-  const {
-    indContributions: individualContributions,
-    indMatch: individualMatch,
-    indIntentional: individualIntentional,
-    indOverflow: individualOverflow,
-    indRamp: individualRamp,
-  } = distributeYearContributions(
-    contributionSpecs,
-    sized.cappedAmounts,
-    individualAccounts,
-    individualKey,
-    individualBalance,
-    brokerageBasis,
-    slots,
-    individualParentCategory,
-    specToAccount,
-    accountsWithSpecs,
-    sized.specCuts,
-    proRate,
-    sized.useRealContributions,
-    overflow,
-    rampAmount,
-    sized.matchBySpec,
-    individualBasis,
-  );
+  const credits = distributeYearContributions(ctx, state, sized);
   settle(ctx, state, "accumulation.contributions");
   const { gapRun, gapDraw } = yearGapDraw(ctx, state, gapNeed, routeWarnings);
   settle(ctx, state, "accumulation.gapDraw");
-  const wages = workingYearWages(ctx, setup, sized, sized.wagesBefore);
+  const { wages } = workingYearWages(ctx, setup, sized, sized.wagesBefore);
   const income = wholeTaxYear(
     workingYearIncome(wages, gapRun.income),
     // RMD and one-time expense money stays whole; a working year converts nothing.
@@ -93,7 +56,7 @@ export function runWorkingYearFlows(
     yearIndex === 0
       ? shareOfYearReturn(returnRate, firstYearFraction)
       : returnRate;
-  const individualGrowth = growYear(ctx, state, effectiveReturn, false);
+  const growth = growYear(ctx, state, effectiveReturn, false);
   settle(ctx, state, "accumulation.growth");
 
   // The sales' gains are taxed on the year's income, and its record holds them whole.
@@ -118,12 +81,13 @@ export function runWorkingYearFlows(
   // the rows.
   settle(ctx, state, "accumulation.beforeReconcile");
   return {
-    individualContributions,
-    individualMatch,
-    individualIntentional,
-    individualOverflow,
-    individualRamp,
-    individualGrowth,
+    accountFlows: {
+      contributions: credits.indContributions,
+      match: credits.indMatch,
+      intentional: credits.indIntentional,
+      ramp: credits.indRamp,
+      growth,
+    },
     gapRun,
     gapDraw,
     effectiveReturn,

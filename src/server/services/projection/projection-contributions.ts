@@ -8,7 +8,11 @@ import { buildContributionDisplaySpecs } from "@/lib/pure/contributions/display-
 import { accountsWithoutContributions } from "@/lib/pure/contributions/accounts-without-contributions";
 import { limitCoverage } from "@/lib/pure/contributions/limit-coverage";
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
-import { contributionGrowth, specOwners } from "@/lib/pure/engine";
+import {
+  contributionGrowth,
+  firstYearLimitsStatus,
+  specOwners,
+} from "@/lib/pure/engine";
 import type { prepareProjectionRun } from "@/server/services/projection/projection-run";
 
 type Run = Awaited<ReturnType<typeof prepareProjectionRun>>;
@@ -22,22 +26,20 @@ export function projectionContributionSpecs(
   payload: Payload,
   nameMap: Map<number, string>,
 ) {
+  const { baseEngineInput } = payload;
+  const { people, activeJobs, jobSalaries } = payload.household;
   const {
     activeContribs: activeContributions,
-    people,
-    activeJobs,
-    jobSalaries,
-    perfCategoryMap: parentByAccountId,
     perfAccountMap: accountById,
     accountBreakdownByCategory,
-    baseEngineInput,
     limits,
-  } = payload;
+  } = payload.accounts;
   const owners = specOwners(
     baseEngineInput.individualAccounts,
     baseEngineInput,
   );
-  const { filingStatus, people: capPeople } = baseEngineInput.irsLimitCaps;
+  const { people: capPeople } = baseEngineInput.irsLimitCaps;
+  const filingStatus = firstYearLimitsStatus(baseEngineInput);
   const spouses = returnSpouses(filingStatus, capPeople);
   const coverageRows = baseEngineInput.contributionSpecs.map((s) => ({
     personId: s.personId ?? null,
@@ -61,11 +63,11 @@ export function projectionContributionSpecs(
       coverageRows,
       spouses,
     );
+    const linkedAccount = contribution?.performanceAccountId
+      ? accountById.get(contribution.performanceAccountId)
+      : undefined;
     const parentCategory =
-      contribution?.parentCategory ??
-      (contribution?.performanceAccountId
-        ? parentByAccountId.get(contribution.performanceAccountId)
-        : undefined);
+      contribution?.parentCategory ?? linkedAccount?.parentCategory;
     // Match to portfolio account display name using same cascade as engine
     const matchTaxType =
       portfolioTaxTypeOf(rest.taxTreatment) ?? rest.taxTreatment;
@@ -93,9 +95,6 @@ export function projectionContributionSpecs(
     // Fallback: the linked performance account's display name via the shared
     // precedence rule (portfolio-labels.ts), so this row's own owner (personId)
     // wins over a joint master's ownershipType.
-    const linkedAccount = contribution?.performanceAccountId
-      ? accountById.get(contribution.performanceAccountId)
-      : undefined;
     const linkedName = linkedAccount
       ? portfolioAccountLabel(linkedAccount, linkedAccount, personId, nameMap)
       : undefined;
@@ -135,9 +134,9 @@ export function projectionContributions(
   return {
     contributionSpecs,
     accountsWithoutContributions: accountsWithoutContributions(
-      payload.perfAccountMap.values(),
+      payload.accounts.perfAccountMap.values(),
       contributionSpecs,
-      payload.accountBreakdownByCategory,
+      payload.accounts.accountBreakdownByCategory,
       nameMap,
     ),
   };

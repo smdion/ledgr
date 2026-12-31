@@ -9,6 +9,7 @@ import { describe, it, expect, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
 import { createTestCallerFor, seedJob, seedPerson } from "./setup";
+import { householdWithheldSoFar } from "@/lib/pure/paycheck/year-schedule";
 import { paycheckRouter } from "@/server/routers/paycheck";
 import { retirementRouter } from "@/server/routers/retirement";
 import { buildRothIraView } from "@/lib/pure/contributions/roth-ira";
@@ -139,10 +140,18 @@ describe("paycheck: a job held beside the one shown", () => {
         ],
       },
     ]);
-    const withheld = s.people[0]!.otherJobsWithheld!;
-    // Five checks by 2026-03-10: Social Security alone is 5 × 40,000 ÷ 26 × 6.2%.
-    expect(withheld.fica).toBeGreaterThan((5 * 40_000 * 0.062) / 26);
-    expect(withheld.federal).toBeGreaterThan(0);
+    // Five of 26 checks by 2026-03-10, both jobs': 7.65% of the 160,000's share.
+    const { fica } = householdWithheldSoFar(s.people);
+    expect(fica).toBeCloseTo((5 * 160_000 * 0.0765) / 26, 0);
+    expect(s.people[0]!.years!.ytd.checks).toEqual([
+      { salary: 120_000, count: 5 },
+      { salary: 40_000, count: 5 },
+    ]);
+    // Both are current jobs: every view counts both. Five of 26 checks so far.
+    const views = s.householdIncomeViews!;
+    expect(views.projected.gross).toBeCloseTo(160_000, 2);
+    expect(views.blended.gross).toBeCloseTo(160_000, 2);
+    expect(views.ytd.gross).toBeCloseTo((160_000 * 5) / 26, 1);
   });
 
   it("MFJ, two earners, one with a side job: MAGI $260,000 is past $252,000, so $0 each (was $230,000, $7,500 each)", async () => {
@@ -250,7 +259,14 @@ describe("paycheck: a job starting later in the year", () => {
     expect(s.householdTax!.wageAgi).toBeCloseTo(163_000, 2);
     // 7,500 − 7,500 × 10,000 ÷ 15,000 = 2,500.
     expect(maxDirect(s)).toEqual([2_500]);
-    expect(s.people[0]!.otherJobsWithheld).toEqual({ federal: 0, fica: 0 });
+    expect(s.people[0]!.years!.ytd.checks).toEqual([
+      { salary: 150_000, count: 5 },
+    ]);
+    // Not a job held today: Year-end counts it, Projected doesn't, and nothing is paid yet.
+    const views = s.householdIncomeViews!;
+    expect(views.projected.gross).toBeCloseTo(150_000, 2);
+    expect(views.blended.gross).toBeCloseTo(163_000, 2);
+    expect(views.ytd.gross).toBeCloseTo((150_000 * 5) / 26, 1);
   });
 });
 

@@ -67,7 +67,7 @@ export function SettingsContent() {
       <div className="mb-6 border-b">
         <nav>
           <Tabs
-            look="underline-nav"
+            look="underline"
             id="settings"
             value={activeTab}
             onChange={setActiveTab}

@@ -1,4 +1,8 @@
 import type { RouterOutputs } from "@/lib/trpc";
+import {
+  householdLimits,
+  limitRoomLeft,
+} from "@/lib/pure/advice/milestones/input";
 import type { simulatedOrBaseline } from "@/lib/pure/retirement/nest-egg-display";
 import { Metric } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -124,17 +128,23 @@ export function ContributionsRow({
   );
 }
 
-export function TaxRoomRow({ taxAdvSpace }: { taxAdvSpace: number }) {
-  if (taxAdvSpace <= 0) return null;
+/** What this year's limits can still take, as Milestones judges them. */
+export function TaxRoomRow({
+  summary,
+}: {
+  summary: RouterOutputs["contribution"]["computeSummary"] | undefined;
+}) {
+  const room = summary ? limitRoomLeft(householdLimits(summary)) : 0;
+  if (room <= 0) return null;
   return (
     <div className="flex justify-between">
-      <span className="text-muted">Tax-advantaged room</span>
+      <span className="text-muted">Tax-advantaged room left this year</span>
       <FocusLink
         focus={{ topic: "contributionElections" }}
         className="text-amber-600 hover:underline"
         title="See contribution elections on Paycheck"
       >
-        {formatCurrency(taxAdvSpace)}/yr
+        {formatCurrency(room)}
       </FocusLink>
     </div>
   );

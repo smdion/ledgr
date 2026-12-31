@@ -13,7 +13,10 @@ import {
   computeAnnualContribution,
   fractionFromPercent,
 } from "@/lib/pure/contributions/contribution-amount";
-import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
+import {
+  bonusCheckContribution,
+  isPaidThroughPayroll,
+} from "@/lib/pure/paycheck/bonus";
 import { payrollFicaExemptCap } from "@/lib/pure/contributions/irs-limits";
 import type { CheckBasis } from "@/lib/pure/paycheck/year-paydays";
 import { coveredChecks } from "./row-checks";
@@ -49,6 +52,34 @@ export function withBankLines(
       ficaExemptAnnualCap: null,
     };
     return [line, bankLine];
+  });
+}
+
+/** A year's lines with each payroll line set to what its paid checks have put in: the year's one
+ *  value averages those checks with the ones to come, which may be at another rate. A line with no
+ *  yearly limit has no known money in and stays as it is. */
+export function withMoneyIn(
+  lines: readonly ContributionAccountInput[],
+  rows: readonly ({ id: number } & CapPassed)[],
+  paid: { checks: number; bonusGross: number },
+): ContributionAccountInput[] {
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  return lines.map((line) => {
+    const row = line.id === undefined ? undefined : byId.get(line.id);
+    if (!line.isPayrollDeducted || !row?.cap || row.yearValue === undefined)
+      return line;
+    const { cap, fromBank } = row;
+    const fromChecks = fromBank ? cap.moneyIn - fromBank : cap.moneyIn;
+    const onPaidChecks =
+      line.perPeriodContribution * paid.checks +
+      bonusCheckContribution(line, paid.bonusGross);
+    const share = safeDivide(fromChecks, onPaidChecks, 1);
+    return {
+      ...line,
+      annualContribution: line.annualContribution * share,
+      perPeriodContribution: line.perPeriodContribution * share,
+      rateOfGross: line.rateOfGross === null ? null : line.rateOfGross * share,
+    };
   });
 }
 

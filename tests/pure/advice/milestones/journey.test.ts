@@ -127,7 +127,9 @@ describe("wealth journey", () => {
     expect(r.status).toBe("onTrack");
     // 300k × 1.1^n ≥ 1.5M × 1.03^(n + 0.5) → n = 25
     expect(r.expectedYear).toBe(2051);
-    expect(r.short).toMatch(/^On pace for \d{4}$/);
+    // The badge says where it stands; only the note says the year.
+    expect(r.short).toBe("20% there");
+    expect(r.note).toBe("On pace for 2051");
   });
 
   it("FI and a today's-dollars goal meet a December balance at December's prices", () => {
@@ -204,7 +206,7 @@ describe("wealth journey", () => {
     expect(byId(results, "fi")).toMatchObject({
       status: "onTrack",
       alert: false,
-      short: "On pace for 2026",
+      note: "On pace for 2026",
     });
     expect(byId(results, "liquidMillionaire").status).toBe("onTrack");
   });

@@ -9,11 +9,7 @@
 import "../routers/setup-mocks";
 import { describe, it, expect } from "vitest";
 import { getSessionUserLabel } from "@/server/trpc";
-import {
-  adminSession,
-  viewerSession,
-  createViewerSessionWithPermissions,
-} from "../routers/setup";
+import { adminSession, viewerSession } from "../routers/setup";
 import { createTestCaller } from "../routers/setup-app";
 import type { Session } from "next-auth";
 import { withCaller } from "../helpers/with-caller";
@@ -36,7 +32,6 @@ describe("getSessionUserLabel", () => {
         name: null,
         email: "test@test.com",
         role: "admin",
-        permissions: [],
       },
       expires: "2099-12-31",
     } as unknown as Session;
@@ -50,7 +45,6 @@ describe("getSessionUserLabel", () => {
         name: null,
         email: null,
         role: "admin",
-        permissions: [],
       },
       expires: "2099-12-31",
     } as unknown as Session;
@@ -99,7 +93,6 @@ describe("protectedProcedure guard", () => {
 describe("adminProcedure guard", () => {
   it("allows admin to call admin procedures", async () => {
     await withCaller(createTestCaller, async ({ caller }) => {
-      // version.delete is an admin procedure (via versionProcedure which passes for admin)
       // Using a non-existent ID — should succeed silently (no row to delete)
       const result = await caller.version.delete({ id: 99999 });
       expect(result).toEqual({ ok: true });
@@ -108,50 +101,9 @@ describe("adminProcedure guard", () => {
 
   it("rejects viewer from admin procedures", async () => {
     await withCaller(asViewer, async ({ caller }) => {
-      await expect(caller.version.delete({ id: 99999 })).rejects.toThrow();
-    });
-  });
-});
-
-// ---------------------------------------------------------------------------
-// Permission-gated procedure guard
-// ---------------------------------------------------------------------------
-
-describe("permission-gated procedure guard", () => {
-  it("allows admin to call permission-gated procedures", async () => {
-    await withCaller(createTestCaller, async ({ caller }) => {
-      const result = await caller.version.getRetention();
-      expect(result).toHaveProperty("retentionCount");
-    });
-  });
-
-  it("allows viewer with correct permission", async () => {
-    const session = createViewerSessionWithPermissions(["version"]);
-    const { caller, cleanup } = await createTestCaller(session);
-    try {
-      // version.delete is versionProcedure — requires "version" permission
-      const result = await caller.version.delete({ id: 99999 });
-      expect(result).toEqual({ ok: true });
-    } finally {
-      cleanup();
-    }
-  });
-
-  it("rejects viewer without the required permission", async () => {
-    const session = createViewerSessionWithPermissions(["budget"]);
-    const { caller, cleanup } = await createTestCaller(session);
-    try {
       await expect(caller.version.delete({ id: 99999 })).rejects.toThrow(
-        "version permission required",
+        "Admin access required",
       );
-    } finally {
-      cleanup();
-    }
-  });
-
-  it("rejects viewer with empty permissions", async () => {
-    await withCaller(asViewer, async ({ caller }) => {
-      await expect(caller.version.delete({ id: 99999 })).rejects.toThrow();
     });
   });
 });

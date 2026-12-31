@@ -211,8 +211,8 @@ describe("computeTaxFromSlots", () => {
   });
 
   it("charges the full tax on Traditional plus taxable Social Security (2026 MFJ)", () => {
-    // $100k of ordinary income less the $12,900 Worksheet 1A residual is
-    // $87,100: $2,480 + 12% of $43,000 = $7,640 — all of it owed, not the
+    // $100k of ordinary income less the $32,200 deduction is $67,800 taxable:
+    // $2,480 + 12% of $43,000 = $7,640 — all of it owed, not the
     // withdrawal's $4,584 share.
     const result = computeTaxFromSlots({
       rothTaxableGrowth: 0,
@@ -226,10 +226,9 @@ describe("computeTaxFromSlots", () => {
         ...baseTaxRates,
         standardDeduction: 32200,
         taxBrackets: [
-          { threshold: 0, baseWithholding: 0, rate: 0 },
-          { threshold: 19300, baseWithholding: 0, rate: 0.1 },
-          { threshold: 44100, baseWithholding: 2480, rate: 0.12 },
-          { threshold: 120100, baseWithholding: 11600, rate: 0.22 },
+          { threshold: 0, baseTax: 0, rate: 0.1 },
+          { threshold: 24800, baseTax: 2480, rate: 0.12 },
+          { threshold: 100800, baseTax: 11600, rate: 0.22 },
         ],
       },
       filingStatus: "MFJ",

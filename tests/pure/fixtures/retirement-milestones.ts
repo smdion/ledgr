@@ -9,15 +9,8 @@
  * inputs by the rules below, never from the snapshot or from `src/`, so
  * `-u` can't hide it.
  *
- * Ages follow the engine's two paths, as they work today:
- * - Household (no per-person Social Security entries with tracked
- *   accounts): the age is `currentAge` plus the years since `asOfDate`,
- *   the RMD start age comes from `birthYear`, Social Security starts at
- *   `ssStartAge`.
- * - Per person (`socialSecurityEntries` and `individualAccounts`): each
- *   person's age is the year less their birth year, against their own RMD
- *   start age and claim age.
- * A start before the first projected year shows in the first year.
+ * Each person's age is the year less their birth year, against their own RMD
+ * start age and claim age (`socialSecurityEntries`). A start before the first projected year shows in the first year.
  */
 import { expect } from "vitest";
 import type {
@@ -61,28 +54,19 @@ export function expectedFirstYears(input: ProjectionInput): {
   claim: number;
 } {
   const asOfYear = input.asOfDate.getFullYear();
-  const entries = input.socialSecurityEntries ?? [];
+  const entries = input.socialSecurityEntries;
   const atLeastNow = (year: number) => Math.max(asOfYear, year);
-  if (entries.length > 0 && (input.individualAccounts?.length ?? 0) > 0)
-    return {
-      rmd: Math.min(
-        ...entries.map((e) =>
-          atLeastNow(e.birthYear + secure2RmdStartAge(e.birthYear)),
-        ),
-      ),
-      claim: Math.min(
-        ...entries
-          .filter((e) => e.annualAmount > 0)
-          .map((e) => atLeastNow(e.birthYear + e.startAge)),
-      ),
-    };
-  if (input.birthYear == null)
-    throw new Error("A household fixture needs a birthYear for its RMDs");
-  const yearAtAge = (age: number) =>
-    atLeastNow(asOfYear + age - input.currentAge);
   return {
-    rmd: yearAtAge(secure2RmdStartAge(input.birthYear)),
-    claim: yearAtAge(input.ssStartAge),
+    rmd: Math.min(
+      ...entries.map((e) =>
+        atLeastNow(e.birthYear + secure2RmdStartAge(e.birthYear)),
+      ),
+    ),
+    claim: Math.min(
+      ...entries
+        .filter((e) => e.annualAmount > 0)
+        .map((e) => atLeastNow(e.birthYear + e.startAge)),
+    ),
   };
 }
 

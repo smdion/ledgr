@@ -1,10 +1,9 @@
 /**
- * The connections fence on a backup import or version restore, shared by the
- * SQLite and PostgreSQL files: someone who isn't an admin keeps today's
- * credentials (config, server knowledge) and takes the backup's links
- * (mappings, skipped categories, linked profile and column) and last sync
- * time with the backup's rows; an admin takes the backup's connections
- * whole. Each file supplies `fresh()`.
+ * What a backup import or version restore keeps from today, shared by the SQLite and
+ * PostgreSQL files: who can sign in (local admins, Authentik group names), always; and for a
+ * file someone who wasn't an admin exported before v0.12.7 (`householdOnly`), the credentials
+ * and chat settings it left out. Everything else comes from the backup. Each file supplies
+ * `fresh()`.
  *
  * Imports only types from the app: the PostgreSQL file must point
  * DATABASE_URL at its database before the db module is first imported.
@@ -13,22 +12,17 @@ import { it, expect } from "vitest";
 import { eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type * as Schema from "@/lib/db/schema";
-import { admin, adminInGroups, notAdmin } from "../fixtures/restore-callers";
+import { admin } from "../fixtures/restore-callers";
 
 type Db = NodePgDatabase<typeof Schema>;
 
 export interface FenceDb {
   db: Db;
-  /** The live table's column names. */
-  columns: (table: string) => Promise<string[]>;
   done: () => Promise<void> | void;
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 /** A whole second, so SQLite's seconds column gives it back unchanged. */
 const at = (iso: string) => new Date(iso);
-const daysAgo = (days: number) =>
-  new Date(Math.floor(Date.now() / 1000) * 1000 - days * DAY_MS);
 
 async function app() {
   const schema = await import("@/lib/db/schema");
@@ -58,6 +52,44 @@ export async function asPostgresMade<
     Object.entries(backup.tables).map(([t, rows]) => [t, parsed(rows, t)]),
   );
   return { ...backup, sourceDialect: "postgres", tables };
+}
+
+/** A backup as SQLite exports it, whatever this suite's dialect: on
+ *  PostgreSQL each jsonb value becomes JSON text, as a SQLite export holds it. */
+async function asSqliteMade<B extends { tables: Record<string, unknown[]> }>(
+  db: Db,
+  backup: B,
+): Promise<B & { sourceDialect: "sqlite" }> {
+  const { rowsInSourceForm } = await import("@/lib/db/backup/restored-values");
+  const tables: Record<string, unknown[]> = {};
+  for (const [name, rows] of Object.entries(backup.tables))
+    tables[name] = await rowsInSourceForm(
+      db,
+      name,
+      rows as Record<string, unknown>[],
+      "sqlite",
+    );
+  return { ...backup, sourceDialect: "sqlite" as const, tables };
+}
+
+/** An export of `db`, as the file holds it. */
+async function exported(db: Db) {
+  const { exportBackup } = await app();
+  return JSON.parse(JSON.stringify(await exportBackup(db)));
+}
+
+/** The same export as a non-admin's before v0.12.7: no logins, access or chat settings, and
+ *  each connection's links without its credentials. */
+async function exportedByNonAdmin(db: Db) {
+  const backup = await exported(db);
+  backup.householdOnly = true;
+  backup.tables.app_settings = backup.tables.app_settings.filter(
+    (r: { key: string }) => !/^(rbac|chat)_/.test(r.key),
+  );
+  for (const row of backup.tables.api_connections)
+    for (const column of ["id", "config", "server_knowledge"])
+      delete row[column];
+  return backup;
 }
 
 /** An invented asset, budget profile and connection set for one household. */
@@ -94,7 +126,6 @@ async function household(
       serverKnowledge: label.length,
       lastSyncedAt,
     });
-  return { assetId: asset!.id, profileId: profile!.id };
 }
 
 /** Each connection's config encrypted, as every writer stores it: the
@@ -133,9 +164,9 @@ async function linkTargets(db: Db) {
   }));
 }
 
-/** One local admin and one access setting (an Authentik group mapping),
- *  plus a household setting, for one household. */
-async function access(db: Db, label: string) {
+/** Who can sign in (one local admin, and Authentik group names, one of them an older
+ *  version's), plus a household and a chat setting, for one household. */
+async function signIns(db: Db, label: string) {
   const { schema } = await app();
   await db.delete(schema.localAdmins);
   await db.insert(schema.localAdmins).values({
@@ -146,6 +177,7 @@ async function access(db: Db, label: string) {
   for (const [key, value] of [
     ["rbac_admin_group", `${label}-admins`],
     ["rbac_group_budget", `${label}-budget`],
+    ["chat_enabled", label === "theirs"],
     ["access_test_household_note", label],
   ] as const) {
     await db.delete(schema.appSettings).where(eq(schema.appSettings.key, key));
@@ -153,7 +185,7 @@ async function access(db: Db, label: string) {
   }
 }
 
-async function accessNow(db: Db) {
+async function now(db: Db) {
   const { schema } = await app();
   const admins = await db.select().from(schema.localAdmins);
   const settings = await db.select().from(schema.appSettings);
@@ -161,216 +193,186 @@ async function accessNow(db: Db) {
   return {
     admins: admins.map((a) => a.email).sort(),
     adminGroup: value("rbac_admin_group"),
-    budgetGroup: value("rbac_group_budget"),
+    olderGroup: value("rbac_group_budget"),
+    chatOn: value("chat_enabled"),
     householdNote: value("access_test_household_note"),
   };
 }
 
-/** The chat's settings, which only an admin changes, and its usage count. */
-async function chat(db: Db, on: boolean, cap: number) {
-  const { schema } = await app();
-  for (const [key, value] of [
-    ["chat_enabled", on],
-    ["chat_daily_question_cap", cap],
-    ["chat_usage", { day: "2026-03-01", counts: { "1": cap } }],
-  ] as const) {
-    await db.delete(schema.appSettings).where(eq(schema.appSettings.key, key));
-    await db.insert(schema.appSettings).values({ key, value });
-  }
-}
-
-async function chatNow(db: Db) {
-  const { schema } = await app();
-  const settings = await db.select().from(schema.appSettings);
-  const value = (key: string) => settings.find((s) => s.key === key)?.value;
-  return {
-    on: value("chat_enabled"),
-    cap: value("chat_daily_question_cap"),
-    usage: value("chat_usage"),
-  };
-}
-
-const chatAs = (on: boolean, cap: number) => ({
-  on,
-  cap,
-  usage: { day: "2026-03-01", counts: { "1": cap } },
-});
-
-async function auditedBy(db: Db, fieldName: string) {
-  const { schema } = await app();
-  const rows = await db
-    .select()
-    .from(schema.changeLog)
-    .where(eq(schema.changeLog.fieldName, fieldName));
-  return rows.map((r) => r.changedBy);
-}
-
-/** A backup as SQLite exports it, whatever this suite's dialect: on
- *  PostgreSQL each jsonb value becomes JSON text, as a SQLite export holds it. */
-async function asSqliteMade<B extends { tables: Record<string, unknown[]> }>(
-  db: Db,
-  backup: B,
-): Promise<B & { sourceDialect: "sqlite" }> {
-  const { rowsInSourceForm } = await import("@/lib/db/backup/restored-values");
-  const tables: Record<string, unknown[]> = {};
-  for (const [name, rows] of Object.entries(backup.tables))
-    tables[name] = await rowsInSourceForm(
-      db,
-      name,
-      rows as Record<string, unknown>[],
-      "sqlite",
-    );
-  return { ...backup, sourceDialect: "sqlite" as const, tables };
-}
+/** Today's sign-ins with the backup's settings. */
+const OURS_WITH_THEIR_DATA = {
+  admins: ["ours@example.test"],
+  adminGroup: "ours-admins",
+  olderGroup: "ours-budget",
+  chatOn: true,
+  householdNote: "theirs",
+};
 
 export function backupFenceCases(fresh: () => Promise<FenceDb>) {
-  it("a non-admin restore keeps today's credentials and takes the version's links, so a reused id isn't mapped", async () => {
+  const withDb = async (run: (db: Db) => Promise<void>) => {
     const { db, done } = await fresh();
     try {
-      const { schema, createVersion, restoreVersion } = await app();
-      await household(db, "Kept", ["ynab"], at("2026-03-01T12:00:00Z"));
+      await run(db);
+    } finally {
+      await done();
+    }
+  };
+
+  it("a backup holds no local admin", () =>
+    withDb(async (db) => {
+      await signIns(db, "ours");
+      const backup = await exported(db);
+      expect(backup.tables).not.toHaveProperty("local_admins");
+      expect(JSON.stringify(backup)).not.toContain("ours-hash");
+    }));
+
+  it.each(["PostgreSQL", "SQLite"])(
+    "an import of a %s-made backup keeps who can sign in, and takes the rest, whatever sign-ins it holds",
+    (made) =>
+      withDb(async (db) => {
+        const { importBackup } = await app();
+        await signIns(db, "theirs");
+        const full = await exported(db);
+        // As a backup from before v0.12.7 holds it.
+        full.tables.local_admins = [
+          {
+            id: 9,
+            email: "theirs@example.test",
+            password_hash: "h",
+            name: "T",
+          },
+        ];
+        const backup =
+          made === "SQLite"
+            ? await asSqliteMade(db, full)
+            : await asPostgresMade(full);
+        await signIns(db, "ours");
+        await importBackup(db, backup, admin);
+        expect(await now(db)).toEqual(OURS_WITH_THEIR_DATA);
+      }),
+  );
+
+  it("a restore keeps who can sign in, and takes the rest", () =>
+    withDb(async (db) => {
+      const { createVersion, restoreVersion } = await app();
+      await signIns(db, "theirs");
       const version = await createVersion(db, {
         name: "before",
         type: "manual",
         createdBy: "test",
       });
-      const atVersion = await linkTargets(db);
+      await signIns(db, "ours");
+      await restoreVersion(db, version.id, admin);
+      expect(await now(db)).toEqual(OURS_WITH_THEIR_DATA);
+    }));
 
-      // After the version: a new asset, mapped, and new credentials.
-      const later = await household(db, "Later", []);
-      const [ynab] = await connections(db);
-      await db
-        .update(schema.apiConnections)
-        .set({
-          config: { accessToken: "today-token", budgetId: "b-1" },
-          serverKnowledge: 99,
-          lastSyncedAt: at("2026-11-06T12:00:00Z"),
-          accountMappings: [
-            ...(ynab!.accountMappings ?? []),
-            {
-              localName: "Later asset",
-              remoteAccountId: "later-remote",
-              syncDirection: "pull",
-              assetId: later.assetId,
-            },
-          ],
+  it("a backup's Admin group isn't taken by an install that names none", () =>
+    withDb(async (db) => {
+      const { schema, importBackup } = await app();
+      await signIns(db, "theirs");
+      const backup = await exported(db);
+      await db.delete(schema.appSettings);
+      await importBackup(db, backup, admin);
+      expect(await now(db)).toMatchObject({
+        adminGroup: undefined,
+        householdNote: "theirs",
+      });
+    }));
+
+  it("settings kept from today take fresh ids, so a backup from another install whose ids overlap still imports", () =>
+    withDb(async (db) => {
+      const { schema, importBackup } = await app();
+      await signIns(db, "ours");
+      const backup = await exported(db);
+      // The other install's settings reuse today's access rows' ids.
+      const ids = (await db.select().from(schema.appSettings))
+        .filter((r) => r.key.startsWith("rbac_"))
+        .map((r) => r.id);
+      backup.tables.app_settings = ids.map((id: number, i: number) => ({
+        ...backup.tables.app_settings.find(
+          (r: { key: string }) => r.key === "access_test_household_note",
+        ),
+        id,
+        key: `other_install_${i}`,
+      }));
+      await importBackup(db, backup, admin);
+      expect(await now(db)).toMatchObject({
+        adminGroup: "ours-admins",
+        olderGroup: "ours-budget",
+      });
+    }));
+
+  it("a restore gives back each owner's link to a shared account, and an older link without an owner as it was", () =>
+    withDb(async (db) => {
+      const { schema, createVersion, restoreVersion } = await app();
+      const people = await db
+        .insert(schema.people)
+        .values([
+          { name: "Alex", dateOfBirth: "1980-01-01", isPrimaryUser: true },
+          { name: "Sam", dateOfBirth: "1982-01-01" },
+        ])
+        .returning();
+      const [shared] = await db
+        .insert(schema.performanceAccounts)
+        .values({
+          institution: "Acme",
+          accountType: "ira",
+          accountLabel: "Shared IRA",
+          ownershipType: "joint",
+          parentCategory: "Retirement",
         })
-        .where(eq(schema.apiConnections.service, "ynab"));
-
-      const fenced = await restoreVersion(db, version.id, notAdmin);
-      const [after] = await connections(db);
-      expect(after!.config).toEqual({
-        accessToken: "today-token",
-        budgetId: "b-1",
+        .returning();
+      const link = (name: string) => ({
+        localName: `${name} IRA (Acme)`,
+        remoteAccountId: `remote-${name}`,
+        syncDirection: "push" as const,
+        performanceAccountId: shared!.id,
       });
-      expect(after!.serverKnowledge).toBe(99);
-      expect(after!.lastSyncedAt).toEqual(at("2026-03-01T12:00:00Z"));
-      expect(await linkTargets(db)).toEqual(atVersion);
+      const byOwner = people.map((p) => ({
+        ...link(p.name),
+        ownerPersonId: p.id,
+      }));
+      const byName = people.map((p) => link(p.name));
+      await household(db, "Shared", ["ynab", "actual"]);
+      const save = (accountMappings: typeof byName) =>
+        db.update(schema.apiConnections).set({ accountMappings });
+      const saved = async () =>
+        (await connections(db)).map((c) => c.accountMappings);
 
-      // An asset created now may take the later asset's old id: unmapped.
-      const next = await household(db, "Next", []);
-      expect(
-        (after!.accountMappings ?? []).map((m) => m.assetId),
-      ).not.toContain(next.assetId);
+      for (const links of [byOwner, byName]) {
+        await save(links);
+        const version = await createVersion(db, {
+          name: "before",
+          type: "manual",
+          createdBy: "test",
+        });
+        await save([]);
+        await restoreVersion(db, version.id, admin);
+        expect(await saved()).toStrictEqual([links, links]);
+      }
+    }));
 
-      // Its count leaves out the tables it didn't take from the version:
-      // the connections and the local admins.
-      const whole = await restoreVersion(db, version.id, admin);
-      expect(fenced.restoredTables).toBe(whole.restoredTables - 2);
-    } finally {
-      await done();
-    }
-  });
-
-  it("a non-admin import of another household's backup keeps no mapping or linked profile naming today's rows", async () => {
-    const { db, done } = await fresh();
-    try {
-      const { schema, exportBackup, importBackup } = await app();
-      await household(
+  it("a setting an older import stored unquoted reads as its string, so a PostgreSQL-made backup still imports and writes it back quoted (SQLite)", () =>
+    withDb(async (db) => {
+      const { isPostgres } = await import("@/lib/db/dialect");
+      if (isPostgres()) return; // jsonb can't hold unquoted text
+      const { sql } = await import("drizzle-orm");
+      const { execRaw } = await import("@/lib/db/compat");
+      const { importBackup } = await app();
+      await signIns(db, "theirs");
+      const backup = await asPostgresMade(await exported(db));
+      await signIns(db, "ours");
+      await execRaw(
         db,
-        "Theirs",
-        ["ynab", "sec"],
-        at("2026-02-01T08:00:00Z"),
+        sql`UPDATE app_settings SET value = 'ours-admins' WHERE key = 'rbac_admin_group'`,
       );
-      const backup = JSON.parse(
-        JSON.stringify(await exportBackup(db, { asAdmin: true })),
-      );
+      await importBackup(db, backup, admin);
+      expect((await now(db)).adminGroup).toBe("ours-admins");
+    }));
 
-      // Today: our own rows and credentials; sec isn't connected here.
-      await db.delete(schema.apiConnections);
-      await household(
-        db,
-        "Ours",
-        ["ynab", "actual"],
-        at("2026-11-01T08:00:00Z"),
-      );
-
-      await importBackup(db, backup, notAdmin);
-      const after = await connections(db);
-      expect(after.map((c) => [c.service, c.config])).toEqual([
-        ["actual", { accessToken: "Ours-token", budgetId: "b-1" }],
-        ["ynab", { accessToken: "Ours-token", budgetId: "b-1" }],
-      ]);
-      // ynab takes the backup's links; actual, absent from it, has none.
-      expect(await linkTargets(db)).toEqual([
-        { service: "actual", assets: [], profile: null },
-        { service: "ynab", assets: ["Theirs asset"], profile: "Theirs budget" },
-      ]);
-      expect(after.find((c) => c.service === "ynab")).toMatchObject({
-        skippedCategoryIds: ["Theirs-category"],
-        linkedColumnIndex: 0,
-        serverKnowledge: "Ours".length,
-        lastSyncedAt: at("2026-02-01T08:00:00Z"),
-      });
-      expect(after.find((c) => c.service === "actual")).toMatchObject({
-        accountMappings: null,
-        skippedCategoryIds: null,
-        linkedColumnIndex: null,
-        lastSyncedAt: null,
-        serverKnowledge: "Ours".length,
-      });
-    } finally {
-      await done();
-    }
-  });
-
-  it("a non-admin import of a backup with no connections table keeps today's skipped categories and last sync; one with the table takes the backup's", async () => {
-    const { db, done } = await fresh();
-    try {
-      const { schema, exportBackup, importBackup } = await app();
-      await household(db, "Theirs", ["ynab"], at("2026-02-01T08:00:00Z"));
-      const backup = JSON.parse(
-        JSON.stringify(await exportBackup(db, { asAdmin: true })),
-      );
-      await db.delete(schema.apiConnections);
-      await household(db, "Ours", ["ynab"], at("2026-11-01T08:00:00Z"));
-
-      const { api_connections: _, ...withoutConnections } = backup.tables;
-      await importBackup(
-        db,
-        { ...backup, tables: withoutConnections },
-        notAdmin,
-      );
-      expect((await connections(db))[0]).toMatchObject({
-        skippedCategoryIds: ["Ours-category"],
-        lastSyncedAt: at("2026-11-01T08:00:00Z"),
-      });
-
-      await importBackup(db, backup, notAdmin);
-      expect((await connections(db))[0]).toMatchObject({
-        config: { accessToken: "Ours-token", budgetId: "b-1" },
-        skippedCategoryIds: ["Theirs-category"],
-        lastSyncedAt: at("2026-02-01T08:00:00Z"),
-      });
-    } finally {
-      await done();
-    }
-  });
-
-  it("an admin's import takes the backup's connections whole", async () => {
-    const { db, done } = await fresh();
-    try {
-      const { schema, exportBackup, importBackup } = await app();
+  it("an import takes the backup's connections whole", () =>
+    withDb(async (db) => {
+      const { schema, importBackup } = await app();
       await household(
         db,
         "Theirs",
@@ -378,23 +380,17 @@ export function backupFenceCases(fresh: () => Promise<FenceDb>) {
         at("2026-02-01T08:00:00Z"),
       );
       await encryptConfigs(db);
-      const backup = JSON.parse(
-        JSON.stringify(await exportBackup(db, { asAdmin: true })),
-      );
+      const backup = await exported(db);
       const theirs = await connections(db);
       await db.delete(schema.apiConnections);
       await household(db, "Ours", ["ynab", "actual"]);
 
       await importBackup(db, backup, admin);
       expect(await connections(db)).toEqual(theirs);
-    } finally {
-      await done();
-    }
-  });
+    }));
 
-  it("an admin's restore brings the version's connections back whole", async () => {
-    const { db, done } = await fresh();
-    try {
+  it("a restore brings the version's connections back whole", () =>
+    withDb(async (db) => {
       const { schema, createVersion, restoreVersion } = await app();
       await household(
         db,
@@ -414,817 +410,95 @@ export function backupFenceCases(fresh: () => Promise<FenceDb>) {
 
       await restoreVersion(db, version.id, admin);
       expect(await connections(db)).toEqual(atVersion);
-    } finally {
-      await done();
-    }
-  });
-
-  it("a non-admin restore of a version taken with no connections clears today's skipped categories and last sync (the version has the table, empty)", async () => {
-    const { db, done } = await fresh();
-    try {
-      const { createVersion, restoreVersion } = await app();
-      const version = await createVersion(db, {
-        name: "no connections yet",
-        type: "manual",
-        createdBy: "test",
-      });
-      await household(db, "Later", ["simplefin"], daysAgo(0));
-
-      await restoreVersion(db, version.id, notAdmin);
-      const [after] = await connections(db);
-      expect(after).toMatchObject({
-        service: "simplefin",
-        skippedCategoryIds: null,
-        lastSyncedAt: null,
-      });
-    } finally {
-      await done();
-    }
-  });
-
-  it("a non-admin restore takes SimpleFIN's last sync from the version, so today's sync runs and fetches the gap", async () => {
-    const { db, done } = await fresh();
-    try {
-      const { schema, createVersion, restoreVersion } = await app();
-      const { hasSyncedToday } =
-        await import("@/server/services/sync/simplefin/sync");
-      const { transactionWindowStart } =
-        await import("@/lib/pure/sync/simplefin-window");
-      const atVersion = daysAgo(30);
-      await household(db, "Kept", ["simplefin"], atVersion);
-      const version = await createVersion(db, {
-        name: "before",
-        type: "manual",
-        createdBy: "test",
-      });
-      await db
-        .update(schema.apiConnections)
-        .set({ lastSyncedAt: daysAgo(0) })
-        .where(eq(schema.apiConnections.service, "simplefin"));
-      expect(await hasSyncedToday(db as never, new Date())).toBe(true);
-
-      await restoreVersion(db, version.id, notAdmin);
-      const [after] = await connections(db);
-      expect(after!.lastSyncedAt).toEqual(atVersion);
-      expect(await hasSyncedToday(db as never, new Date())).toBe(false);
-      const now = new Date();
-      expect(
-        transactionWindowStart(after!.lastSyncedAt, now).getTime(),
-      ).toBeLessThanOrEqual(atVersion.getTime());
-    } finally {
-      await done();
-    }
-  });
-
-  it("a non-admin import keeps today's local admins and access settings, and takes the household's settings", async () => {
-    const { db, done } = await fresh();
-    try {
-      const { exportBackup, importBackup } = await app();
-      await access(db, "theirs");
-      const backup = JSON.parse(
-        JSON.stringify(await exportBackup(db, { asAdmin: true })),
-      );
-      await access(db, "ours");
-
-      await importBackup(db, backup, notAdmin);
-      expect(await accessNow(db)).toEqual({
-        admins: ["ours@example.test"],
-        adminGroup: "ours-admins",
-        budgetGroup: "ours-budget",
-        householdNote: "theirs",
-      });
-      expect(await auditedBy(db, "import")).toEqual(["Viewer"]);
-    } finally {
-      await done();
-    }
-  });
-
-  it("a non-admin restore keeps today's local admins and access settings", async () => {
-    const { db, done } = await fresh();
-    try {
-      const { createVersion, restoreVersion } = await app();
-      await access(db, "then");
-      const version = await createVersion(db, {
-        name: "before",
-        type: "manual",
-        createdBy: "someone else",
-      });
-      await access(db, "now");
-
-      await restoreVersion(db, version.id, notAdmin);
-      expect(await accessNow(db)).toEqual({
-        admins: ["now@example.test"],
-        adminGroup: "now-admins",
-        budgetGroup: "now-budget",
-        householdNote: "then",
-      });
-      // The change log names who restored, not who made the version.
-      expect(await auditedBy(db, "restore")).toEqual(["Viewer"]);
-    } finally {
-      await done();
-    }
-  });
-
-  it("an admin's import takes the backup's local admins and access settings", async () => {
-    const { db, done } = await fresh();
-    try {
-      const { exportBackup, importBackup } = await app();
-      await access(db, "theirs");
-      const backup = JSON.parse(
-        JSON.stringify(await exportBackup(db, { asAdmin: true })),
-      );
-      await access(db, "ours");
-
-      await importBackup(db, backup, admin);
-      expect(await accessNow(db)).toEqual({
-        admins: ["theirs@example.test"],
-        adminGroup: "theirs-admins",
-        budgetGroup: "theirs-budget",
-        householdNote: "theirs",
-      });
-      expect(await auditedBy(db, "import")).toEqual(["Admin"]);
-    } finally {
-      await done();
-    }
-  });
-
-  it("a non-admin restore keeps today's chat settings and usage, so it can't turn the chat back on", async () => {
-    const { db, done } = await fresh();
-    try {
-      const { createVersion, restoreVersion } = await app();
-      await chat(db, true, 50);
-      const version = await createVersion(db, {
-        name: "before",
-        type: "manual",
-        createdBy: "someone else",
-      });
-      await chat(db, false, 5);
-
-      await restoreVersion(db, version.id, notAdmin);
-      expect(await chatNow(db)).toEqual(chatAs(false, 5));
-    } finally {
-      await done();
-    }
-  });
-
-  it("a non-admin import keeps today's chat settings and usage", async () => {
-    const { db, done } = await fresh();
-    try {
-      const { exportBackup, importBackup } = await app();
-      await chat(db, true, 50);
-      const backup = JSON.parse(
-        JSON.stringify(await exportBackup(db, { asAdmin: true })),
-      );
-      await chat(db, false, 5);
-
-      await importBackup(db, backup, notAdmin);
-      expect(await chatNow(db)).toEqual(chatAs(false, 5));
-    } finally {
-      await done();
-    }
-  });
-
-  it("an admin's restore takes the version's chat settings and usage", async () => {
-    const { db, done } = await fresh();
-    try {
-      const { createVersion, restoreVersion } = await app();
-      await chat(db, true, 50);
-      const version = await createVersion(db, {
-        name: "before",
-        type: "manual",
-        createdBy: "someone else",
-      });
-      await chat(db, false, 5);
-
-      await restoreVersion(db, version.id, admin);
-      expect(await chatNow(db)).toEqual(chatAs(true, 50));
-    } finally {
-      await done();
-    }
-  });
-
-  it("a non-admin's export carries no chat setting", async () => {
-    const { db, done } = await fresh();
-    try {
-      const { exportBackup } = await app();
-      await chat(db, true, 50);
-      const backup = JSON.parse(
-        JSON.stringify(await exportBackup(db, { asAdmin: false })),
-      );
-      const keys = backup.tables.app_settings.map(
-        (r: { key: string }) => r.key,
-      );
-      expect(keys.filter((k: string) => k.startsWith("chat_"))).toEqual([]);
-    } finally {
-      await done();
-    }
-  });
-
-  it("an admin's backup with no local admin keeps today's, so the first-admin gate can't reopen through it", async () => {
-    const { db, done } = await fresh();
-    try {
-      const { schema, exportBackup, importBackup } = await app();
-      const { firstRunState, settleFirstRunGate } =
-        await import("@/server/data/first-run");
-      await access(db, "theirs");
-      await db.delete(schema.localAdmins);
-      const backup = JSON.parse(
-        JSON.stringify(await exportBackup(db, { asAdmin: true })),
-      );
-      await access(db, "ours");
-
-      await importBackup(db, backup, admin);
-      await settleFirstRunGate(db as never, "import");
-      expect((await accessNow(db)).admins).toEqual(["ours@example.test"]);
-      expect(await firstRunState(db as never)).toEqual({ adminNeeded: false });
-    } finally {
-      await done();
-    }
-  });
-
-  it("a non-admin's export carries no logins, access settings or credentials", async () => {
-    const { db, done } = await fresh();
-    try {
-      const { exportBackup } = await app();
-      await access(db, "ours");
-      await household(db, "Ours", ["ynab"], at("2026-03-01T12:00:00Z"));
-      const backup = JSON.parse(
-        JSON.stringify(await exportBackup(db, { asAdmin: false })),
-      );
-
-      expect(backup.householdOnly).toBe(true);
-      expect(backup.tables).not.toHaveProperty("local_admins");
-      const keys = backup.tables.app_settings.map(
-        (r: { key: string }) => r.key,
-      );
-      expect(keys).toContain("access_test_household_note");
-      expect(keys.filter((k: string) => k.startsWith("rbac_"))).toEqual([]);
-      const [ynab] = backup.tables.api_connections;
-      expect(Object.keys(ynab).sort()).toEqual(
-        [
-          "service",
-          "account_mappings",
-          "skipped_category_ids",
-          "linked_profile_id",
-          "linked_column_index",
-          "last_synced_at",
-        ].sort(),
-      );
-      expect(JSON.stringify(backup)).not.toContain("Ours-token");
-      expect(JSON.stringify(backup)).not.toContain("ours-hash");
-    } finally {
-      await done();
-    }
-  });
-
-  it("an admin importing a non-admin's export keeps today's logins, access settings and credentials", async () => {
-    const { db, done } = await fresh();
-    try {
-      const { exportBackup, importBackup } = await app();
-      await access(db, "theirs");
-      await household(db, "Theirs", ["ynab"], at("2026-03-01T12:00:00Z"));
-      const backup = JSON.parse(
-        JSON.stringify(await exportBackup(db, { asAdmin: false })),
-      );
-      await access(db, "ours");
-      const { schema } = await app();
-      await db
-        .update(schema.apiConnections)
-        .set({ config: { accessToken: "today-token", budgetId: "b-1" } });
-
-      await importBackup(db, backup, admin);
-      expect(await accessNow(db)).toEqual({
-        admins: ["ours@example.test"],
-        adminGroup: "ours-admins",
-        budgetGroup: "ours-budget",
-        householdNote: "theirs",
-      });
-      const [ynab] = await connections(db);
-      expect(ynab!.config).toEqual({
-        accessToken: "today-token",
-        budgetId: "b-1",
-      });
-      expect(ynab!.lastSyncedAt).toEqual(at("2026-03-01T12:00:00Z"));
-    } finally {
-      await done();
-    }
-  });
-
-  const OURS = { adminGroup: "ours-admins", budgetGroup: "ours-budget" };
-  const THEIRS = { adminGroup: "theirs-admins", budgetGroup: "theirs-budget" };
+    }));
 
   it.each(["PostgreSQL", "SQLite"])(
-    "an admin's import of a %s-made backup keeps today's group names when they can't name its Admin group",
-    async (made) => {
-      const { db, done } = await fresh();
-      try {
-        const { exportBackup, importBackup } = await app();
-        await access(db, "theirs");
-        const full = JSON.parse(
-          JSON.stringify(await exportBackup(db, { asAdmin: true })),
+    "a %s-made file a non-admin exported before v0.12.7 keeps today's credentials and chat settings, and takes its own links",
+    (made) =>
+      withDb(async (db) => {
+        const { schema, importBackup } = await app();
+        await signIns(db, "theirs");
+        await household(
+          db,
+          "Theirs",
+          ["ynab", "sec"],
+          at("2026-02-01T08:00:00Z"),
         );
+        const file = await exportedByNonAdmin(db);
         const backup =
           made === "SQLite"
-            ? await asSqliteMade(db, full)
-            : await asPostgresMade(full);
-        await access(db, "ours");
+            ? await asSqliteMade(db, file)
+            : await asPostgresMade(file);
 
-        // In today's Admin group only: every group name stays, the rest is the backup's.
-        const refused = await importBackup(
+        // Today: our own rows and credentials; sec isn't connected here.
+        await signIns(db, "ours");
+        await db.delete(schema.apiConnections);
+        await household(
           db,
-          backup,
-          adminInGroups("ours-admins"),
+          "Ours",
+          ["ynab", "actual"],
+          at("2026-11-01T08:00:00Z"),
         );
-        expect(refused.refusedAdminGroup).toBe("theirs-admins");
-        expect(await accessNow(db)).toEqual({
-          admins: ["theirs@example.test"],
-          ...OURS,
-          householdNote: "theirs",
+
+        await importBackup(db, backup, admin);
+        // The chat stays off: the file can't turn it back on.
+        expect(await now(db)).toEqual({
+          ...OURS_WITH_THEIR_DATA,
+          chatOn: false,
         });
-
-        // In the backup's: taken whole.
-        const taken = await importBackup(
-          db,
-          backup,
-          adminInGroups("ours-admins", "theirs-admins"),
-        );
-        expect(taken.refusedAdminGroup).toBeNull();
-        expect(await accessNow(db)).toMatchObject(THEIRS);
-      } finally {
-        await done();
-      }
-    },
+        const [actual, ynab, ...others] = await connections(db);
+        expect(others).toEqual([]);
+        const credentials = {
+          config: { accessToken: "Ours-token", budgetId: "b-1" },
+          serverKnowledge: "Ours".length,
+        };
+        // ynab takes the file's links; actual, absent from it, has none.
+        expect(await linkTargets(db)).toEqual([
+          { service: "actual", assets: [], profile: null },
+          {
+            service: "ynab",
+            assets: ["Theirs asset"],
+            profile: "Theirs budget",
+          },
+        ]);
+        expect(ynab).toMatchObject({
+          ...credentials,
+          skippedCategoryIds: ["Theirs-category"],
+          linkedColumnIndex: 0,
+          lastSyncedAt: at("2026-02-01T08:00:00Z"),
+        });
+        expect(actual).toMatchObject({
+          ...credentials,
+          accountMappings: null,
+          skippedCategoryIds: null,
+          linkedColumnIndex: null,
+          lastSyncedAt: null,
+        });
+      }),
   );
 
-  it("an admin's restore of a version with no group names keeps today's when they aren't in the default Admin group", async () => {
-    const { db, done } = await fresh();
-    try {
-      const { createVersion, restoreVersion } = await app();
-      const version = await createVersion(db, {
-        name: "before the names",
-        type: "manual",
-        createdBy: "test",
-      });
-      await access(db, "ours");
-
-      const own = adminInGroups("ours-admins");
-      const kept = await restoreVersion(db, version.id, own);
-      expect(kept.refusedAdminGroup).toBe("ledgr-admin");
-      expect(await accessNow(db)).toMatchObject(OURS);
-
-      // A local admin signs in without groups, so the version's defaults come back.
-      const local = await restoreVersion(db, version.id, admin);
-      expect(local.refusedAdminGroup).toBeNull();
-      expect((await accessNow(db)).adminGroup).toBeUndefined();
-    } finally {
-      await done();
-    }
-  });
-
-  it("an admin's restore that names today's Admin group takes the version's other group names, and a non-admin's says nothing", async () => {
-    const { db, done } = await fresh();
-    try {
-      const { schema, createVersion, restoreVersion } = await app();
-      await access(db, "ours");
-      const version = await createVersion(db, {
-        name: "same admins",
-        type: "manual",
-        createdBy: "test",
-      });
-      await db
-        .update(schema.appSettings)
-        .set({ value: "changed-budget" })
-        .where(eq(schema.appSettings.key, "rbac_group_budget"));
-
-      // Their groups aren't known, but the Admin group doesn't change.
-      const same = await restoreVersion(db, version.id, adminInGroups());
-      expect(same.refusedAdminGroup).toBeNull();
-      expect(await accessNow(db)).toMatchObject(OURS);
-
-      await access(db, "theirs");
-      const viewer = await restoreVersion(db, version.id, notAdmin);
-      expect(viewer.refusedAdminGroup).toBeNull();
-      expect(await accessNow(db)).toMatchObject(THEIRS);
-    } finally {
-      await done();
-    }
-  });
-
-  it("a non-admin import of a PostgreSQL-made backup keeps today's access settings as themselves (on SQLite: across dialects)", async () => {
-    const { db, done } = await fresh();
-    try {
-      const { exportBackup, importBackup } = await app();
-      await access(db, "theirs");
-      const backup = await asPostgresMade(
-        JSON.parse(JSON.stringify(await exportBackup(db, { asAdmin: true }))),
-      );
-      await access(db, "ours");
-
-      await importBackup(db, backup, notAdmin);
-      expect(await accessNow(db)).toEqual({
-        admins: ["ours@example.test"],
-        adminGroup: "ours-admins",
-        budgetGroup: "ours-budget",
-        householdNote: "theirs",
-      });
-    } finally {
-      await done();
-    }
-  });
-
-  it("a setting an older import stored unquoted reads as its string, so a PostgreSQL-made backup still imports and writes it back quoted (SQLite)", async () => {
-    const { db, done } = await fresh();
-    try {
-      const { isPostgres } = await import("@/lib/db/dialect");
-      if (isPostgres()) return; // jsonb can't hold unquoted text
-      const { sql } = await import("drizzle-orm");
-      const { execRaw } = await import("@/lib/db/compat");
-      const { exportBackup, importBackup } = await app();
-      await access(db, "theirs");
-      const backup = await asPostgresMade(
-        JSON.parse(JSON.stringify(await exportBackup(db, { asAdmin: true }))),
-      );
-      await access(db, "ours");
-      await execRaw(
-        db,
-        sql`UPDATE app_settings SET value = 'ours-admins' WHERE key = 'rbac_admin_group'`,
-      );
-
-      await importBackup(db, backup, notAdmin);
-      expect((await accessNow(db)).adminGroup).toBe("ours-admins");
-    } finally {
-      await done();
-    }
-  });
-
-  it("a non-admin import of a SQLite-made backup keeps today's access and credentials in the backup's form (on PostgreSQL: across dialects)", async () => {
-    const { db, done } = await fresh();
-    try {
-      const { schema, exportBackup, importBackup } = await app();
-      await access(db, "theirs");
-      await household(db, "Theirs", ["ynab"], at("2026-03-01T12:00:00Z"));
-      const backup = await asSqliteMade(
-        db,
-        JSON.parse(JSON.stringify(await exportBackup(db, { asAdmin: true }))),
-      );
-      await access(db, "ours");
-      await db
-        .update(schema.apiConnections)
-        .set({ config: { accessToken: "today-token", budgetId: "b-1" } });
-
-      await importBackup(db, backup, notAdmin);
-      expect(await accessNow(db)).toEqual({
-        admins: ["ours@example.test"],
-        adminGroup: "ours-admins",
-        budgetGroup: "ours-budget",
-        householdNote: "theirs",
-      });
-      const [ynab] = await connections(db);
-      expect(ynab!.config).toEqual({
-        accessToken: "today-token",
-        budgetId: "b-1",
-      });
-      expect(await linkTargets(db)).toEqual([
-        { service: "ynab", assets: ["Theirs asset"], profile: "Theirs budget" },
-      ]);
-    } finally {
-      await done();
-    }
-  });
-
-  it("a gate closed only because people exist (no flag) stays closed through a backup holding false and no people, with no settle", async () => {
-    const { db, done } = await fresh();
-    try {
-      const { schema, exportBackup, importBackup } = await app();
-      const { firstRunState } = await import("@/server/data/first-run");
-      await db.delete(schema.localAdmins); // an Authentik-only install
-      await db
-        .insert(schema.appSettings)
-        .values({ key: "onboarding_completed", value: false });
-      const backup = JSON.parse(
-        JSON.stringify(await exportBackup(db, { asAdmin: true })),
-      );
-      await db
-        .delete(schema.appSettings)
-        .where(eq(schema.appSettings.key, "onboarding_completed"));
-      await db
-        .insert(schema.people)
-        .values({ name: "Robin", dateOfBirth: "1990-06-15" });
-      expect(await firstRunState(db as never)).toEqual({ adminNeeded: false });
-
-      for (const by of [admin, notAdmin]) {
-        await importBackup(db, backup, by);
-        expect(await firstRunState(db as never)).toEqual({
-          adminNeeded: false,
-        });
-      }
-    } finally {
-      await done();
-    }
-  });
-
-  it("a gate open on purpose (flag false) isn't closed by a restore", async () => {
-    const { db, done } = await fresh();
-    try {
-      const { schema, exportBackup, importBackup } = await app();
+  it("a backup can't offer the first admin while someone can sign in", () =>
+    withDb(async (db) => {
+      const { schema, importBackup } = await app();
       const { firstRunState } = await import("@/server/data/first-run");
       await db.delete(schema.localAdmins);
-      const backup = JSON.parse(
-        JSON.stringify(await exportBackup(db, { asAdmin: true })),
-      );
-      await db
-        .insert(schema.people)
-        .values({ name: "Robin", dateOfBirth: "1990-06-15" });
-      await db
-        .insert(schema.appSettings)
-        .values({ key: "onboarding_completed", value: false });
+      const backup = await exported(db);
+      await signIns(db, "ours");
       await importBackup(db, backup, admin);
-      expect(await firstRunState(db as never)).toEqual({ adminNeeded: true });
-    } finally {
-      await done();
-    }
-  });
+      expect(await firstRunState(db as never)).toEqual({ adminNeeded: false });
+    }));
 
-  it("a stored false that Authentik closes stays through a backup with no flag and nobody in it, with no settle", async () => {
-    const issuer = process.env.AUTH_AUTHENTIK_ISSUER;
-    const { db, done } = await fresh();
-    try {
-      const { schema, exportBackup, importBackup } = await app();
-      const { firstRunState } = await import("@/server/data/first-run");
-      await db.delete(schema.localAdmins);
-      const backup = JSON.parse(
-        JSON.stringify(await exportBackup(db, { asAdmin: true })),
-      );
-      await db
-        .insert(schema.appSettings)
-        .values({ key: "onboarding_completed", value: false });
-      process.env.AUTH_AUTHENTIK_ISSUER = "https://auth.example.test/o/ledgr/";
-      for (const by of [admin, notAdmin]) {
-        await importBackup(db, backup, by);
-        expect(await firstRunState(db as never)).toEqual({
-          adminNeeded: false,
-        });
-      }
-    } finally {
-      if (issuer === undefined) delete process.env.AUTH_AUTHENTIK_ISSUER;
-      else process.env.AUTH_AUTHENTIK_ISSUER = issuer;
-      await done();
-    }
-  });
-
-  it("settings kept from today take fresh ids, so a backup from another install whose ids overlap still imports", async () => {
-    const { db, done } = await fresh();
-    try {
-      const { schema, exportBackup, importBackup } = await app();
-      await access(db, "ours");
-      const backup = JSON.parse(
-        JSON.stringify(await exportBackup(db, { asAdmin: true })),
-      );
-      // The other install's settings reuse today's access rows' ids.
-      const ids = (await db.select().from(schema.appSettings))
-        .filter((r) => r.key.startsWith("rbac_"))
-        .map((r) => r.id);
-      backup.tables.app_settings = ids.map((id: number, i: number) => ({
-        ...backup.tables.app_settings.find(
-          (r: { key: string }) => r.key === "access_test_household_note",
-        ),
-        id,
-        key: `other_install_${i}`,
-      }));
-      await importBackup(db, backup, notAdmin);
-      expect(await accessNow(db)).toMatchObject({
-        adminGroup: "ours-admins",
-        budgetGroup: "ours-budget",
-      });
-    } finally {
-      await done();
-    }
-  });
-
-  it("a finished onboarding stays finished through any backup, so even the CLI (which settles no gate) can't reopen the first-admin gate", async () => {
-    const { db, done } = await fresh();
-    try {
-      const {
-        schema,
-        exportBackup,
-        importBackup,
-        createVersion,
-        restoreVersion,
-      } = await app();
-      const { firstRunState } = await import("@/server/data/first-run");
-      const setOnboarding = async (value: boolean) => {
-        await db
-          .delete(schema.appSettings)
-          .where(eq(schema.appSettings.key, "onboarding_completed"));
-        await db
-          .insert(schema.appSettings)
-          .values({ key: "onboarding_completed", value });
-      };
-      await db.delete(schema.localAdmins); // an Authentik-only install
-      await setOnboarding(false);
-      const backup = JSON.parse(
-        JSON.stringify(await exportBackup(db, { asAdmin: true })),
-      );
-      const version = await createVersion(db, {
-        name: "before onboarding",
-        type: "manual",
-        createdBy: "test",
-      });
-      await setOnboarding(true);
-
-      for (const by of [admin, notAdmin]) {
-        await importBackup(db, backup, by);
-        expect(await firstRunState(db as never)).toEqual({
-          adminNeeded: false,
-        });
-        await restoreVersion(db, version.id, by);
-        expect(await firstRunState(db as never)).toEqual({
-          adminNeeded: false,
-        });
-      }
-    } finally {
-      await done();
-    }
-  });
-
-  it("a backup with a person and no flag keeps today's true flag, so deleting every person after even the CLI's import leaves the first-admin gate closed", async () => {
-    const { db, done } = await fresh();
-    try {
-      const {
-        schema,
-        exportBackup,
-        importBackup,
-        createVersion,
-        restoreVersion,
-      } = await app();
-      const { firstRunState } = await import("@/server/data/first-run");
-      await db.delete(schema.localAdmins); // an Authentik-only install
-      await db
-        .delete(schema.appSettings)
-        .where(eq(schema.appSettings.key, "onboarding_completed"));
-      await db
-        .insert(schema.people)
-        .values({ name: "Robin", dateOfBirth: "1990-06-15" });
-      const backup = JSON.parse(
-        JSON.stringify(await exportBackup(db, { asAdmin: true })),
-      );
-      const version = await createVersion(db, {
-        name: "person, no flag",
-        type: "manual",
-        createdBy: "test",
-      });
-      // As the first-admin latch tag leaves an upgraded install.
-      await db
-        .insert(schema.appSettings)
-        .values({ key: "onboarding_completed", value: true });
-
-      for (const by of [admin, notAdmin])
-        for (const restore of [
-          () => importBackup(db, backup, by),
-          () => restoreVersion(db, version.id, by),
-        ]) {
-          await restore();
-          await db.delete(schema.people);
-          expect(await firstRunState(db as never)).toEqual({
-            adminNeeded: false,
-          });
-        }
-    } finally {
-      await done();
-    }
-  });
-
-  it("a non-admin restore keeps today's mappings and linked column where they name the same restored row, and takes the version's elsewhere", async () => {
-    const { db, done } = await fresh();
-    try {
-      const { schema, createVersion, restoreVersion } = await app();
-      const { assetId, profileId } = await household(db, "Kept", ["ynab"]);
-      await db
-        .update(schema.budgetProfiles)
-        .set({ columnLabels: ["Standard", "Lean"] })
-        .where(eq(schema.budgetProfiles.id, profileId));
-      const [renamed] = await db
-        .insert(schema.otherAssetItems)
-        .values({ name: "Old name", year: 2026, value: "1.00" })
-        .returning();
-      const version = await createVersion(db, {
-        name: "before",
-        type: "manual",
-        createdBy: "test",
-      });
-
-      // Today: the same asset mapped both ways, Cash mapped, the Lean column
-      // linked, and the second asset renamed (so it isn't the same row).
-      await db
-        .update(schema.otherAssetItems)
-        .set({ name: "New name" })
-        .where(eq(schema.otherAssetItems.id, renamed!.id));
-      await db
-        .update(schema.apiConnections)
-        .set({
-          accountMappings: [
-            {
-              localName: "Kept asset",
-              remoteAccountId: "Kept-remote",
-              syncDirection: "both",
-              assetId,
-            },
-            {
-              localId: "cash",
-              localName: "Cash",
-              remoteAccountId: "checking",
-              syncDirection: "pull",
-            },
-            {
-              localName: "New name",
-              remoteAccountId: "renamed-remote",
-              syncDirection: "pull",
-              assetId: renamed!.id,
-            },
-          ],
-          linkedColumnIndex: 1,
-        })
-        .where(eq(schema.apiConnections.service, "ynab"));
-
-      await restoreVersion(db, version.id, notAdmin);
-      const [after] = await connections(db);
-      expect(
-        (after!.accountMappings ?? []).map((m) => [
-          m.remoteAccountId,
-          m.syncDirection,
-        ]),
-      ).toEqual([
-        ["Kept-remote", "both"],
-        ["checking", "pull"],
-      ]);
-      expect(after!.linkedProfileId).toBe(profileId);
-      expect(after!.linkedColumnIndex).toBe(1);
-
-      // A column whose label changed since is not the same column.
-      await db
-        .update(schema.budgetProfiles)
-        .set({ columnLabels: ["Standard", "Renamed"] })
-        .where(eq(schema.budgetProfiles.id, profileId));
-      await restoreVersion(db, version.id, notAdmin);
-      const [again] = await connections(db);
-      expect(again!.linkedColumnIndex).toBe(0);
-    } finally {
-      await done();
-    }
-  });
-
-  it("an import's restoredTables counts the tables it takes from the backup", async () => {
-    const { db, done } = await fresh();
-    try {
-      const { exportBackup, importBackup } = await app();
+  it("an import's restoredTables counts the tables it takes from the backup", () =>
+    withDb(async (db) => {
+      const { importBackup } = await app();
       const { VERSION_TABLE_NAMES } =
         await import("@/lib/db/backup/version-tables");
-      await access(db, "ours");
-      const backup = JSON.parse(
-        JSON.stringify(await exportBackup(db, { asAdmin: true })),
-      );
+      const backup = await exported(db);
       const whole = await importBackup(db, backup, admin);
       expect(whole.restoredTables).toBe(VERSION_TABLE_NAMES.length);
-      // Not the local admins or the connections, kept from today.
-      const fenced = await importBackup(db, backup, notAdmin);
-      expect(fenced.restoredTables).toBe(whole.restoredTables - 2);
       // A backup lacking a table doesn't count it.
       delete backup.tables.securities;
       const partial = await importBackup(db, backup, admin);
       expect(partial.restoredTables).toBe(whole.restoredTables - 1);
-      // Nor the local admins it lacks, kept from today.
-      delete backup.tables.local_admins;
-      const noAdmins = await importBackup(db, backup, admin);
-      expect(noAdmins.restoredTables).toBe(whole.restoredTables - 2);
-    } finally {
-      await done();
-    }
-  });
-
-  it("every column of each installation table is kept, matched or taken from the backup, on one list only", async () => {
-    const { columns, done } = await fresh();
-    try {
-      const { VERSION_TABLES } = await import("@/lib/db/backup/version-tables");
-      const { INSTALLATION_COLUMNS } =
-        await import("@/lib/db/backup/installation-rows");
-      const tables = VERSION_TABLES.filter((t) => t.scope === "installation");
-      expect(tables.length).toBeGreaterThan(0);
-      for (const { name } of tables) {
-        const listed = INSTALLATION_COLUMNS[name];
-        expect(listed, name).toBeDefined();
-        const sides = [
-          ...listed!.kept,
-          ...listed!.matched,
-          ...listed!.fromBackup,
-        ];
-        expect(new Set(sides).size, `${name}: a column on both lists`).toBe(
-          sides.length,
-        );
-        expect([...sides].sort(), name).toEqual((await columns(name)).sort());
-        expect(listed!.kept, name).toContain(listed!.key);
-      }
-    } finally {
-      await done();
-    }
-  });
+    }));
 }

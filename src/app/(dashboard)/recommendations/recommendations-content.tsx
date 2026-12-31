@@ -2,9 +2,12 @@
 
 /** Recommendations page body: the top few first, then the rest by area. */
 import { PageHeader } from "@/components/ui/page-header";
+import { ViewNote } from "@/components/ui/view-note";
+import { VIEW_NOTES } from "@/lib/config/display-labels/view-notes";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Disclaimer } from "@/components/ui/disclaimer";
+import { TextAction } from "@/components/ui/text-action";
 import { CardQueryBoundary, queryPending } from "@/components/dashboard/utils";
 import { useRecommendations } from "@/lib/hooks/use-recommendations";
 import { RECOMMENDATION_AREAS } from "@/lib/config/recommendations";
@@ -101,14 +104,13 @@ export function RecommendationsContent() {
               }
               actions={
                 dismissals.canEdit ? (
-                  <button
-                    type="button"
-                    className="text-caption text-muted hover:text-primary"
+                  <TextAction
+                    tone="muted"
                     disabled={dismissals.isPending}
                     onClick={() => dismissals.restore(r)}
                   >
                     Restore
-                  </button>
+                  </TextAction>
                 ) : undefined
               }
             />
@@ -167,6 +169,7 @@ export function RecommendationsContent() {
   return (
     <div className="space-y-3">
       {header}
+      <ViewNote text={VIEW_NOTES.advice} className="" />
       {/* The same opening card as Milestones' "Where You Stand". */}
       <Card title="What to Do">
         <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">

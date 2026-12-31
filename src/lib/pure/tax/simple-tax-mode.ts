@@ -5,8 +5,8 @@
  */
 import {
   buildCategoryRecord,
-  isOverflowTarget,
   isRetirementMoney,
+  tracksCostBasis,
   zeroBalance,
 } from "../../config/account-types";
 import { PERF_CATEGORY_RETIREMENT } from "../../config/display-labels";
@@ -24,9 +24,8 @@ export type SimpleTaxModeParts = {
   /** Starting balances of retirement money (by tax type). */
   retirementBuckets: TaxBuckets;
   /** The default contribution profile's retirement slice, plus the
-   *  routing splits recomputed from it. */
+   *  Roth shares recomputed from it. */
   defaults: RetirementContributionSlice & {
-    accountSplits: AccumulationDefaults["accountSplits"];
     taxSplits: AccumulationDefaults["taxSplits"];
   };
 };
@@ -74,7 +73,6 @@ export function toSimpleTaxMode(
       : {}),
     accumulationDefaults: {
       ...input.accumulationDefaults,
-      accountSplits: parts.defaults.accountSplits,
       taxSplits: parts.defaults.taxSplits,
     },
     decumulationDefaults: {
@@ -127,7 +125,7 @@ export function toSimpleTaxMode(
     // household's rules, no per-account rows).
     individualAccounts: syntheticOpeningParts(
       buildCategoryRecord((cat) =>
-        isOverflowTarget(cat)
+        tracksCostBasis(cat)
           ? {
               structure: "basis_tracking" as const,
               balance: total,

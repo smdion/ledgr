@@ -1,7 +1,7 @@
 /** The contribution summary's build; callers read it through shared-summary.ts. Its
- *  input: the profile pair and the What-If tab's contribution and salary edits. */
+ *  input: the profile pair, the tax year and the What-If tab's contribution and salary edits. */
 import { z } from "zod/v4";
-import { summaryProfileIdFields } from "@/lib/pure/household/profile-selection.schema";
+import { summarySelectionFields } from "@/server/services/profile-selection";
 import {
   zSandboxSalaryEntries,
   zSandboxContribActiveFields,
@@ -26,16 +26,19 @@ import { toNumber } from "@/lib/utils/numbers";
 import { getPeriodsPerYear } from "@/lib/config/pay-periods";
 import { getAllPeople, listJobs } from "@/server/data/people";
 import { listTrackedAccounts } from "@/server/data/account-names";
-import { roundToCents } from "@/lib/utils/math";
+import { roundToCents, sumBy } from "@/lib/utils/math";
 import type {
   AccountTypeSnapshot,
   PersonSnapshot,
 } from "@/lib/pure/contributions/summary.types";
+import { calculateContributions } from "@/lib/pure/contributions/contribution-totals";
+import { paidJobsToday } from "@/lib/pure/contributions/row-pay";
 import { jointAccountRows } from "@/lib/pure/contributions/joint-accounts";
 import {
   contributionAccountsFor,
   perContributionRows,
   personPay,
+  roomPerCheck,
 } from "@/lib/pure/contributions/person-snapshot";
 import {
   accountTypeSnapshots,
@@ -71,6 +74,9 @@ import {
   taxSideOf,
 } from "@/lib/pure/contributions/contribution-group";
 import { salaryThisYear } from "@/lib/pure/contributions/this-year-amounts";
+import { fullYearJobs } from "@/lib/pure/paycheck/full-year-jobs";
+import { yearReadOn } from "@/lib/pure/paycheck/year-read-on";
+import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 import { splitYtdActuals } from "@/lib/pure/contributions/ytd-actuals";
 import { addPastMoneyLines } from "@/lib/pure/contributions/ended-job-lines";
 import { switchedOffRows } from "@/lib/pure/contributions/switched-off-rows";
@@ -86,9 +92,12 @@ const NO_PAY: ReturnType<typeof personPay> = {
   salary: 0,
 };
 
+const periodsOf = (job: { payPeriod: string } | null | undefined): number =>
+  job ? getPeriodsPerYear(job.payPeriod) : DEFAULT_PAY_PERIODS_PER_YEAR;
+
 export const zContributionSummaryInput = z
   .object({
-    ...summaryProfileIdFields,
+    ...summarySelectionFields,
     /** The What-If fields, each sent with the paycheck summary's identical one, so the pay
      *  stub and the contribution cards agree. */
     sandboxSalaryEntries: zSandboxSalaryEntries,
@@ -101,9 +110,17 @@ export async function computeContributionSummary(
   ctx: { db: Db; scope: RequestScope },
   input: z.output<typeof zContributionSummaryInput>,
 ) {
-  const currentYear = ctx.scope.asOf.getFullYear();
-  const inPriorYearWindow = isPriorYearContributionWindow(ctx.scope.asOf);
-  const priorYear = currentYear - 1;
+  const today = payCalendarDay(ctx.scope.asOf);
+  const thisYear = today.getFullYear();
+  const pricedYear = input?.taxYearOverride ?? thisYear;
+  // The day the year is read on: its jobs, checks and money in below.
+  const readOn = yearReadOn(today, pricedYear);
+  const asOfDate = readOn.day;
+  const inPriorYearWindow =
+    pricedYear === thisYear && isPriorYearContributionWindow(today);
+  const priorYear = pricedYear - 1;
+  // None is in for a year that hasn't begun, and a full year at today's rate counts none.
+  const countsMoneyIn = !readOn.isAhead && !input?.isFullYear;
 
   const [
     people,
@@ -117,21 +134,22 @@ export async function computeContributionSummary(
     ctx.scope.load(getAllPeople),
     ctx.scope.load(listJobs),
     loadPageContributionAccounts(ctx.db, ctx.scope),
-    loadYearIrsLimits(ctx.scope, currentYear),
+    loadYearIrsLimits(ctx.scope, pricedYear),
     inPriorYearWindow
       ? loadYearIrsLimits(ctx.scope, priorYear)
       : Promise.resolve({}),
     listTrackedAccounts(ctx.scope),
-    loadLiveContributions(
-      ctx.db,
-      ctx.scope.asOf,
-      ctx.scope,
-      ctx.scope.can("portfolio"),
-    ),
+    countsMoneyIn
+      ? loadLiveContributions(ctx.db, asOfDate, ctx.scope, readOn.hasEnded)
+      : null,
   ]);
   const allContributions = contributionAccounts.known;
   // Each tracked account with money in this year.
-  const accountMoney = moneyByAccount(live);
+  const known = live && {
+    accounts: moneyByAccount(live),
+    unlinked: live.unlinked,
+    contributedThrough: live.contributedThrough,
+  };
 
   // Card names: the institution shows only where two names would collide.
   const perfLabelMap = shortAccountLabels(
@@ -148,7 +166,7 @@ export async function computeContributionSummary(
       ctx.db,
       input?.salaryProfileId,
       allJobs,
-      filterActiveJobs(allJobs, ctx.scope.asOf),
+      filterActiveJobs(allJobs, asOfDate),
     );
   const profileResult = await loadAndApplyProfileNoted(
     ctx.db,
@@ -169,9 +187,10 @@ export async function computeContributionSummary(
   ).entries()) {
     sandboxed.push(buildSandboxContribRow(addition, -(i + 1)));
   }
-  const effectiveJobs = profileResult.jobs;
+  const effectiveJobs = input?.isFullYear
+    ? fullYearJobs(profileResult.jobs, asOfDate)
+    : profileResult.jobs;
 
-  const asOfDate = payCalendarDay(ctx.scope.asOf);
   pageNotes.push(
     ...(await incompleteRowNotes(ctx.db, sandboxed, effectiveJobs, asOfDate)),
   );
@@ -181,7 +200,7 @@ export async function computeContributionSummary(
     people,
     limitsRecord,
     asOfDate,
-    currentYear,
+    pricedYear,
     ctx.scope,
   );
   const pass = capForRequestWithYearMoney(
@@ -190,12 +209,14 @@ export async function computeContributionSummary(
     effectiveJobs,
     salaryProfileActiveMap,
     effectiveSalaryMap,
-    await loadKnownYear(ctx.db, ctx.scope.asOf, ctx.scope),
+    countsMoneyIn
+      ? await loadKnownYear(ctx.db, asOfDate, ctx.scope, readOn.hasEnded)
+      : undefined,
   );
   // This tax year's money and pay, as the cap pass counts them.
   const { rows: effectiveContributions, jobPay } = pass;
   const yearMoney = pass.yearMoney();
-  const projectedMoney = pass.projectedMoney();
+  const projectedMoney = pass.projected().yearMoney();
 
   const switchedOff = switchedOffRows(
     contributionAccounts.everyRow,
@@ -205,7 +226,7 @@ export async function computeContributionSummary(
       ),
     ),
     allJobs,
-    currentYear,
+    pricedYear,
   );
   const { soFar, jobsOnCards } = splitYtdActuals(
     effectiveContributions,
@@ -213,7 +234,7 @@ export async function computeContributionSummary(
     effectiveJobs,
     jobPay,
     asOfDate,
-    { accounts: accountMoney, unlinked: live.unlinked },
+    known,
   );
 
   const endedPay = endedPayByCard(jobPay, jobsOnCards);
@@ -225,10 +246,10 @@ export async function computeContributionSummary(
       activeJobs,
       pass.planMoney(),
       asOfDate,
-      live.contributedThrough,
+      known?.contributedThrough,
     ),
   ].flatMap(([accountId, yearPlans]) => {
-    const account = accountMoney.get(accountId);
+    const account = known?.accounts.get(accountId);
     return account && hasMoney(account.money) ? [{ yearPlans, account }] : [];
   });
   const remainingByRow = new Map(
@@ -237,59 +258,68 @@ export async function computeContributionSummary(
   const yearlyLeft = new Map(
     plans.flatMap(({ yearPlans, account }) => [
       ...yearlyAmountsLeft(yearPlans, account.money, {
-        day: asOfDate,
+        hasEnded: readOn.hasEnded,
         isRecorded: hasRecordedMoney(account),
       }),
     ]),
   );
   const results: PersonSnapshot[] = await Promise.all(
     people.map(async (person) => {
-      const currentJob = findActiveJob(effectiveJobs, person.id, asOfDate);
-      // No current job: no pay. No pay recorded: missing, not $0. Their own rows: isOnPersonCards.
-      const payPeriod = currentJob?.payPeriod;
-      const activeJob = currentJob && payPeriod ? currentJob : null;
-      const payMissing = currentJob && !activeJob;
-      const { pay, salary } = activeJob
-        ? personPay(
-            salaryProfileActiveMap,
-            activeJob,
-            effectiveSalaryMap,
-            person,
-            currentYear,
-          )
-        : NO_PAY;
-      const periodsPerYear = payPeriod
-        ? getPeriodsPerYear(payPeriod)
-        : DEFAULT_PAY_PERIODS_PER_YEAR;
-      const checks =
-        activeJob && payPeriod
-          ? jobChecksLeft(activeJob, payPeriod, asOfDate)
-          : { paid: 0, total: 0 };
-      const yearPay = jobPay.find((js) => js.job.id === activeJob?.id);
-      const yearCompensation = roundToCents(yearPay ? yearPay.totalComp : 0);
-      const age = ageInYearOf(person.dateOfBirth, currentYear);
-
-      const {
-        bonusDate,
-        accounts,
-        yearAccounts,
-        rawContribs,
-        result,
-        resolveContributionLimit,
-        resolveContributionPriorYearLimit,
-      } = contributionAccountsFor({
-        effectiveContributions,
-        jobs: effectiveJobs,
-        activeJob,
-        person,
-        pay,
-        asOfDate,
-        salary,
-        periodsPerYear,
-        limitsRecord,
-        age,
-        priorYearLimitsRecord,
+      // Every job held today counts. No current job: no pay. No pay recorded: missing, not $0.
+      const paidJobs = paidJobsToday(effectiveJobs, person.id, asOfDate);
+      const [shownJob] = paidJobs;
+      const payMissing =
+        !shownJob &&
+        findActiveJob(effectiveJobs, person.id, asOfDate) !== undefined;
+      // A per-paycheck figure is per paycheck of the job Paycheck shows.
+      const checks = shownJob
+        ? jobChecksLeft(shownJob, shownJob.payPeriod, asOfDate)
+        : { paid: 0, total: 0 };
+      const yearPays = paidJobs.flatMap((job) => {
+        const pay = jobPay.find((js) => js.job.id === job.id);
+        return pay ? [{ job, pay }] : [];
       });
+      const age = ageInYearOf(person.dateOfBirth, pricedYear);
+
+      const jobPlans = (shownJob ? paidJobs : [null]).map((job) => {
+        const { pay, salary } = job
+          ? personPay(
+              salaryProfileActiveMap,
+              job,
+              // The What-If's pay is the shown job's alone (whatIfForJob).
+              job === shownJob ? effectiveSalaryMap : new Map(),
+              person,
+              pricedYear,
+            )
+          : NO_PAY;
+        const plan = contributionAccountsFor({
+          effectiveContributions,
+          jobs: effectiveJobs,
+          activeJob: job,
+          person,
+          pay,
+          asOfDate,
+          salary,
+          periodsPerYear: periodsOf(job),
+          limitsRecord,
+          age,
+          priorYearLimitsRecord,
+        });
+        return { job, pay, salary, ...plan };
+      });
+      const { resolveContributionLimit, resolveContributionPriorYearLimit } =
+        jobPlans[0]!;
+      const rawContribs = jobPlans.flatMap((plan) => plan.rawContribs);
+      const yearAccounts = jobPlans.flatMap((plan) => plan.yearAccounts);
+      const plannedRows = jobPlans.flatMap(
+        ({ job, bonusDate, accounts, rawContribs: rows }) =>
+          rows.map((row, i) => ({
+            rawContribution: row,
+            account: accounts[i]!,
+            job,
+            bonusDate,
+          })),
+      );
 
       const household = {
         ...capHousehold,
@@ -319,9 +349,9 @@ export async function computeContributionSummary(
       );
 
       const { categoryMap } = newCategoryMap();
-      for (let i = 0; i < accounts.length; i++) {
-        const account = accounts[i]!;
-        const rawContribution = rawContribs[i]!;
+      const matchByRow = new Map<number, Record<ViewMode, number>>();
+      let shownJobPayroll = 0;
+      for (const { rawContribution, account, job, bonusDate } of plannedRows) {
         const linkedPerfLabel = rawContribution.performanceAccountId
           ? perfLabelMap.get(rawContribution.performanceAccountId)
           : null;
@@ -354,6 +384,7 @@ export async function computeContributionSummary(
             : null;
         if (rawContribution.performanceAccountId != null)
           entry.performanceAccountIds.add(rawContribution.performanceAccountId);
+        if (job) entry.jobIds.add(job.id);
         const rowSoFar = soFar.get(rawContribution.id)!;
         const withBonus = yearEmp + bonusEmp;
         let yearEnd = { contributions: withBonus, employerMatch: yearMatch };
@@ -379,6 +410,11 @@ export async function computeContributionSummary(
           };
         }
         addRowMoney(entry, rawContribution, rowSoFar, yearEnd);
+        matchByRow.set(rawContribution.id, {
+          projected: roundToCents(projected.match),
+          blended: roundToCents(yearEnd.employerMatch),
+          ytd: roundToCents(rowSoFar.employerMatch),
+        });
         const pyAmount =
           rawContribution.priorYearContribYear === priorYear
             ? toNumber(rawContribution.priorYearContribAmount)
@@ -401,6 +437,7 @@ export async function computeContributionSummary(
         // independent of the tax treatment split above.
         if (isPaidThroughPayroll(rawContribution)) {
           entry.payrollDeducted += projectedOwn;
+          if (job === shownJob) shownJobPayroll += projectedRegular;
         } else {
           entry.nonPayroll += projectedRegular;
         }
@@ -430,7 +467,7 @@ export async function computeContributionSummary(
         rawContribs,
         resolveContributionLimit,
         categoryMap,
-        yearPay ? salaryThisYear(yearPay) : 0,
+        new Map(yearPays.map(({ job, pay }) => [job.id, salaryThisYear(pay)])),
         inPriorYearWindow,
         resolveContributionPriorYearLimit,
         household,
@@ -459,24 +496,32 @@ export async function computeContributionSummary(
           portfolioMatch: group.ytdActualPortfolioMatch,
         },
         pay: payByView(
-          activeJob && payPeriod && yearPay
-            ? { job: { ...activeJob, payPeriod }, pay: yearPay }
-            : null,
-          asOfDate,
+          yearPays,
+          readOn.isAhead ? null : asOfDate,
           endedPay.ofPerson(person.id),
         ),
       });
 
       return {
         person,
-        salary: payMissing ? null : salary,
-        totalCompensation: payMissing ? null : yearCompensation,
-        bonusGross: roundToCents(pay.bonusGross),
-        periodsPerYear,
+        salary: payMissing ? null : sumBy(jobPlans, (plan) => plan.salary),
+        totalCompensation: payMissing
+          ? null
+          : roundToCents(sumBy(yearPays, ({ pay }) => pay.totalComp)),
+        bonusGross: roundToCents(
+          sumBy(jobPlans, (plan) => plan.pay.bonusGross),
+        ),
         checksThisYear: checks.total,
-        checksLeft: checks.total - checks.paid,
+        checksLeft: checks.total - (readOn.isAhead ? 0 : checks.paid),
+        checkRoom: roomPerCheck(
+          { salary: jobPlans[0]!.salary, payrollMoney: shownJobPayroll },
+          periodsOf(shownJob),
+        ),
         accountTypes,
-        perContribData,
+        perContribData: perContribData.map((row) => ({
+          ...row,
+          employerMatch: matchByRow.get(row.contribId)!,
+        })),
         totals: {
           views: totalsViews,
           ytdActualRetirement: group.ytdActualRetirement,
@@ -484,7 +529,13 @@ export async function computeContributionSummary(
           ytdActualRetirementMatch: group.ytdActualRetirementMatch,
           ytdActualPortfolioMatch: group.ytdActualPortfolioMatch,
         },
-        result: activeJob ? result : null,
+        result: shownJob
+          ? calculateContributions({
+              contributionAccounts: yearAccounts,
+              limits: limitsRecord,
+              asOfDate,
+            })
+          : null,
       };
     }),
   );
@@ -522,7 +573,7 @@ export async function computeContributionSummary(
       yearMoney,
       activeJobs,
       limitsRecord,
-      currentYear,
+      pricedYear,
     ),
     /** The cap pass's filing status and return spouses: whether an HSA limit is shared. */
     filingStatus: capHousehold.filingStatus,
@@ -533,7 +584,7 @@ export async function computeContributionSummary(
     ...(endedPay.ofJointCards > 0 && { jointEndedPay: endedPay.ofJointCards }),
     unknownTypeNotes: [...contributionAccounts.notes, ...pageNotes],
     priorYearWindow: inPriorYearWindow
-      ? { priorYear, deadline: `April 15, ${currentYear}` }
+      ? { priorYear, deadline: `April 15, ${pricedYear}` }
       : null,
   };
 }

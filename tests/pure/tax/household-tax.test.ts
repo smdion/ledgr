@@ -7,15 +7,13 @@
  */
 import { describe, it, expect } from "vitest";
 import { calculateHouseholdTax } from "@/lib/pure/tax/tax";
-import { sumBracketTax } from "@/lib/pure/tax/tax-brackets";
-import type { TaxBracketInput } from "@/lib/pure/paycheck/paycheck.types";
+import { incomeTaxOn } from "@/lib/pure/tax/rate-tables";
 import { MFJ_TAXABLE_INCOME_BRACKETS } from "../fixtures";
 import { NO_IRA, NO_ONE_65 } from "./tax-helpers";
 
 const B = MFJ_TAXABLE_INCOME_BRACKETS;
 const MFJ_LIABILITY = 250_000;
 const WITHHOLDING = B.medicareAdditionalThreshold; // 200k per employee
-const SINGLE: TaxBracketInput = { ...B, filingStatus: "Single" };
 const wages = (gross: number, preTaxFederal = 0, ficaWages = gross) => ({
   federalWages: gross - preTaxFederal,
   ficaWages,
@@ -34,7 +32,7 @@ describe("calculateHouseholdTax", () => {
     expect(r.wageAgi).toBe(195_000);
     expect(r.taxableIncome).toBe(195_000 - B.standardDeduction);
     expect(r.federalTax).toBeCloseTo(
-      sumBracketTax(195_000 - B.standardDeduction, B.brackets).total,
+      incomeTaxOn(195_000 - B.standardDeduction, B.brackets).tax,
       2,
     );
     expect(r.effectiveRate).toBeCloseTo(r.federalTax / r.wageAgi, 10);
@@ -112,7 +110,7 @@ describe("calculateHouseholdTax", () => {
       ageDeductions: NO_ONE_65,
       iraDeductionOn: NO_IRA,
       people: [wages(WITHHOLDING + 50_000)],
-      taxBrackets: SINGLE,
+      taxBrackets: B,
       medicareLiabilityThreshold: WITHHOLDING,
     });
     expect(r.additionalMedicare).toBeCloseTo(

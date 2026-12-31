@@ -49,7 +49,8 @@ export type MilestoneYear = {
   /** Investments by parent; both null when the year has no account breakdown (unsplitYearsNote). */
   retirement: number | null;
   brokerage: number | null;
-  /** Gross pretax income — see wealthFormulaIncome; null: not known. */
+  /** Gross pretax income — see wealthFormulaIncome; null: not known. In a MilestoneInput
+   *  this year's is a full year at today's rate (atFullYearPay). */
   grossIncome: number | null;
   /** A finalized year's contributions incl. employer money; null while accruing or when unknown. */
   contributions: number | null;
@@ -307,8 +308,8 @@ export type MilestoneInput = {
   } | null;
   /** Each judged raise, oldest first; null or absent with no salary or contribution history. */
   raises?: RaiseYear[] | null;
-  /** Always Be Buying: SimpleFIN months (null when not linked or not
-   *  visible to this viewer) and the losing years on record. */
+  /** Always Be Buying: SimpleFIN months (null when not linked) and the
+   *  losing years on record. */
   buying?: { months: BuyingMonth[] | null; downYears: DownYear[] } | null;
   /** The borrowing rules' inputs (lib/pure/debts/debt-rules.ts); absent before they're loaded. */
   borrowing?: {

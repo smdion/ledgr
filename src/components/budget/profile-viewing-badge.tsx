@@ -3,6 +3,7 @@
  * "Active" includes a profile a Plan makes active; "Viewing" is in effect nowhere.
  */
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 
 export function ProfileViewingBadge({
   profileName,
@@ -29,13 +30,14 @@ export function ProfileViewingBadge({
           </span>
         )}
         {onActivate && (
-          <button
+          <Button
             type="button"
+            variant="secondary"
+            size="xs"
             onClick={onActivate}
-            className="text-micro rounded bg-green-100 px-1.5 py-0.5 font-semibold text-green-700 transition-colors hover:bg-green-200"
           >
             Activate
-          </button>
+          </Button>
         )}
       </span>
     );

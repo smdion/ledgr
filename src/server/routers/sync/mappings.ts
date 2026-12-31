@@ -4,18 +4,19 @@ import { z } from "zod/v4";
 import { zId, zMoneyNumber } from "@/lib/utils/zod-fields";
 import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
-import { adminProcedure, createTRPCRouter, syncProcedure } from "../../trpc";
+import { adminProcedure, createTRPCRouter } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { getLatestSnapshotHead } from "@/server/data/snapshots";
 import type { AccountMapping } from "@/lib/db/schema";
 import { getApiConnection } from "@/lib/budget-api";
 import { requireBudgetClient } from "@/server/services/budget/budget-client";
 import {
-  allowedDirectionsForMapping,
   isPullMapping,
+  linkDirection,
   localTargetsPulledTwice,
   mappingsWithTypedIds,
   remotesPulledTwice,
+  takesDirection,
 } from "@/lib/pure/sync/account-mapping";
 import { clearUnmappedPulledBalances } from "@/server/services/sync/apply-pull-mapping";
 import {
@@ -23,7 +24,6 @@ import {
   sortSentAccountMappings,
   type SentAccountMappings,
 } from "@/lib/db/stored-account-mappings";
-import { lockAccountMappings } from "@/server/data/lock-row";
 import { pushSnapshotToBudgetApi } from "@/server/services/sync/budget-api-push";
 import { formatList } from "@/lib/utils/format-list";
 import { savedConnection, serviceEnum } from "./_shared";
@@ -42,9 +42,8 @@ const namesTarget = (m: AccountMapping) =>
 /** Why a mapping's direction isn't allowed for its target, or null when it
  *  is. Names the account by its localName, never a raw id. */
 function disallowedDirectionMessage(m: AccountMapping): string | null {
-  const allowed = allowedDirectionsForMapping(m);
-  if (allowed.includes(m.syncDirection)) return null;
-  return `${m.localName} can only be synced ${allowed.join(" or ")}, not ${m.syncDirection}`;
+  if (takesDirection(m)) return null;
+  return `${m.localName} can only be synced ${linkDirection(m)}, not ${m.syncDirection}`;
 }
 
 /** The indexes of the mappings a save-check issue is about, in its params. */
@@ -56,8 +55,6 @@ const readableMappingsSchema = z
   .superRefine((mappings, c) => {
     const issue = (message: string, entries: number[]) =>
       c.addIssue({ code: "custom", message, params: { entries } });
-    // Each target takes only some directions (a portfolio account is
-    // push only, Cash/Credit Card/debts pull only).
     mappings.forEach((m, index) => {
       const message = disallowedDirectionMessage(m);
       if (message) issue(message, [index]);
@@ -175,13 +172,12 @@ export const syncMappingsRouter = createTRPCRouter({
     )
     .mutation(async ({ ctx, input }) => {
       const { before, sent } = await ctx.db.transaction(async (tx) => {
-        await lockAccountMappings(tx);
         const before = await getApiConnection(tx, input.service);
         const sent = checkedSentMappings(
           input.mappings,
           before?.accountMappings ?? [],
         );
-        savedConnection(before, input.service, ctx.scope.can);
+        savedConnection(before, input.service, ctx.scope.isAdmin);
         await tx
           .update(schema.apiConnections)
           .set({ accountMappings: sent.toSave })
@@ -222,7 +218,6 @@ export const syncMappingsRouter = createTRPCRouter({
         assetName: z.string().min(1),
         balance: zMoneyNumber,
         remoteAccountId: z.string().min(1),
-        syncDirection: z.enum(["pull", "push", "both"]),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -234,7 +229,6 @@ export const syncMappingsRouter = createTRPCRouter({
         "a tracking account balance",
       );
       await ctx.db.transaction(async (tx) => {
-        await lockAccountMappings(tx);
         // Create or update the asset item
         const insertResult = await tx
           .insert(schema.otherAssetItems)
@@ -262,7 +256,7 @@ export const syncMappingsRouter = createTRPCRouter({
             localId: `asset:${assetId}`,
             localName: input.assetName,
             remoteAccountId: input.remoteAccountId,
-            syncDirection: input.syncDirection,
+            syncDirection: "pull",
             assetId,
           },
         ];
@@ -273,7 +267,7 @@ export const syncMappingsRouter = createTRPCRouter({
           .where(eq(schema.apiConnections.service, input.service))
           .returning({ id: schema.apiConnections.id });
         // No connection row: the asset is rolled back with the mapping.
-        savedConnection(saved[0], input.service, ctx.scope.can);
+        savedConnection(saved[0], input.service, ctx.scope.isAdmin);
       });
 
       return { ok: true };
@@ -284,7 +278,7 @@ export const syncMappingsRouter = createTRPCRouter({
    * tracking accounts, then posts fresh deltas against live balances. A non-latest
    * snapshot requires `confirmNonLatest` after warning the user.
    */
-  resyncPortfolioPush: syncProcedure
+  resyncPortfolioPush: adminProcedure
     .input(
       z.object({
         snapshotId: zId,

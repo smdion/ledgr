@@ -26,7 +26,6 @@ describe("ContributionPeriodToggle", () => {
         value="annual"
         onChange={vi.fn()}
         order="annualFirst"
-        look="tray-md"
       />,
     );
     expect(labels()).toEqual(["Annual", "Monthly", "Per paycheck"]);

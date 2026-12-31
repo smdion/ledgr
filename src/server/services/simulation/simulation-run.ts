@@ -36,7 +36,7 @@ export async function saveSimulationRunSettings(
  *  engine input in that mode: Simple runs retirement money as one tax-free pot. */
 export function simulationRun(
   data: { allAppSettings: readonly { key: string; value?: unknown }[] },
-  payload: { simpleTaxMode: SimpleTaxModeParts },
+  accounts: { simpleTaxMode: SimpleTaxModeParts },
   engineInput: ProjectionInput,
   sent: Partial<SimulationRunSettings> = {},
 ) {
@@ -48,7 +48,7 @@ export function simulationRun(
     taxMode,
     engineInput:
       taxMode === "simple"
-        ? toSimpleTaxMode(engineInput, payload.simpleTaxMode)
+        ? toSimpleTaxMode(engineInput, accounts.simpleTaxMode)
         : engineInput,
   };
 }

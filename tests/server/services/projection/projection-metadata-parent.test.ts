@@ -17,6 +17,7 @@ vi.mock("@/lib/pure/contributions/limit-coverage", () => ({
 vi.mock("@/lib/pure/engine", () => ({
   specOwners: () => new Map(),
   contributionGrowth: () => "none",
+  firstYearLimitsStatus: () => "Single",
 }));
 
 import { projectionContributionSpecs } from "@/server/services/projection/projection-contributions";
@@ -26,24 +27,23 @@ type Payload = Parameters<typeof projectionContributionSpecs>[0];
 const owned = { ownerPersonId: 7, taxType: "x" };
 const payloadWith = (parentCategory?: string): Payload =>
   ({
-    activeContribs: [{ id: 1, performanceAccountId: null, parentCategory }],
-    people: [],
-    activeJobs: [],
-    jobSalaries: [],
-    perfCategoryMap: new Map(),
-    perfAccountMap: new Map(),
-    accountBreakdownByCategory: {
-      Brokerage: [
-        { ...owned, name: "Taxable pot", parentCategory: "Portfolio" },
-        { ...owned, name: "Retirement pot", parentCategory: "Retirement" },
-      ],
+    household: { people: [], activeJobs: [], jobSalaries: [] },
+    accounts: {
+      activeContribs: [{ id: 1, performanceAccountId: null, parentCategory }],
+      perfAccountMap: new Map(),
+      accountBreakdownByCategory: {
+        Brokerage: [
+          { ...owned, name: "Taxable pot", parentCategory: "Portfolio" },
+          { ...owned, name: "Retirement pot", parentCategory: "Retirement" },
+        ],
+      },
+      limits: {},
     },
     baseEngineInput: {
       individualAccounts: [],
       irsLimitCaps: { filingStatus: "single" },
       contributionSpecs: [],
     },
-    limits: {},
     // eslint-disable-next-line no-restricted-syntax -- a partial payload: only the fields this function reads
   }) as unknown as Payload;
 

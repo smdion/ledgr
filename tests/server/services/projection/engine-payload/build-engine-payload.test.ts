@@ -6,6 +6,7 @@
 import "../../../../routers/setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import {
+  seedAppSetting,
   seedPerson,
   seedJob,
   seedPerformanceAccount,
@@ -86,11 +87,12 @@ describe("buildEnginePayload — single-person household", () => {
     // Age is derived from dateOfBirth at fetch time — assert it's in the
     // right ballpark rather than hardcoding an exact age that drifts with
     // "today"'s date.
-    expect(payload!.age).toBeGreaterThanOrEqual(39);
-    expect(payload!.age).toBeLessThanOrEqual(41);
-    expect(payload!.planWithdrawalsStartAge).toBe(65);
-    expect(payload!.hasMultiplePeople).toBe(false);
-    expect(payload!.baseEngineInput.salaryGrowthRateByPerson).toBeUndefined();
+    expect(payload!.household.age).toBeGreaterThanOrEqual(39);
+    expect(payload!.household.age).toBeLessThanOrEqual(41);
+    expect(payload!.household.planWithdrawalsStartAge).toBe(65);
+    expect(
+      Object.keys(payload!.baseEngineInput.salaryGrowthRateByPerson),
+    ).toEqual([String(payload!.household.primaryPerson.id)]);
   });
 
   it("a retirement-age what-if moves the whole timeline, not just the year", async () => {
@@ -102,15 +104,15 @@ describe("buildEnginePayload — single-person household", () => {
       asOf: new Date(),
       retirementAgeDelta: 2,
     });
-    expect(later!.baseEngineInput.retirementYear).toBe(
-      base!.baseEngineInput.retirementYear + 2,
+    expect(later!.baseEngineInput.withdrawalsStartYear).toBe(
+      base!.baseEngineInput.withdrawalsStartYear + 2,
     );
-    expect(later!.planWithdrawalsStartAge).toBe(
-      base!.planWithdrawalsStartAge + 2,
+    expect(later!.household.planWithdrawalsStartAge).toBe(
+      base!.household.planWithdrawalsStartAge + 2,
     );
     // The saved settings are untouched.
-    expect(later!.householdPerson.retirementAge).toBe(
-      base!.householdPerson.retirementAge,
+    expect(later!.household.householdPerson.retirementAge).toBe(
+      base!.household.householdPerson.retirementAge,
     );
   });
 
@@ -120,7 +122,7 @@ describe("buildEnginePayload — single-person household", () => {
       asOf: new Date(),
     });
 
-    expect(payload!.portfolioTotal).toBe(250000);
+    expect(payload!.accounts.portfolioTotal).toBe(250000);
     expect(
       openingTotals(payload!.baseEngineInput.individualAccounts).balances
         .preTax,
@@ -133,9 +135,10 @@ describe("buildEnginePayload — single-person household", () => {
       asOf: new Date(),
     });
 
-    expect(payload!.contributionSpecs.length).toBeGreaterThan(0);
-    expect(payload!.contributionSpecs[0]?.personId).toBe(personId);
-    expect(payload!.contributionSpecs[0]?.category).toBe("401k");
+    const specs = payload!.baseEngineInput.contributionSpecs;
+    expect(specs.length).toBeGreaterThan(0);
+    expect(specs[0]?.personId).toBe(personId);
+    expect(specs[0]?.category).toBe("401k");
   });
 });
 
@@ -203,23 +206,24 @@ describe("buildEnginePayload — two-person household wiring", () => {
 
   afterAll(() => cleanup());
 
-  it("marks hasMultiplePeople and includes both people in perPersonSettings", async () => {
+  it("includes both people in perPersonSettings", async () => {
     const data = await fetchRetirementData(appDb, { contributionProfileId });
     const payload = await buildEnginePayload(appDb, data, {
       asOf: new Date(),
     });
 
-    expect(payload!.hasMultiplePeople).toBe(true);
-    expect(payload!.perPersonSettings.length).toBe(2);
+    expect(payload!.household.perPersonSettings.length).toBe(2);
     // The plan runs from each person's own dates, never their average.
-    const own = payload!.perPersonSettings.map(
+    const own = payload!.household.perPersonSettings.map(
       (p) => p.birthYear + p.retirementAge,
     );
-    expect(payload!.baseEngineInput.retirementYear).toBe(Math.max(...own));
+    expect(payload!.baseEngineInput.withdrawalsStartYear).toBe(
+      Math.max(...own),
+    );
     // Each person's own raise rate reaches the engine; none typed stays blank, never 0.
     expect(payload!.baseEngineInput.salaryGrowthRateByPerson).toEqual(
       Object.fromEntries(
-        payload!.perPersonSettings.map((p) => [
+        payload!.household.perPersonSettings.map((p) => [
           p.personId,
           p.salaryAnnualIncrease === null
             ? null
@@ -241,6 +245,9 @@ describe("buildEnginePayload — two-person household wiring", () => {
     const sentence = projectionNotCovered("twoReturns");
     expect(await notesFiling("Single")).toContain(sentence);
     expect((await notesFiling("MFJ")).join()).not.toContain("Not covered");
+    // Working years file this year's status, whatever the profile's says.
+    seedAppSetting(db, "tax_filing_status", "Single");
+    expect(await notesFiling("MFJ")).toContain(sentence);
   });
 
   it("sends both people's birth years for the IRS-limit caps (H10)", async () => {
@@ -263,7 +270,7 @@ describe("buildEnginePayload — two-person household wiring", () => {
       asOf: new Date(),
     });
 
-    const specPersonIds = payload!.contributionSpecs
+    const specPersonIds = payload!.baseEngineInput.contributionSpecs
       .map((s) => s.personId)
       .sort();
     expect(specPersonIds).toEqual([personAId, personBId].sort());
@@ -275,7 +282,7 @@ describe("buildEnginePayload — two-person household wiring", () => {
       asOf: new Date(),
     });
 
-    expect(payload!.portfolioTotal).toBe(650000);
+    expect(payload!.accounts.portfolioTotal).toBe(650000);
   });
 });
 
@@ -324,7 +331,7 @@ describe("buildEnginePayload — an employer match saved below 0", () => {
     const payload = await buildEnginePayload(appDb, data, {
       asOf: new Date(),
     });
-    expect(payload!.employerMatchByCategory["401k"]).toBe(0);
+    expect(payload!.accounts.employerMatchByCategory["401k"]).toBe(0);
     const notes = (payload!.baseEngineInput.inputWarnings ?? []).filter((w) =>
       w.includes("is below 0, which no employer pays"),
     );
@@ -405,14 +412,10 @@ describe("buildEnginePayload — job dates bound the years worked", () => {
       [personBId, 90_000, "2028-03-01", null],
     ]);
     // Sam's job, salary and 401(k) are in the projection from the start.
-    expect(
-      Object.keys(bei.salaryByPerson ?? {})
-        .map(Number)
-        .sort(),
-    ).toEqual([personAId, personBId].sort());
-    // Two earners: each one's salary is their own, none the household's.
-    expect(bei.salaryPersonId).toBeUndefined();
-    expect(payload.contributionSpecs.map((s) => s.personId).sort()).toEqual(
+    expect(Object.keys(bei.salaryByPerson).map(Number).sort()).toEqual(
+      [personAId, personBId].sort(),
+    );
+    expect(bei.contributionSpecs.map((s) => s.personId).sort()).toEqual(
       [personAId, personBId].sort(),
     );
   });
@@ -480,10 +483,11 @@ describe("buildEnginePayload — the one earner isn't the primary person", () =>
     const payload = await buildEnginePayload(appDb, data, {
       asOf: new Date(),
     });
-    expect(payload!.hasMultiplePeople).toBe(false);
-    expect(payload!.baseEngineInput.salaryGrowthRate).toBe(0.05);
-    expect(payload!.baseEngineInput.salaryOverrides).toEqual([
-      expect.objectContaining({ year: 2040, value: 150000 }),
+    expect(payload!.baseEngineInput.salaryGrowthRateByPerson).toEqual({
+      [spouseId]: 0.05,
+    });
+    expect(payload!.baseEngineInput.perPersonSalaryOverrides).toEqual([
+      { personId: spouseId, year: 2040, value: 150000 },
     ]);
   });
 });

@@ -5,6 +5,7 @@ import {
   type WorkMonthsSaving,
 } from "@/lib/pure/engine/projection-year-handlers/work-pay";
 import type { PlanJob } from "@/lib/pure/household/job-pay";
+import { sumBy } from "@/lib/utils/math";
 import { makeAccumulationSlot } from "../../fixtures/engine-fixtures";
 import { planJobs } from "../../fixtures/plan-jobs";
 
@@ -40,9 +41,12 @@ const run = (
 ) =>
   yearWorkPay(
     {
-      input: { filingStatus: "MFJ", asOfDate },
+      input: {
+        filingStatus: "MFJ",
+        asOfDate,
+        salaryByPerson: { 1: 100_000 },
+      },
       jobs,
-      hasPerPersonSalary: perPerson !== undefined,
     } as never,
     { balances: { afterTax: 0, afterTaxBasis: 0 } } as never,
     {
@@ -50,11 +54,15 @@ const run = (
         year: 2026,
         workShare,
         planShare,
-        effectiveSalary: 100_000,
-        effectiveSalaryByPerson: new Map<number, number>(),
+        ...(workShare > 0 && { workMonths: { 1: workShare * 12 } }),
+        effectiveSalary: perPerson
+          ? sumBy([...perPerson.effectiveSalaryByPerson.values()], (pay) => pay)
+          : 100_000,
+        effectiveSalaryByPerson: new Map([[1, 100_000]]),
         jobsPay: {
           total: 100_000,
-          byPerson: new Map(perPerson?.effectiveSalaryByPerson),
+          byPerson:
+            perPerson?.effectiveSalaryByPerson ?? new Map([[1, 100_000]]),
           otherByPerson: new Map(),
         },
         ...perPerson,
@@ -85,6 +93,22 @@ describe("yearWorkPay", () => {
     });
   });
 
+  // Two months of 60,000.09 is 10,000.015, a half cent, so 10,000.02; Bo's 60,000 pays 10,000.
+  it("a half cent of one earner's months rounds up, in the total and in their part", () => {
+    const pay = new Map([
+      [1, 60_000.09],
+      [2, 60_000],
+    ]);
+    const { onRow } = run(2 / 12, undefined, {
+      workMonths: { 1: 2, 2: 2 },
+      effectiveSalaryByPerson: pay,
+    });
+    expect(onRow.workPay).toEqual({
+      total: 20_000.02,
+      byPerson: { 1: 10_000.02, 2: 10_000 },
+    });
+  });
+
   // Ann's 60,000 for 6 months is 30,000 and Bo's 40,000 for 3 is 10,000:
   // 40,000 of pay, and the row keeps each earner's part.
   it("each earner's own months are paid their own salary, and the row keeps each part", () => {
@@ -103,8 +127,7 @@ describe("yearWorkPay", () => {
   });
 
   // The months put 10,000 into a pre-tax 401(k), matched 5,000: the wages
-  // leave the 10,000 out (W-2), 40,000, owing 4,000 alone. The row's totals
-  // are the parts' credits: 6,000 + 4,000 put in, 5,000 matched.
+  // leave the 10,000 out (W-2), 40,000, owing 4,000 alone.
   it("the work months' pre-tax saving comes off their wages", () => {
     const slots = [
       makeAccumulationSlot("401k", {
@@ -113,42 +136,14 @@ describe("yearWorkPay", () => {
         employerMatch: 5_000,
       }),
     ];
-    const none = () => new Map<string, number>();
-    const credits = {
-      indContributions: new Map([
-        ["a", 6_000],
-        ["b", 4_000],
-      ]),
-      indMatch: new Map([["a", 5_000]]),
-      indIntentional: none(),
-      indOverflow: none(),
-      indRamp: none(),
-    };
-    expect(run(0.5, { slots, credits })).toEqual({
+    expect(run(0.5, { slots })).toEqual({
       gross: 50_000,
       wages: 40_000,
       taxAlone: 4_000,
       onRow: {
         workShare: 0.5,
         workPay: { total: 50_000 },
-        workContributions: { employee: 10_000, employer: 5_000 },
       },
-    });
-  });
-
-  // Work months that save nothing record no totals.
-  it("work months that save nothing record no totals", () => {
-    const none = () => new Map<string, number>();
-    const credits = {
-      indContributions: none(),
-      indMatch: none(),
-      indIntentional: none(),
-      indOverflow: none(),
-      indRamp: none(),
-    };
-    expect(run(0.5, { slots: [], credits }).onRow).toEqual({
-      workShare: 0.5,
-      workPay: { total: 50_000 },
     });
   });
 
@@ -230,17 +225,20 @@ describe("yearWorkPay", () => {
   it("year 0 as the retirement year, paid, with no job ending in it, has its pay left out", () => {
     const leftOut = (
       changes: { workMonths?: Record<number, number> },
-      input: { retirementYear?: number; currentSalary?: number } = {},
+      input: {
+        withdrawalsStartYear?: number;
+        salaryByPerson?: Record<number, number>;
+      } = {},
     ) =>
       yearWorkPay(
         {
           input: {
             asOfDate: new Date(2026, 2, 7),
-            retirementYear: 2026,
-            currentSalary: 100_000,
+            withdrawalsStartYear: 2026,
+            salaryByPerson: { 1: 100_000 },
             ...input,
           },
-          hasPerPersonSalary: false,
+          jobs: [],
         } as never,
         { balances: {} } as never,
         {
@@ -248,6 +246,8 @@ describe("yearWorkPay", () => {
             year: 2026,
             workShare: 0,
             effectiveSalary: 100_000,
+            effectiveSalaryByPerson: new Map([[1, 100_000]]),
+            jobsPay: { byPerson: new Map(), otherByPerson: new Map() },
             ...changes,
           },
         } as never,
@@ -256,11 +256,11 @@ describe("yearWorkPay", () => {
     expect(leftOut({})).toEqual({ payLeftOut: true });
     expect(leftOut({ workMonths: { 1: 0 } })).toEqual({});
     // Already past the typed retirement age, in a job with no last day.
-    expect(leftOut({}, { retirementYear: 2025 })).toEqual({
+    expect(leftOut({}, { withdrawalsStartYear: 2025 })).toEqual({
       payLeftOut: true,
     });
-    expect(leftOut({}, { retirementYear: 2027 })).toEqual({});
-    expect(leftOut({}, { currentSalary: 0 })).toEqual({});
+    expect(leftOut({}, { withdrawalsStartYear: 2027 })).toEqual({});
+    expect(leftOut({}, { salaryByPerson: { 1: 0 } })).toEqual({});
   });
 
   // A whole retired year has no work months: no pay, no wages, no tax.

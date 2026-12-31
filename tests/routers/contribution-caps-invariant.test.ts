@@ -160,7 +160,9 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
       LIMIT_2025,
       2,
     );
-    const spec = payload.contributionSpecs.find((s) => s.category === "401k")!;
+    const spec = payload.baseEngineInput.contributionSpecs.find(
+      (s) => s.category === "401k",
+    )!;
     expect(spec.baseAnnual).toBeCloseTo(LIMIT_2025, 2);
     // Year 0's money left is the limit less the money in (LM3Y). As of the
     // 2025-01-15 snapshot, the job (biweekly from its 2020-01-01 start) pays

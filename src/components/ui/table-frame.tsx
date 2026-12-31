@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
 import { ScrollEdges } from "./scroll-edges";
 
-/** A header cell: a caption in text-muted. Add `text-right` for a money column. */
-export const TABLE_HEAD_CELL =
-  "text-caption text-muted px-3 py-2 font-medium tracking-wide uppercase";
+/** A header cell: plain words in text-muted. Add `text-right` for a money column. */
+export const TABLE_HEAD_CELL = "text-muted px-3 py-2 font-medium";
 /** A body cell's padding; a wide table keeps its own density. */
 export const TABLE_CELL = "px-3 py-1.5";
 /** A body row: a subtle rule, and surface-secondary under the pointer. */

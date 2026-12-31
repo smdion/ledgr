@@ -166,7 +166,7 @@ export function ReportAssumptionsSummary({
         />
         {settings.filingStatus && (
           <Row
-            label="Tax filing status"
+            label="Tax filing status in retirement"
             value={filingStatusLabel(settings.filingStatus)}
           />
         )}

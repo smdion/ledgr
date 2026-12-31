@@ -58,7 +58,6 @@ export function colBalance(
 ): number {
   const { category, treatment } = colKeyParts(key);
   const balance = ba[category as AccountCategory];
-  if (!balance) return 0;
   if (isRothType(treatment)) return getRothBalance(balance);
   if (isTraditionalType(treatment)) return getTraditionalBalance(balance);
   return getTotalBalance(balance);

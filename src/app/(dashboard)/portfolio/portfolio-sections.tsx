@@ -1,6 +1,7 @@
 import type { useSnapshotSyncPending } from "@/components/portfolio/use-snapshot-sync-pending";
 import type { usePortfolioSnapshotMutations } from "@/components/portfolio/use-portfolio-snapshot-mutations";
 import { formatDate } from "@/lib/utils/format";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { SyncPendingCallout } from "./sync-pending-callout";
 import type { Dispatch, SetStateAction } from "react";
@@ -10,7 +11,7 @@ export type PortfolioSyncBannerProps = {
   clearSyncPending: () => void;
   resyncPush: ReturnType<typeof usePortfolioSnapshotMutations>["resyncPush"];
   syncPending: ReturnType<typeof useSnapshotSyncPending>["pending"];
-  syncPendingSnapshot?: (snapshotId: number) => Promise<void>;
+  syncPendingSnapshot: (snapshotId: number) => Promise<void>;
   syncServiceLabel: string;
 };
 
@@ -29,10 +30,7 @@ export function PortfolioSyncBanner({
         <SyncPendingCallout
           isPending={resyncPush.isPending}
           onDismiss={clearSyncPending}
-          onSync={
-            syncPendingSnapshot &&
-            (() => void syncPendingSnapshot(syncPending.snapshotId))
-          }
+          onSync={() => void syncPendingSnapshot(syncPending.snapshotId)}
           service={syncServiceLabel}
         >
           {syncPending.count} balance change
@@ -74,36 +72,24 @@ export function PortfolioHeader({
       }
     >
       <span className="inline-flex items-center gap-2">
-        <button
+        <Button
           type="button"
+          variant="secondary"
           onClick={() => setShowQuickLook(!showQuickLook)}
-          className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
-            showQuickLook
-              ? "bg-indigo-600 text-white hover:bg-indigo-700"
-              : "bg-surface-strong text-secondary hover:bg-surface-strong"
-          }`}
         >
           {showQuickLook ? "Hide Stats" : "Quick Look"}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
+          variant="secondary"
           onClick={() => setShowChart(!showChart)}
-          className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
-            showChart
-              ? "bg-indigo-600 text-white hover:bg-indigo-700"
-              : "bg-surface-strong text-secondary hover:bg-surface-strong"
-          }`}
         >
           {showChart ? "Hide Chart" : "Chart"}
-        </button>
+        </Button>
         {canEdit && (
-          <button
-            type="button"
-            onClick={() => setShowNewSnapshot(true)}
-            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-700"
-          >
+          <Button type="button" onClick={() => setShowNewSnapshot(true)}>
             New Snapshot
-          </button>
+          </Button>
         )}
       </span>
     </PageHeader>

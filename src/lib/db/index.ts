@@ -1,3 +1,4 @@
+import { withHouseholdLock } from "./household-lock";
 import { withAsyncTransactions } from "./sqlite-transactions";
 import { isPostgres } from "./dialect";
 import { env } from "../env";
@@ -35,7 +36,9 @@ if (isPostgres()) {
   });
 
   _pool = pool;
-  _db = pgDrizzle.drizzle(pool, { schema, logger: SQL_COUNTER });
+  _db = withHouseholdLock(
+    pgDrizzle.drizzle(pool, { schema, logger: SQL_COUNTER }),
+  );
 } else {
   // --- SQLite (via better-sqlite3) ---
   const Database = require("better-sqlite3");

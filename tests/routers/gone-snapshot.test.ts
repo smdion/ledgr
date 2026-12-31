@@ -62,8 +62,8 @@ describe("a projection on a snapshot that no longer exists", () => {
       await fetchRetirementData(ctx.rawDb, { snapshotId: goneId }),
       { asOf: new Date() },
     );
-    expect(gone!.portfolioTotal).toBe(latest!.portfolioTotal);
-    expect(latest!.portfolioTotal).toBeGreaterThan(0);
+    expect(gone!.accounts.portfolioTotal).toBe(latest!.accounts.portfolioTotal);
+    expect(latest!.accounts.portfolioTotal).toBeGreaterThan(0);
     const response = await ctx.caller.projection.computeProjection({
       snapshotId: goneId,
     });

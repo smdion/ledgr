@@ -11,7 +11,9 @@ import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { percentFromRate, rateFromPercent } from "@/lib/utils/match-rate";
 import { useState } from "react";
 import { InlineEdit } from "@/components/ui/inline-edit";
+import { IconButton } from "@/components/ui/button";
 import { LabelOptions } from "@/components/ui/label-options";
+import { TextAction } from "@/components/ui/text-action";
 import { Toggle } from "@/components/ui/toggle";
 import {
   formatCurrency,
@@ -33,6 +35,7 @@ import {
   EMPLOYER_MATCH_VALUE_UNIT,
   HSA_COVERAGE_LABELS,
   noEmployerMatchLabel,
+  YEAR_AMOUNT_SUFFIX,
 } from "@/lib/config/display-labels";
 import { HSA_FAMILY_COVERAGE } from "@/lib/config/enum-values";
 import { AutoMax } from "./contrib-card-auto-max";
@@ -46,10 +49,12 @@ export function ContributionCard({
   onUpdateInstitution,
   _methodLabel,
   annualLimit,
-  employerMatchAnnual = 0,
+  employerMatch,
+  viewMode,
   readOnly,
   contributionValueReadOnly,
 }: ContributionCardProps) {
+  const matchInView = employerMatch?.[viewMode] ?? 0;
   const valueEditable = !readOnly && !contributionValueReadOnly;
   const subTypeLabel = contributionSubTypeLabel(c);
   const [editingInstitution, setEditingInstitution] = useState(false);
@@ -79,7 +84,9 @@ export function ContributionCard({
   return (
     <div className="bg-surface-primary group/card relative rounded-lg border p-3 text-sm shadow-sm">
       {!readOnly && onDeleteContribution && (
-        <button
+        <IconButton
+          variant="danger-ghost"
+          size="xs"
           onClick={async () => {
             if (
               await confirm(
@@ -88,11 +95,12 @@ export function ContributionCard({
             )
               onDeleteContribution(c.id);
           }}
-          className="text-caption absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-100 leading-none text-red-500 opacity-0 transition-opacity group-hover/card:opacity-100 hover:bg-red-200"
+          className="absolute top-0 right-0 opacity-0 transition-opacity group-hover/card:opacity-100 focus-visible:opacity-100"
           title="Delete contribution account"
+          aria-label="Delete contribution account"
         >
           ×
-        </button>
+        </IconButton>
       )}
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
@@ -196,24 +204,23 @@ export function ContributionCard({
                   }}
                 />
               </div>
-              <button
-                type="button"
+              <TextAction
+                tone="muted"
                 onClick={() => setEditingInstitution(false)}
-                className="text-caption text-faint hover:text-secondary pb-1.5"
+                className="pb-1.5"
               >
                 Done
-              </button>
+              </TextAction>
             </div>
           ) : (
-            <button
-              type="button"
+            <TextAction
+              tone="muted"
               onClick={() => setEditingInstitution(true)}
-              className="text-caption text-faint hover:text-secondary"
             >
               {linkedInstitution
                 ? accountDisplayName(linkedInstitution)
                 : "Link institution"}
-            </button>
+            </TextAction>
           )}
         </div>
       )}
@@ -287,10 +294,11 @@ export function ContributionCard({
       )}
       {c.employerMatchType === "none" && (
         <div className="text-caption text-faint mt-1">
-          {employerMatchAnnual > 0 && (
+          {matchInView > 0 && (
             <span className="text-muted mr-1">
-              Employer match: {formatCurrency(employerMatchAnnual)}/yr (combined
-              with this account&apos;s other tax-treatment split) ·
+              Employer match: {formatCurrency(matchInView)}
+              {YEAR_AMOUNT_SUFFIX[viewMode]} (combined with this account&apos;s
+              other tax-treatment split) ·
             </span>
           )}
           <select
@@ -303,7 +311,7 @@ export function ContributionCard({
             className="text-caption text-faint hover:text-secondary cursor-pointer border-none bg-transparent focus:outline-none"
           >
             <option value="none">
-              {noEmployerMatchLabel(c, employerMatchAnnual > 0)}
+              {noEmployerMatchLabel(c, (employerMatch?.projected ?? 0) > 0)}
             </option>
             <option value="percent_of_contribution">Add % match</option>
             <option value="dollar_match">Add $ match</option>

@@ -9,10 +9,11 @@ import {
   fiSpendingIssueNote,
   fiSpendingNoProjectionNote,
 } from "@/lib/config/display-labels";
-import { canTakeStep, useUser } from "@/lib/context/user-context";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import type { PlanStart } from "@/lib/pure/household/household-timeline";
 import type { FiSpendingBasis } from "@/lib/pure/net-worth/fi-target";
 import { HelpTip } from "@/components/ui/help-tip";
+import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
 import { FINANCIAL_INDEPENDENCE_TIPS } from "@/lib/config/display-labels/net-worth";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { formatTrimmedPercent } from "@/lib/utils/percent";
@@ -48,7 +49,7 @@ export function FinancialIndependenceCard({
 }) {
   const projected = useProjectedFiYear(fiTarget, cash, asOf);
   const reached = fiProgress !== null && fiProgress >= 1;
-  const canTake = canTakeStep(useUser());
+  const canTake = isAdmin(useUser());
   const spendingNotes = [
     ...(fiSpending.noProjection ? [fiSpendingNoProjectionNote(canTake)] : []),
     ...fiSpending.budgetIssues.map((i) => fiSpendingIssueNote(i, canTake)),
@@ -129,7 +130,7 @@ export function FinancialIndependenceCard({
             <span className="text-primary font-medium">
               {reached
                 ? "Reached"
-                : fiTarget === null
+                : fiTarget === null || projected.notConfigured !== null
                   ? "—"
                   : projected.isLoading
                     ? "…"
@@ -146,6 +147,9 @@ export function FinancialIndependenceCard({
             </div>
           )}
         </div>
+        {projected.notConfigured !== null && !reached && fiTarget !== null && (
+          <NotConfiguredNotice reason={projected.notConfigured} />
+        )}
         <div className="text-caption text-faint space-y-1">
           <p>{FI_SPENDING_BASIS[fiSpending.mode]}</p>
           {spendingNotes.map((note) => (

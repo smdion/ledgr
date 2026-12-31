@@ -14,7 +14,7 @@ import { READABLE } from "../../db/year-adjustment-budget-cases";
 // The engine's year 0 is 2026; retirement starts in 2030.
 const base = {
   asOfDate: new Date(2026, 5, 15),
-  retirementYear: 2030,
+  withdrawalsStartYear: 2030,
   // $1,000 a month of the $4,000 budget is a loan payment, last paid in 2027.
   expenseEndings: [{ year: 2028, accumulation: 12_000, decumulation: 0 }],
 };

@@ -19,7 +19,6 @@ import { recordedVerdict } from "@/lib/pure/net-worth/year-close-record";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { CloseYearWindow } from "@/components/performance/close-year-window";
 import type { AccountRow } from "@/components/performance/types";
-import type { Permission } from "@/lib/config/permissions";
 
 const found = {
   cash: 24000,
@@ -88,11 +87,9 @@ const snapshotOn = (date: string) =>
 const show = ({
   year = 2026,
   accounts = [account],
-  permissions = ["performance", "portfolio"],
 }: {
   year?: number;
   accounts?: AccountRow[];
-  permissions?: Permission[];
 } = {}) => {
   const onClose = vi.fn();
   renderWithApp(
@@ -104,7 +101,7 @@ const show = ({
         onClose={onClose}
       />
     </TooltipProvider>,
-    { name: "Alex", role: "viewer", permissions },
+    { name: "Alex", role: "admin" },
   );
   return onClose;
 };
@@ -168,20 +165,12 @@ describe("step 1, in January", () => {
     expect(screen.queryByRole("spinbutton")).toBeNull();
   });
 
-  it("can be passed with no snapshot at all, or no permission to save one", async () => {
+  it("can be passed with no snapshot at all", async () => {
     setQuery("netWorth.portfolioSnapshots.getLatest", null);
     show();
     expect(dialog()).toHaveTextContent("no earlier snapshot to start from");
     await click("Continue");
     expect(stepNow()).toBe("2 Money in and out");
-    cleanup();
-
-    snapshotOn("2026-11-30");
-    show({ permissions: ["performance"] });
-    expect(dialog()).toHaveTextContent(
-      "You don't have permission to save balances.",
-    );
-    expect(button("Continue")).toBeEnabled();
   });
 
   it("says a closed account counts as $0", () => {
@@ -385,7 +374,6 @@ describe("step 4, the Simulation's run in the year's record", () => {
     const onClose = show({
       year,
       accounts: [],
-      permissions: ["performance"],
     });
     // A year other than the snapshot's opens on step 1.
     if (year !== 2026) await click("Continue");

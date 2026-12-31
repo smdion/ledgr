@@ -27,7 +27,6 @@ import {
   withUnwritableItems,
 } from "@/components/ui/sync-result-toast";
 import { staleSyncLinkNote } from "@/lib/config/display-labels";
-import { canTakeStep } from "@/lib/context/user-context";
 import { setPrivacyMode, isPrivacyMode } from "@/lib/utils/privacy-mode";
 
 /**
@@ -294,6 +293,22 @@ describe("buildAccountLabel", () => {
     ).toBe("Long Term Brokerage (Vanguard)");
   });
 
+  it("names the owner once when the label opens with the owner's name", () => {
+    const named = (label: string, ownerName = "Alice") =>
+      buildAccountLabel({
+        ownerName,
+        accountType: "ira",
+        label,
+        institution: "Vanguard",
+      });
+    expect(named("Alice")).toBe("Alice IRA (Vanguard)");
+    expect(named("alice rollover")).toBe("alice rollover IRA (Vanguard)");
+    expect(named("Alice's Roth")).toBe("Alice's Roth IRA (Vanguard)");
+    // Only a whole name counts, and only at the start.
+    expect(named("Alternative", "Al")).toBe("Al Alternative IRA (Vanguard)");
+    expect(named("From Alice")).toBe("Alice From Alice IRA (Vanguard)");
+  });
+
   it("omits the owner when not provided (joint accounts)", () => {
     expect(
       buildAccountLabel({
@@ -429,12 +444,8 @@ describe("accountDisplayName", () => {
 });
 
 describe("withStaleLink", () => {
-  const asAdmin = canTakeStep({ name: "Alex", role: "admin", permissions: [] });
-  const budgetHolder = canTakeStep({
-    name: "Sam",
-    role: "viewer",
-    permissions: ["budget"],
-  });
+  const asAdmin = true;
+  const asViewer = false;
 
   it("says a sync wrote the active profile when its link names a deleted one", () => {
     expect(withStaleLink("Pulled 2 items from YNAB", true, asAdmin)).toBe(
@@ -445,8 +456,8 @@ describe("withStaleLink", () => {
     );
   });
 
-  it("tells a budget holder who can't choose the sync profile that an admin can", () => {
-    expect(withStaleLink("Pulled 2 items from YNAB", true, budgetHolder)).toBe(
+  it("tells a viewer that an admin can choose the sync profile", () => {
+    expect(withStaleLink("Pulled 2 items from YNAB", true, asViewer)).toBe(
       "Pulled 2 items from YNAB — The budget profile linked for sync no longer exists, so sync uses the active profile. An admin can choose a profile in Settings → Integrations.",
     );
   });

@@ -1,7 +1,7 @@
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
-import { protectedProcedure, savingsProcedure } from "../../trpc";
+import { protectedProcedure, adminProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import {
   loadSavingsGoalLinks,
@@ -15,7 +15,7 @@ export const apiLinkProcedures = {
   // ══ API CATEGORY SYNC ══
 
   /** Link a savings goal to a budget API category. */
-  linkGoalToApi: savingsProcedure
+  linkGoalToApi: adminProcedure
     .input(
       z.object({
         goalId: zId,
@@ -57,7 +57,7 @@ export const apiLinkProcedures = {
     }),
 
   /** Unlink a savings goal from a budget API category. */
-  unlinkGoalFromApi: savingsProcedure
+  unlinkGoalFromApi: adminProcedure
     .input(
       z.object({
         goalId: zId,

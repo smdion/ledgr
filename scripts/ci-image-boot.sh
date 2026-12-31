@@ -7,12 +7,14 @@
 #   3. `docker compose up --build` on an empty volume answers
 #      GET /api/health 200 (the entrypoint runs the migrator first), and a
 #      public tRPC query answers 200 with no Authentik configured;
-#   4. a browser creates the first local admin on /login and runs the
+#   4. a browser creates the first local admin on /login, with the setup code
+#      from the container's log, and runs the
 #      onboarding wizard to its answer, then signs in again in a new browser
 #      (tests/e2e/first-run.spec.ts; no DEMO_ONLY, no Authentik);
 #   5. on SQLite, signed in as that admin, the specs DEMO_ONLY skips
 #      (Playwright's non-demo project: the sign-in page, a signed-in
-#      page's script policy, integrations).
+#      page's script policy, integrations, an edit that survives a reload,
+#      a restored backup).
 #
 # Usage: bash scripts/ci-image-boot.sh   (writes ./.env, removes it on exit)
 # Steps 4-5 need Playwright's Chromium (`npx playwright install chromium`);
@@ -146,7 +148,11 @@ check_first_run() {
     echo "$current_file: first-run sign-in skipped (SKIP_FIRST_RUN_E2E=true)"
     return
   fi
-  E2E_FIRST_RUN=true PLAYWRIGHT_BASE_URL="http://localhost:3000" \
+  # The first admin needs the setup code, which only the server's log shows.
+  local setup_code
+  setup_code=$(docker logs ledgr 2>&1 | grep setup_code | tail -n 1 | sed -n 's/.*"code":"\([^"]*\)".*/\1/p') || true
+  [ -n "$setup_code" ] || fail "$current_file: an install with no admin logged no setup code."
+  E2E_FIRST_RUN=true E2E_SETUP_CODE="$setup_code" PLAYWRIGHT_BASE_URL="http://localhost:3000" \
     pnpm exec playwright test tests/e2e/first-run.spec.ts --reporter=line \
     --output "test-results/first-run-$current_project" ||
     fail "$current_file: the first-run sign-in and wizard failed (Playwright output above)."
@@ -155,16 +161,17 @@ check_first_run() {
 
 # The specs DEMO_ONLY skips (playwright.config.ts's non-demo project), on
 # the install first-run just set up, signed in as its admin. SQLite only:
-# they test the app's pages, not the database.
+# they test the app's pages, not the database. One worker: one spec restores
+# a backup, which replaces the database the others read.
 check_non_demo() {
   if [ "${SKIP_FIRST_RUN_E2E:-}" = "true" ] || [ "$current_project" != ledgr-ci-sqlite ]; then
     return
   fi
   PLAYWRIGHT_BASE_URL="http://localhost:3000" \
-    pnpm exec playwright test --project=non-demo --reporter=line \
+    pnpm exec playwright test --project=non-demo --workers=1 --reporter=line \
     --output "test-results/non-demo-$current_project" ||
-    fail "$current_file: the non-demo specs (sign-in, signed-in page policy, integrations, the chat's query) failed (Playwright output above)."
-  echo "$current_file: sign-in page, signed-in page policy, integrations and the chat's query as the admin: ok"
+    fail "$current_file: the non-demo specs (sign-in, signed-in page policy, integrations, the chat's query, edits and backups) failed (Playwright output above)."
+  echo "$current_file: sign-in page, signed-in page policy, integrations, the chat's query, an edit and a restore as the admin: ok"
 }
 
 boot() {

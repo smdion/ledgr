@@ -16,12 +16,12 @@ import { coverNegativeParts } from "./opening-cover";
 import { resolveDecumulationConfig } from "./override-resolution";
 import { buildProjectionContext } from "./projection-year-handlers/context";
 import { resolveLumpSums } from "./lump-sum-targets";
-import { unchargedOneTimeExpenses } from "./one-time-expenses";
 import { runOpeningYears } from "./projection-year-handlers/opening-years";
 import type { ProjectionLoopState } from "./projection-year-handlers/types";
 import { runPreYearSetup } from "./projection-year-handlers/pre-year-setup";
 import { recordPaidYear } from "./projection-year-handlers/last-paid-year";
 import { isWorkingYear } from "./projection-year-handlers/year-phase";
+import { contextByYear } from "./projection-year-handlers/year-return";
 import { yearShares } from "./projection-year-handlers/stated-need";
 import { runAccumulationYear } from "./projection-year-handlers/accumulation-year";
 import { runDecumulationYear } from "./projection-year-handlers/decumulation-year";
@@ -68,42 +68,46 @@ export function calculateProjection(
     lumpSumsByYear: lumpSums.byYear,
   };
 
-  const { retirementYear, projectionEndYear } = input;
+  const { withdrawalsStartYear, projectionEndYear } = input;
   // Date/age boundary validation: retired from year 0, with none of it worked.
   if (
     !isWorkingYear(input, input.asOfDate.getFullYear()) &&
     yearShares(false, 0, ctx).workShare === 0
   ) {
-    warnings.push({ kind: "retired-from-the-start", retirementYear });
+    warnings.push({
+      kind: "retired-from-the-start",
+      retirementYear: withdrawalsStartYear,
+    });
   }
-  if (retirementYear > projectionEndYear) {
+  if (withdrawalsStartYear > projectionEndYear) {
     warnings.push({
       kind: "retirement-past-the-end",
-      retirementYear,
+      retirementYear: withdrawalsStartYear,
       projectionEndYear,
     });
   }
 
+  const contextOf = contextByYear(ctx);
   const runYear = (state: ProjectionLoopState, y: number) => {
-    const setup = runPreYearSetup(ctx, state, y);
+    const yearCtx = contextOf(y);
+    const setup = runPreYearSetup(yearCtx, state, y);
     recordPaidYear(state, setup);
 
     if (setup.isAccumulation) {
-      runAccumulationYear(ctx, state, y, setup);
+      runAccumulationYear(yearCtx, state, y, setup);
     } else {
-      runDecumulationYear(ctx, state, y, setup);
+      runDecumulationYear(yearCtx, state, y, setup);
     }
   };
 
   // Main projection loop
-  const { state, next } = runOpeningYears(input, ctx, runYear);
+  const { state, next } = runOpeningYears(contextOf, runYear);
   for (let y = next; y < ctx.yearsToProject; y++) runYear(state, y);
 
   const undrawn = undrawnWithdrawals(
     input.brokerageWithdrawals,
     state.projectionByYear,
   );
-  const uncharged = unchargedOneTimeExpenses(input, state.projectionByYear);
 
   // Sustainable withdrawal at retirement, a rate a year: the first year that spends, its
   // `targetWithdrawal` (tax-grossed need before RMDs force more) over its share of the year.
@@ -113,10 +117,11 @@ export function calculateProjection(
     : // Decumulation never reached in the window: no strategy ran, so use
       // the `balance × withdrawalRate` reference figure ($0 if missing).
       roundToCents(
-        (state.projectionByYear.find((p) => p.year === input.retirementYear)
-          ?.retirementBalance ?? 0) *
+        (state.projectionByYear.find(
+          (p) => p.year === input.withdrawalsStartYear,
+        )?.retirementBalance ?? 0) *
           resolveDecumulationConfig(
-            input.retirementYear,
+            input.withdrawalsStartYear,
             input.decumulationDefaults,
             ctx.sortedDecumulationOverrides,
           ).withdrawalRate,
@@ -125,9 +130,6 @@ export function calculateProjection(
   return {
     projectionByYear: state.projectionByYear,
     openingRetirementBalance: state.openingRetirementBalance,
-    firstOverflowYear: state.firstOverflowYear,
-    firstOverflowAge: state.firstOverflowAge,
-    firstOverflowAmount: state.firstOverflowAmount,
     retirementDepletionYear: state.retirementDepletionYear,
     retirementDepletionAge: state.retirementDepletionAge,
     sustainableWithdrawal,
@@ -135,7 +137,6 @@ export function calculateProjection(
     strategyAnchorRate: state.spendingState.capturedAnchorRate,
     accountDepletions: state.accountDepletions,
     ...(undrawn.length > 0 ? { undrawnBrokerageWithdrawals: undrawn } : {}),
-    ...(uncharged.length > 0 ? { unchargedOneTimeExpenses: uncharged } : {}),
     warnings,
     holdsRealAccount: ctx.holdsRealAccount,
     unresolvedLumpSums: lumpSums.unresolved,

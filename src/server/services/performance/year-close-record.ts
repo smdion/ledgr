@@ -116,9 +116,13 @@ export async function loadYearCloseRecord(
   const { db, scope } = ctx;
   const thisYear = scope.asOf.getFullYear();
   if (!yearGetsCloseRecord(year, thisYear)) return null;
-  const asOf = year === thisYear ? scope.asOf : new Date(year, 11, 31);
+  // Closing on Dec 31 itself says the year is done, so pay counts the money recorded, as in January.
+  // The verdict stays the Retirement page's of that day, which still counts the plan: read on
+  // another basis, it would never find the Simulation the page ran.
+  const hasYearEnded = scope.today >= `${year}-12-31`;
+  const asOf = hasYearEnded ? new Date(year, 11, 31) : scope.asOf;
   const today = calendarDateOf(asOf);
-  const payCtx = { db, scope: { ...scope, asOf, today } };
+  const payCtx = { db, scope: { ...scope, asOf, today, hasYearEnded } };
 
   const profiles = await partOf("profiles", () => activeProfileNames(db));
   return {

@@ -141,7 +141,6 @@ async function yearEnd(anchorPayDate: string | null) {
       t.rawDb,
       new Date(),
       readsOf(t.rawDb),
-      true,
     );
     const pace = savingsPace(live.accounts.map(toPaceInput), 0);
     const expected = (id: number) =>
@@ -185,7 +184,9 @@ describe("the year-end estimate of a household paid on the 15th and the last day
   });
 
   // With no known payday the calendar is the 1st and the 15th: 12 checks are taken as paid, so 12
-  // are left. 4,354.17 + 12 × 395.8333, and 2,200 + 12 × 200 + 5,000: one check short.
+  // are left. 4,354.17 + 12 × 395.8333, and 2,200 + 12 × 200 + 5,000: one check short. The tax reads
+  // the same 401(k) money: 95,000 − 9,104.17 = 85,895.83, so 48.96% of the 7,500 is lost and 3,830
+  // comes off. 85,895.83 − 3,830 − 16,100 = 65,965.83: 5,800 + 22% × 15,565.83.
   it("reads one check low until the payday is typed", async () => {
     expect(await yearEnd(null)).toEqual({
       contributions: 26_204.17,
@@ -195,7 +196,7 @@ describe("the year-end estimate of a household paid on the 15th and the last day
         ira: 7_500,
         total: 26_204.17,
       },
-      tax: TAX,
+      tax: { deduction: 3_830, federal: 9_224.48 },
     });
   });
 });

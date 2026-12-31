@@ -52,7 +52,6 @@ export type RawContrib = {
   autoMaximize: boolean;
   isActive: boolean;
   targetAnnual: string | null;
-  allocationPriority: number;
   notes: string | null;
   isPayrollDeducted?: boolean | null;
   /** Also taken from bonus checks (a Contribution Profile election). */
@@ -98,7 +97,9 @@ export type ContributionCardProps = {
   ) => void;
   _methodLabel: (m: string) => string;
   annualLimit?: number;
-  employerMatchAnnual?: number; // this account's employer match annual amount
+  /** This account's employer match in each view (PerContributionData). */
+  employerMatch?: Record<ViewMode, number>;
+  viewMode: ViewMode;
   /** Sandbox/preview mode — in-place editing is disabled and the delete
    *  action is omitted entirely rather than rendered inert. */
   readOnly?: boolean;

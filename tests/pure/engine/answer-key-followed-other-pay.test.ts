@@ -30,8 +30,8 @@ function bands(top: number): Partial<ProjectionInput["decumulationDefaults"]> {
     distributionTaxRates: {
       ...household([]).decumulationDefaults.distributionTaxRates,
       taxBrackets: [
-        { threshold: 0, baseWithholding: 0, rate: 0.1 },
-        { threshold: top, baseWithholding: top / 10, rate: 0.3 },
+        { threshold: 0, baseTax: 0, rate: 0.1 },
+        { threshold: top, baseTax: top / 10, rate: 0.3 },
       ],
       standardDeduction: undefined,
     },
@@ -59,7 +59,7 @@ describe("answer key: a working year 0's wages count the followed job's other pa
         household(
           IRA(),
           {
-            retirementYear: 2035,
+            withdrawalsStartYear: 2035,
             currentSalary: 120_000,
             salaryPersonId: 1,
             jobs: planJobs({ 1: { pay: 120_000, otherWages: 6_000 } }),
@@ -104,7 +104,7 @@ describe("answer key: a split year 0's wages count each earner's other pay", () 
         household(
           IRA(),
           {
-            retirementYear: 2026,
+            withdrawalsStartYear: 2026,
             currentSalary: 180_000,
             salaryByPerson: { 1: 120_000, 2: 60_000 },
             jobs: planJobs({
@@ -144,7 +144,7 @@ describe("answer key: a split year 0's wages count each earner's other pay", () 
         household(
           IRA(),
           {
-            retirementYear: 2026,
+            withdrawalsStartYear: 2026,
             currentSalary: 180_000,
             salaryByPerson: { 1: 120_000, 2: 60_000 },
             jobs: planJobs({

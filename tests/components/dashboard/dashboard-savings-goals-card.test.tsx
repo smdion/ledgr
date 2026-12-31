@@ -8,6 +8,7 @@ import { render, screen } from "@testing-library/react";
 // the whole card out at the page level).
 
 const persisted = vi.hoisted(() => ({ loaded: true }));
+const user = vi.hoisted(() => ({ role: "admin" }));
 vi.mock("@/lib/hooks/use-persisted-setting", () => ({
   usePersistedSetting: (_key: string, defaultValue: unknown) => [
     defaultValue,
@@ -21,7 +22,7 @@ vi.mock("@/lib/trpc", async () => ({
 }));
 vi.mock("@/lib/context/user-context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
-  useUser: () => ({ name: "Sam", role: "admin", permissions: [] }),
+  useUser: () => ({ name: "Sam", role: user.role }),
 }));
 
 import { SavingsGoalsCard } from "@/components/dashboard/savings-goals-card";
@@ -106,9 +107,21 @@ function mkData(overrides: Partial<Record<string, unknown>> = {}) {
 }
 
 describe("SavingsGoalsCard smoke", () => {
+  it.each([
+    ["admin", false],
+    ["viewer", true],
+  ])("the budget column is an admin's to pick (%s)", (role, disabled) => {
+    user.role = role;
+    summary(mkData());
+    render(<SavingsGoalsCard />);
+    const lean = screen.getByRole<HTMLButtonElement>("radio", { name: "Lean" });
+    expect(lean.disabled).toBe(disabled);
+  });
+
   beforeEach(() => {
     resetTrpcMock();
     persisted.loaded = true;
+    user.role = "admin";
   });
 
   it("renders a loading card while the query is pending", () => {

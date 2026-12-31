@@ -27,7 +27,7 @@ type RunYears = Pick<
   ProjectionInput,
   | "asOfDate"
   | "inflationRate"
-  | "retirementYear"
+  | "withdrawalsStartYear"
   | "retirementYearWorkMonths"
   | "projectionEndYear"
 >;

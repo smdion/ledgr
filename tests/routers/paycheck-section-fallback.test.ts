@@ -1,8 +1,7 @@
 /**
  * A year whose limits are stored before its Pub 15-T: the paycheck, a picked
  * year and job net pay read the newest earlier year's withholding tables, as
- * the projection does, never an empty paycheck; the engine's gap-year
- * paychecks grow those tables from their own year. Invented household only.
+ * the projection does, never an empty paycheck. Invented household only.
  */
 import "./setup-mocks";
 import { describe, it, expect, vi } from "vitest";
@@ -17,10 +16,8 @@ import {
   seedJob,
   seedPerson,
 } from "./setup";
-import {
-  computeJobNetPayPerCheck,
-  requireJobNetPay,
-} from "@/server/services/paycheck/job-net-pay";
+import { requireJobNetPay } from "../helpers/require-job-net-pay";
+import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
 import {
   earnerPaychecks,
   payloadPaycheckData,
@@ -113,13 +110,9 @@ describe("a year with limits stored before its withholding tables", () => {
       expect(unknownTypeNotes).toEqual([NOTE]);
     }
     expect(none.netPay).toEqual(copied.netPay);
-    // Same input; the engine grows the tables from 2026, the limits from 2027.
-    expect(none.engine.byPerson).toEqual(copied.engine.byPerson);
-    expect(none.engine).toMatchObject({ taxYear: 2027, withholdingYear: 2026 });
-    expect(copied.engine).toMatchObject({
-      taxYear: 2027,
-      withholdingYear: 2027,
-    });
+    // Same input for the engine, its limits grown from 2027.
+    expect(none.engine).toEqual(copied.engine);
+    expect(none.engine.taxYear).toBe(2027);
   });
 
   it("a year with only some statuses' tables reads the earlier year's, as the projection does", async () => {

@@ -66,12 +66,12 @@ function conversionYear(expenses: number): EngineDecumulationYear {
         enableRothConversions: true,
         rothConversionTarget: 0.32,
         taxBrackets: [
-          { threshold: 0, baseWithholding: 0, rate: 0.1 },
-          { threshold: 24000, baseWithholding: 2400, rate: 0.12 },
-          { threshold: 96000, baseWithholding: 11040, rate: 0.22 },
-          { threshold: 205000, baseWithholding: 35020, rate: 0.24 },
-          { threshold: 390000, baseWithholding: 79420, rate: 0.32 },
-          { threshold: 495000, baseWithholding: 113020, rate: 0.35 },
+          { threshold: 0, baseTax: 0, rate: 0.1 },
+          { threshold: 24000, baseTax: 2400, rate: 0.12 },
+          { threshold: 96000, baseTax: 11040, rate: 0.22 },
+          { threshold: 205000, baseTax: 35020, rate: 0.24 },
+          { threshold: 390000, baseTax: 79420, rate: 0.32 },
+          { threshold: 495000, baseTax: 113020, rate: 0.35 },
         ],
       },
     },
@@ -90,15 +90,18 @@ describe("answer key: a conversion year's added tax is the conversion's (RET-11)
     // The conversion: 495,000 at the invented brackets, 113,020 of
     // ordinary tax. Its tax is sold from the brokerage, now 1,400,000 with
     // 140,000 of basis, so a sale of X realizes 0.9X of gain.
-    // With the conversion, gains G = 90,000 + 0.9X stack on 495,000: 15%
-    // on the 118,700 up to 613,700, 20% above (G is over 118,700); NIIT
-    // 3.8% × G (MAGI less 250,000 is over G). Without it they cost 0. So
-    //   X = 113,020 + 17,805 + 0.20 × (G − 118,700) + 0.038 × G
-    //     = 128,505 + 0.2142 X  →  X = 128,505 / 0.7858 = 163,533.977…
-    // In cents, X = 163,533.97 pays its own tax: gain 147,180.57, G =
-    // 237,180.57, gains tax 17,805 + 23,696.11 = 41,501.11, NIIT 9,012.86,
-    // 113,020 + 41,501.11 + 9,012.86 = 163,533.97. It is the least sale
-    // that does (163,533.98 does too; the sale is the smallest that pays).
+    // Before any sale, the draw's 90,000 of gains stack on 495,000 at 15%
+    // (613,700 is 118,700 up): 13,500, and NIIT 3.8% × 90,000 = 3,420 (MAGI
+    // less 250,000 is over the gains). Without the conversion they cost 0,
+    // so it adds 113,020 + 13,500 + 3,420 = 129,940.
+    // Selling that is 116,946 of gain, G = 206,946: 118,700 × 15% +
+    // 88,246 × 20% = 35,454.20 and NIIT 7,863.95, so 26,398.15 more, 20.32
+    // cents a sold dollar. The sale: 129,940 / (1 − 0.2031565) =
+    // 163,068.40, 146,761.56 of gain, G = 236,761.56. Gains tax 17,805 +
+    // 23,612.31 = 41,417.31, NIIT 8,996.94, so the conversion's tax is
+    // 113,020 + 41,417.31 + 8,996.94 = 163,434.25.
+    // The law's sale solves X = 128,505 + 0.2142X: 163,533.97. The gains
+    // cross from 15% to 20%, so the direct sum is 99.72 (0.06%) under it.
     const y = conversionYear(120_000);
     cents(
       {
@@ -113,19 +116,21 @@ describe("answer key: a conversion year's added tax is the conversion's (RET-11)
         taxCost: 0,
         unmetNeed: 0,
         conversion: 495_000,
-        conversionTax: 163_533.97,
+        conversionTax: 163_434.25,
       },
     );
   });
 
   it("ret/RET11-7 [RET-11] with nothing drawn, the gain the conversion's tax sale realizes is taxed, and that sale pays it too", () => {
     // No spending, so nothing is drawn and no gain is priced before the
-    // conversion. The conversion's ordinary tax is 113,020; selling X from
-    // the brokerage (10% basis) realizes G = 0.9X. Stacked on 495,000 it
-    // takes 15% on the 118,700 up to 613,700 and 20% above (G is over
-    // 118,700), and NIIT takes 3.8% of it (MAGI less 250,000 is over G):
-    //   X = 113,020 + 17,805 + 0.20 × (0.9X − 118,700) + 0.038 × 0.9X
-    //     = 107,085 + 0.2142 X  →  X = 107,085 / 0.7858 = 136,275.13.
+    // conversion. The conversion's ordinary tax is 113,020; selling that
+    // from the brokerage (10% basis) realizes 0.9 of gain a dollar. Stacked
+    // on 495,000 it is under 613,700, at 15%, and NIIT takes 3.8% (MAGI
+    // less 250,000 is over it): 16.92 cents a sold dollar. The sale:
+    // 113,020 / 0.8308 = 136,037.55, 122,433.80 of gain, 3,733.80 of it
+    // past 613,700 at 20%: 17,805 + 746.76, and NIIT 4,652.48. In all
+    // 136,224.24. The law's sale is 107,085 / 0.7858 = 136,275.13: the
+    // direct sum is 50.89 under it, for the gain that crossed.
     const y = conversionYear(0);
     cents(
       {
@@ -133,7 +138,7 @@ describe("answer key: a conversion year's added tax is the conversion's (RET-11)
         conversionTax: y.rothConversionTaxCost,
         taxCost: y.taxCost,
       },
-      { conversion: 495_000, conversionTax: 136_275.13, taxCost: 0 },
+      { conversion: 495_000, conversionTax: 136_224.24, taxCost: 0 },
     );
   });
 });

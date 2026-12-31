@@ -16,7 +16,7 @@ import {
 } from "@/lib/config/plan-exclusions";
 import { seededPage } from "../baseline/screen-mount";
 import { BASELINE_NOW } from "../baseline/router-suite";
-import { mutationCalls } from "./trpc-mock";
+import { mutationCalls, utilsCalledPaths } from "./trpc-mock";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../baseline/screen-mount")).screenTrpc(
@@ -61,6 +61,8 @@ describe("Paycheck page", () => {
         fields: expect.objectContaining({ w4FilingStatus: "Single" }),
       },
     ]);
+    // Extra paychecks follow the pay.
+    expect(utilsCalledPaths()).toContain("savings.invalidate");
   });
 
   it("marks the tax year the paycheck priced on, not the browser's", async () => {
@@ -73,7 +75,7 @@ describe("Paycheck page", () => {
         "aria-checked",
         "true",
       );
-      expect(screen.queryByText(/Comparing/)).toBeNull();
+      expect(screen.queryByText(/its own paychecks/)).toBeNull();
     } finally {
       vi.setSystemTime(BASELINE_NOW);
       page.fresh();

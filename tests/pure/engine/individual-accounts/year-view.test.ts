@@ -197,7 +197,7 @@ describe("yearAccountView's slice totals", () => {
     expect(slices.map((s) => s.category)).toEqual(["401k", "ira"]);
   });
 
-  it("adds two parts of one slice, with their basis and the overflow fields", () => {
+  it("adds two parts of one slice, with their basis and the brokerage fields", () => {
     const parts: IndividualAccountInput[] = [
       makeIndividualAccount({
         name: "Brokerage A",
@@ -234,7 +234,6 @@ describe("yearAccountView's slice totals", () => {
           [b!, 20],
         ]),
         intentional: new Map([[a!, 300]]),
-        overflow: new Map([[b!, 600]]),
         ramp: new Map([[b!, 100]]),
         brokerageBasis: new Map([
           [a!, 900],
@@ -254,7 +253,6 @@ describe("yearAccountView's slice totals", () => {
         withdrawal: 0,
         costBasis: 2700,
         intentionalContribution: 300,
-        overflowContribution: 600,
         rampContribution: 100,
       },
     ]);

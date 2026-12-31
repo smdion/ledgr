@@ -1,5 +1,6 @@
 import { isRetirementMoney } from "@/lib/config/account-types";
-import { safeDivide, sumBy } from "@/lib/utils/math";
+import { roundToCents, safeDivide, sumBy } from "@/lib/utils/math";
+import { marksOfTotal, type SoFarMarks } from "./money-so-far";
 import type { ViewMode } from "./view-mode";
 import type { ViewAwareTotals } from "./view-metrics";
 import type { TaxSideMoney } from "./tax-side-money";
@@ -9,6 +10,7 @@ export type SavingsAccount = {
   endedJob?: true | undefined;
   parentCategory: string;
   taxSides: Record<ViewMode, TaxSideMoney>;
+  soFar: SoFarMarks;
   views: Record<ViewMode, { employeeContrib: number; totalContrib: number }>;
 };
 
@@ -86,6 +88,12 @@ export function householdSavings(
   const share = (n: number) => safeDivide(n, compensation, 0);
   const groupOf = (a: SavingsAccount): SavingsGroup =>
     isRetirementMoney(a.parentCategory) ? "retirement" : "portfolio";
+  const allAccounts = [
+    ...people.flatMap((d) => d.accountTypes),
+    ...jointAccounts,
+  ];
+  const accountsOf = (group: SavingsGroup) =>
+    allAccounts.filter((a) => groupOf(a) === group);
   const groups = (["retirement", "portfolio"] as const).map((group) => {
     const persons = people.map((d) => d.totals.views[viewMode]);
     const joint = jointAccounts.filter((a) => groupOf(a) === group);
@@ -95,12 +103,7 @@ export function householdSavings(
     const withMatch =
       persons.reduce((s, v) => s + v[`${group}WithMatch`], 0) +
       joint.reduce((s, a) => s + a.views[viewMode].totalContrib, 0);
-    const accounts = [
-      ...people.flatMap((d) =>
-        d.accountTypes.filter((a) => groupOf(a) === group),
-      ),
-      ...joint,
-    ];
+    const accounts = accountsOf(group);
     const line = (key: SavingsTreatment) => ({
       key,
       share: share(sumBy(accounts, (a) => a.taxSides[viewMode][key])),
@@ -125,7 +128,27 @@ export function householdSavings(
     (g) => g.total !== 0 && (includePortfolio || g.group !== "portfolio"),
   );
   const total = counted.reduce((s, g) => s + g.total, 0);
-  return { compensation, total, rate: share(total), groups: counted };
+  return {
+    compensation,
+    total,
+    rate: share(total),
+    groups: counted,
+    /** What is known of each total's money so far (Year to date only): a group with none of it
+     *  recorded has no entry in `groups`. */
+    soFar: {
+      retirement: marksOfTotal(accountsOf("retirement")),
+      portfolio: marksOfTotal(accountsOf("portfolio")),
+      total: marksOfTotal(
+        includePortfolio ? allAccounts : accountsOf("retirement"),
+      ),
+    },
+  };
 }
 
 export type HouseholdSavings = ReturnType<typeof householdSavings>;
+
+/** The employer's part of the household's savings: them with its match, less them without. */
+export const employerMatchIn = (
+  withMatch: Pick<HouseholdSavings, "total">,
+  withoutMatch: Pick<HouseholdSavings, "total">,
+): number => roundToCents(withMatch.total - withoutMatch.total);

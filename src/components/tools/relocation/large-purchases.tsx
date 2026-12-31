@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { HelpTip } from "@/components/ui/help-tip";
+import { TextAction } from "@/components/ui/text-action";
 import {
   LARGE_PURCHASES_TIP,
   PURCHASE_LOANS_END,
@@ -61,12 +62,12 @@ export function RelocationLargePurchases({
             Large Purchases
             <HelpTip text={LARGE_PURCHASES_TIP} />
           </h4>
-          <button
-            className="text-xs text-blue-600 hover:underline"
+          <TextAction
+            tone="link"
             onClick={() => setShowPurchaseForm(!showPurchaseForm)}
           >
             {showPurchaseForm ? "Cancel" : "+ Add Purchase"}
-          </button>
+          </TextAction>
         </div>
 
         {relocLargePurchases.length > 0 && (
@@ -98,8 +99,9 @@ export function RelocationLargePurchases({
                       +{formatCurrency(p.saleProceeds!)} proceeds
                     </span>
                   )}
-                  <button
-                    className="ml-1 text-orange-400 hover:text-red-600"
+                  <TextAction
+                    tone="danger"
+                    aria-label="Remove purchase"
                     onClick={() =>
                       setRelocLargePurchases((prev) =>
                         prev.filter((x) => x.id !== p.id),
@@ -107,7 +109,7 @@ export function RelocationLargePurchases({
                     }
                   >
                     ×
-                  </button>
+                  </TextAction>
                 </div>
               );
             })}

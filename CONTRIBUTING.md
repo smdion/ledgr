@@ -50,7 +50,7 @@ File and function size, long sentences, the commit's type prefix and its body on
 - **Calculations** go in `src/lib/pure/`, with no database, network, tRPC or React. There is one folder per area, such as `paycheck`, `tax` or `retirement`; the Projection's engine is in `engine/`. Check the area's folder before you add a module, and put its input and output types in a `*.types.ts` beside it. A small helper with no domain goes in `src/lib/utils/`.
 - **Routers parse, call and return.** A procedure checks its input, calls a read, a service or a pure function, and returns the result. No router imports another.
 - **Shared reads** go in `src/server/data/`. Work that needs the database or the network goes in `src/server/services/<area>/`.
-- **`_shared.ts`** holds what two or more files of one router folder use. Nothing outside the folder imports it. When one mutation in a group uses a different permission from the rest, a comment says why.
+- **`_shared.ts`** holds what two or more files of one router folder use. Nothing outside the folder imports it.
 - **Components never import from `server/`,** types included. They read through tRPC hooks. A result's type is `RouterOutputs[...]` from `@/lib/trpc`, never a copy.
 - **State** is either React Query (server state) or `useState` (a form, an open panel). There is no form library.
 
@@ -121,7 +121,7 @@ Check these before you ask for a review:
 - No raw SQL outside `src/lib/db/compat.ts`. Drizzle queries only.
 - No outside text in a shell command.
 - An outside service's error is cut short before a browser sees it.
-- Each new procedure has a permission gate, and the button that calls it checks the same permission.
+- Each new mutation is an `adminProcedure`, and the button that calls it shows only to an admin (`isAdmin`).
 - Anything expensive has a rate limit.
 - No secret in the code.
 

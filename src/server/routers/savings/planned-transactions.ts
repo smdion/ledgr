@@ -4,7 +4,7 @@ import { TRPCError } from "@trpc/server";
 import {
   createTRPCRouter,
   protectedProcedure,
-  savingsProcedure,
+  adminProcedure,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { fitsColumnsOf } from "@/lib/db/column-bounds";
@@ -18,64 +18,18 @@ import {
   zMonthKey,
 } from "@/lib/utils/zod-fields";
 import { getActiveBudgetApi, cacheGet } from "@/lib/budget-api";
-import type { DbOrTx } from "@/lib/db";
 import { firstRow } from "@/lib/utils/first-row";
 import { writtenRow } from "@/server/data/written-row";
+import {
+  loadPlannedTransactions,
+  settleOccurrences,
+} from "@/server/services/savings/planned-transactions";
 
-/** A transfer's two legs must settle/unsettle together — otherwise money
- *  silently vanishes from (or reappears in) the combined projection. */
-async function resolvePairedPlannedTxIds(
-  db: DbOrTx,
-  plannedTxId: number,
-): Promise<number[]> {
-  const [row] = await db
-    .select({
-      transferPairId: schema.savingsPlannedTransactions.transferPairId,
-    })
-    .from(schema.savingsPlannedTransactions)
-    .where(eq(schema.savingsPlannedTransactions.id, plannedTxId));
-  if (!row) {
-    throw new TRPCError({
-      code: "NOT_FOUND",
-      message: "Planned transaction not found",
-    });
-  }
-  if (!row.transferPairId) return [plannedTxId];
-  const pairRows = await db
-    .select({ id: schema.savingsPlannedTransactions.id })
-    .from(schema.savingsPlannedTransactions)
-    .where(
-      eq(schema.savingsPlannedTransactions.transferPairId, row.transferPairId),
-    );
-  return pairRows.map((r) => r.id);
-}
-
-async function settleOccurrence(
-  db: DbOrTx,
-  input: { plannedTxId: number; occurrenceMonth: string },
-) {
-  const pairIds = await resolvePairedPlannedTxIds(db, input.plannedTxId);
-  const monthDate = `${input.occurrenceMonth}-01`;
-  const existing = await db
-    .select({ id: schema.savingsPlannedTxSettlements.id })
-    .from(schema.savingsPlannedTxSettlements)
-    .where(
-      and(
-        eq(schema.savingsPlannedTxSettlements.plannedTxId, input.plannedTxId),
-        eq(schema.savingsPlannedTxSettlements.occurrenceMonth, monthDate),
-      ),
-    );
-  if (existing.length > 0) {
-    throw new TRPCError({ code: "BAD_REQUEST", message: "Already settled." });
-  }
-  await db.insert(schema.savingsPlannedTxSettlements).values(
-    pairIds.map((id) => ({
-      plannedTxId: id,
-      occurrenceMonth: monthDate,
-    })),
-  );
-  return { ok: true };
-}
+/** `plannedTxId` is text for an extra-paycheck deposit not settled yet (computeSummary's id). */
+const occurrenceInput = z.object({
+  plannedTxId: z.union([zId, z.string()]),
+  occurrenceMonth: zMonthKey,
+});
 
 const plannedTransactionInput = z.object({
   goalId: zId,
@@ -90,7 +44,7 @@ const plannedBounds = fitsColumnsOf(schema.savingsPlannedTransactions);
 export const plannedTransactionProcedures = {
   // ══ PLANNED TRANSACTIONS ══
   plannedTransactions: createTRPCRouter({
-    create: savingsProcedure
+    create: adminProcedure
       .input(plannedTransactionInput.superRefine(plannedBounds))
       .mutation(({ ctx, input }) =>
         ctx.db
@@ -103,7 +57,7 @@ export const plannedTransactionProcedures = {
      * Refused for an extra-paycheck (rule) row; a transfer's other leg takes the same date,
      * description and recurrence and the mirrored amount. Returns the row.
      */
-    update: savingsProcedure
+    update: adminProcedure
       .input(updateInputOf(plannedTransactionInput).superRefine(plannedBounds))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const [row] = await ctx.db
@@ -174,7 +128,7 @@ export const plannedTransactionProcedures = {
     /**
      * Refused for an extra-paycheck (rule) row; deleting either leg of a transfer deletes both.
      */
-    delete: savingsProcedure
+    delete: adminProcedure
       .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         const [row] = await ctx.db
@@ -212,45 +166,15 @@ export const plannedTransactionProcedures = {
       }),
     // Settlement is per occurrence (plannedTxId + occurrenceMonth), so settling one
     // never hides a recurring row's other occurrences. Always an explicit user action.
-    settle: savingsProcedure
-      .input(
-        z.object({
-          plannedTxId: zId,
-          occurrenceMonth: zMonthKey,
-        }),
-      )
-      .mutation(({ ctx, input }) => settleOccurrence(ctx.db, input)),
+    settle: adminProcedure
+      .input(occurrenceInput)
+      .mutation(({ ctx, input }) => settleOccurrences(ctx, [input])),
     /**
      * Settle several occurrences in one transaction; a transfer's legs settle together.
      */
-    settleMany: savingsProcedure
-      .input(
-        z.object({
-          occurrences: z.array(
-            z.object({
-              plannedTxId: zId,
-              occurrenceMonth: zMonthKey,
-            }),
-          ),
-        }),
-      )
-      .mutation(async ({ ctx, input }) => {
-        return ctx.db.transaction(async (tx) => {
-          // Settling one leg of a transfer settles both, so the other leg in
-          // the same request is already done.
-          const done = new Set<string>();
-          for (const occ of input.occurrences) {
-            if (done.has(`${occ.plannedTxId}:${occ.occurrenceMonth}`)) continue;
-            await settleOccurrence(tx, occ);
-            for (const id of await resolvePairedPlannedTxIds(
-              tx,
-              occ.plannedTxId,
-            ))
-              done.add(`${id}:${occ.occurrenceMonth}`);
-          }
-          return { ok: true };
-        });
-      }),
+    settleMany: adminProcedure
+      .input(z.object({ occurrences: z.array(occurrenceInput) }))
+      .mutation(({ ctx, input }) => settleOccurrences(ctx, input.occurrences)),
     // Presence-based hint, never a write: any real transaction in the goal's linked
     // category on/after the planned date, same month, suggests settling. Amounts aren't
     // matched (a trip is many small charges); the user confirms via settle/settleMany.
@@ -262,28 +186,11 @@ export const plannedTransactionProcedures = {
       if (!transactionsCache) return { suggestions: [] };
       const realTransactions = transactionsCache.data;
 
-      const [rows, settlements, goals] = await Promise.all([
-        ctx.db
-          .select({
-            id: schema.savingsPlannedTransactions.id,
-            goalId: schema.savingsPlannedTransactions.goalId,
-            transactionDate: schema.savingsPlannedTransactions.transactionDate,
-          })
-          .from(schema.savingsPlannedTransactions),
-        ctx.db
-          .select({
-            plannedTxId: schema.savingsPlannedTxSettlements.plannedTxId,
-            occurrenceMonth: schema.savingsPlannedTxSettlements.occurrenceMonth,
-          })
-          .from(schema.savingsPlannedTxSettlements),
+      const [rows, goals] = await Promise.all([
+        loadPlannedTransactions(ctx.scope),
         ctx.db.select({ id: schema.savingsGoals.id }).from(schema.savingsGoals),
       ]);
 
-      const settledSet = new Set(
-        settlements.map(
-          (s) => `${s.plannedTxId}:${s.occurrenceMonth.slice(0, 7)}`,
-        ),
-      );
       const settlementGoalLinks = await loadSavingsGoalLinks(
         ctx.db,
         goals.map((g) => g.id),
@@ -311,8 +218,7 @@ export const plannedTransactionProcedures = {
         }
       }
 
-      const suggestions: { plannedTxId: number; occurrenceMonth: string }[] =
-        [];
+      const suggestions: z.output<typeof occurrenceInput>[] = [];
       for (const row of rows) {
         const categoryId = apiCategoryByGoal.get(row.goalId);
         if (!categoryId) continue;
@@ -320,7 +226,7 @@ export const plannedTransactionProcedures = {
         // occurrence of a recurring row — a future occurrence can't have a
         // matching real transaction yet anyway.
         const occurrenceMonth = row.transactionDate.slice(0, 7);
-        if (settledSet.has(`${row.id}:${occurrenceMonth}`)) continue;
+        if (row.settledOccurrences.includes(occurrenceMonth)) continue;
         const earliestReal = realByCategoryMonth.get(
           `${categoryId}:${occurrenceMonth}`,
         );

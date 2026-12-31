@@ -35,7 +35,6 @@ import { raiseHistory } from "@/lib/pure/household/raise-history";
 import { downYears } from "@/lib/pure/investments/always-buying";
 import { firstFullSalary } from "@/lib/pure/debts/debt-rules";
 import { readDebtKind } from "@/lib/config/stored-debt-kind";
-import { MILESTONE_INPUT_PERMISSION } from "@/lib/config/milestone-input-permissions";
 import { parseEstimatedFields } from "@/lib/pure/investments/performance-annotations";
 import { ageOnDate, householdAverageAge } from "@/lib/pure/household/age";
 import { planStartOf } from "@/lib/pure/household/household-timeline";
@@ -298,19 +297,17 @@ function orNull<T>(read: string, p: Promise<T>): Promise<T | null> {
   });
 }
 
-/** The active profiles' milestone input, no projection (reached never needs it). Each optional
- *  read needs its MILESTONE_INPUT_PERMISSION, as on the Milestones page. */
+/** The active profiles' milestone input, no projection (reached never needs it). */
 export async function activeMilestoneInput(ctx: {
   db: Db;
   scope: RequestScope;
 }) {
-  const may = (read: keyof typeof MILESTONE_INPUT_PERMISSION) =>
-    ctx.scope.can(MILESTONE_INPUT_PERMISSION[read]);
   // The page's profile ids, else the active ones.
   const profileIds = summaryProfileIdsInput(await resolveProfileSelection(ctx));
   const [
     inputs,
     contributions,
+    fullYear,
     savings,
     mortgage,
     holdings,
@@ -320,25 +317,20 @@ export async function activeMilestoneInput(ctx: {
   ] = await Promise.all([
     loadMilestoneInputs(ctx, undefined),
     sharedContributionSummary(ctx, profileIds),
+    sharedContributionSummary(ctx, { ...profileIds, isFullYear: true }),
     // The e-fund's own column, as the Savings page reads it
     // (resolveEfundTierIndex).
     computeSavingsSummary(ctx, undefined),
     computeMortgageActiveSummary(ctx),
-    may("holdings")
-      ? orNull(
-          "holdings",
-          loadHoldingsOverview(ctx.db, ctx.scope.asOf, ctx.scope),
-        )
-      : null,
-    may("buyingMonths") ? orNull("buyingMonths", loadBuyingMonths(ctx)) : null,
-    may("brokerageGoals")
-      ? orNull("brokerageGoals", listBrokerageGoals(ctx))
-      : null,
+    orNull("holdings", loadHoldingsOverview(ctx.db, ctx.scope.asOf, ctx.scope)),
+    orNull("buyingMonths", loadBuyingMonths(ctx)),
+    orNull("brokerageGoals", listBrokerageGoals(ctx)),
     highIncomeLineInEffect(ctx),
   ]);
   return buildMilestoneInput({
     inputs,
     contributions,
+    fullYear,
     highIncomeThreshold,
     efund: savings.efund,
     mortgage,

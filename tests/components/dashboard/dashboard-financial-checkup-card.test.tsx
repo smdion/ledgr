@@ -9,6 +9,7 @@ import {
 import { makeInput } from "../../fixtures/milestones";
 import {
   holdMutation,
+  queryCalls,
   resetTrpcMock,
   setQuery,
   type MockOutput,
@@ -92,6 +93,7 @@ vi.mock("@/lib/trpc", async () => ({
 }));
 
 import { FinancialCheckupCard } from "@/components/dashboard/financial-checkup-card";
+import { VIEW_NOTES } from "@/lib/config/display-labels/view-notes";
 
 /** What contribution.computeSummary answers (loaded, no error), and the savings rate
  *  reading the server builds from it. */
@@ -120,6 +122,7 @@ const baseContribs = {
           parentCategory: "Retirement",
           employeeContrib: 30000,
           taxSides: taxSidesOf({ preTax: 20000, taxFree: 10000 }),
+          soFar: { isEstimated: false, notRecorded: "none" as const },
         },
       ],
       result: {},
@@ -228,7 +231,9 @@ describe("FinancialCheckupCard smoke", () => {
     contribsAre(baseContribs);
     renderWithApp(<FinancialCheckupCard />, { role: "viewer" });
     expect(screen.getByText("FI Progress")).toBeInTheDocument();
-    expect(screen.getAllByText(/On pace for \d{4}/)[0]).toBeInTheDocument();
+    // getByText fails on a second match: the year shows once.
+    expect(screen.getByText(/On pace for \d{4}/)).toBeInTheDocument();
+    expect(screen.getByText("20% there")).toBeInTheDocument();
   });
 
   it("links to Recommendations with the count and counts what's on track", () => {
@@ -271,11 +276,11 @@ describe("FinancialCheckupCard smoke", () => {
     fireEvent.click(screen.getByRole("switch", { name: "Employer match" }));
   });
 
-  it("says there is no pay yet, with no red light, before the year's first check", () => {
+  it("judges the full year's savings rate with Year to date pressed", () => {
     withMilestones(makeInput());
-    const totals = (compensation: number) => ({
-      retirementWithoutMatch: 3000,
-      retirementWithMatch: 3000,
+    const totals = (saved: number, compensation: number) => ({
+      retirementWithoutMatch: saved,
+      retirementWithMatch: saved,
       portfolioWithoutMatch: 0,
       portfolioWithMatch: 0,
       compensation,
@@ -285,14 +290,14 @@ describe("FinancialCheckupCard smoke", () => {
         {
           person: { id: 1, name: "Alex" },
           salary: 60000,
-          totalCompensation: 2307.69,
+          totalCompensation: 60000,
           result: {},
           accountTypes: [],
           totals: {
             views: {
-              projected: totals(2307.69),
-              blended: totals(2307.69),
-              ytd: totals(0),
+              projected: totals(12000, 60000),
+              blended: totals(9000, 60000),
+              ytd: totals(1500, 30000),
             },
           },
         },
@@ -300,14 +305,17 @@ describe("FinancialCheckupCard smoke", () => {
     });
     viewMode = "ytd";
     renderWithApp(<FinancialCheckupCard />, { role: "viewer" });
+    // $12,000 of $60,000, not the 5% in so far.
     const row = screen.getByRole("button", { name: /Savings Rate/ });
-    expect(within(row).getByText("No pay yet")).toBeInTheDocument();
-    expect(row.querySelector(".text-red-500")).toBeNull();
-    // Expanded: the dollars in so far, with no share of pay.
+    expect(within(row).getByText("20%")).toBeInTheDocument();
     fireEvent.click(row);
-    expect(screen.getByText("$3,000.00 so far")).toBeInTheDocument();
-    expect(screen.queryByText("retirement")).toBeNull();
-    expect(screen.queryByText("0%")).toBeNull();
+    expect(
+      screen.getByText("$12,000.00/year of $60,000.00 total comp"),
+    ).toBeInTheDocument();
+    expect(screen.getByText(VIEW_NOTES.milestones)).toBeInTheDocument();
+    expect(
+      queryCalls("projection.readings.getSavingsRate").at(-1),
+    ).toMatchObject({ isFullYear: true, viewMode: "projected" });
   });
 
   it("expands the Savings Rate row into what it's made of", () => {

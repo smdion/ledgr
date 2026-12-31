@@ -35,6 +35,8 @@ const year = (i: ProjectionInput, y: number) => {
   assert(row.phase === "accumulation");
   return row;
 };
+const rampOf = (row: ReturnType<typeof year>) =>
+  row.sliceTotals.reduce((sum, s) => sum + (s.rampContribution ?? 0), 0);
 
 describe("a gap year's material unmet need", () => {
   // SHORTFALL_MATERIALITY: $50, or 1% of the need when that is more.
@@ -81,7 +83,7 @@ describe("gap-year draw", () => {
       birthYear: 1964,
       perPersonBirthYears: [1964],
       socialSecurityEntries: undefined,
-      retirementYear: 2036,
+      withdrawalsStartYear: 2036,
       projectionEndYear: 2045,
       currentSalary: 80000,
       salaryGrowthRate: 0,
@@ -124,7 +126,6 @@ describe("gap-year draw", () => {
     // Ann's typed year is 2030; her $30,000 job runs to the end of 2032.
     const input = couple({
       salaryByPerson: { 1: 30_000, 2: 60_000 },
-      currentSalary: 90_000,
       jobs: planJobs({
         1: { pay: 30_000, end: 2032 },
         2: { pay: 60_000 },
@@ -282,7 +283,6 @@ describe("what goes into a gap year's shortfall", () => {
       couple(
         {
           salaryByPerson: high,
-          currentSalary: 500000,
           annualExpenses: 400000,
           decumulationAnnualExpenses: 400000,
         },
@@ -297,7 +297,6 @@ describe("what goes into a gap year's shortfall", () => {
       couple(
         {
           salaryByPerson: { 1: 100000, 2: 400000 },
-          currentSalary: 500000,
           annualExpenses: 400000,
           decumulationAnnualExpenses: 400000,
         },
@@ -845,7 +844,7 @@ describe("a gap year's brokerage ramp", () => {
   it("with no Portfolio brokerage it is Portfolio saving too: skipped and warned", () => {
     // $100,000 − ($60,000 − $16,590) = $56,590.
     const row = year(couple(ramp), 2031);
-    expect(row.brokerageRampContribution).toBe(0);
+    expect(rampOf(row)).toBe(0);
     expect(row.gapDraw?.need).toBe(56590);
     expect(noteTexts(row.warnings)).toContain(skipped);
   });
@@ -864,12 +863,11 @@ describe("a gap year's brokerage ramp", () => {
         baseYearContributions: zero,
         baseYearEmployerMatch: zero,
         employerMatchRateByCategory: zero,
-        accountSplits: zero,
         taxSplits: {},
       },
     };
     const row = year(toSimpleTaxMode(couple(ramp), parts), 2031);
-    expect(row.brokerageRampContribution).toBe(0);
+    expect(rampOf(row)).toBe(0);
     expect(
       noteTexts(row.warnings).some((w) => w.includes("saving skipped")),
     ).toBe(false);
@@ -887,7 +885,7 @@ describe("a gap year's brokerage ramp", () => {
       ]),
       2031,
     );
-    expect(row.brokerageRampContribution).toBe(0);
+    expect(rampOf(row)).toBe(0);
     expect(row.gapDraw?.need).toBe(56590);
     expect(noteTexts(row.warnings)).toContain(skipped);
   });

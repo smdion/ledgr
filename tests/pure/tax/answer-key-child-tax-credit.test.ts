@@ -10,7 +10,6 @@ import { describe, expect, it } from "vitest";
 import {
   childrenUnder17,
   childTaxCreditOf,
-  stillUnder17Share,
 } from "@/lib/pure/tax/child-tax-credit";
 import { calculateHouseholdTax } from "@/lib/pure/tax/tax";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
@@ -77,28 +76,6 @@ describe("the reduction with income", () => {
       // 10,500 over is eleven steps of $50.
       expect(credit([2014], status, 210_500)).toBe(1_650);
     }
-  });
-});
-
-describe("the share of today's children still under 17", () => {
-  const share = (years: number[] | null, year: number) =>
-    stillUnder17Share(years, { today: 2026, year });
-
-  it("falls as each turns 17", () => {
-    // Born 2012 and 2015: 17 in 2029 and 2032.
-    expect(share([2012, 2015], 2026)).toBe(1);
-    expect(share([2012, 2015], 2028)).toBe(1);
-    expect(share([2012, 2015], 2029)).toBe(0.5);
-    expect(share([2012, 2015], 2032)).toBe(0);
-  });
-
-  it("leaves out a child already 17 today", () => {
-    expect(share([2005, 2015], 2028)).toBe(1);
-  });
-
-  it("is 0 with no children, or none entered", () => {
-    expect(share([], 2026)).toBe(0);
-    expect(share(null, 2026)).toBe(0);
   });
 });
 

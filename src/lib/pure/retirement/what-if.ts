@@ -9,6 +9,7 @@ import type {
   AccumulationOverride,
   SpendingSourceFacts,
 } from "@/lib/pure/engine/types/index";
+import { typedRetirementYear } from "@/lib/pure/household/household-timeline";
 import { calendarMonth, calendarYear } from "@/lib/utils/date";
 import { roundToCents } from "@/lib/utils/math";
 import type { NestEggReading } from "./nest-egg-reading";
@@ -49,12 +50,12 @@ export function payloadOptionsOf(
 export function withExtraSaving(
   overrides: readonly AccumulationOverride[],
   monthly: number,
-  plan: { today: string; retirementYear: number; inflation: number },
+  plan: { today: string; withdrawalsStartYear: number; inflation: number },
 ): AccumulationOverride[] {
   if (monthly <= 0) return [...overrides];
   const first = calendarYear(plan.today);
   const deposits: AccumulationOverride[] = [];
-  for (let year = first; year < plan.retirementYear; year++) {
+  for (let year = first; year < plan.withdrawalsStartYear; year++) {
     const months =
       year === first
         ? MONTHS_PER_YEAR - calendarMonth(plan.today)
@@ -108,7 +109,7 @@ export function whatIfPlanOf(input: {
     earners: input.people
       .filter((p) => input.earnerIds.includes(p.personId))
       .map((p) => ({
-        retirementYear: p.birthYear + p.retirementAge,
+        retirementYear: typedRetirementYear(p),
         endYear: p.birthYear + p.endAge,
       })),
     retirementBudget: input.retirementBudget,

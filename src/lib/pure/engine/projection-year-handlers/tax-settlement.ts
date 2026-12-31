@@ -76,7 +76,7 @@ export function reinvestYearSurplus(
     Math.max(0, settled.socialSecurity - (charge - fromRmd)),
     ...parts,
     state.brokBasis,
-    socialSecurityOwners(thisYear.ssIncomeByPerson, ctx.primaryPersonId),
+    socialSecurityOwners(thisYear.ssIncomeByPerson),
   );
   settleAt(ctx, state, "decumulation.surplus");
   return {

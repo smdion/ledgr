@@ -56,7 +56,7 @@ function couple(
       currentAge: 62,
       birthYear: 1964,
       perPersonBirthYears: [1964, 1966],
-      retirementYear: 2025,
+      withdrawalsStartYear: 2025,
       projectionEndYear: 2050,
       annualExpenses: 70000,
       decumulationAnnualExpenses: 70000,

@@ -39,7 +39,7 @@ function mount(
     columnMonths?: number[] | null;
     sinking?: number;
     leanSpending?: number;
-    /** A viewer without Budget access: no column pick. */
+    /** A viewer: no column pick. */
     noPick?: boolean;
   } = {},
 ) {
@@ -265,7 +265,7 @@ describe("BudgetSummary", () => {
     expect(screen.queryByRole("button", { name: /^Set active/ })).toBeNull();
   });
 
-  it("offers no column pick without Budget access, and still marks the active one", () => {
+  it("offers a viewer no column pick, and still marks the active one", () => {
     mount(vi.fn(), { noPick: true });
     expect(screen.queryByTitle("Set Lean as the active column")).toBeNull();
     expect(screen.queryByRole("button", { name: /^Set active/ })).toBeNull();

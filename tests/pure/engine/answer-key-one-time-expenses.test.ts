@@ -15,8 +15,8 @@ function bands(top: number) {
     distributionTaxRates: {
       ...household([]).decumulationDefaults.distributionTaxRates,
       taxBrackets: [
-        { threshold: 0, baseWithholding: 0, rate: 0.1 },
-        { threshold: top, baseWithholding: top / 10, rate: 0.3 },
+        { threshold: 0, baseTax: 0, rate: 0.1 },
+        { threshold: top, baseTax: top / 10, rate: 0.3 },
       ],
       standardDeduction: undefined,
     },
@@ -84,7 +84,7 @@ describe("answer key: a purchase in a part year 0 is the year's income once", ()
     const input = household(
       [acct("Traditional IRA", "ira", 1_000_000, 1)],
       {
-        retirementYear: 2028,
+        withdrawalsStartYear: 2028,
         currentSalary: 120_000,
         oneTimeExpenses: [{ year: 2026, amount: 60_000 }],
       },

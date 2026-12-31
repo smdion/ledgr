@@ -13,10 +13,8 @@ import {
   checksPaidYtd,
   periodsBeforeStart,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
-import {
-  householdWithheldSoFar,
-  withheldThroughPeriod,
-} from "@/lib/pure/paycheck/year-schedule";
+import { householdWithheldSoFar } from "@/lib/pure/paycheck/year-schedule";
+import { yearTotals } from "@/lib/pure/paycheck/year-totals";
 import { paycheckRouter } from "@/server/routers/paycheck";
 import { calendarFrom } from "../helpers/pay-calendar";
 
@@ -89,19 +87,38 @@ describe("paycheck: a person who changed jobs this year", () => {
     expect(s.people[0]!).toMatchObject({ yearPayNote: null });
   });
 
+  // Old Co: 78,000 ÷ 26 = 3,000 a check, 10 checks to May 22 (Jan 9 … May 15) = 30,000.
+  // New Co: 104,000 ÷ 26 = 4,000 a check, 15 checks from June 5 to Dec 18 = 60,000; six by
+  // August 14 (June 5, 19, July 3, 17, 31, Aug 14) = 24,000.
+  it("Projected is the current job's pay, Year-end both jobs', year to date what both have paid", async () => {
+    const s = await ctx.caller.paycheck.computeSummary();
+    const views = s.householdIncomeViews!;
+    expect(views.projected.gross).toBeCloseTo(60_000, 2);
+    expect(views.blended.gross).toBeCloseTo(90_000, 2);
+    expect(views.ytd.gross).toBeCloseTo(54_000, 2);
+    expect(s.people[0]!.income).toEqual(views);
+    // No bonus and no deductions: take-home so far is the pay less what was withheld.
+    const withheld = householdWithheldSoFar(s.people);
+    expect(views.ytd.net).toBeCloseTo(
+      54_000 - withheld.federal - withheld.fica,
+      2,
+    );
+    // The tax is on the whole year, every job's.
+    expect(s.householdIncome!.gross).toBeCloseTo(90_000, 2);
+  });
+
   it("withheld so far adds what the old job withheld to the new job's checks", async () => {
     const s = await ctx.caller.paycheck.computeSummary();
     const p = s.people[0]!;
-    const current = withheldThroughPeriod(
+    const current = yearTotals(
       p.paycheck!.yearSchedule,
+      1,
       p.paycheck!.periodsElapsedYtd,
     );
-    const ended = "otherJobsWithheld" in p ? p.otherJobsWithheld : null;
-    expect(ended!.federal).toBeGreaterThan(0);
-    expect(ended!.fica).toBeGreaterThan(0);
     const all = householdWithheldSoFar(s.people);
-    expect(all.federal).toBeCloseTo(current.federal + ended!.federal, 2);
-    expect(all.fica).toBeCloseTo(current.fica + ended!.fica, 2);
+    // The old job's ten checks: 7.65% of its 30,000, and federal tax.
+    expect(all.fica - current.fica).toBeCloseTo(2_295, 0);
+    expect(all.federal).toBeGreaterThan(current.federal);
   });
 });
 
@@ -141,9 +158,8 @@ describe("paycheck: a job started this year, no earlier job in Ledgr", () => {
       yearPayNote: { startDate: NEW_START },
     });
     // The year-end estimate counts its checks from its start.
-    const p = s.people[0]!;
-    expect("blendedAnnual" in p && p.blendedAnnual!.segments).toEqual([
-      expect.objectContaining({ periods: checks }),
+    expect(s.people[0]!.years!.blended.checks).toEqual([
+      { salary: 104_000, count: checks },
     ]);
   });
 });
@@ -191,6 +207,15 @@ describe("paycheck: no job now, one that ended this year", () => {
     const withheld = householdWithheldSoFar(s.people);
     expect(withheld.fica).toBeCloseTo(((90_000 * checks) / 26) * 0.0765, 0);
     expect(withheld.federal).toBeGreaterThan(0);
+  });
+
+  // 90,000 ÷ 26 × 10 checks = 34,615.38, all paid.
+  it("Projected counts no pay (no job now); Year-end and year to date count the ended job's", async () => {
+    const s = await ctx.caller.paycheck.computeSummary();
+    const { projected, blended, ytd } = s.householdIncomeViews!;
+    expect(projected.gross).toBe(0);
+    expect(blended.gross).toBeCloseTo(34_615.38, 1);
+    expect(ytd.gross).toBeCloseTo(34_615.38, 1);
   });
 });
 
@@ -269,16 +294,10 @@ describe("paycheck: a job whose last day is later this year", () => {
     const p = s.people[0]!;
     expect(p.paycheck).not.toBeNull();
     expect(p.job).toMatchObject({ employerName: "Leaving Co" });
-    expect("otherJobsWithheld" in p && p.otherJobsWithheld).toEqual({
-      federal: 0,
-      fica: 0,
-    });
+    expect(p.years!.ytd.checks).toEqual([{ salary: 90_000, count: toDate }]);
     expect(s.householdIncome!.salary).toBeCloseTo((90_000 * toEnd) / 26, 0);
     // The year-end estimate stops at its last day too.
-    const blended = "blendedAnnual" in p ? p.blendedAnnual : null;
-    expect(blended!.segments).toEqual([
-      expect.objectContaining({ periods: toEnd }),
-    ]);
+    expect(p.years!.blended.checks).toEqual([{ salary: 90_000, count: toEnd }]);
     expect(householdWithheldSoFar(s.people).fica).toBeCloseTo(
       ((90_000 * toDate) / 26) * 0.0765,
       0,

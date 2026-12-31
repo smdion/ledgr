@@ -42,7 +42,7 @@ export function pricedYearParts(
   const brokerageGainsPortion = taxFromSlots.brokerageGainsPortion;
   // This year's ordinary income, wages and non-qualified Roth growth included: the gains stack on it.
   const actualTaxableIncome = taxFromSlots.actualTaxableIncome;
-  // Each overflow-target slot that drew shows its share of the sale (none with no sale).
+  // Each taxed-as-gains slot that drew shows its share of the sale (none with no sale).
   taxFromSlots.sale.forEach(({ slot, ...share }) => Object.assign(slot, share));
 
   const penaltyCost = taxFromSlots.penaltyCost;
@@ -179,5 +179,5 @@ export function yearRothConversion(
       converted: converted.rothConversionAmount,
       fits: converted.fitsBeforeTax,
     });
-  return { ...converted, saleGainsOf: onTop.saleGainsOf };
+  return converted;
 }

@@ -3,8 +3,6 @@ import {
   getAccountTypeConfig,
   getLimitGroup,
 } from "@/lib/config/account-types";
-import { calculateContributions } from "@/lib/pure/contributions/contribution-totals";
-import type { ContributionInput } from "@/lib/pure/contributions/contribution.types";
 import {
   computeSiblingTotal,
   ficaCapContext,
@@ -22,6 +20,7 @@ import {
   resolveCompensation,
 } from "@/lib/pure/household/compensation";
 import type { ContributionAccountInput } from "@/lib/pure/paycheck/paycheck.types";
+import { findActiveJob } from "@/lib/pure/household/profiles";
 import { roundToCents } from "@/lib/utils/math";
 import { jobBonusPayday } from "@/lib/pure/paycheck/bonus-check";
 import { bonusCheckContribution } from "@/lib/pure/paycheck/bonus";
@@ -60,6 +59,16 @@ export function personPay(
   return { pay, salary: pay.salary };
 }
 
+/** A regular check's gross pay less what payroll already takes from it (`payrollMoney` a year, the
+ *  bonus check's left out). Null with no pay. */
+export function roomPerCheck(
+  job: { salary: number; payrollMoney: number },
+  periodsPerYear: number,
+): number | null {
+  if (job.salary === 0) return null;
+  return Math.max(0, (job.salary - job.payrollMoney) / periodsPerYear);
+}
+
 export function contributionAccountsFor<R extends ContributionAccountRow>({
   effectiveContributions: effectiveContribs,
   jobs,
@@ -76,8 +85,15 @@ export function contributionAccountsFor<R extends ContributionAccountRow>({
   const ownRows = effectiveContribs.filter((c) =>
     isOnPersonCards(c, person.id, jobs, asOfDate),
   );
-  const jobContributions = ownRows.filter((c) => c.jobId !== null);
-  const personalContributions = ownRows.filter((c) => c.jobId === null);
+  const jobContributions = ownRows.filter(
+    (c) => c.jobId !== null && c.jobId === activeJob?.id,
+  );
+  // A row with no job runs on the job Paycheck shows (rowPaySchedule), or on none.
+  const shownJob = findActiveJob(jobs, person.id, asOfDate);
+  const personalContributions =
+    shownJob?.id === activeJob?.id
+      ? ownRows.filter((c) => c.jobId === null)
+      : [];
 
   // The day this year's bonus check is paid (null: no bonus date set).
   const bonusDate =
@@ -110,16 +126,12 @@ export function contributionAccountsFor<R extends ContributionAccountRow>({
     salary * checkShare(paydays, salaryDivisor),
   );
   const rawContribs = [...jobContributions, ...personalContributions];
-  const input: ContributionInput = {
-    // The year's money: its paydays' checks plus what the bonus check takes.
-    contributionAccounts: onPaydays.map((a) => ({
-      ...a,
-      annualContribution:
-        a.annualContribution + bonusCheckContribution(a, pay.bonusGross),
-    })),
-    limits: limitsRecord,
-    asOfDate,
-  };
+  // The year's money: its paydays' checks plus what the bonus check takes.
+  const yearAccounts = onPaydays.map((a) => ({
+    ...a,
+    annualContribution:
+      a.annualContribution + bonusCheckContribution(a, pay.bonusGross),
+  }));
 
   const resolveContributionLimit: LimitResolver = (type, coverage) =>
     resolveIrsLimit(type, age, coverage, limitsRecord);
@@ -130,9 +142,8 @@ export function contributionAccountsFor<R extends ContributionAccountRow>({
   return {
     bonusDate,
     accounts,
-    yearAccounts: input.contributionAccounts,
+    yearAccounts,
     rawContribs,
-    result: calculateContributions(input),
     resolveContributionLimit,
     resolveContributionPriorYearLimit,
   };
@@ -147,7 +158,8 @@ export function perContributionRows(
   resolveContributionPriorYearLimit: LimitResolver,
   household: CoverageHousehold,
 ) {
-  const perContribData: PerContributionData[] = rawContribs.map((rc, i) => {
+  type LimitData = Omit<PerContributionData, "employerMatch">;
+  const perContribData: LimitData[] = rawContribs.map((rc, i) => {
     const annual = yearAccounts[i]!.annualContribution;
     const matchAnnual = yearAccounts[i]!.employerMatch;
     const group = getLimitGroup(rc.accountType as AccountCategory);

@@ -17,6 +17,7 @@ import type {
   AccountTypeSnapshot,
   PersonSnapshot,
 } from "@/lib/pure/contributions/summary.types";
+import { marksOfTotal } from "@/lib/pure/contributions/money-so-far";
 import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 import { categoryChartHex } from "@/lib/utils/colors";
 import { formatCurrency } from "@/lib/utils/format";
@@ -37,24 +38,32 @@ export function EmployerMatchCard({
 }) {
   const matched = (accounts: AccountTypeSnapshot[]) =>
     accounts.filter((a) => showsMatch(a, view.viewMode));
+  const soFar = marksOfTotal([
+    ...people.flatMap((p) => matched(p.accountTypes)),
+    ...matched(jointAccountTypes),
+  ]);
   return (
     <Card title="Employer Match" className="mb-6">
       <div className="flex items-center gap-4 py-2">
         <div className="text-2xl font-bold text-emerald-600">
-          {formatCurrency(
-            toContributionPeriod(
-              totalEmployerMatch,
-              avgPeriodsPerYear,
-              view.period,
-            ),
-          )}
-          <span className="text-muted ml-1 text-sm font-normal">
-            {getPeriodSuffix(view.period)}
-          </span>
+          <SoFarMoney card={{ soFar }} viewMode={view.viewMode}>
+            {formatCurrency(
+              toContributionPeriod(
+                totalEmployerMatch,
+                avgPeriodsPerYear,
+                view.period,
+              ),
+            )}
+            <span className="text-muted ml-1 text-sm font-normal">
+              {view.viewMode === "ytd" && view.period === "annual"
+                ? "so far"
+                : getPeriodSuffix(view.period)}
+            </span>
+          </SoFarMoney>
         </div>
         <span className="text-muted text-sm">
-          {formatCurrency(totalEmployerMatch)} annual employer match across all
-          accounts
+          {formatCurrency(totalEmployerMatch)} employer match this year across
+          all accounts
         </span>
       </div>
       <table className="mt-2 w-full text-sm">

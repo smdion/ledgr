@@ -26,6 +26,7 @@ export function contributionCard(
   const employerMatch = roundToCents(e.match);
   const bonusContrib = roundToCents(e.bonus);
   const employeeContrib = roundToCents(e.employee) + bonusContrib;
+  const hasTwoPays = e.jobIds.size > 1;
   return {
     accountType: e.label,
     groupKey,
@@ -56,9 +57,9 @@ export function contributionCard(
     },
     // The payroll election as set up ("15% of pay"), not dollars ÷ salary: that ratio mixes in
     // bonus-check money and differs from what the household elects.
-    currentPctOfSalary: e.electedPercent,
+    currentPctOfSalary: hasTwoPays ? null : e.electedPercent,
     fullMatchPctOfSalary:
-      e.fullMatchShareOfPay === null
+      hasTwoPays || e.fullMatchShareOfPay === null
         ? null
         : roundToCents(e.fullMatchShareOfPay * 100),
     taxSides: taxSidesByView(e),
@@ -70,7 +71,6 @@ export function contributionCard(
     hasDiscountBar: e.hasDiscountBar,
     employerMatchLabel: e.employerMatchLabel,
     targetAnnual: e.targetAnnual,
-    allocationPriority: e.allocationPriority,
     ...(e.endedJob && { endedJob: true }),
   };
 }

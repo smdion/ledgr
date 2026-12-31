@@ -31,8 +31,8 @@ function bands(top: number): Partial<ProjectionInput["decumulationDefaults"]> {
     distributionTaxRates: {
       ...household([]).decumulationDefaults.distributionTaxRates,
       taxBrackets: [
-        { threshold: 0, baseWithholding: 0, rate: 0.1 },
-        { threshold: top, baseWithholding: top / 10, rate: 0.3 },
+        { threshold: 0, baseTax: 0, rate: 0.1 },
+        { threshold: top, baseTax: top / 10, rate: 0.3 },
       ],
       standardDeduction: undefined,
     },
@@ -61,7 +61,7 @@ describe("answer key: a working year 0's draw is taxed on the whole year's wages
         household(
           IRA(),
           {
-            retirementYear: 2035,
+            withdrawalsStartYear: 2035,
             currentSalary: 120_000,
             decumulationAnnualExpenses: 40_000,
           },
@@ -98,7 +98,7 @@ describe("answer key: an earner with no work months in a split year 0 (Y0W 3)", 
         household(
           IRA(),
           {
-            retirementYear: 2026,
+            withdrawalsStartYear: 2026,
             currentSalary: 180_000,
             salaryByPerson: { 1: 120_000, 2: 60_000 },
             decumulationAnnualExpenses: 40_000,
@@ -133,7 +133,7 @@ describe("answer key: a retired year 0 whose job ended before the plan (Y0W 2)",
       household(
         IRA(),
         {
-          retirementYear: 2026,
+          withdrawalsStartYear: 2026,
           currentSalary: 0,
           decumulationAnnualExpenses: 40_000,
           asOfDate: new Date(2026, 3, 1),

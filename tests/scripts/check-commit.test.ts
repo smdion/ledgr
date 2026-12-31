@@ -52,7 +52,7 @@ describe("changedFigureFiles", () => {
       "tests/routers/answer-key-paycheck.test.ts",
       "tests/fixtures/answer-key.ts",
       "tests/fixtures/answer-key-household.ts",
-      "tests/fixtures/extra-paycheck-materializer-rows.json",
+      "tests/fixtures/profile-lifecycle-rows.json",
     ];
     expect(changedFigureFiles(recorded.map((f) => changed(f)))).toEqual(
       recorded,
@@ -77,7 +77,7 @@ describe("Figure-change", () => {
     expect(errors(message(), BASELINE)).toEqual(["figure-change"]);
     expect(
       errors(message(), [
-        changed("tests/fixtures/extra-paycheck-materializer-rows.json"),
+        changed("tests/fixtures/profile-lifecycle-rows.json"),
       ]),
     ).toEqual(["figure-change"]);
   });

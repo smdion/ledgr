@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * "Access Control" settings shell: a sub-nav over Auth (Authentik OIDC setup) and RBAC (mapping
- * Authentik groups to permissions), the two steps of one setup flow. Navigation only.
+ * "Access Control" settings shell: a sub-nav over Auth (Authentik OIDC setup) and Roles (which
+ * Authentik group is the admins'), the two steps of one setup flow. Navigation only.
  */
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
 import { SK_SETTINGS_ACCESS_CONTROL_SECTION } from "@/lib/constants/settings-keys";
@@ -12,7 +12,7 @@ import { Tabs } from "@/components/ui/tabs";
 
 const SECTIONS = [
   { key: "auth", label: "Authentik" },
-  { key: "rbac", label: "RBAC Groups" },
+  { key: "rbac", label: "Roles" },
 ] as const;
 
 type SectionKey = (typeof SECTIONS)[number]["key"];

@@ -20,6 +20,8 @@ import {
   type ContributionPeriod,
 } from "@/components/contributions/contrib-period-toggle";
 import { shownPeople } from "@/components/contributions/shown-people";
+import { isNotRecorded } from "@/components/contributions/so-far-money";
+import { marksOfTotal } from "@/lib/pure/contributions/money-so-far";
 import { JointAccountsCard, PersonAccountsCard } from "./account-cards";
 import { ContributionsQueryBoundary } from "./contributions-query-boundary";
 import { EmployerMatchCard } from "./employer-match-card";
@@ -34,11 +36,13 @@ import { useSavingsRateReading } from "@/lib/hooks/use-savings-rate-reading";
 import { useTopPaycheckAction } from "@/lib/hooks/use-top-paycheck-action";
 import { contributionsSummaryLine } from "@/lib/pure/advice/plain-summary";
 import { PlainSummary } from "@/components/ui/plain-summary";
-import type {
-  HouseholdSavings,
-  SavingsGroup,
+import {
+  employerMatchIn,
+  type HouseholdSavings,
+  type SavingsGroup,
 } from "@/lib/pure/contributions/savings-rate";
 import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summary-input";
+import { ROOM_COUNTS_MONEY_IN } from "@/lib/config/display-labels/view-notes";
 import {
   ROTH_CATCHUP_NOT_COVERED,
   TOTAL_LIMIT_NOT_COVERED,
@@ -137,9 +141,7 @@ export function ContributionsContent() {
   const totalRetirementWithout = group(savingsWithout, "retirement").total;
   const totalPortfolioWith = group(savingsWith, "portfolio").total;
   const totalPortfolioWithout = group(savingsWithout, "portfolio").total;
-  const totalWith = savingsWith.total;
-  const totalWithout = savingsWithout.total;
-  const totalEmployerMatch = totalWith - totalWithout;
+  const totalEmployerMatch = employerMatchIn(savingsWith, savingsWithout);
 
   const pl = getPeriodSuffix(period);
 
@@ -184,7 +186,7 @@ export function ContributionsContent() {
         title="Contributions"
         subtitle="Household contribution breakdown and savings rates"
       >
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {profiles && profiles.length > 0 && (
             // Which Contribution Profile this page shows — the active one
             // unless you pick another to look at (this page only).
@@ -215,7 +217,6 @@ export function ContributionsContent() {
             value={period}
             onChange={setPeriod}
             order="annualFirst"
-            look="tray-md"
           />
         </div>
       </PageHeader>
@@ -276,6 +277,8 @@ export function ContributionsContent() {
           </div>
           <SavingsRateCard
             noPayYet={noPayYet}
+            soFar={reading[side].counted.soFar.total}
+            viewMode={viewMode}
             label={`${isBlended ? "Total Savings (Est.)" : "Total Savings"}${includePortfolio ? "" : " — retirement only"}`}
             rate={primary === "without" ? hhRateWithout : hhRateWith}
             rateAlt={primary === "without" ? hhRateWith : hhRateWithout}
@@ -290,6 +293,8 @@ export function ContributionsContent() {
           />
           <SavingsRateCard
             noPayYet={noPayYet}
+            soFar={reading[side].all.soFar.retirement}
+            viewMode={viewMode}
             label={isBlended ? "Retirement (Est.)" : "Retirement"}
             rate={primary === "without" ? retRateWithout : retRateWith}
             rateAlt={primary === "without" ? retRateWith : retRateWithout}
@@ -304,6 +309,8 @@ export function ContributionsContent() {
           />
           <SavingsRateCard
             noPayYet={noPayYet}
+            soFar={reading[side].all.soFar.portfolio}
+            viewMode={viewMode}
             label={isBlended ? "Portfolio (Est.)" : "Portfolio"}
             rate={primary === "without" ? portRateWithout : portRateWith}
             rateAlt={primary === "without" ? portRateWith : portRateWithout}
@@ -345,6 +352,10 @@ export function ContributionsContent() {
               own={perPerson.find((p) => p.personId === person.person.id)}
               pay={person.totals.views[viewMode].compensation}
               excludeMatch={excludeMatch}
+              isUnknown={isNotRecorded(
+                { soFar: marksOfTotal(person.accountTypes) },
+                viewMode,
+              )}
             />
           }
           priorYear={{ priorYearWindow, canEditPriorYear, setPriorYear }}
@@ -366,7 +377,8 @@ export function ContributionsContent() {
       )}
       {/* Under the tables' limits. */}
       <p className="text-caption text-faint -mt-3 mb-6">
-        {ROTH_CATCHUP_NOT_COVERED} {TOTAL_LIMIT_NOT_COVERED}
+        {ROOM_COUNTS_MONEY_IN} {ROTH_CATCHUP_NOT_COVERED}{" "}
+        {TOTAL_LIMIT_NOT_COVERED}
       </p>
 
       {/* Profile comparison */}

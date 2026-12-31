@@ -7,11 +7,7 @@ import {
   getRothFraction as configGetRothFraction,
 } from "../../../config/account-types";
 import type { resolveAccumulationConfig } from "../override-resolution";
-import {
-  routeWaterfall,
-  routePercentage,
-  remainingRoom,
-} from "../contribution-routing";
+import { remainingRoom } from "../contribution-routing";
 import {
   routeFromSpecs,
   capSpecs,
@@ -20,7 +16,6 @@ import {
   yearCapContext,
   type YearCapRun,
 } from "../spec-routing";
-import { accountGroupLimits } from "@/lib/pure/contributions/contribution-caps";
 import type { ContributionState } from "@/lib/pure/contributions/contribution-state";
 import { applyRateCeiling, portfolioPart } from "./rate-ceiling";
 import type {
@@ -29,92 +24,82 @@ import type {
 } from "./contribution-target";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
 
-/** The specs capped per person, and the year's IRS limit per slot. */
-export function yearContributionLimits(
-  contributionSpecs: ProjectionLoopState["contributionSpecs"],
-  year: number,
-  input: Pick<ProjectionContext["input"], "irsLimitCaps" | "limitGrowthRate">,
-  lgf: YearCapRun["amounts"]["limitGrowthFactor"],
-  projectedSalary: number,
-  currentSalary: number,
-  personPay: ReturnType<typeof yearContributionTarget>["personPay"],
-  yearEmployerMatch: Record<AccountCategory, number>,
-  wagesByPerson: YearCapRun["year"]["wagesByPerson"],
+/** What sizes a year's slots: its rows, or year 0's paycheck amounts, and its employer match. */
+type YearBasis = {
+  contributionSpecs: ProjectionLoopState["contributionSpecs"];
   useRealContributions: ReturnType<
     typeof partYearBasis
-  >["useRealContributions"],
-  activeBaseYearContributions: ProjectionLoopState["activeBaseYearContributions"],
-  employerWeight: ReturnType<typeof yearContributionTarget>["employerWeight"],
-  sizedBySpecs: boolean,
+  >["useRealContributions"];
+  activeBaseYearContributions: ProjectionLoopState["activeBaseYearContributions"];
+  yearEmployerMatch: Record<AccountCategory, number>;
+};
+
+/** The specs capped per person, and the year's IRS limit per slot. */
+export function yearContributionLimits(
+  input: Pick<ProjectionContext["input"], "irsLimitCaps" | "limitGrowthRate">,
+  sized: YearBasis & {
+    year: number;
+    /** The year's pay and the plan's first, which size its rows. */
+    amounts: YearCapRun["amounts"];
+    wagesByPerson: YearCapRun["year"]["wagesByPerson"];
+    employerWeight: ReturnType<typeof yearContributionTarget>["employerWeight"];
+  },
 ) {
+  const { contributionSpecs, useRealContributions } = sized;
   // IRS limits: the year's own stored limits, grown at the limit growth rate;
-  // the specs are capped per person (ages at Dec 31 of this year), and every
-  // path sizes its slot limits from the household's group limits, once each.
-  const { irsLimitCaps } = input;
-  const hasSpecs = !!contributionSpecs && contributionSpecs.length > 0;
+  // the specs are capped per person (ages at Dec 31 of this year), and the
+  // slot limits come from the household's group limits, once each.
   const capRun: YearCapRun = {
-    amounts: {
-      projectedSalary,
-      salaryBase: currentSalary,
-      limitGrowthFactor: lgf,
-      personPay,
-    },
+    amounts: sized.amounts,
     year: {
-      ctx: yearCapContext(input, year),
-      people: irsLimitCaps.people,
-      employerMatch: yearEmployerMatch,
-      employerWeight,
-      wagesByPerson,
+      ctx: yearCapContext(input, sized.year),
+      people: input.irsLimitCaps.people,
+      employerMatch: sized.yearEmployerMatch,
+      employerWeight: sized.employerWeight,
+      wagesByPerson: sized.wagesByPerson,
     },
   };
-  const capped = hasSpecs
-    ? capSpecs(contributionSpecs!, capRun.amounts, capRun.year)
-    : null;
-  // A rate's saving is routed to any account type, so its limits are every account's.
-  const groupLimits =
-    capped && sizedBySpecs
-      ? capped.groupLimits
-      : accountGroupLimits(irsLimitCaps.accounts, {
-          ...capRun.year.ctx,
-          people: irsLimitCaps.people.map((p) => ({ ...p, wages: null })),
-        });
+  const specs = contributionSpecs ?? [];
+  const capped = capSpecs(specs, capRun.amounts, capRun.year);
   const cappedByCategory = buildCategoryRecord(() => 0);
-  contributionSpecs?.forEach((spec, i) => {
-    cappedByCategory[spec.category] += capped!.capped[i]!.cappedAnnual;
+  specs.forEach((spec, i) => {
+    cappedByCategory[spec.category] += capped.capped[i]!.cappedAnnual;
   });
   const yearLimits = slotLimits(
-    groupLimits,
-    useRealContributions ? activeBaseYearContributions! : cappedByCategory,
+    capped.groupLimits,
+    useRealContributions
+      ? sized.activeBaseYearContributions!
+      : cappedByCategory,
   );
 
   return { capped, yearLimits, capRun };
 }
 
-/** The year's contribution slots, routed by the path that sizes them. */
+/** The year's contribution slots: year 0's from the paycheck, any other's from its specs (with
+ *  none, only employer money). */
 export function routeYearSlots(
-  useRealContributions: ReturnType<
-    typeof partYearBasis
-  >["useRealContributions"],
-  activeBaseYearContributions: ProjectionLoopState["activeBaseYearContributions"],
-  yearEmployerMatch: Record<AccountCategory, number>,
-  proRate: number,
-  lateYearCut: Record<AccountCategory, number>,
-  yearLimits: ReturnType<typeof slotLimits>,
-  config: ReturnType<typeof resolveAccumulationConfig>,
-  contributionSpecs: ProjectionLoopState["contributionSpecs"],
-  capped: ReturnType<typeof yearContributionLimits>["capped"], // null: the rate sizes the saving (specsSizeSaving)
-  contribution: ContributionState,
-  projectedSalary: number,
-  targetContribution: number,
-  overLimit: readonly number[], // what the limits took off each spec in the part (partOverLimit)
+  sized: YearBasis & {
+    config: ReturnType<typeof resolveAccumulationConfig>;
+    capped: ReturnType<typeof yearContributionLimits>["capped"];
+    yearLimits: ReturnType<typeof slotLimits>;
+    contribution: ContributionState;
+    projectedSalary: number;
+    proRate: number;
+    lateYearCut: Record<AccountCategory, number>;
+    /** What the limits took off each spec in the part (partOverLimit). */
+    overLimit: readonly number[];
+  },
 ) {
+  const { useRealContributions, activeBaseYearContributions } = sized;
+  const { yearEmployerMatch, yearLimits, capped, config } = sized;
+  const { proRate, lateYearCut } = sized;
+  const specs = sized.contributionSpecs ?? [];
+  const routeWarnings = overLimitNotes(specs, sized.overLimit);
   let slots: AccumulationSlot[];
-  let routeWarnings: ReturnType<typeof routeWaterfall>["warnings"] = [];
   let rateCeilingScale: number | null = null; // set when rate ceiling scales down contributions
 
   if (useRealContributions) {
     // Slots from per-account annual projections, pro-rated for year 0.
-    routeWarnings = overLimitNotes(contributionSpecs ?? [], overLimit);
     slots = getAllCategories()
       .filter(
         (cat) =>
@@ -141,18 +126,11 @@ export function routeYearSlots(
           rothContrib,
           traditionalContrib: roundToCents(employeeContrib - rothContrib),
           remainingSpace: remainingRoom(limits, employeeContrib),
-          cappedByTaxType: false,
         };
       });
-  } else if (contributionSpecs && capped) {
+  } else {
     // Per-account routing from DB specs, capped per person above.
-    slots = routeFromSpecs(
-      contributionSpecs,
-      capped,
-      yearLimits,
-      yearEmployerMatch,
-    );
-    routeWarnings = overLimitNotes(contributionSpecs, overLimit);
+    slots = routeFromSpecs(specs, capped, yearLimits, yearEmployerMatch);
 
     // Pro-rate a part year's spec-based employee money (routeFromSpecs computes full-year amounts).
     // Year 0 opened by January 15 has all its months, and a row can still hold less: checks
@@ -176,28 +154,11 @@ export function routeYearSlots(
     // The retirement-rate ceiling on the spec slots.
     rateCeilingScale = applyRateCeiling(
       slots,
-      contribution,
-      projectedSalary,
+      sized.contribution,
+      sized.projectedSalary,
       config,
       proRate,
     );
-  } else {
-    const routed =
-      config.routingMode === "waterfall"
-        ? routeWaterfall(
-            targetContribution,
-            config,
-            yearLimits,
-            yearEmployerMatch,
-          )
-        : routePercentage(
-            targetContribution,
-            config,
-            yearLimits,
-            yearEmployerMatch,
-          );
-    slots = routed.slots;
-    routeWarnings = routed.warnings;
   }
 
   return { slots, routeWarnings, rateCeilingScale };

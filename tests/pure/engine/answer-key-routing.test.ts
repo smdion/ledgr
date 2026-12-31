@@ -16,18 +16,14 @@
  * 100,800, 22% to 211,400, 24% to 403,550) and the 2026 basic standard
  * deduction 32,200 (§ 4.14), under 65, no add-ons, so a gross ordinary
  * income G is taxed on G − 32,200: 2,480 at 57,000 and 11,600 at
- * 133,000. Gains: 0% to taxable income 98,900, 15% above (§ 4.03). Ledgr
- * prices with the Pub 15-T (2026) standard MFJ withholding table and the
- * deduction's residual (owner design, spec GU-3); for 2026 its rows are
- * the rate schedule moved by 32,200, so the figures agree to the cent
- * (the table is checked against Pub 15-T in
- * `tests/tax-data/irs-published.test.ts`).
+ * 133,000. Gains: 0% to taxable income 98,900, 15% above (§ 4.03). The
+ * shipped rate table is checked against the publication in
+ * `tests/tax-data/irs-published.test.ts`.
  */
 import { describe, expect, it } from "vitest";
 import { cents, runOneYear } from "../../fixtures/answer-key";
 import { routeForMode } from "@/lib/pure/engine/withdrawal-routing";
 import { computeTaxFromSlots } from "@/lib/pure/engine/tax-estimation";
-import type { WithholdingBracket } from "@/lib/pure/engine/tax-estimation";
 import { estimateWithdrawalTaxCost } from "@/lib/pure/engine/withdrawal-solver";
 import { NO_INCOME_BESIDE } from "@/lib/pure/engine/draw-cost";
 import { getAllCategories, zeroBalance } from "@/lib/config/account-types";
@@ -47,7 +43,7 @@ import {
   makeDecumulationConfig,
   makeTaxBuckets,
 } from "../fixtures/engine-fixtures";
-import { readTaxData, shippedTaxTables } from "../../helpers/tax-data";
+import { shippedRateTable, shippedTaxTables } from "../../helpers/tax-data";
 import { acct, household } from "../fixtures/two-person-household";
 import {
   noHeldLedger,
@@ -65,9 +61,8 @@ import { noteTexts } from "../../helpers/note-texts";
 // Inputs
 // ---------------------------------------------------------------------------
 
-/** The shipped 2026 Pub 15-T standard MFJ table (input under test). */
-const MFJ_2026 = readTaxData().years["2026"]!.withholding.tables["MFJ"]!
-  .standard as WithholdingBracket[];
+/** The shipped 2026 MFJ rate table (input under test). */
+const MFJ_2026 = shippedRateTable("MFJ");
 const LTCG_2026 = shippedTaxTables(2026).ltcgBrackets;
 /** Rev. Proc. 2025-32 § 4.14: MFJ basic standard deduction, 2026. */
 const STD_MFJ_2026 = 32_200;
@@ -721,7 +716,7 @@ describe("answer key: Bracket filling", () => {
     // costs 0 (IRC § 1(h); QDCG worksheet). Holding the 12% room
     // (133,000 − 30,000) for a conversion that can't happen put the
     // gains past the 0% top, at 15%, with no free capacity.
-    const route = (conversion: { source?: number; enabled?: boolean }) => {
+    const route = (conversion?: { source: number }) => {
       const { accountBalance } = holdings({
         traditional: 30_000,
         brokerage: 500_000,
@@ -733,10 +728,7 @@ describe("answer key: Bracket filling", () => {
         accountBalance,
         {
           ...bracketInfo(accountBalance, { target: 0.12, basisRatio: 0 }),
-          conversionsEnabled: conversion.enabled ?? true,
-          ...(conversion.source !== undefined && {
-            conversionSource: conversion.source,
-          }),
+          conversion,
         },
         undefined,
         noPortfolioMoney(),
@@ -754,8 +746,8 @@ describe("answer key: Bracket filling", () => {
         free: 101_100,
       });
     });
-    it("strategies/BF-CR2 [WDR-05] a year that opts out (its callers pass conversions off for a 0 target) holds nothing either", () => {
-      cents(figures(route({ source: 1_000_000, enabled: false })), {
+    it("strategies/BF-CR2 [WDR-05] a year that opts out (its callers pass no conversion for a 0 target) holds nothing either", () => {
+      cents(figures(route()), {
         brokerage: 70_000,
         cost: 0,
         free: 101_100,
@@ -1110,16 +1102,15 @@ describe("answer key: Bracket filling", () => {
     // 613,700 at 20% × 3 = 60¢, at most 50¢ as ordinary, plus 3.8% NIIT
     // (MAGI past 250,000): 53.8¢. An HSA dollar costs nothing. So a draw
     // under the HSA's 50,000 comes all from the HSA, untaxed.
-    // The pay brings home B's paycheck net (decision D7), withheld on the
-    // 2026 MFJ table with no multiplier: a check 58,333.33; withheld on
-    // 699,999.96 − 32,200 = 667,799.96 a year, 116,896 + 35% × 155,349.96
-    // = 171,268.49, 14,272.37 a check; Social Security 184,500 × 6.2% / 12
-    // = 953.25; Medicare 845.83 and Additional Medicare 0.9% past the
-    // employer's 200,000, 375.00. Net from those lines 41,886.88; the year
-    // 502,642.56, so spending 521,692.56 leaves a 19,050 need for the draw
-    // (the draw's size isn't checked here).
+    // The pay brings home B's checks less the year's tax (decision 29), so
+    // the multiplier and its 50% cap apply: 700,000 × 50% = 350,000. Payroll
+    // tax a check: Social Security 184,500 × 6.2% / 12 = 953.25, Medicare
+    // 845.83, Additional Medicare 0.9% past the employer's 200,000, 375.00;
+    // the year 26,088.96. Home: 12 × 58,333.33 = 699,999.96 − 350,000 −
+    // 26,088.96 = 323,911, so spending 342,961 leaves a 19,050 need for the
+    // draw (the draw's size isn't checked here).
     const row = runOneYear(
-      ledgerInput(kHousehold({ spending: 521_692.56, wages: 700_000 }), {
+      ledgerInput(kHousehold({ spending: 342_961, wages: 700_000 }), {
         rothBracketTarget: 0.35,
       }),
       2026,
@@ -1139,7 +1130,7 @@ describe("answer key: Bracket filling", () => {
 
   // The draw pays its own tax: W − tax(W) = need. On BF-K:gap's household an
   // HSA dollar costs nothing, so a 19,050 need draws 19,050.
-  // At spending 578,281.56 the need is 578,281.56 − 502,642.56 = 75,639: the whole
+  // At spending 399,550 the need is 399,550 − 323,911 = 75,639: the whole
   // HSA (50,000, untaxed) and then gains at 53.8¢, G = 25,639 / 0.462
   // = 55,495.67.
   const gapPaysItsTax = (o: {
@@ -1175,7 +1166,7 @@ describe("answer key: Bracket filling", () => {
 
   it("engine/GU-K1 [ENG-15] a gap year at a multiplier of 3: a 19,050 need draws 19,050 from the HSA, untaxed, nothing unmet", () => {
     gapPaysItsTax({
-      spending: 521_692.56,
+      spending: 342_961,
       need: 19_050,
       hsa: 19_050,
       brokerage: 0,
@@ -1184,7 +1175,7 @@ describe("answer key: Bracket filling", () => {
 
   it("engine/GU-K2 [ENG-15] a gap year at a multiplier of 3: a 75,639 need draws the whole HSA and 55,495.67 of gains, nothing unmet", () => {
     gapPaysItsTax({
-      spending: 578_281.56,
+      spending: 399_550,
       need: 75_639,
       hsa: 50_000,
       brokerage: 55_495.67,
@@ -1252,7 +1243,7 @@ describe("answer key: RMD dollars and the year's need", () => {
           asOfDate: new Date(2026, 0, 1),
           currentAge: 77,
           birthYear: 1949,
-          retirementYear: 2026,
+          withdrawalsStartYear: 2026,
           projectionEndYear: 2029,
           annualExpenses: need,
           decumulationAnnualExpenses: need,

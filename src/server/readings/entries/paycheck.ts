@@ -45,7 +45,7 @@ const onTaxes =
     shownOn: { page: "Taxes this year", card },
   });
 const filing = onTaxes("Filing Status");
-const taxCard = onTaxes("Projected tax");
+const taxCard = onTaxes("Expected tax");
 const SPECS = {
   taxYear: taxCard(setting(P.taxYear)),
   filingStatus: filing(setting(P.filingStatus)),

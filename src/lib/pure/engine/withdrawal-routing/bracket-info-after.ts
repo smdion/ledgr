@@ -44,8 +44,8 @@ export function bracketInfoAfter(
     ...(info.magiBeforeThisDraw !== undefined && {
       magiBeforeThisDraw: info.magiBeforeThisDraw + ordinary,
     }),
-    ...(info.conversionSource !== undefined && {
-      conversionSource: Math.max(0, info.conversionSource - convertible),
+    ...(info.conversion && {
+      conversion: { source: Math.max(0, info.conversion.source - convertible) },
     }),
   };
 }

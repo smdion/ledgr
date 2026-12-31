@@ -23,7 +23,6 @@ import {
   seedJob,
   seedContributionProfile,
   viewerSession,
-  createViewerSessionWithPermissions,
 } from "./setup";
 
 const createTestCaller = createTestCallerFor({ budget: budgetRouter });
@@ -1513,59 +1512,6 @@ describe("budget router", () => {
         }
       }
     });
-
-    it("budgetIncomeAdjustmentThisMonth sums the current real month only, identically across selectedColumn", async () => {
-      const fresh = await createTestCaller();
-      try {
-        seedStandardDataset(fresh.db);
-        const personId = await seedPerson(fresh.db, "Adj Tester");
-        const jobId = seedJob(fresh.db, personId);
-        const jobId2 = seedJob(fresh.db, personId);
-        // Give the profile a second column so selectedColumn 0 vs 1 is a
-        // real distinction, not a no-op clamp.
-        const prof = await fresh.caller.budget.computeProfileTotals();
-        const activeProf = prof.find((p) => p.isActive)!;
-        await fresh.caller.budget.addColumn({
-          profileId: activeProf.id,
-          label: "Tight",
-        });
-
-        const now = new Date();
-        const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
-        const nextMonth = `${now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear()}-${String(now.getMonth() === 11 ? 1 : now.getMonth() + 2).padStart(2, "0")}-01`;
-        fresh.db
-          .insert(sqliteSchema.budgetIncomeAdjustments)
-          .values([
-            { jobId, monthDate: thisMonth, amount: "500.00", source: "rule" },
-            {
-              jobId: jobId2,
-              monthDate: thisMonth,
-              amount: "250.00",
-              source: "rule",
-            },
-            // A different month must be excluded from the sum.
-            { jobId, monthDate: nextMonth, amount: "999.00", source: "rule" },
-          ])
-          .run();
-
-        const col0 = await fresh.caller.budget.computeActiveSummary({
-          selectedColumn: 0,
-        });
-        const col1 = await fresh.caller.budget.computeActiveSummary({
-          selectedColumn: 1,
-        });
-
-        expect(col0.budgetIncomeAdjustmentThisMonth).toBe(750);
-        // The invariant the advisor required: this figure is a pure
-        // function of the real current month, never varies with the
-        // scenario column the caller asked for.
-        expect(col1.budgetIncomeAdjustmentThisMonth).toBe(
-          col0.budgetIncomeAdjustmentThisMonth,
-        );
-      } finally {
-        fresh.cleanup();
-      }
-    });
   });
 
   // =========================================================================
@@ -2206,7 +2152,7 @@ describe("budget router", () => {
 // =========================================================================
 
 describe("budget router — auth", () => {
-  it("viewer without budget permission cannot call createProfile", async () => {
+  it("a viewer cannot call createProfile", async () => {
     const { caller, cleanup } = await createTestCaller(viewerSession);
     try {
       await expect(
@@ -2217,25 +2163,12 @@ describe("budget router — auth", () => {
     }
   });
 
-  it("viewer without budget permission cannot call addColumn", async () => {
+  it("a viewer cannot call addColumn", async () => {
     const { caller, cleanup } = await createTestCaller(viewerSession);
     try {
       await expect(
         caller.budget.addColumn({ label: "Unauthorized Column" }),
       ).rejects.toThrow();
-    } finally {
-      cleanup();
-    }
-  });
-
-  it("viewer with budget permission can call createProfile", async () => {
-    const session = createViewerSessionWithPermissions(["budget"]);
-    const { caller, cleanup } = await createTestCaller(session);
-    try {
-      const profile = await caller.budget.createProfile({
-        name: "Authorized Budget",
-      });
-      expect(profile!.name).toBe("Authorized Budget");
     } finally {
       cleanup();
     }
@@ -2286,10 +2219,8 @@ describe("budget.setActiveColumn", () => {
       .where(eq(sqliteSchema.appSettings.key, "budget_active_column"))
       .get()?.value;
 
-  it("saves the column for a viewer with only Budget access, and the server reads it", async () => {
-    const ctx = await createTestCaller(
-      createViewerSessionWithPermissions(["budget"]),
-    );
+  it("saves the column, and the server reads it", async () => {
+    const ctx = await createTestCaller();
     try {
       await seedThreeColumns(ctx.db);
       expect(await ctx.caller.budget.setActiveColumn({ column: 2 })).toEqual({
@@ -2304,13 +2235,9 @@ describe("budget.setActiveColumn", () => {
     }
   });
 
-  it("refuses a viewer without Budget access, and a negative column", async () => {
-    const other = await createTestCaller(
-      createViewerSessionWithPermissions(["brokerage"]),
-    );
-    const own = await createTestCaller(
-      createViewerSessionWithPermissions(["budget"]),
-    );
+  it("refuses a viewer, and a negative column", async () => {
+    const other = await createTestCaller(viewerSession);
+    const own = await createTestCaller();
     try {
       await seedThreeColumns(other.db);
       await seedThreeColumns(own.db);

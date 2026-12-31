@@ -238,7 +238,7 @@ describe("RelocationMetricsAndBanner", () => {
       stored: 51,
       read: 50,
     } as const;
-    const { container } = render(
+    render(
       page(
         {
           reasons: [
@@ -250,7 +250,11 @@ describe("RelocationMetricsAndBanner", () => {
         { payNotes: ["A raise note"] },
       ),
     );
-    const notes = [...container.querySelectorAll(".text-amber-600")];
+    const notes = [
+      ...screen
+        .getByText("An engine note")
+        .parentElement!.querySelectorAll("p"),
+    ];
     expect(notes.map((n) => n.textContent?.slice(0, 20))).toEqual([
       "Moving now, your inv",
       "A raise note",

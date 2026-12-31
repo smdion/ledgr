@@ -123,12 +123,12 @@ describe("projection router — computeWithdrawalBracketOptimizer", () => {
         asOf: new Date(),
       });
       if (!payload) throw new Error("expected a payload for seeded data");
-      const { settings, distributionTaxRates, baseEngineInput } = payload;
+      const { baseEngineInput, plan } = payload;
       const engineInput = {
         ...baseEngineInput,
         decumulationDefaults: buildDecumulationDefaults(
-          { ...settings, fiRate: payload.fiRate },
-          distributionTaxRates,
+          { ...plan.settings, fiRate: plan.fiRate },
+          plan.distributionTaxRates,
         ),
         accumulationOverrides: [] as AccumulationOverride[],
         decumulationOverrides: [] as DecumulationOverride[],

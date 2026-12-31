@@ -80,7 +80,7 @@ describe("answer key: a later year's limits", () => {
           },
         ],
         filingStatus: "Single",
-        retirementYear: 2031,
+        withdrawalsStartYear: 2031,
         projectionEndYear: 2032,
         currentSalary: 100_000,
         salaryPersonId: 1,
@@ -96,9 +96,6 @@ describe("answer key: a later year's limits", () => {
               birthYear: 1961,
               medicareStart: { year: 2028, month: 3 },
             },
-          ],
-          accounts: [
-            { personId: 1, accountType: "hsa", hsaCoverageType: "self_only" },
           ],
         },
         contributionSpecs: [
@@ -139,7 +136,7 @@ describe("answer key: a later year's limits", () => {
           },
         ],
         filingStatus: "Single",
-        retirementYear: 2030,
+        withdrawalsStartYear: 2030,
         projectionEndYear: 2031,
         currentSalary: pay,
         // What a one-earner payload sends.
@@ -151,9 +148,6 @@ describe("answer key: a later year's limits", () => {
           earlierLimits: [],
           held: [],
           people: [{ id: 1, birthYear: 1990 }],
-          accounts: [
-            { personId: 1, accountType: "ira", hsaCoverageType: null },
-          ],
         },
         contributionSpecs: [row(annIra, "ira", 7_000)],
       }),

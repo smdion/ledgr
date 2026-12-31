@@ -459,9 +459,9 @@ describe("readWithholdingTables — the one reader of a stored table's rates", (
   const stored = taxDataWithholding();
 
   it("passes valid tables through as the same objects, with no note", () => {
-    const { tables, rateNotes } = readWithholdingTables(stored);
+    const { tables, rateNotesOf } = readWithholdingTables(stored);
     expect(tables.every((t, i) => t === stored[i])).toBe(true);
-    expect(rateNotes).toEqual([]);
+    expect(rateNotesOf(new Set(tables))).toEqual([]);
   });
 
   it("reads a negative rate as 0%, naming the table, and leaves the stored row alone", () => {
@@ -475,7 +475,7 @@ describe("readWithholdingTables — the one reader of a stored table's rates", (
           }
         : r,
     );
-    const { tables, rateNotes, rateNotesOf } = readWithholdingTables(edited);
+    const { tables, rateNotesOf } = readWithholdingTables(edited);
     const hoh = edited.filter((r) => r.filingStatus === "HOH");
     for (const row of hoh) {
       const read = tables[edited.indexOf(row)]!;
@@ -492,12 +492,10 @@ describe("readWithholdingTables — the one reader of a stored table's rates", (
       "The HOH withholding table (Tax Brackets) has a negative rate, read as 0%. An admin can fix it in Settings → Reference Data.",
     ]);
     expect(rateNotesOf(new Set([single]))).toEqual([]);
-    expect(rateNotes).toHaveLength(hoh.length);
-    expect(rateNotes).toContain(
+    const every = rateNotesOf(new Set(tables));
+    expect(every).toHaveLength(hoh.length);
+    expect(every).toContain(
       "The HOH Step 2(c) withholding table (Tax Brackets) has a negative rate, read as 0%. An admin can fix it in Settings → Reference Data.",
-    );
-    expect(rateNotes).toContain(
-      "The HOH withholding table (Tax Brackets) has a negative rate, read as 0%. An admin can fix it in Settings → Reference Data.",
     );
   });
 });

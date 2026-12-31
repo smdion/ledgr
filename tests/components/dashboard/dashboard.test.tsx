@@ -67,7 +67,7 @@ vi.mock("@/lib/trpc", async () => ({
 }));
 
 const user = vi.hoisted(() => ({
-  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+  current: { name: "Alex", role: "admin" },
 }));
 vi.mock("@/lib/context/user-context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
@@ -76,7 +76,7 @@ vi.mock("@/lib/context/user-context", async (importOriginal) => ({
 
 describe("DashboardPage", () => {
   beforeEach(() => {
-    user.current = { name: "Alex", role: "admin", permissions: [] };
+    user.current = { name: "Alex", role: "admin" };
     resetTrpcMock();
     setQuery("settings.getOnboardingStatus", { complete: true });
   });
@@ -132,7 +132,7 @@ describe("DashboardPage", () => {
   });
 
   it("shows a viewer no wizard while setup is incomplete, and says who can finish it", async () => {
-    user.current = { name: "Alex", role: "viewer", permissions: [] };
+    user.current = { name: "Alex", role: "viewer" };
     setQuery("settings.getOnboardingStatus", { complete: false });
     const { DashboardContent } =
       await import("@/app/(dashboard)/dashboard-content");

@@ -61,7 +61,7 @@ export function makeInput(
       decumulationOverrides: [],
       currentAge,
       people: onePerson(AS_OF.getFullYear() - currentAge),
-      retirementYear: AS_OF.getFullYear() + 30,
+      withdrawalsStartYear: AS_OF.getFullYear() + 30,
       projectionEndYear: AS_OF.getFullYear() + 55,
       currentSalary: 150000,
       salaryGrowthRate: 0.03,
@@ -167,9 +167,6 @@ export function extractMetrics(result: ReturnType<typeof calculateProjection>) {
 
   return roundDeep({
     // Summary metrics
-    firstOverflowYear: result.firstOverflowYear,
-    firstOverflowAge: result.firstOverflowAge,
-    firstOverflowAmount: result.firstOverflowAmount,
     retirementDepletionYear: result.retirementDepletionYear,
     retirementDepletionAge: result.retirementDepletionAge,
     sustainableWithdrawal: result.sustainableWithdrawal,

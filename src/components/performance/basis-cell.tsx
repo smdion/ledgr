@@ -56,7 +56,7 @@ export function BasisCell({
   const owners = row.basisByOwner ?? [];
   const named = owners.length > 1;
   return (
-    <td className="text-muted px-4 py-2 text-right whitespace-nowrap">
+    <td className="text-muted px-3 py-1.5 text-right whitespace-nowrap">
       {owners.map((o) => {
         const key = basisEditField(field, o.ownerPersonId);
         // A saved figure below zero shows as stored, named; it counts as $0.
@@ -124,7 +124,7 @@ export function BasisTotalCell({
   const note = below.length > 0 ? figuresBelowZeroNote(below) : undefined;
   return (
     <td
-      className={`px-4 py-3 text-right ${note ? "text-amber-600" : "text-muted"}`}
+      className={`px-3 py-2 text-right ${note ? "text-amber-600" : "text-muted"}`}
       title={note}
     >
       {currencyOrDash(

@@ -59,23 +59,24 @@ export async function profilePlanAges(
   const planned = plannedJobs(jobs, asOf);
   const baseYear = asOfDate.getFullYear();
   const { status } = thisYearFilingStatus(appSettings, settings.filingStatus);
-  const { currentAge, projectionEndYear, retirementYear } = householdTimeline({
-    people: planPeople(people, { status, jobs: planned, year: baseYear }).map(
-      (p) => ({
-        personId: p.id,
-        birthYear: calendarYear(p.dateOfBirth),
-        ...settingsFor(p.id, rows),
-      }),
-    ),
-    primaryPersonId: primary.id,
-    jobs: planned,
-    baseYear,
-  });
+  const { currentAge, projectionEndYear, withdrawalsStartYear } =
+    householdTimeline({
+      people: planPeople(people, { status, jobs: planned, year: baseYear }).map(
+        (p) => ({
+          personId: p.id,
+          birthYear: calendarYear(p.dateOfBirth),
+          ...settingsFor(p.id, rows),
+        }),
+      ),
+      primaryPersonId: primary.id,
+      jobs: planned,
+      baseYear,
+    });
   return {
     asOfDate,
     currentAge,
     projectionEndYear,
-    retirementYear,
+    withdrawalsStartYear,
     inflationRate: toNumber(settings.annualInflation),
   };
 }

@@ -1,6 +1,6 @@
-/** "You added / markets" split for the Live Balance card (portfolioProcedure — transaction-level detail). */
+/** "You added / markets" split for the Live Balance card. */
 import { z } from "zod/v4";
-import { createTRPCRouter, portfolioProcedure } from "../../trpc";
+import { createTRPCRouter, protectedProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { flowsSince } from "@/lib/pure/net-worth/snapshot-flows";
 import { getTransactionCoverageStart } from "@/server/services/sync/simplefin/coverage";
@@ -27,7 +27,7 @@ export const investmentSnapshotFlowsRouter = createTRPCRouter({
    * accounts (the Live Balance change's scope), whether stored transactions
    * reach back that far, and the latest few money movements.
    */
-  computeSnapshotFlows: portfolioProcedure
+  computeSnapshotFlows: protectedProcedure
     .input(z.object({ since: z.iso.date() }))
     .query(async ({ ctx, input }) => {
       const [linked, coverageStart, rows] = await Promise.all([

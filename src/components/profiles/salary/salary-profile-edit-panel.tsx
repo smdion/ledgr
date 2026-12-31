@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { FormError } from "@/components/ui/form-error";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { FormField, FormInput } from "@/components/forms";
 import { useDraftCommit } from "@/lib/hooks/use-draft-commit";
@@ -104,9 +105,7 @@ export function ProfileEditPanel({
 
       {details.length > 0 && (
         <div>
-          <h4 className="text-label text-muted mb-2 font-semibold tracking-wide uppercase">
-            Salary &amp; Bonus
-          </h4>
+          <SectionHeading className="mb-2">Salary &amp; Bonus</SectionHeading>
           <p className="text-caption text-faint mb-2">
             A job is either in this profile (edit any field) or it isn&apos;t
             (shown as &ldquo;—&rdquo;, contributing $0) — use + Add to give it

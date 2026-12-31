@@ -99,8 +99,8 @@ export function computeTaxBucketProjection(input: {
    *  puts on each account (`IndividualAccountInput.ownerRetirementYear`),
    *  so both agree on when a still-active job ends. */
   retirementYearByPersonId?: Map<number, number>;
-  /** The plan's first retirement year (the engine's `retirementYear`). */
-  retirementYear?: number;
+  /** The plan's first retirement year, as the engine has it. */
+  withdrawalsStartYear?: number;
 }): TaxBucketProjectionResult {
   const {
     nowEntries,
@@ -114,7 +114,7 @@ export function computeTaxBucketProjection(input: {
   const point = transitionPointOf(
     projectionByYear,
     nowEntries,
-    input.retirementYear,
+    input.withdrawalsStartYear,
   );
   if (!point) {
     return {

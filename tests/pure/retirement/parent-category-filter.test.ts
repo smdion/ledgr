@@ -200,7 +200,6 @@ describe("filterYearByParentCategory", () => {
       employerMatch: 0,
       growth: 0,
       intentionalContribution: 5000,
-      overflowContribution: 0,
       rampContribution: 1000,
     };
     const yr = withSliceTotals({

@@ -26,6 +26,8 @@ import { partOwnerIds } from "@/lib/utils/part-owners";
 import { InlineText, InlineSelect } from "./contribution-accounts-inline";
 import { AccountOwnerSelect } from "./contribution-account-owner-select";
 import { asButton } from "@/components/ui/as-button";
+import { Button } from "@/components/ui/button";
+import { TextAction } from "@/components/ui/text-action";
 import {
   SubAccountRow,
   SubAccountInactiveSection,
@@ -90,7 +92,7 @@ export function AccountCard({
   /** SimpleFIN detail for this account (absent when not linked). */
   insight?: AccountInsight;
   holdings?: Holding[];
-  /** False without the portfolio permission — the section is left out. */
+  /** False until the SimpleFIN detail loads: the section is left out. */
   showLive?: boolean;
   portfolioSubs: PortfolioSub[];
   people: { id: number; name: string }[];
@@ -176,7 +178,8 @@ export function AccountCard({
     >
       {/* Header row — always visible fields */}{" "}
       <div
-        className={`hover:bg-surface-sunken flex cursor-pointer items-center gap-3 px-4 py-2.5 focus-visible:-outline-offset-2 ${isExpanded ? bgLight : "bg-surface-primary"}`}
+        // On a phone the details take a second line, so the name has the first.
+        className={`hover:bg-surface-sunken flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 focus-visible:-outline-offset-2 sm:flex-nowrap ${isExpanded ? bgLight : "bg-surface-primary"}`}
         {...asButton(onToggleExpand, isExpanded)}
       >
         {/* Color indicator */}
@@ -198,31 +201,32 @@ export function AccountCard({
             )}
           </div>
         </div>
+        <span aria-hidden="true" className="order-2 w-full sm:hidden" />
         {/* Account Type */}
-        <div className="text-muted w-20 text-center text-xs">
+        <div className="text-muted order-2 text-xs sm:order-none sm:w-20 sm:text-center">
           {cfg?.displayLabel ?? "—"}
         </div>
         {/* Balance */}
-        <div className="text-muted w-24 text-right font-mono text-xs">
+        <div className="text-muted order-2 text-xs tabular-nums sm:order-none sm:w-24 sm:text-right">
           {balance !== null ? formatCurrency(balance) : "—"}
         </div>
         {/* Owner */}
-        <div className="text-muted w-20 text-center text-xs">
+        <div className="text-muted order-2 text-xs sm:order-none sm:w-20 sm:text-center">
           {pa.partsOwner ?? ownerDisplayName(pa.ownerPersonId, people)}
         </div>
         {/* Category */}
-        <div className="text-muted w-20 text-center text-xs">
+        <div className="text-muted order-2 text-xs sm:order-none sm:w-20 sm:text-center">
           {pa.parentCategory}
         </div>
         {/* Contrib count */}
-        <div className="text-caption text-faint w-16 text-center">
+        <div className="text-caption text-faint order-2 sm:order-none sm:w-16 sm:text-center">
           {activeContributions.length > 0
             ? `${activeContributions.length} contrib${activeContributions.length > 1 ? "s" : ""}`
             : ""}{" "}
         </div>{" "}
         {/* Expand indicator */}{" "}
         <span
-          className={`text-faint text-xs transition-transform ${isExpanded ? "rotate-90" : ""}`}
+          className={`text-faint order-1 text-xs transition-transform sm:order-none ${isExpanded ? "rotate-90" : ""}`}
         >
           {" "}
           &#9654;{" "}
@@ -373,7 +377,10 @@ export function AccountCard({
                     </button>
                     {showDanger && (
                       <div className="mt-2 flex items-center gap-3">
-                        <button
+                        <Button
+                          variant={pa.isActive ? "danger-ghost" : "secondary"}
+                          size="sm"
+                          className={pa.isActive ? "border border-red-300" : ""}
                           onClick={async () => {
                             if (
                               !pa.isActive ||
@@ -384,22 +391,19 @@ export function AccountCard({
                               onPerfUpdate({ isActive: !pa.isActive });
                             }
                           }}
-                          className={`rounded border px-2.5 py-1 text-xs ${pa.isActive ? "border-red-200 text-red-500 hover:bg-red-50" : "border-green-200 text-green-600 hover:bg-green-50"}`}
                         >
-                          {" "}
-                          {pa.isActive
-                            ? "Close Account"
-                            : "Reopen Account"}{" "}
-                        </button>{" "}
+                          {pa.isActive ? "Close Account" : "Reopen Account"}
+                        </Button>
                         {onDelete && (
-                          <button
+                          <Button
+                            variant="danger-ghost"
+                            size="sm"
+                            className="border border-red-300"
                             onClick={onDelete}
-                            className="rounded border border-red-200 px-2.5 py-1 text-xs text-red-400 hover:bg-red-50 hover:text-red-600"
                           >
-                            {" "}
-                            Delete Account{" "}
-                          </button>
-                        )}{" "}
+                            Delete Account
+                          </Button>
+                        )}
                       </div>
                     )}{" "}
                   </div>{" "}
@@ -461,13 +465,12 @@ export function AccountCard({
                     <div className="pt-1">
                       {" "}
                       {!showAddSubAccount ? (
-                        <button
+                        <TextAction
+                          tone="link"
                           onClick={() => setShowAddSubAccount(true)}
-                          className="text-xs text-blue-500 hover:text-blue-700"
                         >
-                          {" "}
-                          + Add Sub-Account{" "}
-                        </button>
+                          + Add Sub-Account
+                        </TextAction>
                       ) : (
                         <AddSubAccountForm
                           institution={pa.institution}
@@ -537,15 +540,15 @@ export function AccountCard({
                 )}
                 {inactiveContributions.length > 0 && (
                   <div className="mt-2">
-                    <button
+                    <TextAction
+                      tone="muted"
                       onClick={() =>
                         setShowInactiveContributions(!showInactiveContributions)
                       }
-                      className="text-caption text-faint hover:text-secondary"
                     >
                       {showInactiveContributions ? "Hide" : "Show"}{" "}
                       {inactiveContributions.length} not funding a target
-                    </button>
+                    </TextAction>
                     {showInactiveContributions && (
                       <div className="mt-2 space-y-2">
                         {inactiveContributions.map((c) => (
@@ -580,12 +583,12 @@ export function AccountCard({
                 {onCreateContribution && (
                   <div className="pt-2">
                     {!showAddContribution ? (
-                      <button
+                      <TextAction
+                        tone="link"
                         onClick={() => setShowAddContribution(true)}
-                        className="text-xs text-blue-500 hover:text-blue-700"
                       >
                         + Add Contribution
-                      </button>
+                      </TextAction>
                     ) : (
                       <AddContributionForm
                         accountType={pa.accountType}

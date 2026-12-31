@@ -17,6 +17,7 @@ import {
   MONTH_NAMES_SHORT,
 } from "@/lib/utils/format";
 import { useTheme } from "@/lib/hooks/use-theme";
+import { CARD_TITLE } from "@/components/ui/card-title";
 import { PANEL_BOX } from "@/components/ui/panel-box";
 import { GoalProjection } from "./types";
 import { monthKey } from "@/lib/pure/savings/savings-projection";
@@ -37,7 +38,6 @@ function useChartPalette() {
   const dark = resolvedTheme === "dark";
   return {
     bg: "bg-surface-primary",
-    title: "text-primary",
     subtitle: "text-muted",
     negBadgeBg: "bg-red-50",
     negBadgeBorder: "border-red-200",
@@ -151,9 +151,7 @@ export function SavingsTrajectoryChart({
     <div className={`${p.bg} ${PANEL_BOX}`}>
       <div className="mb-3 flex items-center justify-between">
         <div>
-          <h2 className={`text-sm font-semibold ${p.title}`}>
-            Goal Trajectories
-          </h2>
+          <h2 className={CARD_TITLE}>Goal Trajectories</h2>
           <p className={`text-caption ${p.subtitle} mt-0.5`}>
             Click a fund in the legend to scroll to its detail card ·{" "}
             <span className="inline-flex items-center gap-1">

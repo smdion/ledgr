@@ -470,11 +470,12 @@ export const PROCEDURES: BaselineProcedure[] = [
   { path: "chat.getStatus" },
   { path: "chat.getSettings" },
   { path: "chat.listModels" },
-  { path: "demo.listProfiles" },
 ];
 
 /** Queries the baseline doesn't call, and why. */
 export const SKIPPED: Record<string, string> = {
+  "demo.listProfiles":
+    "answers only on a demo-only server; routers/demo-own-server.test.ts and demo-postgres.test.ts cover it",
   "settings.getOidcStatus":
     "external: fetches the OIDC issuer's discovery document",
   "settings.taxDataSync.computePreview":

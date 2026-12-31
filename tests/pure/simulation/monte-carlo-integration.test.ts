@@ -78,7 +78,7 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
       decumulationOverrides: [],
       currentAge,
       people: onePerson(AS_OF.getFullYear() - currentAge),
-      retirementYear: AS_OF.getFullYear() + 30,
+      withdrawalsStartYear: AS_OF.getFullYear() + 30,
       projectionEndYear: AS_OF.getFullYear() + 55,
       currentSalary: 150000,
       salaryGrowthRate: 0.03,
@@ -211,7 +211,7 @@ describe("monte carlo integration", () => {
     // uses for financial content that otherwise relies on
     // toMatchSnapshot() alone).
     expect(result.successRate).toBe(1);
-    expect(result.medianEndBalance).toBeCloseTo(29467479.71, 1);
+    expect(result.medianEndBalance).toBeCloseTo(29469737.69, 1);
 
     expect(extractSummary(result)).toMatchSnapshot();
   });
@@ -241,7 +241,7 @@ describe("monte carlo integration", () => {
     // around the 3% inflation-risk mean, floored at 0%, and two
     // inflation-heavy trials ran out at 87–88).
     expect(result.successRate).toBe(1);
-    expect(result.medianEndBalance).toBeCloseTo(30484847.48, 1);
+    expect(result.medianEndBalance).toBeCloseTo(30472132.91, 1);
     expect(extractSummary(result)).toMatchSnapshot();
   });
 
@@ -268,14 +268,14 @@ describe("monte carlo integration", () => {
 
     expect(result.numTrials).toBe(50);
     expect(result.successRate).toBe(1);
-    expect(result.medianEndBalance).toBeCloseTo(11600080.62, 2);
+    expect(result.medianEndBalance).toBeCloseTo(11702931.96, 2);
     expect(extractSummary(result)).toMatchSnapshot();
   });
 
   it("fixture 4: near-retirement — older person with short projection", () => {
     const engineInput = makeInput({
       currentAge: 60,
-      retirementYear: AS_OF.getFullYear() + 5,
+      withdrawalsStartYear: AS_OF.getFullYear() + 5,
       projectionEndYear: AS_OF.getFullYear() + 30,
       currentSalary: 180000,
       startingBalances: {
@@ -327,7 +327,7 @@ describe("monte carlo integration", () => {
     // Near-retirement with large balances should have high success rate
     expect(result.successRate).toBeGreaterThan(0);
     expect(result.successRate).toBe(0.94);
-    expect(result.medianEndBalance).toBeCloseTo(3451489.385, 2);
+    expect(result.medianEndBalance).toBeCloseTo(3441423.935, 2);
     expect(extractSummary(result)).toMatchSnapshot();
   });
 
@@ -336,7 +336,7 @@ describe("monte carlo integration", () => {
     // No state is kept between runs, so one seed gives identical results.
     const engineInput = makeInput({
       currentAge: 65,
-      retirementYear: AS_OF.getFullYear() + 0,
+      withdrawalsStartYear: AS_OF.getFullYear() + 0,
       projectionEndYear: AS_OF.getFullYear() + 15,
       birthYear: 1960,
       currentSalary: 0,
@@ -419,12 +419,12 @@ describe("monte carlo integration", () => {
           roth: 0,
           brokerage: 0.15,
           taxBrackets: [
-            { threshold: 0, baseWithholding: 0, rate: 0.1 },
-            { threshold: 23200, baseWithholding: 2320, rate: 0.12 },
-            { threshold: 94300, baseWithholding: 10852, rate: 0.22 },
-            { threshold: 201050, baseWithholding: 34337, rate: 0.24 },
-            { threshold: 383900, baseWithholding: 78221, rate: 0.32 },
-            { threshold: 693750, baseWithholding: 175136, rate: 0.37 },
+            { threshold: 0, baseTax: 0, rate: 0.1 },
+            { threshold: 23200, baseTax: 2320, rate: 0.12 },
+            { threshold: 94300, baseTax: 10852, rate: 0.22 },
+            { threshold: 201050, baseTax: 34337, rate: 0.24 },
+            { threshold: 383900, baseTax: 78221, rate: 0.32 },
+            { threshold: 693750, baseTax: 175136, rate: 0.37 },
           ],
           enableRothConversions: true,
           rothBracketTarget: 0.24,
@@ -468,7 +468,7 @@ describe("monte carlo integration", () => {
     const totalBalance = 1500000 + 1000000 + 300000; // 401k + IRA + brokerage
     const engineInput = makeInput({
       currentAge: 60,
-      retirementYear: AS_OF.getFullYear() + 5,
+      withdrawalsStartYear: AS_OF.getFullYear() + 5,
       projectionEndYear: AS_OF.getFullYear() + 10,
       annualExpenses: 120000,
       decumulationAnnualExpenses: 120000,
@@ -545,7 +545,7 @@ describe("monte carlo integration", () => {
     // guardrails cut real spending below the stated budget.
     const engineInput = makeInput({
       currentAge: 64,
-      retirementYear: AS_OF.getFullYear() + 1,
+      withdrawalsStartYear: AS_OF.getFullYear() + 1,
       projectionEndYear: AS_OF.getFullYear() + 31,
       currentSalary: 0,
       annualExpenses: 0, // this year, before retirement, has no budget and draws nothing

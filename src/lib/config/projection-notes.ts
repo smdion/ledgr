@@ -25,22 +25,6 @@ export type ProjectionReason =
   | { kind: "spending-raise-clamped"; read: number }
   | { kind: "return-rates-missing" }
   | { kind: "contributions-all-zero" }
-  | { kind: "account-order-missing" }
-  /** A household's cap on Roth or Traditional saving: the rest goes to the account's other side. */
-  | {
-      kind: "contribution-tax-type-cap";
-      capped: "roth" | "traditional";
-      cap: number;
-      shifted: number;
-      category: AccountCategory;
-    }
-  /** A percentage split over the account's IRS limit. */
-  | {
-      kind: "contribution-split-over";
-      category: AccountCategory;
-      over: number;
-      limit: number;
-    }
   /** Contributions `over` an IRS limit, by owner (null: a joint one): not saved. */
   | {
       kind: "contributions-over-irs-limit";

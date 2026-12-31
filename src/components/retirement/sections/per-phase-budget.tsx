@@ -9,11 +9,11 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { RETIREMENT_BUDGET_TIPS } from "@/lib/config/display-labels/retirement-help";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { Badge } from "@/components/ui/badge";
+import { TextAction } from "@/components/ui/text-action";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { strategyBudgetUse } from "@/lib/config/display-labels";
 import { retirementBudgetUse } from "@/lib/pure/retirement/strategy-spending";
 import { formatCurrency } from "@/lib/utils/format";
-import { STATUS_COLORS } from "@/lib/utils/colors";
 import type { Settings, BudgetProfileSummaries, IsEditable } from "./types";
 
 type Props = {
@@ -153,13 +153,13 @@ export function PerPhaseBudgetSection({
               isEditable={isEditable}
             />
             {decumulationExpenseOverride && (
-              <button
+              <TextAction
+                tone="danger"
                 disabled={!isEditable}
-                className={`text-caption hover:text-red-800 disabled:cursor-not-allowed disabled:opacity-50 ${STATUS_COLORS.red.text}`}
                 onClick={() => setDecumulationExpenseOverride(null)}
               >
                 clear
-              </button>
+              </TextAction>
             )}
           </div>
         </div>

@@ -17,7 +17,7 @@ export const matchWithoutPool = (specs: boolean): ProjectionInput =>
     birthYear: 1976,
     perPersonBirthYears: [1976],
     socialSecurityEntries: undefined,
-    retirementYear: 2036,
+    withdrawalsStartYear: 2036,
     projectionEndYear: 2030,
     currentSalary: 100000,
     employerMatchRateByCategory: {

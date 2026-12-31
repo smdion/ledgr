@@ -25,8 +25,13 @@ import {
   MFJ_2025_SCHEDULE,
 } from "../fixtures/engine-fixtures";
 import { onePerson } from "../../fixtures/engine-people";
-import { engineInput, type FixtureInput } from "../fixtures/engine-input";
-import { withAccountIds } from "../fixtures/engine-input";
+import { sweepOnePerson } from "../fixtures/claiming-sweep";
+import {
+  engineInput,
+  primaryBenefit,
+  withAccountIds,
+  type OneBenefit,
+} from "../fixtures/engine-input";
 
 const AS_OF = new Date("2025-03-07");
 
@@ -76,7 +81,7 @@ function makeSingleHousehold(): ProjectionInput {
       decumulationOverrides: [],
       currentAge: 62,
       people: onePerson(AS_OF.getFullYear() - 62),
-      retirementYear: AS_OF.getFullYear() + 0,
+      withdrawalsStartYear: AS_OF.getFullYear() + 0,
       projectionEndYear: AS_OF.getFullYear() + 33,
       currentSalary: 0,
       salaryGrowthRate: 0.03,
@@ -135,8 +140,6 @@ function makeSingleHousehold(): ProjectionInput {
       inflationRate: 0.025,
       returnRates: [{ label: "6%", rate: 0.06 }],
       birthYear: 1963, // age 62 in 2025 -> FRA 66y10m (1955-1959 band doesn't apply; 1960+ is 67 — 1963 is 1960+)
-      socialSecurityAnnual: 40000,
-      ssStartAge: 67,
       socialSecurityEntries: [
         {
           personId: 1,
@@ -364,152 +367,10 @@ describe("pickClaimingAge", () => {
 });
 
 describe("sweepClaimingAges", () => {
-  it("with no socialSecurityEntries (single-person household), sweeps via the scalar path instead of throwing", () => {
-    const input: ProjectionInput = {
-      ...makeSingleHousehold(),
-      socialSecurityEntries: undefined,
-    };
-    const result = sweepClaimingAges({
-      input,
-      personId: 1,
-      pia: 30000,
-      dateOfBirth: "1963-06-15",
-      ages: [62, 70],
-    });
-
-    expect(result.candidates).toHaveLength(2);
-    // Each candidate's amount matches computeAdjustedBenefit directly —
-    // proves the scalar override path (not a synthesized entries array)
-    // produced these numbers.
-    for (const candidate of result.candidates) {
-      expect(candidate.adjustedAnnualBenefit).toBeCloseTo(
-        computeAdjustedBenefit(30000, 1963, candidate.claimingAge * 12),
-        2,
-      );
-    }
-  });
-
-  it("with no socialSecurityEntries, never synthesizes one — mirrors build-engine-payload.ts's single-person scalar path exactly", () => {
-    // Regression guard for the same class of bug caught in
-    // build-engine-payload.ts (step 5): populating socialSecurityEntries
-    // for a single-person household silently activates per-person RMD
-    // tracking a real single-person projection never uses. Per-person RMD
-    // requires BOTH `rmdStartAgeByPerson.size > 0` (from
-    // socialSecurityEntries) AND `holdsRealAccount` (context.ts's
-    // gate) — makeSingleHousehold() already has owned individualAccounts,
-    // so this fixture alone exercises that second gate; adding an
-    // UNASSIGNED (ownerPersonId: undefined) pre-tax account is what
-    // actually produces a numeric difference between the two paths (an
-    // unassigned balance drops out of the per-person RMD base but not the
-    // household one) — this is the exact case build-engine-payload.ts's
-    // own comment names.
-    //
-    // This test is checked against a REAL sweepClaimingAges call (not
-    // reimplemented), and was verified to actually fail (not silently
-    // pass) against a deliberately-reintroduced bug before being kept:
-    // temporarily changing buildCandidateInput to synthesize a
-    // socialSecurityEntries array on the no-entries branch made this
-    // assertion fail, confirming it's a real regression guard, not a
-    // tautology comparing two things the test itself constructed the
-    // same way (the earlier version of this test had exactly that flaw).
-    const base = makeSingleHousehold();
-    const withUnassignedAccount: ProjectionInput = {
-      ...base,
-      socialSecurityEntries: undefined,
-      // The household-level preTax total includes the unassigned
-      // account's balance (the engine takes its starting money from the
-      // accounts), so it drops out of the per-person base only.
-      individualAccounts: withAccountIds([
-        ...(base.individualAccounts ?? []),
-        {
-          name: "Unassigned 401k",
-          category: "401k",
-          taxType: "preTax",
-          startingBalance: 200000,
-          ownerName: "Household",
-          ownerPersonId: undefined,
-          parentCategory: "Retirement",
-        },
-      ]),
-    };
-
-    const pia = 30000;
-    const birthYear = 1963;
-    const claimingAge = 62;
-    const adjustedAmount = computeAdjustedBenefit(
-      pia,
-      birthYear,
-      claimingAge * 12,
-    );
-
-    // The REAL sweep — `finalNetWorth` here is computed by the ACTUAL
-    // internal buildCandidateInput → calculateProjection pipeline, not
-    // reimplemented in this test. If buildCandidateInput's no-entries
-    // branch ever started synthesizing a socialSecurityEntries array
-    // instead of setting the scalar fields, this number would reflect
-    // THAT (buggy) computation instead.
-    const sweep = sweepClaimingAges({
-      input: withUnassignedAccount,
-      personId: 1,
-      pia,
-      dateOfBirth: `${birthYear}-06-15`,
-      ages: [claimingAge],
-    });
-    const realFinalNetWorth = sweep.candidates[0]!.finalNetWorth;
-
-    // The CORRECT expectation: production's actual single-person scalar
-    // path (build-engine-payload.ts's own construction), computed
-    // independently here via a direct calculateProjection call.
-    const expectedResult = calculateProjection({
-      ...withUnassignedAccount,
-      socialSecurityAnnual: adjustedAmount,
-      ssStartAge: claimingAge,
-    });
-    const expectedFinal =
-      expectedResult.projectionByYear[
-        expectedResult.projectionByYear.length - 1
-      ];
-    const expectedFinalNetWorth = expectedFinal?.balanceByTaxType
-      ? expectedFinal.balanceByTaxType.preTax +
-        expectedFinal.balanceByTaxType.taxFree +
-        expectedFinal.balanceByTaxType.hsa +
-        expectedFinal.balanceByTaxType.afterTax
-      : 0;
-
-    expect(realFinalNetWorth).toBeCloseTo(expectedFinalNetWorth, 2);
-  });
-
-  it("throws for a multi-person input (socialSecurityEntries present) with no buildCandidateInput supplied", () => {
-    // makeSingleHousehold() carries a (single-entry) socialSecurityEntries
-    // array — enough to exercise the guard. The default builder can't
-    // safely handle ANY entries-shaped input on its own: patching one
-    // entry in place while leaving a spouse's spousal top-up frozen is
-    // exactly the bug this guard exists to prevent (see the module
-    // docblock and ClaimingAgeSweepOptions.buildCandidateInput). A real
-    // multi-person caller (the computeSocialSecurityClaimingSweep router)
-    // must supply its own builder via buildSocialSecurityEntries.
-    const input = makeSingleHousehold();
-    expect(() =>
-      sweepClaimingAges({
-        input,
-        personId: 1,
-        pia: 30000,
-        dateOfBirth: "1963-06-15",
-      }),
-    ).toThrow(/requires an explicit buildCandidateInput/);
-  });
+  const person = { pia: 30000, dateOfBirth: "1963-06-15" };
 
   it("returns one candidate per default age (62-70 inclusive = 9)", () => {
-    const input: ProjectionInput = {
-      ...makeSingleHousehold(),
-      socialSecurityEntries: undefined,
-    };
-    const result = sweepClaimingAges({
-      input,
-      personId: 1,
-      pia: 30000,
-      dateOfBirth: "1963-06-15",
-    });
+    const result = sweepOnePerson(makeSingleHousehold(), person);
     expect(result.candidates).toHaveLength(9);
     expect(
       result.candidates.map((c) => c.claimingAge).sort((a, b) => a - b),
@@ -517,15 +378,8 @@ describe("sweepClaimingAges", () => {
   });
 
   it("each candidate's adjustedAnnualBenefit matches computeAdjustedBenefit directly (no drift between the sweep and a manual single-age run)", () => {
-    const input: ProjectionInput = {
-      ...makeSingleHousehold(),
-      socialSecurityEntries: undefined,
-    };
-    const result = sweepClaimingAges({
-      input,
-      personId: 1,
-      pia: 30000,
-      dateOfBirth: "1963-06-15",
+    const result = sweepOnePerson(makeSingleHousehold(), {
+      ...person,
       ages: [62, 67, 70],
     });
     for (const candidate of result.candidates) {
@@ -537,15 +391,8 @@ describe("sweepClaimingAges", () => {
   });
 
   it("honors a caller-supplied subset of ages", () => {
-    const input: ProjectionInput = {
-      ...makeSingleHousehold(),
-      socialSecurityEntries: undefined,
-    };
-    const result = sweepClaimingAges({
-      input,
-      personId: 1,
-      pia: 30000,
-      dateOfBirth: "1963-06-15",
+    const result = sweepOnePerson(makeSingleHousehold(), {
+      ...person,
       ages: [65, 70],
     });
     expect(
@@ -554,16 +401,7 @@ describe("sweepClaimingAges", () => {
   });
 
   it("recommends a non-null, non-depleted age for a well-funded household", () => {
-    const input: ProjectionInput = {
-      ...makeSingleHousehold(),
-      socialSecurityEntries: undefined,
-    };
-    const result = sweepClaimingAges({
-      input,
-      personId: 1,
-      pia: 30000,
-      dateOfBirth: "1963-06-15",
-    });
+    const result = sweepOnePerson(makeSingleHousehold(), person);
     expect(result.recommendedAge).not.toBeNull();
     const recommended = result.candidates.find(
       (c) => c.claimingAge === result.recommendedAge,
@@ -577,24 +415,13 @@ describe("sweepClaimingAges", () => {
     // amount. A spouse's entry here is deliberately set to a DIFFERENT
     // amount at each claiming age (spouseAmountForAge), standing in for
     // real spousal-top-up math the router computes via
-    // buildSocialSecurityEntries. If the sweep ignored the callback (fell
-    // through to the default patch-in-place builder), the spouse's
-    // benefit would be frozen at whatever the base input carried instead
-    // of tracking the swept age, and this test would still "pass" only by
-    // coincidence unless the resulting net worth actually differs — so
-    // assert the two single-age sweeps below (age 62 vs 70) produce
-    // DIFFERENT final net worth purely from the spouse-side change.
-    const base: ProjectionInput = {
-      ...makeSingleHousehold(),
-      socialSecurityEntries: undefined,
-    };
+    // buildSocialSecurityEntries. The two single-age sweeps below (age 62
+    // vs 70) must produce DIFFERENT final net worth.
+    const base = makeSingleHousehold();
     const spouseAmountForAge = (claimingAge: number) =>
       claimingAge === 62 ? 5000 : 25000;
 
-    function buildCandidateInput(
-      claimingAge: number,
-      adjustedAnnualBenefit: number,
-    ): ProjectionInput {
+    function buildCandidateInput(claimingAge: number): ProjectionInput {
       return {
         ...base,
         people: [
@@ -605,7 +432,7 @@ describe("sweepClaimingAges", () => {
           {
             personId: 1,
             personName: "Owner",
-            annualAmount: adjustedAnnualBenefit,
+            annualAmount: computeAdjustedBenefit(30000, 1963, claimingAge * 12),
             startAge: claimingAge,
             birthYear: 1963,
           },
@@ -621,18 +448,12 @@ describe("sweepClaimingAges", () => {
     }
 
     const at62 = sweepClaimingAges({
-      input: base,
-      personId: 1,
-      pia: 30000,
-      dateOfBirth: "1963-06-15",
+      ...person,
       ages: [62],
       buildCandidateInput,
     });
     const at70 = sweepClaimingAges({
-      input: base,
-      personId: 1,
-      pia: 30000,
-      dateOfBirth: "1963-06-15",
+      ...person,
       ages: [70],
       buildCandidateInput,
     });
@@ -649,8 +470,6 @@ describe("sweepClaimingAges", () => {
 });
 
 // One person's adjusted amount runs through the engine as the hand-worked figure does.
-// build-engine-payload-social-security.test.ts separately asserts socialSecurityEntries stays
-// undefined for one person, since those entries also drive per-person RMD tracking.
 describe("PIA wiring equivalence (plan §8) — engine level", () => {
   it("a PIA-derived annualAmount produces an identical projection to manually passing the same pre-computed amount", () => {
     const pia = 30000;
@@ -665,31 +484,18 @@ describe("PIA wiring equivalence (plan §8) — engine level", () => {
     const expectedAdjustedAmount = pia * 0.75;
 
     const base = makeSingleHousehold();
-    const viaFlatField: ProjectionInput = {
+    const paying = (annualAmount: number): ProjectionInput => ({
       ...base,
-      ssStartAge: claimingAge,
-      socialSecurityAnnual: expectedAdjustedAmount,
-      socialSecurityEntries: undefined,
-    };
-    // What build-engine-payload.ts's single-person PIA path does under the
-    // hood: compute the adjusted amount, then set it on the SAME scalar
-    // field — not a different code path, just a different source for the
-    // number.
+      socialSecurityEntries: primaryBenefit(base, annualAmount, claimingAge),
+    });
     const computedAmount = computeAdjustedBenefit(
       pia,
       birthYear,
       claimingAge * 12,
     );
     expect(computedAmount).toBeCloseTo(expectedAdjustedAmount, 2);
-    const viaPiaWiring: ProjectionInput = {
-      ...base,
-      ssStartAge: claimingAge,
-      socialSecurityAnnual: computedAmount,
-      socialSecurityEntries: undefined,
-    };
-
-    const resultA = calculateProjection(viaFlatField);
-    const resultB = calculateProjection(viaPiaWiring);
+    const resultA = calculateProjection(paying(expectedAdjustedAmount));
+    const resultB = calculateProjection(paying(computedAmount));
 
     expect(resultB.projectionByYear).toEqual(resultA.projectionByYear);
     expect(resultB.retirementDepletionAge).toBe(resultA.retirementDepletionAge);
@@ -701,13 +507,22 @@ describe("Social Security in the engine (COLA and its tax)", () => {
     calculateProjection(input).projectionByYear.filter(
       (y): y is EngineDecumulationYear => y.phase === "decumulation",
     );
-  const household = (
-    overrides: Partial<FixtureInput> = {},
-  ): ProjectionInput => ({
-    ...makeSingleHousehold(),
-    socialSecurityEntries: undefined,
-    ...overrides,
-  });
+  const household = ({
+    socialSecurityAnnual,
+    ssStartAge,
+    ...overrides
+  }: OneBenefit & Partial<ProjectionInput>): ProjectionInput => {
+    const base = makeSingleHousehold();
+    return {
+      ...base,
+      socialSecurityEntries: primaryBenefit(
+        base,
+        socialSecurityAnnual,
+        ssStartAge,
+      ),
+      ...overrides,
+    };
+  };
 
   it("grows with general inflation; in today's dollars it stays as entered", () => {
     const input = household({

@@ -59,7 +59,6 @@ const contrib: RawContrib = {
   autoMaximize: false,
   isActive: true,
   targetAnnual: null,
-  allocationPriority: 0,
   notes: null,
   performanceAccountId: null,
   ...overLimit,
@@ -72,7 +71,7 @@ const card = () =>
       onUpdateContribution={vi.fn()}
       _methodLabel={(m) => m}
       annualLimit={24_500}
-      employerMatchAnnual={0}
+      viewMode="projected"
     />,
   );
 
@@ -82,6 +81,7 @@ const jointCard = () =>
       <ContributionsSection
         rawContribs={[]}
         perContribData={[]}
+        viewMode="projected"
         otherJointContribs={[
           {
             id: 2,

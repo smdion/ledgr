@@ -65,30 +65,29 @@ type LiveMoney = {
   contributedThrough: ReadonlyMap<number, string>;
 };
 
-/** `seesFeeds`: the viewer holds the portfolio permission (loadRecordMoney). Read once a request for
- *  the page and its limits (loadKnownYear). */
+/** Read once a request for the page and its limits (loadKnownYear), which says what `hasEnded` is. */
 export const loadLiveContributions = (
   db: DbOrTx,
   asOf: Date,
   reads: Reads,
-  seesFeeds: boolean,
+  hasEnded = false,
 ): Promise<LiveMoney> =>
-  reads.share(`live-contributions:${calendarDateOf(asOf)}:${seesFeeds}`, () =>
-    readLiveContributions(db, asOf, reads, seesFeeds),
+  reads.share(`live-contributions:${calendarDateOf(asOf)}:${hasEnded}`, () =>
+    readLiveContributions(db, asOf, reads, hasEnded),
   );
 
 async function readLiveContributions(
   db: DbOrTx,
   asOf: Date,
   reads: Reads,
-  seesFeeds: boolean,
+  hasEnded: boolean,
 ): Promise<LiveMoney> {
   const today = calendarDateOf(asOf);
   const year = Number(today.slice(0, 4));
   const recentSince = addDays(today, -RECENT_ACTIVITY_DAYS);
   const [records, names, tracked, context, recent, contributions, jobs] =
     await Promise.all([
-      loadRecordMoney(db, year, asOf, reads, seesFeeds),
+      loadRecordMoney(db, year, asOf, reads),
       loadTrackedAccountNames(reads),
       listTrackedAccounts(reads),
       reads.load(loadFeedContext),
@@ -113,10 +112,7 @@ async function readLiveContributions(
     const feedIds = context.feeds
       .filter((f) => f.performanceAccountId === id)
       .map((f) => f.id);
-    if (
-      !seesFeeds ||
-      !sentTransactions(feedIds, context.lastTransactionDay, recentSince)
-    )
+    if (!sentTransactions(feedIds, context.lastTransactionDay, recentSince))
       return null;
     const deposits = recent.filter(
       (r) =>
@@ -152,7 +148,7 @@ async function readLiveContributions(
     const left = m
       ? [
           ...yearlyAmountsLeft(m.yearPlans, addMoney(recorded, estimated), {
-            day: today,
+            hasEnded,
             isRecorded: hasMoney(recorded),
           }).values(),
         ]

@@ -156,24 +156,58 @@ type LimitAccount = {
   bonusContrib: number;
   nonPayrollContrib: number;
   hsaCoverageType?: string | null; // behind the limit; null/absent when not set
+  endedJob?: true; // an ended job's line, or a contribution's that is switched off
 };
 
+type LimitPerson = {
+  accountTypes: readonly LimitAccount[];
+  /** Paychecks left this year, and each one's room (PersonSnapshot; null: unknown). */
+  checksLeft?: number | null;
+  checkRoom?: number | null;
+};
+
+type SummaryContributions = NonNullable<
+  Parameters<typeof buildMilestoneInput>[0]["contributions"]
+>;
+
+/** milestoneLimits of a contribution summary. */
+export function householdLimits(
+  summary: Pick<SummaryContributions, "filingStatus" | "spouses"> & {
+    people: readonly (LimitPerson & { person: { id: number; name: string } })[];
+    jointAccountTypes: readonly LimitAccount[];
+  },
+): MilestoneLimit[] {
+  return milestoneLimits(
+    summary.people.map((p) => ({
+      ...p,
+      name: p.person.name,
+      spouse: summary.spouses.includes(p.person.id),
+    })),
+    summary.jointAccountTypes,
+    summary.filingStatus,
+  );
+}
+
+/** What this year's limits can still take, over what is in and what is planned. */
+export const limitRoomLeft = (limits: readonly MilestoneLimit[]) =>
+  sumBy(limits, (l) => Math.max(0, l.limit - l.contributed));
+
 /** Contributions vs IRS limits per limit group, a person's or the household's (`isHouseholds`). Only
- *  employee money unless `matchCountsTowardLimit`; "retirement" when any is Retirement-parented. */
+ *  employee money unless `matchCountsTowardLimit`; "retirement" when any is Retirement-parented.
+ *  An ended job's money fills the limit its person still contributes to; it makes no row alone. */
 export function milestoneLimits(
-  people: readonly {
+  everyone: readonly (LimitPerson & {
     name: string;
-    accountTypes: readonly LimitAccount[];
-    /** Paychecks left this year, salary and pay periods a year (null: unknown). */
-    checksLeft?: number | null;
-    salary?: number | null;
-    periodsPerYear?: number;
     spouse: boolean; // a joint-return spouse (returnSpouses): only they share a family HSA limit
-  }[],
+  })[],
   joint: readonly LimitAccount[],
   filingStatus = "", // the household's filing status (whether an HSA limit is shared)
 ): MilestoneLimit[] {
   const rows = new Map<string, MilestoneLimit>();
+  const people = everyone.map((p) => ({
+    ...p,
+    accountTypes: currentCards(p.accountTypes),
+  }));
   const pool = people.filter((p) => p.spouse).flatMap((p) => p.accountTypes);
   /** One household limit: a joint account's, with everyone's own money in it, or the spouses'. */
   const isHouseholds = (a: LimitAccount) => {
@@ -194,15 +228,20 @@ export function milestoneLimits(
         ? false
         : null;
   type Checks = Pick<MilestoneLimit, "checksLeft" | "checkRoom">;
+  const rowKey = (who: string, limitGroup: string) => `${who}|${limitGroup}`;
+  const countedMoney = (
+    { limitMoney }: LimitAccount,
+    config: { matchCountsTowardLimit: boolean },
+  ) =>
+    config.matchCountsTowardLimit
+      ? limitMoney.contributions + limitMoney.employerMatch
+      : limitMoney.contributions;
   const add = (owner: string, a: LimitAccount, checks: Checks = {}) => {
     const config = configOf(a.categoryKey);
     if (!config || !config.irsLimitGroup) return;
     const who = isHouseholds(a) ? "Household" : owner;
-    const key = `${who}|${config.irsLimitGroup}`;
-    const { contributions, employerMatch } = a.limitMoney;
-    const contributed = config.matchCountsTowardLimit
-      ? contributions + employerMatch
-      : contributions;
+    const key = rowKey(who, config.irsLimitGroup);
+    const contributed = countedMoney(a, config);
     const retirement = isRetirementMoney(a.parentCategory);
     const limit = a.householdLimit ?? a.limit;
     const existing = rows.get(key);
@@ -228,16 +267,19 @@ export function milestoneLimits(
     }
   };
   for (const p of people) {
-    const { salary, periodsPerYear: periods, checksLeft } = p;
-    const deducted = sumBy(
-      p.accountTypes,
-      (a) => a.payrollDeductedContrib - a.bonusContrib,
-    );
-    const room = salary && periods ? (salary - deducted) / periods : null;
-    const checkRoom = room === null ? null : Math.max(0, room);
+    const { checksLeft, checkRoom } = p;
     for (const a of p.accountTypes) add(p.name, a, { checksLeft, checkRoom });
   }
   for (const a of joint) add("Household", a);
+  for (const { name, accountTypes } of everyone)
+    for (const a of accountTypes.filter((line) => line.endedJob)) {
+      const config = configOf(a.categoryKey);
+      if (!config?.irsLimitGroup) continue;
+      const row =
+        rows.get(rowKey(name, config.irsLimitGroup)) ??
+        rows.get(rowKey("Household", config.irsLimitGroup));
+      if (row) row.contributed += countedMoney(a, config);
+    }
   return [...rows.values()];
 }
 
@@ -395,6 +437,25 @@ export function matchShortfalls(
   );
 }
 
+/** The contribution summary on a full year at today's rate (`isFullYear`). */
+type FullYearSummary = {
+  people: (SavingsRatePerson & { result: unknown })[];
+  jointAccountTypes: SavingsRatePerson["accountTypes"];
+};
+
+/** The years as every rule on pay judges them: this year's pay is every job held today as if held
+ *  all year, also once the year is closed early; a past year keeps what it paid. Null with no job
+ *  today: what an ended job paid isn't a year's pay, and $0 would read as a known income. */
+export function atFullYearPay(
+  { years, asOf }: { years: readonly MilestoneYear[]; asOf: PlanStart },
+  summary: Pick<FullYearSummary, "people"> | null,
+): MilestoneYear[] {
+  const pay = householdTotalCompensation(summary?.people ?? []);
+  return years.map((y) =>
+    y.year === asOf.year ? { ...y, grossIncome: pay || null } : y,
+  );
+}
+
 /** The one place the app's figures become a MilestoneInput: the page and the dashboard read it. */
 export function buildMilestoneInput(raw: {
   inputs: {
@@ -416,15 +477,17 @@ export function buildMilestoneInput(raw: {
       person: { id: number; name: string };
       result: unknown;
       accountTypes: MilestoneAccount[];
-      /** The active job's paychecks left this year and pay periods a year. */
       checksLeft?: number;
-      periodsPerYear?: number;
+      checkRoom?: number | null;
     })[];
     jointAccountTypes: MilestoneAccount[];
     afterTaxPlans: readonly AfterTaxPlan[];
     filingStatus?: string; // with the return's `spouses`: whether an HSA limit is shared
     spouses: readonly number[];
   } | null;
+  /** The same summary on a full year at today's rate (`isFullYear`): the savings rate's, and this
+   *  year's pay in every rule. The limits and the match stay on `contributions`, this year's. */
+  fullYear: FullYearSummary | null;
   highIncomeThreshold: number;
   budgetLeft?: number | null; // savings.computeMonthlyLeft
   buyingMonths?: BuyingMonth[] | null; // investments.computeBuyingMonths
@@ -461,21 +524,20 @@ export function buildMilestoneInput(raw: {
   let retirementUnlimited: MilestoneInput["retirementUnlimited"] = null;
   let mega: MilestoneInput["megaBackdoor"] = null;
   const c = raw.contributions;
-  // The match, the limits and the mega backdoor read each person's own cards, the current jobs'.
-  const all = (c?.people ?? []).map((p) => ({
-    ...p,
-    accountTypes: currentCards(p.accountTypes),
-  }));
-  const people = all.filter((p) => p.accountTypes.length > 0);
-  const savers = countedPeople(all);
-  if (c && savers.length > 0) {
+  // The match and the mega backdoor read each person's own cards, the current jobs'.
+  const people = (c?.people ?? [])
+    .map((p) => ({ ...p, accountTypes: currentCards(p.accountTypes) }))
+    .filter((p) => p.accountTypes.length > 0);
+  const yearly = raw.fullYear;
+  const savers = countedPeople(yearly?.people ?? []);
+  if (yearly && savers.length > 0) {
     // Money Guy's fixed rules (no display switch): the full year; step 6 Retirement, 7 adds Portfolio.
     const highIncome = isHighIncomeHousehold(
-      householdTotalCompensation(c.people),
+      householdTotalCompensation(yearly.people),
       raw.highIncomeThreshold,
     );
     const saved = (excludeMatch: boolean, includePortfolio: boolean) =>
-      householdSavings(savers, c.jointAccountTypes, "projected", {
+      householdSavings(savers, yearly.jointAccountTypes, "projected", {
         excludeMatch,
         includePortfolio,
       });
@@ -495,11 +557,7 @@ export function buildMilestoneInput(raw: {
     };
   }
   if (c && people.length > 0) {
-    const named = people.map((p) => ({
-      ...p,
-      name: p.person.name,
-      spouse: c.spouses.includes(p.person.id),
-    }));
+    const named = people.map((p) => ({ ...p, name: p.person.name }));
     const accounts = people
       .flatMap((p) => p.accountTypes)
       .concat(c.jointAccountTypes);
@@ -516,7 +574,7 @@ export function buildMilestoneInput(raw: {
         .filter((plan) => plan.personId === p.person.id)
         .map((plan) => ({ owner: p.name, ...plan })),
     );
-    limits = milestoneLimits(named, c.jointAccountTypes, c.filingStatus);
+    limits = householdLimits(c);
   }
 
   let mortgage: MilestoneInput["mortgage"] = null;
@@ -541,7 +599,7 @@ export function buildMilestoneInput(raw: {
   }
 
   // Years before the records start (all zeros) say nothing: "net worth ≥ $0" would read as reached.
-  const years = inputs.years.filter(
+  const years = atFullYearPay(inputs, yearly).filter(
     (y) => y.isCurrent || y.netWorth !== 0 || y.liquid !== 0 || !!y.grossIncome,
   );
   return {

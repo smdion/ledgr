@@ -7,6 +7,7 @@ import {
   spendingRuleText,
 } from "@/server/readings/meanings/plan-settings";
 import { filingStatusLabel } from "@/lib/config/display-labels";
+import { retirementRatesText } from "@/lib/config/display-labels/growth-choice";
 import { RAISE_WORDS } from "@/lib/config/display-labels/retirement-projection";
 import { WORST_RUNS } from "@/lib/config/display-labels/simulation-runs";
 import type {
@@ -134,6 +135,7 @@ function outcomeFigures(f: F, x: Fixed): FigureId[] {
 function fixedAnswer(f: F, x: Fixed): Answer {
   const status = x.filingStatus;
   const raise = x.spendingRaise;
+  const inRetirement = retirementRatesText(x.returnInRetirement);
   return {
     basis: "fixedReturns",
     leads: false,
@@ -152,9 +154,9 @@ function fixedAnswer(f: F, x: Fixed): Answer {
         ? f.text("spendingRaise", ledgr(RAISE_WORDS.followsInflation))
         : f.rateTenths("spendingRaise", raise),
       ...(x.returnNow === null ? [] : [f.rateTenths("returnNow", x.returnNow)]),
-      ...(x.returnInRetirement === null
+      ...(inRetirement === null
         ? []
-        : [f.rateTenths("returnInRetirement", x.returnInRetirement)]),
+        : [f.text("returnInRetirement", ledgr(inRetirement))]),
       ...x.returnTable.map((r) =>
         f.rateHundredths("returnTableRow", r.rate, {
           row: ledgr(`Age ${r.age}`),

@@ -1,6 +1,7 @@
 import React from "react";
 import { trpc } from "@/lib/trpc";
 import { currencyOrDash } from "@/lib/utils/format";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import {
   Detail,
@@ -41,9 +42,7 @@ export function ProfileDetail({
   return (
     <div>
       <StoredDataNotes notes={profile.notes} />
-      <h4 className="text-label text-muted mb-2 font-semibold tracking-wide uppercase">
-        Salary &amp; Bonus
-      </h4>
+      <SectionHeading className="mb-2">Salary &amp; Bonus</SectionHeading>
       <table className="w-full border-collapse text-xs">
         <SalaryTableHead />
         <tbody>

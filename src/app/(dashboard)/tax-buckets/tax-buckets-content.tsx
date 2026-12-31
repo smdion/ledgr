@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useFocusedState } from "@/lib/hooks/use-focus";
 import { trpc } from "@/lib/trpc";
-import { useUser, hasPermission } from "@/lib/context/user-context";
+import { useUser, isAdmin } from "@/lib/context/user-context";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
@@ -21,7 +21,7 @@ import { useTaxBucketsProjection } from "./use-tax-buckets-projection";
 
 export function TaxBucketsContent() {
   const user = useUser();
-  const canEdit = hasPermission(user, "performance");
+  const canEdit = isAdmin(user);
 
   const [showBulkBasis, setShowBulkBasis] = useState(false);
   // A link to early access opens "At Retirement" (lib/config/focus-topics).
@@ -32,7 +32,7 @@ export function TaxBucketsContent() {
   const breakdown = trpc.projection.readings.getTaxBuckets.useQuery();
   const { data } = breakdown;
   // Profiles resolve as on every engine-backed page (the Plan's, else the active ones). With none,
-  // the server reads every contribution account as $0 and overflows the target to brokerage.
+  // the server reads every contribution account as $0.
   const {
     atRetirementQuery,
     updateRothBasis,
@@ -60,7 +60,7 @@ export function TaxBucketsContent() {
       <QueryBoundary
         query={breakdown}
         frame={(body) => (
-          <div className="p-4 sm:p-6">
+          <div>
             <PageHeader title="Tax buckets & basis" />
             {body}
           </div>
@@ -79,7 +79,7 @@ export function TaxBucketsContent() {
   const kpis = { fmt, household: groups?.household, view, now: data };
 
   return (
-    <div className="space-y-6 p-4 sm:p-6">
+    <div className="space-y-6">
       <TaxBucketsHeader
         canEdit={canEdit}
         dollarMode={dollarMode}

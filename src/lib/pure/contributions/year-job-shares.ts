@@ -6,7 +6,7 @@ import {
   type CapRequestHousehold,
   capEffectiveContribs,
 } from "./cap-pass";
-import { splitYearShare, withLeftThisYear } from "./cap-request";
+import { withLeftThisYear } from "./cap-request";
 import { heldInYear } from "./job-in-year";
 import type { CapJob, JobYearPay } from "./job-year-pay";
 import { lastJobBefore } from "@/lib/pure/household/job-pay";
@@ -15,10 +15,7 @@ import { jobCheckShare } from "@/lib/pure/paycheck/job-last-check";
 import { calendarYear, payCalendarDayOf } from "@/lib/utils/date";
 
 type Row = CapPassRow & {
-  targetAnnual?: string | number | null;
   yearShare?: number;
-  /** Its money in the split year: its part there, capped with the year's other parts. */
-  splitPart?: number;
   /** A job other than its person's last that ends in the retirement year stops there. */
   retirementBehavior?: "stops_at_owner_retirement";
 };
@@ -47,7 +44,6 @@ export function yearSteps<
         c.id,
         c.cappedValue,
         c.yearShare,
-        c.splitPart,
         c.retirementBehavior,
       ]),
     ]);
@@ -61,15 +57,17 @@ export function yearSteps<
  *  latest start or end, whose rows the retired years read by its own dates. */
 export function lastJobStepYear(
   jobs: readonly Pick<CapJob, "startDate" | "endDate">[],
-  retirementYear: number,
+  withdrawalsStartYear: number,
   planYear: number,
 ): number {
   const dates = jobs.flatMap((j) => [j.startDate, j.endDate ?? j.startDate]);
-  return Math.max(retirementYear, planYear, ...dates.map(calendarYear)) + 1;
+  return (
+    Math.max(withdrawalsStartYear, planYear, ...dates.map(calendarYear)) + 1
+  );
 }
 
-/** A row held for `part` of the year: its amount, match and own target at that part. A percent
- *  match is a rate on the contribution, so only its cap (a share of the year's pay) takes it. */
+/** A row held for `part` of the year: its amount and match at that part. A percent match is a rate
+ *  on the contribution, so only its cap (a share of the year's pay) takes it. */
 function atPart<R extends Row>(row: R, part: number): R {
   const of = (amount: string | number | null | undefined) =>
     amount == null ? null : Number(amount) * part;
@@ -81,7 +79,6 @@ function atPart<R extends Row>(row: R, part: number): R {
       ? row.employerMatchValue
       : of(row.employerMatchValue),
     employerMaxMatchPct: of(row.employerMaxMatchPct),
-    targetAnnual: of(row.targetAnnual),
     yearShare: part,
   };
 }
@@ -121,7 +118,7 @@ function yearJobs(
 export function capOnYearJobs<R extends Row>(
   rows: readonly R[],
   household: CapRequestHousehold & {
-    retirementYear: number;
+    withdrawalsStartYear: number;
     split?: SplitYear;
     paidByHand: readonly number[];
     /** The jobs that ended this year before today: their money is already in. */
@@ -130,11 +127,11 @@ export function capOnYearJobs<R extends Row>(
   jobs: readonly CapJob[],
   pays: readonly JobYearPay[],
 ) {
-  const { taxYear: year, asOf, retirementYear, split, ended } = household;
+  const { taxYear: year, asOf, withdrawalsStartYear, split, ended } = household;
   const planYear = asOf.getFullYear();
   const yearEnd = payCalendarDayOf(`${year}-12-31`);
   // Retirement starts in its own year, or in the plan's when that is later.
-  const retiredFrom = Math.max(retirementYear, planYear);
+  const retiredFrom = Math.max(withdrawalsStartYear, planYear);
   const isLast = (job: CapJob) =>
     lastJobBefore(
       jobs.filter((j) => j.personId === job.personId),
@@ -147,14 +144,17 @@ export function capOnYearJobs<R extends Row>(
       last.has(job) &&
       (year >= retiredFrom || household.paidByHand.includes(job.personId));
     if (!heldInYear(job, year)) return goesOn ? 1 : 0;
+    if (year === split?.year) return 1;
     // A job with no pay schedule counts by months.
     const { share } = jobCheckShare(job, job.payPeriod ?? "monthly", yearEnd);
-    if (year === planYear || year === split?.year) return share > 0 ? 1 : 0;
+    if (year === planYear) return share > 0 ? 1 : 0;
     return goesOn ? 1 : share;
   };
   // Only in the retirement year itself: a job ending in an already-retired plan's year goes on.
   const stops = (job: CapJob) =>
-    year === retirementYear && !last.has(job) && !heldInYear(job, year + 1);
+    year === withdrawalsStartYear &&
+    !last.has(job) &&
+    !heldInYear(job, year + 1);
   const shares = new Map(jobs.map((j) => [j.id, shareOf(j)]));
   const stopped = new Set(jobs.filter(stops).map((j) => j.id));
   const held = rows.flatMap((row) => {
@@ -168,7 +168,7 @@ export function capOnYearJobs<R extends Row>(
   });
   const onJobs = yearJobs(jobs, pays, shares);
   const { activeJobs, jobSalaries } = onJobs;
-  const parts = capWithSplit(held, { ...household, ...onJobs }, split);
+  const parts = capEffectiveContribs(held, { ...household, ...onJobs });
   return {
     capped:
       year === planYear
@@ -176,26 +176,4 @@ export function capOnYearJobs<R extends Row>(
         : parts,
     ...onJobs,
   };
-}
-
-/** `rows` capped (capEffectiveContribs), in the split year with each row's `splitPart`: its part
- *  there (splitYearShare), capped with the other rows at theirs. A row by work months has none. */
-export function capWithSplit<R extends Row>(
-  rows: readonly R[],
-  context: Parameters<typeof capEffectiveContribs>[1],
-  split: SplitYear | undefined,
-) {
-  const capped = capEffectiveContribs(rows, context);
-  if (context.taxYear !== split?.year) return capped;
-  const shares = rows.map((row) => splitYearShare(row, split));
-  const atParts = rows.map((row, k) => {
-    const share = shares[k];
-    return share === undefined ? row : atPart(row, share);
-  });
-  const partsCapped = capEffectiveContribs(atParts, context);
-  return capped.map((row, k) => {
-    const { cap } = partsCapped[k]!;
-    if (shares[k] === undefined || !cap) return row;
-    return { ...row, splitPart: cap.cappedAnnual };
-  });
 }

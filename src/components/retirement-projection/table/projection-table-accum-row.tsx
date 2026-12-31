@@ -33,6 +33,7 @@ import {
 } from "./column-year.model";
 import { yearNotices } from "./year-notices.model";
 import { YearNoticesBadge } from "./year-notices-badge";
+import { SpendingCells } from "./spending-cells";
 import type { ProjectionState } from "../projection-table-types";
 import {
   renderSimulationCell,
@@ -182,9 +183,7 @@ export function AccumulationRow({
           ? "bg-blue-50 font-medium"
           : hasOverride
             ? "bg-emerald-50"
-            : yr.overflowToBrokerage > 0
-              ? "bg-amber-50/50"
-              : ""
+            : ""
       }`}
     >
       <Tooltip
@@ -245,7 +244,7 @@ export function AccumulationRow({
         side="top"
       >
         <td className="text-faint px-2 py-1.5 text-right">
-          {rate.salary > 0 ? formatPercent(rate.rate, 1) : "---"}
+          {rate.salary > 0 ? formatPercent(rate.rate, 1) : "—"}
         </td>
       </Tooltip>
       {contributionView === "account" ? (
@@ -324,11 +323,11 @@ export function AccumulationRow({
               return (
                 <Tooltip key={ofCat} content={finalOfTooltip} side="top">
                   <td
-                    className={`px-2 py-1.5 text-right ${accountTextColor(ofCat)}${yr.overflowToBrokerage > 0 ? "font-medium" : ""}`}
+                    className={`px-2 py-1.5 text-right ${accountTextColor(ofCat)}`}
                   >
                     {ofEmp + ofMatch > 0
                       ? formatCurrency(deflate(ofEmp + ofMatch, yr.year))
-                      : "---"}
+                      : "—"}
                     {ofMatch > 0 && (
                       <span className="text-micro ml-px align-super text-green-700">
                         +m
@@ -367,7 +366,7 @@ export function AccumulationRow({
                 <td
                   className={`px-2 py-1.5 text-right ${taxTypeTextColor(bucket)}`}
                 >
-                  {total > 0 ? formatCurrency(deflate(total, yr.year)) : "---"}
+                  {total > 0 ? formatCurrency(deflate(total, yr.year)) : "—"}
                   {shown.match > 0 && (
                     <span className="text-micro ml-px align-super text-green-700">
                       +m
@@ -411,6 +410,7 @@ export function AccumulationRow({
           )}
         </td>
       </Tooltip>
+      <SpendingCells yearRow={yr} deflate={deflate} />
       {balanceView === "taxType" ? (
         (["preTax", "taxFree", "hsa", "afterTax"] as const)
           .filter((t) => visibleColumns.balanceTaxTypes.has(t))
@@ -538,18 +538,6 @@ export function AccumulationRow({
             <span className="text-blue-500">
               {proRateMonths(yr.proRateFraction)}
               /12 mo remaining
-            </span>
-          </Tooltip>
-        )}
-        {yr.overflowToBrokerage > 0 && (
-          <Tooltip
-            content={`Saving didn't fit its own account — ${formatCurrency(deflate(yr.overflowToBrokerage, yr.year))} routed to brokerage`}
-            side="left"
-            maxWidth={240}
-          >
-            <span className="text-amber-800">
-              ↗ {formatCurrency(deflate(yr.overflowToBrokerage, yr.year))}{" "}
-              overflow
             </span>
           </Tooltip>
         )}

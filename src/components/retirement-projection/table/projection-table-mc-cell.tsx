@@ -44,7 +44,7 @@ export function renderSimulationCell(
   } = opts;
   if (!simulationBandsByYear) return null;
   const band = simulationBandsByYear.get(yearRow.year);
-  if (!band) return <td className="text-faint px-2 py-1.5 text-right">---</td>;
+  if (!band) return <td className="text-faint px-2 py-1.5 text-right">—</td>;
   // Bands arrive in the view's dollars (simulationDollars: today's are
   // deflated per trial); deflating them here would do it twice.
   const simulationP50 = band.p50;

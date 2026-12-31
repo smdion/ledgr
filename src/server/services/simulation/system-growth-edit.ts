@@ -1,7 +1,7 @@
 /**
  * The household-wide part of the growth model as Settings reads and edits it: the three system
  * glide paths, each with a way back to the published one. Each write checks the read's revision
- * under a row lock and replaces the rows whole.
+ * and replaces the rows whole, in one transaction.
  */
 import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";

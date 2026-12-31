@@ -1,4 +1,5 @@
 import type { SimulationInputs } from "./mc-simulation-types";
+import { TextAction } from "@/components/ui/text-action";
 import { anchorRateRow } from "@/lib/config/display-labels/simulation";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { strategyBudgetUse } from "@/lib/config/display-labels";
@@ -77,25 +78,25 @@ export function InflationRiskRow({
             className="text-caption w-12 rounded border px-0.5 py-0.5 text-center focus:border-blue-400 focus:outline-none"
           />
           <span className="text-faint text-caption">%</span>
-          <button
-            type="button"
+          <TextAction
+            tone="link"
             onClick={() => {
               onInflationRiskChange?.(
                 rateNumberToStore(parseFloat(draftInflationStdDev)),
               );
               setEditingInflation(false);
             }}
-            className="text-micro ml-0.5 text-blue-600 underline"
+            className="ml-0.5"
           >
             OK
-          </button>
-          <button
-            type="button"
+          </TextAction>
+          <TextAction
+            tone="muted"
             onClick={() => setEditingInflation(false)}
-            className="text-micro text-faint underline"
+            aria-label="Cancel"
           >
             ✕
-          </button>
+          </TextAction>
         </div>
       ) : (
         <div className="flex items-center gap-1">
@@ -105,16 +106,15 @@ export function InflationRiskRow({
             tip={`Your inflation rate, varied in each trial by this standard deviation a year. Your Spending raise moves with it: ${simulationRaiseText(inputs)}. Set the rates themselves on Profiles → Retirement.${onInflationRiskChange ? " Here you set only the spread." : ""} Each trial runs at its own average, and its today's dollars use its own inflation. Typical spread: about 1%.`}
           />
           {onInflationRiskChange && (
-            <button
-              type="button"
+            <TextAction
+              tone="link"
               onClick={() => {
                 setDraftInflationStdDev((spread * 100).toFixed(1));
                 setEditingInflation(true);
               }}
-              className="text-micro text-blue-500 underline hover:text-blue-700"
             >
               edit
-            </button>
+            </TextAction>
           )}
         </div>
       )}

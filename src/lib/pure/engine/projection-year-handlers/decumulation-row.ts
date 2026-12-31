@@ -10,7 +10,6 @@ import type { IrmaaCharge } from "./irmaa-charge";
 import type { closeDecumulationYear } from "./year-end";
 import type { RepricedFlow } from "./conversion-year-reprice";
 import { shareOfYearReturn } from "./stated-need";
-import type { decumulationPortfolioContributions } from "./portfolio-contributions";
 import type {
   DecumulationYear,
   ProjectionContext,
@@ -31,9 +30,7 @@ export function decumulationYearRow(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   thisYear: DecumulationYear,
-  flow: RepricedFlow & {
-    contributions: ReturnType<typeof decumulationPortfolioContributions>;
-  },
+  flow: RepricedFlow,
   parts: DecumulationRowParts,
 ): EngineDecumulationYear {
   const { balances, accountBalance } = state;
@@ -48,7 +45,7 @@ export function decumulationYearRow(
     flow.route;
   const { totalWithdrawal, totalRothWithdrawal, totalTraditionalWithdrawal } =
     flow.rmd;
-  const { rmdDivisor, ownerRmd, rmdOverrodeRouting } = flow.rmd;
+  const { rmdDivisor, rmdOverrodeRouting } = flow.rmd;
   const { rmdShortfallAmount, rmdAmount } = flow.rmd;
   const { penaltyCost, ssTaxCost, grossUpFactor } = flow.parts;
   const { rothConversionAmount, rothConversionTaxCost } = flow.conversion;
@@ -77,10 +74,7 @@ export function decumulationYearRow(
     amountFromBalance: thisYear.setup.amountFromBalance,
     budgetOnlyExpenses: roundToCents(state.budgetOnlyExpenses * spendingShare),
     ...thisYear.setup.source,
-    brokerageContribution: flow.contributions.decumBrokerageContribution,
-    brokerageRampContribution: flow.contributions.decumRampAmount,
     targetWithdrawal,
-    grossedUpNeed: flow.need.recurring.taxEstimate.grossedUpNeed,
     config: { ...config, lumpSums: landed },
     ...(lumpSums.toNeed > 0 ? { lumpSumToSpending: lumpSums.toNeed } : {}),
     slots,
@@ -93,7 +87,8 @@ export function decumulationYearRow(
       totalWithdrawal > 0 ? (taxCost - ssTaxCost) / totalWithdrawal : 0,
     ssTaxCost,
     ssIncome,
-    ssIncomeByPerson,
+    ssIncomeByPerson:
+      ssIncomeByPerson.length > 1 ? ssIncomeByPerson : undefined,
     ...pay.onRow,
     afterTaxNeed,
     grossUpFactor,
@@ -125,9 +120,6 @@ export function decumulationYearRow(
     priorYearEndTradBalance: thisYear.priorYearEndTradBalance,
     rmdOverrodeRouting,
     rmdShortfallAmount,
-    ...(ownerRmd && ownerRmd.rmdReassignedAmount > 0
-      ? { rmdReassignedAmount: ownerRmd.rmdReassignedAmount }
-      : {}),
     ...parts.settle,
     taxableSS: taxableSSWithConversion,
     ltcgRate: postConversionLtcgRate,

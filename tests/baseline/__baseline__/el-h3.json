@@ -31,7 +31,11 @@
   "The year: deductions before tax": null,
   "The year: deductions after tax": null,
   "The year: take-home": null,
-  "The year: other jobs' withholding": {"Harper":0,"Sage":0},
+  "Projected: deductions before tax": null,
+  "Projected: take-home": null,
+  "So far: withholding": null,
+  "So far: take-home": null,
+  "Projected federal tax": null,
   "Household gross": null,
   "Household bonus": null,
   "Household take-home from regular checks": null,
@@ -273,7 +277,6 @@
   "Employer match": null,
   "Contributions to Roth": null,
   "Contributions to Traditional": null,
-  "Contributions over a limit, to brokerage": null,
   "Spending before retirement": null,
   "Need before withdrawals start": null,
   "Drawn before withdrawals start": null,
@@ -360,9 +363,6 @@
    "Harper 401k (Plan Co 401(k)), Harper, preTax, Retirement": {"2026":0,"2027":0,"2028":0,"2029":0,"2030":0,"2031":0,"2032":0,"2033":0,"2034":0,"2035":0,"2036":0,"2037":0},
    "Sage IRA (Index Funds IRA), Sage, preTax, Retirement": {"2026":0,"2027":0,"2028":0,"2029":0,"2030":0,"2031":0,"2032":0,"2033":0,"2034":0,"2035":0,"2036":0,"2037":0},
    "Harper IRA (Index Funds IRA), Harper, taxFree, Retirement": {"2026":0,"2027":0,"2028":0,"2029":0,"2030":0,"2031":0,"2032":0,"2033":0,"2034":0,"2035":0,"2036":0,"2037":0},
-   "Retirement brokerage (projected), no owner, afterTax, Retirement": {"2027":0,"2028":0,"2029":0,"2030":0,"2031":0,"2032":0,"2033":0,"2034":0,"2035":0,"2036":0,"2037":0}
-  },
-  "By account: contributed from over a limit": {
    "Retirement brokerage (projected), no owner, afterTax, Retirement": {"2027":0,"2028":0,"2029":0,"2030":0,"2031":0,"2032":0,"2033":0,"2034":0,"2035":0,"2036":0,"2037":0}
   },
   "By account: employer match": {

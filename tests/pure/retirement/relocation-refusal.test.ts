@@ -4,8 +4,8 @@ import { describe, expect, it } from "vitest";
 import { relocationRefusal } from "@/lib/pure/retirement/relocation-refusal";
 import type { RelocationLargePurchase } from "@/lib/pure/retirement/relocation.types";
 
-const plan = { yearZero: 2026, retirementYear: 2050 };
-const retired = { yearZero: 2026, retirementYear: 2020 };
+const plan = { yearZero: 2026, withdrawalsStartYear: 2050 };
+const retired = { yearZero: 2026, withdrawalsStartYear: 2020 };
 const car: RelocationLargePurchase = {
   name: "Car",
   purchasePrice: 30_000,
@@ -35,14 +35,14 @@ describe("relocationRefusal", () => {
     expect(refusal(2026, [], retired)).toBeNull();
     expect(refusal(2028, [], retired)).toBeNull();
     // Retiring next year is still working: this year is the last one it takes.
-    const lastYear = { yearZero: 2026, retirementYear: 2027 };
+    const lastYear = { yearZero: 2026, withdrawalsStartYear: 2027 };
     expect(refusal(2026, [], lastYear)).toBeNull();
     expect(refusal(2028, [], lastYear)).toMatchObject({ latestYear: 2026 });
   });
 
   it("with no Retirement Profile there is no retirement year to pass", () => {
     expect(
-      refusal(2090, [], { yearZero: 2026, retirementYear: null }),
+      refusal(2090, [], { yearZero: 2026, withdrawalsStartYear: null }),
     ).toBeNull();
   });
 

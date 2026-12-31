@@ -2,14 +2,13 @@ import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
 import { writtenRow } from "@/server/data/written-row";
 import { eq, inArray } from "drizzle-orm";
-import { performanceProcedure } from "../../trpc";
+import { adminProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import { toNumber } from "@/lib/utils/numbers";
 import {
   captureYearRollups,
   editAnnualRow,
-  lockPerformanceYear,
   syncYearRollups,
 } from "@/server/services/performance/performance-rollups";
 import { loadPerformanceChecks } from "@/server/services/performance/performance-checks";
@@ -77,10 +76,10 @@ const accountUpdateInput = z.object({
 
 export const yearRecordProcedures = {
   /**
-   * Edit a year's category totals row (no lifetime fields) via editAnnualRow, under the year's lock;
+   * Edit a year's category totals row (no lifetime fields) via editAnnualRow;
    * a finalized row carries to Portfolio and later lifetimes, as an account edit does. Stamps the performance date. Refuses a row that isn't stored and a rollup row.
    */
-  updateAnnual: performanceProcedure
+  updateAnnual: adminProcedure
     .input(
       annualUpdateInput.superRefine(fitsColumnsOf(schema.annualPerformance)),
     )
@@ -90,14 +89,6 @@ export const yearRecordProcedures = {
       if (Object.keys(updates).length === 0) return { ok: true };
 
       await ctx.db.transaction(async (tx) => {
-        const [located] = await tx
-          .select({ year: schema.annualPerformance.year })
-          .from(schema.annualPerformance)
-          .where(eq(schema.annualPerformance.id, id));
-        if (!located) throw rowGone();
-        // The year's lock before the read the edit's change starts from, so a
-        // concurrent rebuild of the year can't rewrite the row between the steps.
-        await lockPerformanceYear(tx, located.year);
         const [before] = await tx
           .select()
           .from(schema.annualPerformance)
@@ -115,7 +106,7 @@ export const yearRecordProcedures = {
    * Edit one account row via editAccountRow (rows stay balanced, rollups follow).
    * `chainNextYear` moves next year's beginning; `dryRun` returns changes, writes nothing.
    */
-  updateAccount: performanceProcedure
+  updateAccount: adminProcedure
     .input(
       accountUpdateInput
         .extend({
@@ -170,7 +161,7 @@ export const yearRecordProcedures = {
    * (each with a reason; the check returns when the gap differs from the accepted one).
    * Not a figure change: the performance timestamp doesn't move.
    */
-  annotateAccount: performanceProcedure
+  annotateAccount: adminProcedure
     .input(
       z.object({
         id: zId,
@@ -232,7 +223,7 @@ export const yearRecordProcedures = {
    * Used by the Update Performance form to save all flow fields in one pass.
    * Annual rollups are recomputed automatically by computeSummary on next query.
    */
-  batchUpdateAccounts: performanceProcedure
+  batchUpdateAccounts: adminProcedure
     .input(
       z.object({
         accounts: z.array(
@@ -273,8 +264,7 @@ export const yearRecordProcedures = {
           )
           .orderBy(schema.accountPerformance.year);
         const before = [];
-        // One at a time on the transaction's connection, years ascending
-        // (each capture takes its year's lock).
+        // One at a time on the transaction's connection.
         for (const { year } of years)
           before.push(await captureYearRollups(tx, year));
         const stored = await tx

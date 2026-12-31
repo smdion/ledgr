@@ -5,9 +5,10 @@ import { BOOT_ADMIN } from "./boot-admin";
  * A fresh self-hosted install, start to finish: the real image booted from
  * the sample compose on an empty volume (scripts/ci-image-boot.sh, once for
  * SQLite and once for PostgreSQL), no DEMO_ONLY, no Authentik. The first
- * visit is sent to /login, which offers creating the first local admin;
- * that account signs in, the onboarding wizard ends on a first answer, and
- * a second browser then signs in with the same account.
+ * visit is sent to /login, which offers creating the first local admin with
+ * the setup code from the container's log (E2E_SETUP_CODE); that account
+ * signs in, the onboarding wizard ends on a first answer, and a second
+ * browser then signs in with the same account.
  *
  * Runs only when E2E_FIRST_RUN=true, against PLAYWRIGHT_BASE_URL: it needs
  * an install with no admin and no people, which CI's DEMO_ONLY E2E run
@@ -51,13 +52,23 @@ test.describe("First run on an empty install", () => {
       }),
     ).toBeVisible();
 
+    const setupCode = page.getByLabel("Setup code", { exact: true });
+    const create = page.getByRole("button", {
+      name: "Create admin and sign in",
+    });
+    await setupCode.fill("0000-0000-0000-0000");
     await page.getByLabel("Name", { exact: true }).fill(ADMIN.name);
     await page.getByLabel("Email", { exact: true }).fill(ADMIN.email);
     await page.getByLabel("Password", { exact: true }).fill(ADMIN.password);
     await page.getByLabel("Confirm password").fill(ADMIN.password);
-    await page
-      .getByRole("button", { name: "Create admin and sign in" })
-      .click();
+    await create.click();
+    // Said on the form and, as every failed save is, in a notification.
+    await expect(
+      page.getByText(/That isn't the setup code/).first(),
+    ).toBeVisible();
+
+    await setupCode.fill(process.env.E2E_SETUP_CODE ?? "");
+    await create.click();
 
     // Signed in: the dashboard opens the onboarding wizard. The admin
     // exists now, so the wizard has no Admin step.

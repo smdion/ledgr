@@ -32,7 +32,6 @@ export const STRESS_SCENARIO_DESCRIPTIONS = {
 
 /** Each Projection Health callout's heading, by its kind, in the card's order. */
 export const PLAN_HEALTH_HEADINGS = {
-  contributionOrder: "Contribution order",
   glidePath: "Glide path",
   assumptions: "Assumptions",
 } as const;
@@ -223,6 +222,14 @@ export const PROFILE_PANEL_LABELS = {
     inflation:
       "Prices rise this much a year: spending, tax brackets and Social Security grow with it. A Spending raise replaces it for the Retirement budget. The Simulation draws each year's rate around it.",
   },
+} as const;
+
+/** The line under the headline cards that says what the page shows, and its button. `snapshot`
+ *  names the page's Portfolio Snapshot picker too. */
+export const SHOWING_LINE_LABELS = {
+  name: "What the page is showing",
+  snapshot: "Portfolio Snapshot",
+  adjust: "Adjust",
 } as const;
 
 /** The fixed-return Projection's name, beside the Simulation's: every screen, note and chat

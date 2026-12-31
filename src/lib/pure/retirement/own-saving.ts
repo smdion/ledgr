@@ -11,7 +11,7 @@ export function ownSaving(
   return part.contribution - (part.rampContribution ?? 0);
 }
 
-/** All it took in: its contribution (own saving, overflow and the ramp) and
+/** All it took in: its contribution (own saving and the ramp) and
  *  its match. Works for a row and for a slice total. */
 export function partMoneyIn(
   part: Pick<IndividualAccountYearBalance, "contribution" | "employerMatch">,

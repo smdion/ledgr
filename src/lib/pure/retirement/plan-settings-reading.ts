@@ -10,12 +10,14 @@ import {
   runningStrategyKey,
 } from "@/lib/config/stored-withdrawal-strategy";
 import type { ProjectionResult } from "@/lib/pure/engine/types/index";
+import { typedRetirementYear } from "@/lib/pure/household/household-timeline";
 import { runDeflator, type PlanPrices } from "@/lib/pure/simulation/dollars";
 import { clampPostRetirementRaise } from "@/lib/pure/simulation/inflation-rate";
 import type {
   ProjectionNotConfigured,
   SimulationNotConfigured,
 } from "@/lib/pure/simulation/not-configured";
+import type { RateStretch } from "@/lib/pure/simulation/return-rate-breakpoints";
 import { roundToCents } from "@/lib/utils/math";
 import { toNumberOrNull } from "@/lib/utils/numbers";
 import { planYear, type PlanPerson } from "@/lib/utils/plan-year";
@@ -58,7 +60,7 @@ export type PlanSettingsBaseline = {
       perPersonSettings: readonly Person[];
       returnRates: {
         currentRate: number | null;
-        postRetirementRate: number | null;
+        postRetirementRates: readonly RateStretch[];
         schedule: readonly { age: number; rate: number }[];
       };
     }
@@ -204,8 +206,7 @@ export function planSettingsReadingOf(
       withdrawalsStart: planYear(settings.retirementYear, people),
       people: people.map((p) => ({
         name: p.name,
-        // As householdTimeline's retirementYearByPerson.
-        retires: planYear(p.birthYear + p.retirementAge, people),
+        retires: planYear(typedRetirementYear(p), people),
         salaryRaise: toNumberOrNull(p.salaryAnnualIncrease),
       })),
       inflation,
@@ -215,7 +216,7 @@ export function planSettingsReadingOf(
           ? ("inflation" as const)
           : clampPostRetirementRaise(raise),
       returnNow: returnRates.currentRate,
-      returnInRetirement: returnRates.postRetirementRate,
+      returnInRetirement: returnRates.postRetirementRates,
       returnTable: returnRates.schedule,
       firstYearRate: yearOneRate(result),
       strategy: {

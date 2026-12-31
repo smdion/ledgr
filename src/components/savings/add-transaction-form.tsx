@@ -88,20 +88,12 @@ export function AddTransactionForm({
         </div>
       </div>
       <div className="mt-3 flex gap-2">
-        <Button
-          size="sm"
-          onClick={onAddTx}
-          disabled={createTxPending}
-          className="!font-normal"
-        >
+        <Button size="sm" onClick={onAddTx} disabled={createTxPending}>
           {createTxPending ? "Saving..." : "Add"}
         </Button>
-        <button
-          onClick={onCancel}
-          className="text-faint hover:bg-surface-elevated rounded border px-3 py-1 text-sm"
-        >
+        <Button variant="secondary" size="sm" onClick={onCancel}>
           Cancel
-        </button>
+        </Button>
       </div>
     </div>
   );

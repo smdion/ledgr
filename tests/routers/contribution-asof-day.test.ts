@@ -9,7 +9,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import {
   createTestCallerFor,
-  createViewerSessionWithPermissions,
+  viewerSession,
   seedAppSetting,
   seedContributionProfile,
   seedJob,
@@ -41,7 +41,7 @@ describe("contributions: the as-of is the household's calendar day", () => {
   beforeAll(async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-08-07T12:00:00Z"));
-    ctx = await createTestCaller(createViewerSessionWithPermissions([]));
+    ctx = await createTestCaller(viewerSession);
     const { db } = ctx;
     const alex = await seedPerson(db, "Alex Example", "1985-06-10");
     const jobId = seedJob(db, alex, {

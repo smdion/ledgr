@@ -8,7 +8,13 @@
 
 import { useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
-import { hasPermission, isAdmin, useUser } from "@/lib/context/user-context";
+import { useScenario } from "@/lib/context/scenario-context";
+import { isAdmin, useUser } from "@/lib/context/user-context";
+import {
+  countedPeople,
+  employerMatchIn,
+  householdSavings,
+} from "@/lib/pure/contributions/savings-rate";
 import { toast } from "@/lib/hooks/use-toast";
 import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
 import { useActiveSalaryProfile } from "@/lib/hooks/use-active-salary-profile";
@@ -17,6 +23,9 @@ import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
 import { PROJECTION_DEBOUNCE_MS } from "@/lib/constants";
 import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
 import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
+import { keptExtraPaychecks } from "@/lib/pure/paycheck/extra-paycheck-pay";
+import { currentMonthKey } from "@/lib/utils/date-keys";
+import { useToday } from "@/lib/hooks/use-today";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { usePaycheckPersonViews } from "@/lib/hooks/use-paycheck-person-views";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
@@ -36,18 +45,8 @@ import { WhatIfSavingsStep } from "./what-if-savings-step";
 import { WhatIfSaveActions } from "./what-if-save-actions";
 import { WhatIfMakeRealPanel } from "./what-if-make-real-panel";
 
-export function WhatIfTab({
-  canDuplicateProfile,
-  canCreatePlan,
-}: {
-  /** `hasPermission(user, "budget")` — same gate as budget.createProfile. */
-  canDuplicateProfile: boolean;
-  /** `hasPermission(user, "scenario")` — a DIFFERENT permission from the
-   *  Budget page's own gate; settings.scenarios.create is scenarioProcedure,
-   *  so a budget-only user must not see a button that would 403. */
-  canCreatePlan: boolean;
-}) {
-  const user = useUser();
+export function WhatIfTab() {
+  const canSave = isAdmin(useUser());
   const utils = trpc.useUtils();
 
   // ── Profile lists + defaults (the active profiles) ──
@@ -99,7 +98,14 @@ export function WhatIfTab({
   const [taxYear, setTaxYear] = useState<number | undefined>(undefined);
 
   // ── Paycheck panel ──
-  const { views, isLoading, rawData } = usePaycheckPersonViews({
+  const { viewMode } = useScenario();
+  // Year to date is what was really paid in the picked year: the active profiles, with no edits.
+  const real = usePaycheckPersonViews({
+    contributionProfileId: defaultContributionId,
+    salaryProfileId: defaultSalaryId,
+    taxYearOverride: taxYear,
+  });
+  const whatIf = usePaycheckPersonViews({
     contributionProfileId: contribId,
     salaryProfileId: salaryId,
     taxYearOverride: taxYear,
@@ -109,6 +115,9 @@ export function WhatIfTab({
     sandboxContribActiveFields: sandbox.sandboxContribActiveFields,
     sandboxContribAdditions: sandbox.sandboxContribAdditions,
   });
+  const { views, isLoading, rawData } = whatIf;
+  const shown = viewMode === "ytd" ? real : whatIf;
+  const { contributions } = shown;
 
   // ── Budget panel ──
   // The tab's picks, else the active ids (null while loading = none).
@@ -207,12 +216,14 @@ export function WhatIfTab({
     netMonthlyIncome != null && budgetTotal != null
       ? netMonthlyIncome - budgetTotal
       : null;
-  // Extra-paycheck adjustment for the real current month, independent of the
-  // selected column. A separate annotation; never folded into income or leftover.
-  const budgetIncomeAdjustmentThisMonth =
-    budgetData && "budgetIncomeAdjustmentThisMonth" in budgetData
-      ? budgetData.budgetIncomeAdjustmentThisMonth
-      : null;
+  // The extra paychecks this real month holds, whatever is picked here. A
+  // separate annotation; never folded into income or leftover.
+  const { data: extraPaycheckJobs } =
+    trpc.savings.extraPaycheckRouting.list.useQuery();
+  const thisMonth = currentMonthKey(useToday());
+  const budgetIncomeAdjustmentThisMonth = extraPaycheckJobs
+    ? keptExtraPaychecks(extraPaycheckJobs, thisMonth)
+    : null;
 
   // ── Sandbox-local Budget table wiring (amounts-only, no live mutation) ──
   const sentinelRef = useRef<HTMLTableRowElement>(null);
@@ -289,19 +300,17 @@ export function WhatIfTab({
   const salaryProfileName =
     salaryProfiles?.find((p) => p.id === salaryId)?.name ?? null;
 
-  // Callout showing the picked Contribution Profile's effect, from the
-  // perContribData usePaycheckPersonViews already resolved.
+  // The household's year in the header's view, as Contributions totals it.
   const contributionTotals = useMemo(() => {
-    let annual = 0;
-    let match = 0;
-    for (const v of views) {
-      for (const c of v.perContribData) {
-        annual += c.annualAmount;
-        match += c.employerMatchAnnual;
-      }
-    }
-    return { annual, match };
-  }, [views]);
+    if (!contributions) return null;
+    const { people, jointAccountTypes } = contributions;
+    const savings = (excludeMatch: boolean) =>
+      householdSavings(countedPeople(people), jointAccountTypes, viewMode, {
+        excludeMatch,
+      });
+    const own = savings(true);
+    return { own: own.total, match: employerMatchIn(savings(false), own) };
+  }, [contributions, viewMode]);
 
   const editedAmountCount = sandbox.budgetDrafts.size;
   const duplicateLabel = duplicateProfile.isPending
@@ -351,6 +360,9 @@ export function WhatIfTab({
         salaryProfileName={salaryProfileName}
         sandbox={sandbox}
         views={views}
+        shownPay={shown.views}
+        viewMode={viewMode}
+        pickedYear={taxYear}
       />
 
       {/* ── Step 2: Contribution accounts + deductions — both resolve via
@@ -358,14 +370,12 @@ export function WhatIfTab({
           amount of its own, see DESIGN.md's Salary Profile layer section) ── */}
       <WhatIfContributionsStep
         contributionProfileName={contributionProfileName}
-        contribTotals={contributionTotals}
+        contributionTotals={contributionTotals}
+        viewMode={viewMode}
+        pickedYear={taxYear}
         makeRealPendingId={makeReal.pendingId}
-        onMakeAccountReal={isAdmin(user) ? makeReal.startAccount : undefined}
-        onMakeDeductionReal={
-          hasPermission(user, "contributionProfile")
-            ? makeReal.makeDeductionReal
-            : undefined
-        }
+        onMakeAccountReal={canSave ? makeReal.startAccount : undefined}
+        onMakeDeductionReal={canSave ? makeReal.makeDeductionReal : undefined}
         paycheckLoading={isLoading}
         sandbox={sandbox}
         views={views}
@@ -409,8 +419,7 @@ export function WhatIfTab({
       <WhatIfSaveActions
         budgetId={budgetId}
         budgetProfileName={budgetProfileName}
-        canCreatePlan={canCreatePlan}
-        canDuplicateProfile={canDuplicateProfile}
+        canSave={canSave}
         createPlan={createPlan}
         duplicateLabel={duplicateLabel}
         duplicateName={duplicateName}

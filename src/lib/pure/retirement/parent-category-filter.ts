@@ -46,7 +46,7 @@ export function filterYearByParentCategory(
   };
   if (yearRow.phase !== "decumulation") {
     // Contributions rebuilt from what the kept accounts received (the engine
-    // routes per category). Routing flags (caps, remaining space, overflow)
+    // routes per category). Limit flags (at the limit, remaining space)
     // stay household-wide, as for withdrawals below.
     return {
       ...yearRow,

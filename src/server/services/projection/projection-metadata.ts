@@ -6,6 +6,7 @@ import { planStartOf } from "@/lib/pure/household/household-timeline";
 import { jobYearsNote } from "@/lib/pure/household/profiles";
 import {
   accumulationAverageRate,
+  rateStretches,
   returnRateAtAge,
 } from "@/lib/pure/simulation/return-rate-breakpoints";
 import { toNumber } from "@/lib/utils/numbers";
@@ -40,23 +41,20 @@ function pickStrategyParamColumns<
 }
 
 /** The plan's settings as the Profile settings band reads and writes them. */
-export function projectionSettings(payload: Payload) {
-  const {
-    settings,
-    planWithdrawalsStartAge,
-    planEndAge,
-    baseEngineInput,
-    filingStatus,
-    distributionTaxRates,
-    householdPerson,
-  } = payload;
+export function projectionSettings({
+  baseEngineInput,
+  household,
+  plan,
+}: Payload) {
+  const { planWithdrawalsStartAge, planEndAge, householdPerson } = household;
+  const { settings, filingStatus, distributionTaxRates } = plan;
   const savedRouting = knownSavedRouting(settings);
   return {
     // The plan's ages, on the same scale as each row's age. Not anyone's
     // setting: the household person's are ownRetirementAge / ownEndAge.
     retirementAge: planWithdrawalsStartAge,
     endAge: planEndAge,
-    retirementYear: baseEngineInput.retirementYear,
+    retirementYear: baseEngineInput.withdrawalsStartYear,
     ownRetirementAge: householdPerson.retirementAge,
     ownEndAge: householdPerson.endAge,
     annualInflation: settings.annualInflation,
@@ -76,10 +74,9 @@ export function projectionSettings(payload: Payload) {
     // Client writes scope back to the profile these values came from, not the
     // globally-active one (see retirementSettings.upsert).
     profileId: settings.profileId,
-    returnAfterRetirement: settings.returnAfterRetirement,
     salaryCap: settings.salaryCap,
     // The viewed profile's FI rate (the FI target's), as a number.
-    fiRate: payload.fiRate,
+    fiRate: plan.fiRate,
     taxMultiplier: settings.taxMultiplier,
     rothBracketTarget: settings.rothBracketTarget,
     enableRothConversions: settings.enableRothConversions,
@@ -107,9 +104,15 @@ export function projectionSettings(payload: Payload) {
 
 /** The return-rate schedule by age, and its rates at and around retirement. */
 export function returnRateSummary(
-  relevantReturnRates: Payload["relevantReturnRates"],
-  currentAge: number,
-  planWithdrawalsStartAge: number,
+  relevantReturnRates: Payload["plan"]["relevantReturnRates"],
+  {
+    age: currentAge,
+    planWithdrawalsStartAge,
+    planEndAge,
+  }: Pick<
+    Payload["household"],
+    "age" | "planWithdrawalsStartAge" | "planEndAge"
+  >,
 ) {
   const schedule = relevantReturnRates.map((r) => {
     const ageMatch = r.label.match(/(\d+)/);
@@ -118,9 +121,16 @@ export function returnRateSummary(
   // The rate the engine uses at an age: the last row at or before it.
   const rows = schedule.map((r) => [r.age, r.rate] as const);
   return {
+    currentAge,
     currentRate: schedule[0]?.rate ?? null,
     retirementRate: returnRateAtAge(rows, planWithdrawalsStartAge),
-    postRetirementRate: returnRateAtAge(rows, planWithdrawalsStartAge + 1),
+    /** From the year after withdrawals start, or today's once that is past, to the plan's end:
+     *  empty with no rate. */
+    postRetirementRates: rateStretches(
+      rows,
+      Math.max(currentAge, planWithdrawalsStartAge + 1),
+      planEndAge,
+    ),
     /** Null with no rate before retirement: missing, never a made-up rate. */
     avgAccumulation: accumulationAverageRate(
       relevantReturnRates,
@@ -134,38 +144,9 @@ export function returnRateSummary(
 /** Everything in a projection response but the engine result, from a
  *  built run (ready or notConfigured). */
 export function projectionMetadata(data: Run["data"], payload: Payload) {
-  const {
-    primaryPerson,
-    people,
-    today,
-    age,
-    planWithdrawalsStartAge,
-    totalCompensation,
-    portfolioByTaxType,
-    portfolioByTaxTypeByParentCat,
-    portfolioByAccount,
-    accountBreakdownByCategory,
-    contribByCategory,
-    employerMatchByCategory,
-    salaryByPerson,
-    salaryOverrideRows,
-    budgetOverrideRows,
-    perPersonSettings,
-    budgetProfileSummaries,
-    relevantReturnRates,
-    displayContribRate,
-    accumulationExpenses,
-    accumulationTyped,
-    decumulationExpenses,
-    accProfile,
-    accCol,
-    decProfile,
-    decCol,
-    retirementBudget,
-    irsGroupLimits,
-    rothConversionPresets,
-    baseEngineInput,
-  } = payload;
+  const { baseEngineInput, household, plan, accounts } = payload;
+  const { people, today } = household;
+  const { contribByCategory } = accounts;
   // portfolioAccountLabel wants id → name, for the contributionSpecs
   // perf-account-label fallback below.
   const nameMap = new Map(people.map((p) => [p.id, p.name] as const));
@@ -178,20 +159,18 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
       (id) => nameMap.get(id) ?? "",
     ),
     planHealth: planHealthOf(data, payload),
-    combinedSalary: roundToCents(totalCompensation),
-    /** Each limit group's household limit, shared limits counted once. */
-    irsGroupLimits,
-    portfolioByTaxType,
-    portfolioByTaxTypeByParentCat,
-    portfolioByAccount,
-    accountBreakdownByCategory,
+    combinedSalary: roundToCents(household.totalCompensation),
+    portfolioByTaxType: accounts.portfolioByTaxType,
+    portfolioByTaxTypeByParentCat: accounts.portfolioByTaxTypeByParentCat,
+    portfolioByAccount: accounts.portfolioByAccount,
+    accountBreakdownByCategory: accounts.accountBreakdownByCategory,
     /** Contribution specs, and the active accounts none of them pays */
     ...projectionContributions(payload, nameMap),
     /** What the plan's first year saves over its whole year (null: retired). */
     planYearSaving: planYearSaving(baseEngineInput, today),
     /** Real-world contribution data derived from active paycheck/contribution accounts */
     realDefaults: {
-      contributionRate: displayContribRate,
+      contributionRate: accounts.displayContribRate,
       taxSplits: Object.fromEntries(
         categoriesWithTaxPreference().map((cat) => [
           cat,
@@ -201,20 +180,16 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
       annualByCategory: Object.fromEntries(
         getAllCategories().map((cat) => [cat, contribByCategory[cat].annual]),
       ),
-      employerMatchByCategory,
+      employerMatchByCategory: accounts.employerMatchByCategory,
     },
     people: people.map((p) => ({
       id: p.id,
       name: p.name,
       birthYear: calendarYear(p.dateOfBirth),
     })),
-    returnRateSummary: returnRateSummary(
-      relevantReturnRates,
-      age,
-      planWithdrawalsStartAge,
-    ),
+    returnRateSummary: returnRateSummary(plan.relevantReturnRates, household),
     /** DB-stored overrides for salary/budget CRUD in the UI */
-    dbSalaryOverrides: salaryOverrideRows.map((o) => ({
+    dbSalaryOverrides: household.salaryOverrideRows.map((o) => ({
       id: o.id,
       personId: o.personId,
       projectionYear: o.projectionYear,
@@ -223,33 +198,33 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
       salaryProfileId: o.salaryProfileId ?? null,
       notes: o.notes,
     })),
-    salaryByPerson,
-    dbBudgetOverrides: budgetOverrideRows.map((o) => ({
+    salaryByPerson: household.salaryByPerson,
+    dbBudgetOverrides: plan.budgetOverrideRows.map((o) => ({
       id: o.id,
       profileId: o.profileId,
       projectionYear: o.projectionYear,
       overrideMonthlyBudget: toNumber(o.overrideMonthlyBudget),
       notes: o.notes,
     })),
-    primaryPersonId: primaryPerson.id,
+    primaryPersonId: household.primaryPerson.id,
     settings: projectionSettings(payload),
-    perPersonSettings,
-    annualExpenses: accumulationExpenses,
-    accumulationBudgetProfileId: accProfile?.id ?? null,
-    accumulationBudgetColumn: accCol,
-    decumulationBudgetProfileId: decProfile?.id ?? null,
-    decumulationBudgetColumn: decCol,
+    perPersonSettings: household.perPersonSettings,
+    annualExpenses: plan.accumulationExpenses,
+    accumulationBudgetProfileId: plan.accProfile?.id ?? null,
+    accumulationBudgetColumn: plan.accCol,
+    decumulationBudgetProfileId: plan.decProfile?.id ?? null,
+    decumulationBudgetColumn: plan.decCol,
     /** The Retirement budget's typed yearly amount; null when it is the profile's total. */
-    decumulationExpenseOverride: retirementBudget.annualExpenses ?? null,
+    decumulationExpenseOverride: plan.retirementBudget.annualExpenses ?? null,
     /** The working years' typed yearly amount; null when they spend the budget's lines. */
-    accumulationExpenseOverride: accumulationTyped
-      ? accumulationExpenses
+    accumulationExpenseOverride: plan.accumulationTyped
+      ? plan.accumulationExpenses
       : null,
-    accumulationExpenses,
-    decumulationExpenses,
-    budgetProfileSummaries,
+    accumulationExpenses: plan.accumulationExpenses,
+    decumulationExpenses: plan.decumulationExpenses,
+    budgetProfileSummaries: plan.budgetProfileSummaries,
     /** Unique bracket rates from DB tax brackets for Roth conversion dropdown presets. */
-    rothConversionPresets,
+    rothConversionPresets: plan.rothConversionPresets,
     /** Brokerage goals for the brokerage page */
     brokerageGoals: data.brokerageGoalRows.map((g) => ({
       id: g.id,

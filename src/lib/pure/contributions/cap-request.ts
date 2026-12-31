@@ -35,16 +35,14 @@ import {
 import { jobCheckShare } from "@/lib/pure/paycheck/job-last-check";
 import { employerSpread, isPaidByCheck, rowChecksLeft } from "./row-checks";
 import { jobEarningLines } from "@/lib/pure/paycheck/paycheck-lines";
-import {
-  type PayCalendarDay,
-  payCalendarDay,
-  payCalendarDayOf,
-} from "@/lib/utils/date";
+import { type PayCalendarDay, payCalendarDay } from "@/lib/utils/date";
 import type { ContributionSpec } from "@/lib/pure/engine/types";
 import { rowPaySchedule } from "./row-pay";
 import { fractionFromPercent } from "./contribution-amount";
 import { toNumber } from "@/lib/utils/numbers";
+import { monthsHeld, wholeYear } from "@/lib/pure/household/job-pay";
 import type { SplitYear } from "@/lib/pure/household/work-months";
+import { MONTHS_PER_YEAR } from "@/lib/constants";
 
 /**
  * The months a person's HSA rows cover in the tax year (IRC 223(b)(2)), as a mask: every month
@@ -180,10 +178,9 @@ export function capForRequestWithYearMoney<R extends CapPassRow>(
   });
   return {
     ...pass,
-    /** The Projected view: today's plan on all of the year's checks, whatever is in so far. An ended
-     *  job's plan counts too: it takes room under the new job's limit. */
-    projectedMoney: () =>
-      capPassWithYearMoney(rows, { ...household, ...input }).yearMoney(),
+    /** The Projected view's rows and money: today's plan on all of the year's checks, whatever is in
+     *  so far. An ended job's plan counts too: it takes room under the new job's limit. */
+    projected: () => capPassWithYearMoney(rows, { ...household, ...input }),
     jobPay: input.jobSalaries,
     people: input.people,
   };
@@ -288,38 +285,17 @@ const paidPart = (part: number, employee: number, match: number): RowSoFar => ({
   onceAYear: false,
 });
 
-/** A row's split-year share: its job's checks to its earner's last day, or to its own end when
- *  earlier (none: 0). Undefined with no job's schedule: it runs on work months. */
-export function splitYearShare(
+/** A row's share of the split retirement year: the months its job is held, as that job's pay counts
+ *  them; 0 when its earner doesn't stop in the year. Undefined with no job: the row runs on the
+ *  year's work months. */
+function splitYearShare(
   row: Parameters<typeof rowPaySchedule>[0],
-  split: SplitYear,
+  { year, leavers, jobs }: SplitYear,
 ): number | undefined {
-  const job = partYearJob(row, split.jobs, split.year);
-  if (!job?.payPeriod) return undefined;
-  const workedTo = split.lastDays[job.personId];
-  const ownEnd = job.endDate ? dayOf(job.endDate) : undefined;
-  const lastDay = workedTo && ownEnd && ownEnd < workedTo ? ownEnd : workedTo;
-  if (!lastDay) return 0;
-  const yearEnd = payCalendarDayOf(`${split.year}-12-31`);
-  return jobCheckShare(job, job.payPeriod, yearEnd, { lastDay }).share;
-}
-
-/** A row with the split year's `partYear` entry (splitYearShare); a limited row's money there is
- *  its `splitPart` (capWithSplit), in `baseAnnual`'s money, from the split year's own step. */
-export function withWorkMonths<
-  R extends Parameters<typeof rowPaySchedule>[0] & {
-    partYear?: ContributionSpec["partYear"];
-    splitPart?: number;
-  },
->(
-  row: R,
-  split: SplitYear | undefined,
-): R & { partYear?: ContributionSpec["partYear"] } {
-  const share = split && splitYearShare(row, split);
-  if (!split || share === undefined) return row;
-  const { splitPart: left } = row;
-  const entry = left === undefined ? { share } : { share, left };
-  return { ...row, partYear: { ...row.partYear, [split.year]: entry } };
+  const job = partYearJob(row, jobs, year);
+  if (!job) return undefined;
+  if (!leavers.includes(job.personId)) return 0;
+  return monthsHeld(job, wholeYear(year)) / MONTHS_PER_YEAR;
 }
 
 /** An Auto Maximize row's part of its person's yearly room: all of it, as all their jobs share the
@@ -332,15 +308,18 @@ export const maximizePart = (row: {
     ? (row.yearShare ?? 1)
     : 1;
 
-/** A spec's part-year fields: its job's checks left (withLeftThisYear), which year 0 reads, and a
- *  split retirement year's checks (withWorkMonths). With none, its part years run by months. */
-export const partYearFields = (
-  row: Parameters<typeof withWorkMonths>[0],
+/** A spec's part-year fields: its job's checks left (withLeftThisYear), which year 0 reads, and its
+ *  share of a split retirement year. With none, its part years run on the household's months. */
+export function partYearFields(
+  row: Parameters<typeof rowPaySchedule>[0] &
+    Pick<ContributionSpec, "partYear">,
   split: SplitYear | undefined,
-) => {
-  const c = withWorkMonths(row, split);
-  return c.partYear ? { partYear: c.partYear } : {};
-};
+): Pick<ContributionSpec, "partYear"> {
+  const share = split && splitYearShare(row, split);
+  if (split && share !== undefined)
+    return { partYear: { ...row.partYear, [split.year]: { share } } };
+  return row.partYear ? { partYear: row.partYear } : {};
+}
 
 /** An over-limit row's value and yearly money as configured (the cap pass cut it): the engine
  *  caps the configured money each year. */

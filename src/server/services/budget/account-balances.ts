@@ -1,6 +1,6 @@
 import {
   accountsCountedAs,
-  isCashAccount,
+  cashAccountIds,
 } from "@/lib/pure/sync/account-mapping";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
@@ -11,54 +11,37 @@ import type { Db } from "@/lib/db";
 /** No TTL — cached YNAB data is kept until the user manually triggers a resync. */
 const BUDGET_CACHE_MAX_AGE_MS = undefined;
 
-/**
- * Sum the CACHED balances of accounts mapped to "cash" or "creditCard" for the service (as
- * magnitudes; a card's debt is positive). `null` when there are no such mappings. With no
- * fetched accounts, every mapped one is `missing` and `cacheAgeDays` is null.
- */
-async function sumMappedAccountBalances(
-  db: Db,
-  service: BudgetApiService,
-  localId: "cash" | "creditCard",
-): Promise<{
-  total: number;
-  cacheAgeDays: number | null;
-  /** Mapped accounts the budget app doesn't list: left out, and named. */
-  missing: number;
-} | null> {
+/** The service's account links and its cached accounts (null before its first sync). */
+async function linksAndAccounts(db: Db, service: BudgetApiService) {
   const { cacheGet } = await import("@/lib/budget-api");
   const [conn] = await db
     .select({ accountMappings: schema.apiConnections.accountMappings })
     .from(schema.apiConnections)
     .where(eq(schema.apiConnections.service, service));
-  const mapped = accountsCountedAs(conn?.accountMappings ?? [], localId);
-  if (mapped.length === 0) return null;
-
   const cached = await cacheGet(
     db,
     service,
     "accounts",
     BUDGET_CACHE_MAX_AGE_MS,
   );
-  if (!cached) return { total: 0, missing: mapped.length, cacheAgeDays: null };
-  const byId = new Map(cached.data.map((a) => [a.id, a.balance]));
-  // A card's balance is what's owed, whichever sign the budget app uses;
-  // cash keeps its sign — an overdrawn checking account takes from cash.
-  const amount = (balance: number) =>
-    localId === "creditCard" ? Math.abs(balance) : balance;
+  return { mappings: conn?.accountMappings ?? [], cached };
+}
+
+/** The accounts' balances summed. `missing`: those the budget app doesn't list, left out. */
+function sumBalances(
+  ids: readonly string[],
+  accounts: readonly { id: string; balance: number }[],
+  amount: (balance: number) => number,
+): { total: number; missing: number } {
+  const byId = new Map(accounts.map((a) => [a.id, a.balance]));
   return {
-    total: mapped.reduce((sum, id) => sum + amount(byId.get(id) ?? 0), 0),
-    missing: mapped.filter((id) => !byId.has(id)).length,
-    cacheAgeDays: Math.floor(
-      (Date.now() - cached.fetchedAt.getTime()) / 86_400_000,
-    ),
+    total: ids.reduce((sum, id) => sum + amount(byId.get(id) ?? 0), 0),
+    missing: ids.filter((id) => !byId.has(id)).length,
   };
 }
 
-/**
- * Effective cash: the active service's "Cash" mappings if any, else YNAB's on-budget
- * cash-type accounts from cache, else manual `current_cash` from app_settings.
- */
+/** Effective cash: the active service's cash accounts (`cashAccountIds`) from cache, else manual
+ *  `current_cash` from app_settings. */
 export async function getEffectiveCash(
   db: Db,
   settings: { key: string; value: unknown }[],
@@ -73,42 +56,25 @@ export async function getEffectiveCash(
   /** Mapped cash accounts the budget app doesn't list. */
   missingAccounts: number;
 }> {
-  const { getActiveBudgetApi, cacheGet } = await import("@/lib/budget-api");
+  const { getActiveBudgetApi } = await import("@/lib/budget-api");
   const active = activeBudgetApi ?? (await getActiveBudgetApi(db));
 
   if (active !== "none") {
-    const mappedCash = await sumMappedAccountBalances(db, active, "cash");
-    // Mapped cash with no fetched balances falls through to the manual figure.
-    if (mappedCash?.cacheAgeDays != null) {
-      return {
-        cash: mappedCash.total,
-        cashEntered: true,
-        source: active,
-        cacheAgeDays: mappedCash.cacheAgeDays,
-        missingAccounts: mappedCash.missing,
-      };
-    }
-
-    const cached = await cacheGet(
-      db,
-      active,
-      "accounts",
-      BUDGET_CACHE_MAX_AGE_MS,
-    );
-    const detected = cached?.data.filter((a) => !a.closed && isCashAccount(a));
-    // Nothing detected (no cash-type account) falls through to the manual
+    const { mappings, cached } = await linksAndAccounts(db, active);
+    const ids = cached ? cashAccountIds(mappings, cached.data) : [];
+    // No fetched accounts, or none that hold cash, falls through to the manual
     // figure — never $0 from the API.
-    if (cached && detected && detected.length > 0) {
-      const cash = detected.reduce((sum, a) => sum + a.balance, 0);
-      const cacheAgeDays = Math.floor(
-        (Date.now() - cached.fetchedAt.getTime()) / 86_400_000,
-      );
+    if (cached && ids.length > 0) {
+      // Cash keeps its sign: an overdrawn checking account takes from it.
+      const { total, missing } = sumBalances(ids, cached.data, (b) => b);
       return {
-        cash,
+        cash: total,
         cashEntered: true,
         source: active,
-        cacheAgeDays,
-        missingAccounts: 0,
+        cacheAgeDays: Math.floor(
+          (Date.now() - cached.fetchedAt.getTime()) / 86_400_000,
+        ),
+        missingAccounts: missing,
       };
     }
   }
@@ -134,6 +100,8 @@ export async function getEffectiveCreditCardDebt(
   const { getActiveBudgetApi } = await import("@/lib/budget-api");
   const active = activeBudgetApi ?? (await getActiveBudgetApi(db));
   if (active === "none") return { total: 0, missing: 0 };
-  const mapped = await sumMappedAccountBalances(db, active, "creditCard");
-  return mapped ?? { total: 0, missing: 0 };
+  const { mappings, cached } = await linksAndAccounts(db, active);
+  const cards = accountsCountedAs(mappings, "creditCard");
+  // A card's balance is what's owed, whichever sign the budget app uses.
+  return sumBalances(cards, cached?.data ?? [], Math.abs);
 }

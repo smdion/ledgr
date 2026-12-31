@@ -4,7 +4,7 @@ import {
   endedJobLineLabel,
   switchedOffLineLabel,
 } from "@/lib/config/display-labels/contributions";
-import { hasMoney } from "./account-money-shares";
+import { addMoney, hasMoney } from "./account-money-shares";
 import {
   addRowMoney,
   contributionGroup,
@@ -18,7 +18,8 @@ type LineRow = Parameters<typeof contributionGroup>[0] &
   Parameters<typeof addRowMoney>[1] & { id: number; jobId: number | null };
 
 /** Adds the lines of one person's `rows`, each an ended job's (`endedJobIds`) or switched off, to
- *  their groups. Nothing more goes in, so a line plans $0 and its Year-end is its money so far. */
+ *  their groups. Nothing more goes in, so a line plans $0, and its money so far is its Year-end and
+ *  what the year's limit counts of it. */
 export function addPastMoneyLines(
   categoryMap: Map<string, ContributionGroupEntry>,
   rows: readonly LineRow[],
@@ -48,6 +49,7 @@ export function addPastMoneyLines(
     };
     categoryMap.set(key, entry);
     addRowMoney(entry, row, money, money);
+    entry.limitMoney = addMoney(entry.limitMoney, money);
     if (accountId !== null) entry.performanceAccountIds.add(accountId);
   }
 }

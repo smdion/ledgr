@@ -58,7 +58,6 @@ const DECUM_FIELDS = [
   "rmdOverrodeRouting",
   "rmdShortfallAmount",
   "rmdExcessAmount",
-  "rmdReassignedAmount",
   "rothConversionAmount",
   "rothConversionTaxCost",
   "niitAmount",
@@ -171,7 +170,7 @@ describe("RMD money past the need, Social Security covering part of the tax (A2 
 });
 
 // The order puts the wrong owner first. The RMD is routed first from its
-// owner's IRA (decision D1), so `rmdReassignedAmount` has nothing to move.
+// owner's IRA (decision D1), so enforcement has nothing to move.
 describe("the order names the other owner first: the RMD is drawn from its owner first (A2 L3)", () => {
   const y = decum(
     household([
@@ -180,9 +179,8 @@ describe("the order names the other owner first: the RMD is drawn from its owner
     ]),
   )[0]!;
 
-  it("takes the path: the RMD drawn first, nothing moved between owners, none added", () => {
+  it("takes the path: the RMD drawn first, none added", () => {
     expect(y.rmdAmount).toBeGreaterThan(0);
-    expect(y.rmdReassignedAmount ?? 0).toBe(0);
     expect(y.rmdOverrodeRouting).toBe(false);
   });
 
@@ -257,12 +255,12 @@ describe("a Roth conversion year with brokerage gains and NIIT (A2 L3.4)", () =>
         rothConversionTarget: 0.32,
         // Invented brackets: a conversion fills to a rate in these.
         taxBrackets: [
-          { threshold: 0, baseWithholding: 0, rate: 0.1 },
-          { threshold: 24000, baseWithholding: 2400, rate: 0.12 },
-          { threshold: 96000, baseWithholding: 11040, rate: 0.22 },
-          { threshold: 205000, baseWithholding: 35020, rate: 0.24 },
-          { threshold: 390000, baseWithholding: 79420, rate: 0.32 },
-          { threshold: 495000, baseWithholding: 113020, rate: 0.35 },
+          { threshold: 0, baseTax: 0, rate: 0.1 },
+          { threshold: 24000, baseTax: 2400, rate: 0.12 },
+          { threshold: 96000, baseTax: 11040, rate: 0.22 },
+          { threshold: 205000, baseTax: 35020, rate: 0.24 },
+          { threshold: 390000, baseTax: 79420, rate: 0.32 },
+          { threshold: 495000, baseTax: 113020, rate: 0.35 },
         ],
       },
     },
@@ -366,7 +364,7 @@ function worker(
     birthYear: 1976,
     perPersonBirthYears: [1976],
     socialSecurityEntries: [ss(1, 1976)],
-    retirementYear: 2036,
+    withdrawalsStartYear: 2036,
     projectionEndYear: 2038,
     currentSalary: 100000,
     salaryGrowthRate: 0,
@@ -387,7 +385,6 @@ const specs = [
     personId: 1,
     ownerName: "Ann",
     parentCategory: "Retirement",
-    allocationPriority: 0,
     contributionAccountId: 1,
     account: paysInto(withAccountId(acct("Ann 401k", "401k", 0, 1))),
   },
@@ -402,7 +399,6 @@ const specs = [
     personId: 1,
     ownerName: "Ann",
     parentCategory: "Portfolio",
-    allocationPriority: 0,
     contributionAccountId: 2,
     account: paysInto(
       withAccountId({
@@ -521,6 +517,7 @@ describe("a run whose parts are all synthetic takes the household path", () => {
         origin: "synthetic" as const,
       }),
     ),
+    contributionSpecs: [], // the household's name real accounts
   });
   const retired = (owned: boolean) =>
     household(parts(owned), {
@@ -531,7 +528,7 @@ describe("a run whose parts are all synthetic takes the household path", () => {
     household(parts(owned), {
       currentAge: 50,
       birthYear: 1976,
-      retirementYear: 2036,
+      withdrawalsStartYear: 2036,
       projectionEndYear: 2030,
       currentSalary: 100000,
       accumulationDefaults: makeAccumulationDefaults({
@@ -551,7 +548,7 @@ describe("a run whose parts are all synthetic takes the household path", () => {
 
   it.each([
     ["retired, with RMDs", retired],
-    ["working, saving with no specs", working],
+    ["working, with no contributions", working],
   ])("%s: owners change nothing and no per-account row shows", (_, make) => {
     const years = run(synthetic(make(true)));
     expect(years).toEqual(run(synthetic(make(false))));

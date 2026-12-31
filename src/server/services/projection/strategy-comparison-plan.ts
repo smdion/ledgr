@@ -33,14 +33,14 @@ export async function strategyComparisonPlan(
     snapshotId: input?.snapshotId,
   });
   if (!payload) return { ready: false as const, notConfigured: null };
-  const run = { data, simpleTaxMode: payload.simpleTaxMode };
+  const run = { data, simpleTaxMode: payload.accounts.simpleTaxMode };
   if (payload.notConfigured)
     return { ready: false as const, notConfigured: payload.notConfigured };
-  const { growthModel } = payload;
+  const { baseEngineInput, household, plan } = payload;
+  const { settings, distributionTaxRates, growthModel } = plan;
   const simulation = simulationInputsOf(growthModel);
   const { preset, notConfigured } = simulation;
   const glidePath = simulation.mcGlidePath;
-  const { settings, distributionTaxRates, baseEngineInput } = payload;
   const simulationBaseInput = await simulationEngineInput(
     ctx.db,
     baseEngineInput,
@@ -52,7 +52,7 @@ export async function strategyComparisonPlan(
   // Each candidate overrides only withdrawalStrategy/strategyParams, so the household's saved
   // RMD/routing/order/splits settings apply to all of them.
   const baseDecumulationDefaults = buildDecumulationDefaults(
-    { ...settings, fiRate: payload.fiRate },
+    { ...settings, fiRate: plan.fiRate },
     distributionTaxRates,
     settingNotes,
   );
@@ -101,11 +101,11 @@ export async function strategyComparisonPlan(
     baseDecumulationDefaults,
     userStrategyParams: buildStrategyParams(settings),
     activeStrategy: readStoredStrategy(settings.withdrawalStrategy),
-    retirementAge: payload.planWithdrawalsStartAge,
+    retirementAge: household.planWithdrawalsStartAge,
     /** The flat inflation rate the page's Today's $ toggle reads. */
     annualInflation: settings.annualInflation,
     /** Whose ages a plan year names, as the page's Falls Short hover writes them. */
-    people: payload.perPersonSettings.map((p) => ({
+    people: household.perPersonSettings.map((p) => ({
       name: p.name,
       birthYear: p.birthYear,
     })),

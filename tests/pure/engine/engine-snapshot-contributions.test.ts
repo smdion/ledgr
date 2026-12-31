@@ -36,7 +36,7 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(30499798.59);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(31413316.58);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -50,7 +50,6 @@ describe("engine snapshot parity", () => {
         salaryFraction: 1.0,
         baseAnnual: 15000,
         taxTreatment: "pre_tax",
-        allocationPriority: 0,
         contributionAccountId: 1,
         account: ON_THE_POT,
       },
@@ -62,7 +61,6 @@ describe("engine snapshot parity", () => {
         salaryFraction: 1.0,
         baseAnnual: 7500,
         taxTreatment: "tax_free",
-        allocationPriority: 0,
         contributionAccountId: 2,
         account: ON_THE_POT,
       },
@@ -75,7 +73,6 @@ describe("engine snapshot parity", () => {
         periodsPerYear: 26,
         baseAnnual: 4300,
         taxTreatment: "hsa",
-        allocationPriority: 0,
         contributionAccountId: 3,
         account: ON_THE_POT,
       },
@@ -87,7 +84,6 @@ describe("engine snapshot parity", () => {
         salaryFraction: 1.0,
         baseAnnual: 7000,
         taxTreatment: "tax_free",
-        allocationPriority: 0,
         contributionAccountId: 4,
         account: ON_THE_POT,
       },
@@ -99,7 +95,6 @@ describe("engine snapshot parity", () => {
         salaryFraction: 1.0,
         baseAnnual: 12000,
         taxTreatment: "after_tax",
-        allocationPriority: 0,
         contributionAccountId: 5,
         account: ON_THE_POT,
       },
@@ -127,7 +122,6 @@ describe("engine snapshot parity", () => {
         salaryFraction: 0.6,
         baseAnnual: 14400,
         taxTreatment: "pre_tax",
-        allocationPriority: 0,
         personId: 1,
         ownerName: "Person A",
         contributionAccountId: 1,
@@ -141,7 +135,6 @@ describe("engine snapshot parity", () => {
         salaryFraction: 0.4,
         baseAnnual: 6000,
         taxTreatment: "pre_tax",
-        allocationPriority: 0,
         personId: 2,
         ownerName: "Person B",
         contributionAccountId: 2,
@@ -156,12 +149,13 @@ describe("engine snapshot parity", () => {
         periodsPerYear: 26,
         baseAnnual: 4300,
         taxTreatment: "hsa",
-        allocationPriority: 0,
         contributionAccountId: 3,
         account: ON_THE_POT,
       },
     ];
     const input = makeInput({
+      // The rows' 60% and 40% of 150,000.
+      salaryByPerson: { 1: 90000, 2: 60000 },
       contributionSpecs: specs,
       employerMatchRateByCategory: {
         "401k": 0.05,
@@ -234,7 +228,7 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(30046955.72);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(30432065.89);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -242,7 +236,7 @@ describe("engine snapshot parity", () => {
     // Minimal input: no filingStatus, no birthYear, no IRMAA
     const input = makeInput({
       currentAge: 40,
-      retirementYear: AS_OF.getFullYear() + 25,
+      withdrawalsStartYear: AS_OF.getFullYear() + 25,
       projectionEndYear: AS_OF.getFullYear() + 50,
       currentSalary: 100000,
       annualExpenses: 48000,
@@ -252,14 +246,14 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(114088.87);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(9373838.05);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(9373839.95);
     expect(metrics).toMatchSnapshot();
   });
 
   it("fixture 44: Brokerage ramp contribution across accumulation years", () => {
     const input = makeInput({
       currentAge: 30,
-      retirementYear: AS_OF.getFullYear() + 30,
+      withdrawalsStartYear: AS_OF.getFullYear() + 30,
       projectionEndYear: AS_OF.getFullYear() + 60,
       currentSalary: 120000,
       annualExpenses: 0, // the pay is all for saving: the ramp grows to its cap uncut
@@ -268,14 +262,14 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(45257427.2);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(46290417.42);
     expect(metrics).toMatchSnapshot();
   });
 
   it("fixture 45: perPersonSalaryOverrides with asymmetric salary changes", () => {
     const input = makeInput({
       currentAge: 40,
-      retirementYear: AS_OF.getFullYear() + 25,
+      withdrawalsStartYear: AS_OF.getFullYear() + 25,
       projectionEndYear: AS_OF.getFullYear() + 50,
       currentSalary: 250000,
       salaryByPerson: { 1: 150000, 2: 100000 },
@@ -288,21 +282,21 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(171133.3);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(27958626.5);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(27843017.94);
     expect(metrics).toMatchSnapshot();
   });
 
   it("fixture 46: the 60-63 catch-up inside a projection, and its end at 64 (key: limits/LIM04-ENG)", () => {
     const input = makeInput({
       currentAge: 58,
-      retirementYear: AS_OF.getFullYear() + 9,
+      withdrawalsStartYear: AS_OF.getFullYear() + 9,
       projectionEndYear: AS_OF.getFullYear() + 32,
       currentSalary: 180000,
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(68418.46);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(633914.65);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(626864.41);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -321,7 +315,7 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(24712715.31);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(24599447.49);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -405,7 +399,7 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(33261237.6);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(33714315.32);
     expect(metrics).toMatchSnapshot();
   });
 });

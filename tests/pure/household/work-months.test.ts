@@ -1,13 +1,12 @@
 /**
- * A later retirement year that earners leave partway through (UD-02): each one's last day at work
- * and work months (jobYears), and the part-year entry each contribution row takes for that year
- * (withWorkMonths). Figures are worked by hand.
+ * A later retirement year that earners leave partway through (UD-02): each one's work months
+ * (jobYears), and the part-year entry each contribution row takes for that year
+ * (partYearFields). Figures are worked by hand.
  */
 import { describe, expect, it } from "vitest";
 import { type EndedJobComp, jobYears } from "@/lib/pure/household/work-months";
 import { endedJobPay } from "@/lib/pure/paycheck/ended-job-pay";
-import { withWorkMonths } from "@/lib/pure/contributions/cap-request";
-import { capWithSplit } from "@/lib/pure/contributions/year-job-shares";
+import { partYearFields } from "@/lib/pure/contributions/cap-request";
 import type { AccountOwnership } from "@/lib/config/enum-values";
 
 type Job = {
@@ -59,8 +58,8 @@ const salaryOf = paidFrom({
   },
 });
 /** A plan retiring in 2027, or in the year given, whose balances are today's. */
-const on = (day: Date, retirementYear = 2027) => ({
-  retirementYear,
+const on = (day: Date, withdrawalsStartYear = 2027) => ({
+  withdrawalsStartYear,
   asOf: day,
   today: day,
 });
@@ -240,65 +239,34 @@ describe("jobYears: year 0's wages of a job that ended before the plan", () => {
   });
 });
 
-const limits = {
-  "401k_employee_limit": 20000,
-  "401k_catchup_limit": 7000,
-  "401k_total_additions_limit": 72_000,
-  "401k_compensation_limit": 360_000,
-};
-const household = {
-  people: [
-    { id: 1, birthYear: 1980 },
-    { id: 2, birthYear: 1980 },
-  ],
-  limits,
-  filingStatus: "MFJ",
-  taxYear: 2026,
-};
 const row = (
   id: number,
   personId: number | null,
   jobId: number | null,
-  annual: number,
   ownership: AccountOwnership = "individual",
 ) => ({
   id,
   personId,
   jobId,
-  performanceAccountId: null,
   accountType: ownership === "joint" ? "brokerage" : "401k",
-  contributionMethod: "fixed_annual" as const,
-  contributionValue: String(annual),
-  taxTreatment: ownership === "joint" ? "after_tax" : "pre_tax",
-  employerMatchType: null,
-  employerMatchValue: null,
-  employerMaxMatchPct: null,
   isPayrollDeducted: ownership !== "joint",
   ownership,
+  employerMatchType: null,
 });
 
-/** Each row's 2027 entry, the rows capped on 120,000 of pay a job, their parts together. */
+/** Each row's 2027 entry. */
 function entries(
   jobs: ReturnType<typeof job>[],
   rows: ReturnType<typeof row>[],
 ) {
-  const jobSalaries = jobs.map((j) => ({
-    job: j,
-    salary: 120_000,
-    totalComp: 120_000,
-  }));
   const { splitYear } = jobYears(jobs, jobs, on(AS_OF), salaryOf);
-  const capped = capWithSplit(
-    rows,
-    { ...household, taxYear: 2027, activeJobs: jobs, jobSalaries },
-    splitYear,
-  );
-  return capped.map((r) => withWorkMonths(r, splitYear).partYear?.[2027]);
+  return rows.map((r) => partYearFields(r, splitYear).partYear?.[2027]);
 }
 
-describe("withWorkMonths: the split year's entry on each row", () => {
-  it("biweekly checks to 2027-06-30: 12 of the year's 26 checks, 13,000 × 12/26 = 6,000", () => {
-    // Paydays from Jan 14: Jan 14, 28 … Jun 3, 17; Jul 1 is after the last day.
+describe("partYearFields: the split year's entry on each row", () => {
+  // Every other Thursday from Jan 14, 12 of the year's 26 paydays come by June 30. The job is held
+  // January to June, and its pay counts 6 of 12 months, so its contributions do too.
+  it("biweekly checks to 2027-06-30: 6 of 12 months, as its pay counts", () => {
     const jobs = [
       job({
         id: 1,
@@ -308,30 +276,26 @@ describe("withWorkMonths: the split year's entry on each row", () => {
         anchorPayDate: "2027-01-14",
       }),
     ];
-    const [entry] = entries(jobs, [row(1, 1, 1, 13_000)]);
-    expect(entry?.share).toBeCloseTo(12 / 26, 10);
-    expect(entry?.left).toBeCloseTo(6_000, 2);
+    expect(entries(jobs, [row(1, 1, 1)])).toEqual([{ share: 6 / 12 }]);
   });
 
-  it("an over-limit row front-loads: 9 months of 30,000 configured is 22,500, held to the 20,000 cap", () => {
-    const jobs = [job({ id: 1, personId: 1, endDate: "2027-09-30" })];
-    const [entry] = entries(jobs, [row(1, 1, 1, 30_000)]);
-    expect(entry?.share).toBeCloseTo(9 / 12, 10);
-    expect(entry?.left).toBeCloseTo(20_000, 2);
+  it("a job ending June 15 holds half of June: 5.5 of 12 months", () => {
+    const jobs = [job({ id: 1, personId: 1, endDate: "2027-06-15" })];
+    expect(entries(jobs, [row(1, 1, 1)])).toEqual([{ share: 5.5 / 12 }]);
   });
 
-  it("a spouse ending earlier: their row takes 3/12 of its checks, not the household's 6/12", () => {
+  it("a spouse ending earlier: their row takes their 3 months, not the household's 6", () => {
     const jobs = [
       job({ id: 1, personId: 1, endDate: "2027-06-30" }),
       job({ id: 2, personId: 2, endDate: "2027-03-31" }),
     ];
-    const [a, b] = entries(jobs, [row(1, 1, 1, 12_000), row(2, 2, 2, 12_000)]);
-    expect(a?.share).toBeCloseTo(6 / 12, 10);
-    expect(b?.share).toBeCloseTo(3 / 12, 10);
-    expect(b?.left).toBeCloseTo(3_000, 2);
+    expect(entries(jobs, [row(1, 1, 1), row(2, 2, 2)])).toEqual([
+      { share: 6 / 12 },
+      { share: 3 / 12 },
+    ]);
   });
 
-  it("a job change: each job's row counts its own monthly checks, 3 and 6 of 12", () => {
+  it("a job change: each job's row counts its own months, 3 and 6 of 12", () => {
     const first = job({ id: 1, personId: 1, endDate: "2027-03-31" });
     const next = job({
       id: 2,
@@ -339,14 +303,10 @@ describe("withWorkMonths: the split year's entry on each row", () => {
       startDate: "2027-04-01",
       endDate: "2027-09-30",
     });
-    const [a, b] = entries(
-      [first, next],
-      [row(1, 1, 1, 12_000), row(2, 1, 2, 12_000)],
-    );
-    expect(a?.share).toBeCloseTo(3 / 12, 10);
-    expect(a?.left).toBeCloseTo(3_000, 2);
-    expect(b?.share).toBeCloseTo(6 / 12, 10);
-    expect(b?.left).toBeCloseTo(6_000, 2);
+    expect(entries([first, next], [row(1, 1, 1), row(2, 1, 2)])).toEqual([
+      { share: 3 / 12 },
+      { share: 6 / 12 },
+    ]);
   });
 
   it("an earner at work with no last day in the year works none of it: share 0", () => {
@@ -354,19 +314,23 @@ describe("withWorkMonths: the split year's entry on each row", () => {
       job({ id: 1, personId: 1, endDate: "2027-06-30" }),
       job({ id: 2, personId: 2 }),
     ];
-    const [, b] = entries(jobs, [row(1, 1, 1, 12_000), row(2, 2, 2, 12_000)]);
-    expect(b).toEqual({ share: 0, left: 0 });
+    const [, b] = entries(jobs, [row(1, 1, 1), row(2, 2, 2)]);
+    expect(b).toEqual({ share: 0 });
   });
 
-  it("a row with no job's schedule (a household joint row) has no entry: it runs on the year's months", () => {
+  it("a row with no job (a household joint row) has no entry: it runs on the year's work months", () => {
     const jobs = [job({ id: 1, personId: 1, endDate: "2027-06-30" })];
-    const joint = row(2, null, null, 6_000, "joint");
-    const [, entry] = entries(jobs, [row(1, 1, 1, 12_000), joint]);
+    const [, entry] = entries(jobs, [
+      row(1, 1, 1),
+      row(2, null, null, "joint"),
+    ]);
     expect(entry).toBeUndefined();
   });
 
-  it("with no split year, a row is unchanged", () => {
-    const r = row(1, 1, 1, 12_000);
-    expect(withWorkMonths(r, undefined)).toBe(r);
+  it("with no split year, a row keeps the entry it has, if any", () => {
+    const partYear = { 2026: { share: 4 / 12 } };
+    const r = row(1, 1, 1);
+    expect(partYearFields(r, undefined)).toEqual({});
+    expect(partYearFields({ ...r, partYear }, undefined)).toEqual({ partYear });
   });
 });

@@ -36,9 +36,6 @@ function scaledSpec(spec: ContributionSpec, share: number): ContributionSpec {
         ]),
       ),
     }),
-    ...(spec.targetAnnual != null && {
-      targetAnnual: spec.targetAnnual * share,
-    }),
     // Employer money that needs the contribution (a stock plan's discount) is cut with it.
     ...(spec.employerShare !== undefined &&
       spec.matchNeedsContribution !== false && {

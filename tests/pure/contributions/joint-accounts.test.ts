@@ -53,7 +53,6 @@ const jointRow = (
   capPassed: true,
   isActive: true,
   targetAnnual: null,
-  allocationPriority: 0,
   priorYearContribAmount: "0",
   priorYearContribYear: null,
 });
@@ -156,7 +155,6 @@ const row = (
   isActive: true,
   performanceAccountId: 7,
   targetAnnual: null,
-  allocationPriority: 0,
   priorYearContribAmount: "0",
   priorYearContribYear: null,
   ...extra,
@@ -250,8 +248,8 @@ describe("jointGroupSnapshot: the card's limit is each of its accounts' own", ()
 });
 
 describe("jointAccountRows: joint rows that share a group are one card", () => {
-  const a = row(1, 3000, { targetAnnual: "6000", allocationPriority: 2 });
-  const b = row(2, 2000, { targetAnnual: "9000", allocationPriority: 5 });
+  const a = row(1, 3000, { targetAnnual: "6000" });
+  const b = row(2, 2000, { targetAnnual: "9000" });
 
   it("adds two rows linked to one account into one card, as the total counts them", () => {
     const out = snapshots([a, b]);
@@ -266,7 +264,6 @@ describe("jointAccountRows: joint rows that share a group are one card", () => {
     expect(card!.performanceAccountIds).toEqual([7]);
     // The group's settings are its first row's, as a person's groups read them.
     expect(card!.targetAnnual).toBe(6000);
-    expect(card!.allocationPriority).toBe(2);
   });
 
   it("counts the account's money so far once, however many rows pay into it", () => {

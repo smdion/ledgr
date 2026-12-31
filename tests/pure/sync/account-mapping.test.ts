@@ -1,12 +1,13 @@
 import { describe, it, expect } from "vitest";
 import {
-  isPullOnlyLocalId,
-  allowedDirectionsForLocalId,
-  allowedDirectionsForMapping,
+  cashAccountIds,
+  isCashOrDebtLocalId,
+  linkDirection,
   localTargetsPulledTwice,
   mappingWithTypedIds,
   mappingsWithTypedIds,
   remotesPulledTwice,
+  takesDirection,
 } from "@/lib/pure/sync/account-mapping";
 import type { AccountMapping } from "@/lib/db/schema";
 
@@ -198,33 +199,37 @@ describe("debt mappings", () => {
     expect(mappingWithTypedIds(m("debt:x", "r1")).debtId).toBeUndefined();
   });
 
-  it("debts, cash and credit card only pull", () => {
-    expect(isPullOnlyLocalId("debt:7")).toBe(true);
-    expect(isPullOnlyLocalId("cash")).toBe(true);
-    expect(isPullOnlyLocalId("creditCard")).toBe(true);
-    expect(isPullOnlyLocalId("asset:1")).toBe(false);
+  it("cash, credit card and debts are told from the rest", () => {
+    expect(isCashOrDebtLocalId("debt:7")).toBe(true);
+    expect(isCashOrDebtLocalId("cash")).toBe(true);
+    expect(isCashOrDebtLocalId("creditCard")).toBe(true);
+    expect(isCashOrDebtLocalId("asset:1")).toBe(false);
   });
 
-  it("each target allows only its own directions", () => {
-    expect(allowedDirectionsForLocalId("performance:3")).toEqual(["push"]);
-    expect(allowedDirectionsForLocalId("debt:7")).toEqual(["pull"]);
-    expect(allowedDirectionsForLocalId("cash")).toEqual(["pull"]);
-    expect(allowedDirectionsForLocalId("asset:1")).toEqual([
-      "pull",
-      "push",
-      "both",
-    ]);
-    // Legacy plain-name mapping: a real asset mapping, any direction.
-    expect(allowedDirectionsForLocalId("Savings Bond")).toHaveLength(3);
-    // The typed field counts even when the localId breadcrumb is missing.
-    expect(
-      allowedDirectionsForMapping({
-        localName: "Roth IRA",
-        remoteAccountId: "r1",
-        syncDirection: "pull",
-        performanceAccountId: 3,
-      }),
-    ).toEqual(["push"]);
+  it.each([
+    ["an investment account", { localId: "performance:3" }, "push"],
+    ["one with only its typed id", { performanceAccountId: 3 }, "push"],
+    ["an asset", { localId: "asset:1" }, "pull"],
+    ["a home's value", { localId: "mortgage:3:propertyValue" }, "pull"],
+    ["a loan's balance", { localId: "mortgage:3:loanBalance" }, "pull"],
+    ["a debt", { localId: "debt:7" }, "pull"],
+    ["cash", { localId: "cash" }, "pull"],
+    ["credit card", { localId: "creditCard" }, "pull"],
+  ])("%s goes one way", (_, target, direction) => {
+    expect(linkDirection(target)).toBe(direction);
+  });
+
+  it("a save takes the link's own direction, and any an older version saved on an asset or a home", () => {
+    const taken = (target: { localId?: string; debtId?: number }) =>
+      (["pull", "push", "both"] as const).filter((syncDirection) =>
+        takesDirection({ remoteAccountId: "r1", syncDirection, ...target }),
+      );
+    expect(taken({ localId: "performance:3" })).toEqual(["push"]);
+    expect(taken({ localId: "debt:7" })).toEqual(["pull"]);
+    expect(taken({ debtId: 7 })).toEqual(["pull"]);
+    expect(taken({ localId: "cash" })).toEqual(["pull"]);
+    expect(taken({ localId: "asset:1" })).toEqual(["pull", "push", "both"]);
+    expect(taken({ localId: "mortgage:3:propertyValue" })).toHaveLength(3);
   });
 
   it("a budget account pulled into two places is reported once; pushes don't count", () => {
@@ -261,5 +266,22 @@ describe("debt mappings", () => {
     expect(
       localTargetsPulledTwice([m("asset:4", "r11"), m("asset:4", "r11")]),
     ).toEqual([]);
+  });
+});
+
+describe("cashAccountIds", () => {
+  const account = (id: string, closed: boolean) => ({
+    id,
+    type: "checking",
+    onBudget: true,
+    closed,
+  });
+
+  it("with closed ones, keeps them only while one is open today", () => {
+    const [open, closed] = [account("open", false), account("old", true)];
+    const past = { withClosed: true };
+    expect(cashAccountIds([], [open, closed])).toEqual(["open"]);
+    expect(cashAccountIds([], [open, closed], past)).toEqual(["open", "old"]);
+    expect(cashAccountIds([], [closed], past)).toEqual([]);
   });
 });

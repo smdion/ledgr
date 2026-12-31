@@ -19,8 +19,7 @@ describe("resolveAccumulationConfig", () => {
   it("returns defaults when no overrides", () => {
     const config = resolveAccumulationConfig(2025, defaults, []);
     expect(config.contributionRate).toBe(0.25);
-    expect(config.routingMode).toBe("waterfall");
-    expect(config.accountOrder).toEqual(defaults.accountOrder);
+    expect(config.taxSplits).toEqual(defaults.taxSplits);
   });
 
   it("applies sticky-forward contributionRate", () => {
@@ -56,28 +55,28 @@ describe("resolveAccumulationConfig", () => {
     expect(config.taxSplits).toEqual(defaults.taxSplits);
   });
 
-  it("merges accountSplits (spread)", () => {
+  it("merges taxSplits (spread)", () => {
     const overrides: AccumulationOverride[] = [
-      { year: 2025, accountSplits: { "401k": 0.8 } },
+      { year: 2025, taxSplits: { "401k": 0.8 } },
     ];
     const config = resolveAccumulationConfig(2025, defaults, overrides);
-    expect(config.accountSplits["401k"]).toBe(0.8);
+    expect(config.taxSplits["401k"]).toBe(0.8);
     // Other splits preserved from defaults
-    expect(config.accountSplits.hsa).toBe(0.15);
+    expect(config.taxSplits.ira).toBe(1);
   });
 
   it("reset reverts all fields to defaults", () => {
     const overrides: AccumulationOverride[] = [
-      { year: 2025, contributionRate: 0.5, routingMode: "percentage" },
+      { year: 2025, contributionRate: 0.5, taxSplits: { ira: 0 } },
       { year: 2028, reset: true },
     ];
     const config2027 = resolveAccumulationConfig(2027, defaults, overrides);
     expect(config2027.contributionRate).toBe(0.5);
-    expect(config2027.routingMode).toBe("percentage");
+    expect(config2027.taxSplits.ira).toBe(0);
 
     const config2029 = resolveAccumulationConfig(2029, defaults, overrides);
     expect(config2029.contributionRate).toBe(defaults.contributionRate);
-    expect(config2029.routingMode).toBe(defaults.routingMode);
+    expect(config2029.taxSplits).toEqual(defaults.taxSplits);
   });
 
   it("a reset year resolves exactly as a year with no overrides", () => {
@@ -85,7 +84,7 @@ describe("resolveAccumulationConfig", () => {
       {
         year: 2025,
         contributionRate: 0.5,
-        taxTypeCaps: { roth: 7000 },
+        taxSplits: { "401k": 1 },
       },
       { year: 2028, reset: true },
     ];
@@ -100,15 +99,6 @@ describe("resolveAccumulationConfig", () => {
     ];
     const config = resolveAccumulationConfig(2025, defaults, overrides);
     expect(config.contributionRate).toBe(defaults.contributionRate);
-  });
-
-  it("applies taxTypeCaps with selective merge", () => {
-    const overrides: AccumulationOverride[] = [
-      { year: 2025, taxTypeCaps: { roth: 20000 } },
-    ];
-    const config = resolveAccumulationConfig(2025, defaults, overrides);
-    expect(config.taxTypeCaps.roth).toBe(20000);
-    expect(config.taxTypeCaps.traditional).toBeNull(); // untouched
   });
 });
 

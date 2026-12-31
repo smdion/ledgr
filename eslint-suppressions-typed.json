@@ -21,7 +21,7 @@
   },
   "src/components/contributions/contribution-accounts-contrib-row.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
+      "count": 2
     }
   },
   "src/components/investments/glide-path-chart.tsx": {
@@ -51,27 +51,7 @@
   },
   "src/components/retirement-projection/table/account-notes.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
-    }
-  },
-  "src/components/retirement-projection/table/projection-columns.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
-  "src/components/retirement-projection/table/projection-table-decum-balances.model.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
-    }
-  },
-  "src/components/retirement-projection/table/projection-table-decum-row.tsx": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 7
-    }
-  },
-  "src/components/retirement-projection/use-projection-derived.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
     }
   },
   "src/components/retirement/sections/withdrawal-splits.tsx": {
@@ -87,11 +67,6 @@
   "src/components/upkeep/cost-trend-chart.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 3
-    }
-  },
-  "src/lib/config/account-types.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
     }
   },
   "src/lib/db/backup/backup-writer.ts": {
@@ -129,16 +104,6 @@
       "count": 1
     }
   },
-  "src/lib/pure/debts/mortgage.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
-  "src/lib/pure/engine/contribution-routing.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
-    }
-  },
   "src/lib/pure/engine/override-resolution.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
@@ -152,21 +117,6 @@
   "src/lib/pure/engine/projection.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
-    }
-  },
-  "src/lib/pure/engine/spending-strategies/constant-percentage.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    }
-  },
-  "src/lib/pure/engine/spending-strategies/endowment.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
-    }
-  },
-  "src/lib/pure/engine/spending-strategies/guyton-klinger.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 5
     }
   },
   "src/lib/pure/engine/withdrawal-routing/bracket-filling.ts": {
@@ -194,11 +144,6 @@
       "count": 1
     }
   },
-  "src/server/data/investments.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
   "src/server/routers/assets.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
@@ -210,11 +155,6 @@
     }
   },
   "src/server/routers/version.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    }
-  },
-  "src/server/services/performance/performance-edit.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
     }

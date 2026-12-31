@@ -156,7 +156,7 @@ describe("a Contribution Profile switch counts each job's part of the year", () 
       contributionProfileId,
     });
     const payload = (await buildEnginePayload(ctx.rawDb, data, { asOf: NOW }))!;
-    const { settings, fiRate, distributionTaxRates } = payload;
+    const { settings, fiRate, distributionTaxRates } = payload.plan;
     return {
       ...payload.baseEngineInput,
       decumulationDefaults: buildDecumulationDefaults(
@@ -334,7 +334,7 @@ describe("a Contribution Profile switch counts each job's part of the year", () 
         .contributionSpecs.filter((s) => s.category === "401k")
         .map((s) => s.baseAnnual * s.partYear![2050]!.share);
 
-    it("counts the followed job's 9 checks once, alone or after a job that ended the year before", async () => {
+    it("counts the followed job's 9 months once, alone or after a job that ended the year before", async () => {
       expect(in2050(await planOf([leaving], BASE))).toEqual([4500]);
       const second = { startDate: "2021-01-01", endDate: "2049-06-30" };
       const plan = await planOf(
@@ -349,7 +349,7 @@ describe("a Contribution Profile switch counts each job's part of the year", () 
     });
 
     it("counts a first job that starts in that year from its start", async () => {
-      // No job until then: February to September is 8 checks of $500.
+      // No job until then: February to September is 8 months of $500.
       const first = { ...leaving, startDate: "2050-02-01" };
       expect(in2050(await planOf([first], BASE))).toEqual([4000]);
     });
@@ -361,7 +361,7 @@ describe("a Contribution Profile switch counts each job's part of the year", () 
       );
       expect(yearly(plan, 2050)).toBe(7200);
       expect(yearly(plan, 2051)).toBe(8400);
-      // With the year split at September 30, that job has no checks in it.
+      // With the year split at September 30, that job has no part of it.
       const split = await planOf(
         [leaving, { startDate: "2051-01-01" }],
         [...BASE, { job: 1, value: "100" }],
@@ -381,46 +381,18 @@ describe("a Contribution Profile switch counts each job's part of the year", () 
       ]);
     });
 
-    it("holds two jobs' parts, not their whole years, to their one limit", async () => {
-      const perYear = (job: number, value: string): Account => ({
-        job,
-        value,
-        method: "fixed_annual",
-      });
-      /** Each 401(k) amount's money in 2050: the part its entry holds. */
-      const held = (plan: Plan) =>
-        inForce(plan, 2050)
-          .contributionSpecs.filter((s) => s.category === "401k")
-          .map((s) => s.partYear![2050]!.left);
-      // The limit, from one job far over it: its 9 checks' $67,500 are cut to it.
-      const [limit] = held(await planOf([leaving], [perYear(0, "90000")]));
-      expect(limit).toBeGreaterThan(32000);
-      expect(limit).toBeLessThan(67500);
-      // $32,000 a year each: 9 checks are $24,000 and 3 are $8,000, $32,000 in all.
-      const ends = { startDate: "2021-01-01", endDate: "2050-03-31" };
-      const plan = await planOf(
-        [leaving, ends],
-        [perYear(0, "32000"), perYear(1, "32000")],
-      );
-      expect(held(plan)).toEqual([24000, 8000]);
-    });
-
     it("stops a job's rows after retirement when that job ends in it and isn't followed", async () => {
-      // Paid every two weeks from January 7, 2050; the job ends January 3, with no payday.
-      const gone = {
-        startDate: "2021-01-01",
-        endDate: "2050-01-03",
-        payPeriod: "biweekly" as const,
-        anchorPayDate: "2026-01-09",
-      };
+      // Ending January 3, it is held 3 of January's 31 days, then stops.
+      const gone = { startDate: "2021-01-01", endDate: "2050-01-03" };
       const plan = await planOf(
         [leaving, gone],
         [...BASE, { job: 1, value: "200", type: "brokerage" }],
         2050,
       );
-      expect(brokerageOf(plan, 2050)).toBeUndefined();
+      const brief = brokerageOf(plan, 2050)!;
+      expect(brief.partYear![2050]!.share).toBeCloseTo(3 / 31 / 12, 10);
       expect(brokerageOf(plan, 2051)).toBeUndefined();
-      // Ending March 31, it puts in its 3 checks, then stops.
+      // Ending March 31, it puts in its 3 months, then stops.
       const ends = { startDate: "2021-01-01", endDate: "2050-03-31" };
       const more = await planOf(
         [leaving, ends],

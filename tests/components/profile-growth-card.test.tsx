@@ -52,7 +52,6 @@ const card = (props: Partial<ProfileGrowthCardProps> = {}) => (
     model={model}
     settingsHref="/settings"
     editable
-    ratesEditable
     pending={false}
     onPick={vi.fn()}
     onPickReturns={vi.fn()}
@@ -154,8 +153,10 @@ describe("a choice made of rows saved on the card", () => {
     ]);
   });
 
-  it("someone who isn't an admin can choose them and not edit them", () => {
-    render(card({ model: typed, ratesEditable: false }));
+  it("a viewer reads them and can neither choose nor edit", () => {
+    render(card({ model: typed, editable: false }));
+    for (const pick of screen.getAllByRole("radio"))
+      expect(pick).toBeDisabled();
     expect(
       screen.getByText("An admin can type and edit these rates."),
     ).toBeTruthy();

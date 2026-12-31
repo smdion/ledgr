@@ -64,17 +64,15 @@ export type JobChecks = ReturnType<typeof jobChecksThisYear>;
 export const spreadChecks = (input: PaycheckInput): number =>
   jobChecksThisYear(input).total || yearPaydays(input);
 
-/** A job's checks in `asOfDate`'s year (through `lastDay` when given, else its own end) and their
- *  share of the year's paydays, or of a row's covered checks (`covered`, coveredChecks): a year of
- *  27 paydays pays 27/26 of a percent of the salary. */
+/** A job's checks in `asOfDate`'s year and their share of the year's paydays, or of a row's covered
+ *  checks (`covered`, coveredChecks): a year of 27 paydays pays 27/26 of a percent of the salary. */
 export function jobCheckShare(
   job: JobSchedule,
   payPeriod: PaycheckInput["payPeriod"],
   asOfDate: PaycheckInput["asOfDate"],
-  { lastDay, covered }: { lastDay?: string; covered?: number | undefined } = {},
+  { covered }: { covered?: number | undefined } = {},
 ) {
-  const endDate = lastDay ?? job.endDate;
-  const dates = jobScheduleDates({ ...job, payPeriod, endDate });
+  const dates = jobScheduleDates({ ...job, payPeriod });
   const input = { asOfDate, payPeriod, ...dates };
   const checks = jobChecksThisYear(input);
   const paydays = yearPaydays(input);

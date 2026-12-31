@@ -20,12 +20,12 @@ const state = vi.hoisted(
     tokensLeft: number;
     charged: string[];
     helperCtx: unknown;
-    user: { id: string; role: string; permissions: string[] };
+    user: { id: string; role: string };
   } => ({
     tokensLeft: Infinity,
     charged: [],
     helperCtx: null,
-    user: { id: "1", role: "admin", permissions: [] },
+    user: { id: "1", role: "admin" },
   }),
 );
 vi.mock("../../src/server/trpc", () => ({
@@ -78,7 +78,7 @@ beforeEach(() => {
   privacy = false;
   state.tokensLeft = Infinity;
   state.charged.length = 0;
-  state.user = { id: "1", role: "admin", permissions: [] };
+  state.user = { id: "1", role: "admin" };
   shellCalls.length = 0;
   settingsPrefetch = async () => undefined;
 });
@@ -125,7 +125,7 @@ describe("prefetchForShell", () => {
   });
 
   it("leaves the holdings checks to the client, whoever the viewer is", async () => {
-    state.user = { id: "2", role: "viewer", permissions: ["portfolio"] };
+    state.user = { id: "2", role: "viewer" };
     await prefetchForShell();
     expect(shellCalls).not.toContain("investments.computeHealth");
     expect(shellCalls).toContain("simplefin.getStatus");

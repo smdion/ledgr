@@ -18,9 +18,7 @@ import type {
   BudgetYearOverride,
   OneTimeExpense,
   PlannedBrokerageWithdrawal,
-  RetirementYearOverride,
   LumpSum,
-  UnchargedOneTimeExpense,
 } from "./year-overrides";
 import type {
   AccumulationDefaults,
@@ -34,6 +32,7 @@ import type { ContributionSpec, ProfileSwitch } from "./contribution-spec";
 import type {
   DecumulationDefaults,
   DecumulationOverride,
+  PlanTaxTables,
   ResolvedDecumulationConfig,
 } from "./decumulation";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
@@ -65,7 +64,7 @@ export type ProjectionInput = {
   accumulationOverrides: AccumulationOverride[];
   /**
    * Decumulation overrides, sorted by year. Same sticky-forward semantics.
-   * Used from `retirementYear` on.
+   * Used from `withdrawalsStartYear` on.
    */
   decumulationOverrides: DecumulationOverride[];
 
@@ -73,8 +72,8 @@ export type ProjectionInput = {
   /** The primary person's age in the first year (householdTimeline). */
   currentAge: number;
   /** The first year of withdrawals: the last earner's retirement year. */
-  retirementYear: number;
-  /** Each earner's months of `retirementYear` still worked (personId → 0–12, UD-02; year 0's
+  withdrawalsStartYear: number;
+  /** Each earner's months of `withdrawalsStartYear` still worked (personId → 0–12, UD-02; year 0's
    *  inside its months left): it spends after the last earner's (`yearSpendingShare`). Absent = none. */
   retirementYearWorkMonths?: Record<number, number>;
   /** The household's jobs still to be worked in the plan, now or later: each pays in the months
@@ -82,34 +81,24 @@ export type ProjectionInput = {
   jobs?: readonly PlanJob[];
   /** Year-0 pay of jobs ended before the as-of day, which `jobs` leaves out (personId → $). */
   firstYearWagesBefore?: Record<number, number>;
-  /** Each earner's typed retirement year (personId → year). One before `retirementYear`
-   *  ends their jobs that have no last day (`runsInto`); the years to `retirementYear` run on. */
+  /** Each earner's typed retirement year (personId → year). One before
+   *  `withdrawalsStartYear` ends their jobs that have no last day (`runsInto`); the years to
+   *  `withdrawalsStartYear` run on. */
   retirementYearByPerson?: Record<number, number>;
-  /** Each earner's Paycheck page input, with its limits' and withholding tables' years. */
+  /** Each earner's Paycheck page input, with its limits' year. */
   paychecks?: EarnerPaychecks;
   /** The working budget's contribution lines, a year, in today's dollars. */
   budgetContributionLines: number;
   /** The projection's last year, its last row (the last person's end age). */
   projectionEndYear: number;
-  currentSalary: number;
-  /** The yearly raise. Null: none is typed, so pay follows each year's inflation (a trial's own).
-   *  0 is a typed freeze. */
-  salaryGrowthRate: number | null;
-  /** Each person's own raise rate, by person id, for per-person salaries
-   *  (`salaryByPerson`), null as above; a person missing here grows at `salaryGrowthRate`.
-   *  A scenario that sets one household rate leaves this undefined. */
-  salaryGrowthRateByPerson?: Record<number, number | null>;
+  /** Each earner's yearly pay today (personId → $): with nobody paid, the primary person's $0. */
+  salaryByPerson: Record<number, number>;
+  /** Each earner's own yearly raise (personId → rate). Null: none is typed, so pay follows each
+   *  year's inflation (a trial's own). 0 is a typed freeze. */
+  salaryGrowthRateByPerson: Record<number, number | null>;
   /** The most each earner's raises take their pay to, in today's dollars; null: no cap. */
   salaryCap: number | null;
-  salaryOverrides: RetirementYearOverride[];
-  /** Per-person starting salaries (personId → annual), summing to currentSalary; lets per-person
-   *  salary overrides affect only that person's specs. */
-  salaryByPerson?: Record<number, number>;
-  /** Whose pay the salary is with no `salaryByPerson`: one earner's, or the primary's. */
-  salaryPersonId?: number;
-  /** Per-person salary overrides. Each entry overrides a specific person's
-   *  salary for a given year. Takes precedence over salaryOverrides (which
-   *  are household-level). Sticky-forward per person. */
+  /** Each earner's salary changes by year. Sticky-forward per person. */
   perPersonSalaryOverrides?: {
     personId: number;
     year: number;
@@ -120,18 +109,12 @@ export type ProjectionInput = {
 
   // --- IRS limits ---
   /** Inputs for the IRS-limit caps (contribution-caps.ts): each stored year's limits (grown at
-   *  limitGrowthRate), the people (ages, spouses, Medicare) and the household's limited accounts. */
+   *  limitGrowthRate) and the people (ages, spouses, Medicare). */
   irsLimitCaps: IrsLimitYears & {
     /** The household's filing status: married filers share a family HSA limit and can fund a
      *  spousal IRA. Required here even where the engine's own `filingStatus` is left out. */
     filingStatus: string;
     people: Omit<CapPerson, "wages" | "coveredMonths">[];
-    accounts: {
-      personId: number | null;
-      accountType: string;
-      hsaCoverageType: string | null;
-      account?: number | null; // a joint row's tracked account
-    }[];
   };
   limitGrowthRate: number; // how fast IRS limits grow a year (0.02 = 2%)
 
@@ -153,9 +136,7 @@ export type ProjectionInput = {
   profileSwitches?: ProfileSwitch[];
 
   // --- Real contribution amounts for base year ---
-  /** Actual per-category contributions from paycheck data. Used for year 0
-   *  instead of salary × rate, which can create artificial overflow when
-   *  the blended rate + waterfall doesn't match granular account elections. */
+  /** Actual per-category contributions from paycheck data, which year 0 reads. */
   baseYearContributions?: Record<AccountCategory, number>;
   /** Actual per-category employer match amounts for the base year. */
   baseYearEmployerMatch?: Record<AccountCategory, number>;
@@ -192,12 +173,8 @@ export type ProjectionInput = {
   inflationShocks?: readonly number[];
   /** The profile's growth choice as yearly rates by age, inflation included. */
   returnRates: { label: string; rate: number }[];
-  /** Social Security annual income from ssStartAge; ignored with socialSecurityEntries. */
-  socialSecurityAnnual: number;
-  /** Age Social Security income begins (default 67); ignored with socialSecurityEntries. */
-  ssStartAge: number;
-  /** Per-person entries; when provided, they override socialSecurityAnnual and ssStartAge. */
-  socialSecurityEntries?: {
+  /** Each person's Social Security, one person's too. */
+  socialSecurityEntries: {
     personId: number;
     personName: string;
     annualAmount: number;
@@ -216,6 +193,13 @@ export type ProjectionInput = {
   stockShareByAge?: Record<number, number>;
   /** Filing status, for SS taxation and LTCG brackets; omitted: flat 85% SS taxation and a flat LTCG rate. */
   filingStatus?: ReturnFilingStatus;
+  /** The return working years file, when this year's filing status isn't the plan's own: its status
+   *  and that status's tables. Absent: the plan's. Read only where a year's return is chosen
+   *  (`contextByYear`). */
+  workingYearReturn?: {
+    filingStatus: ReturnFilingStatus;
+    taxTables: PlanTaxTables;
+  };
   /** IRMAA awareness: conversions stop at the next cliff (the surcharge is always computed). */
   enableIrmaaAwareness?: boolean;
   /** IRMAA surcharges are paid on top of the retirement budget (a year's need rises by the surcharge),
@@ -263,7 +247,7 @@ export type EngineAccumulationYear = YearRowBase & {
   hasSalaryOverride: boolean;
   /** Pro-rate fraction for year 0 (e.g. 0.833 = 10 of 12 months remaining). null for full years. */
   proRateFraction: number | null;
-  /** Total target contribution (salary × effective contribution rate). */
+  /** The year's contributions as entered, before the IRS limits and the retirement cap. */
   targetContribution: number;
   /** The year's resolved settings and its lump sums (helpers.ts builds it). */
   config: ResolvedAccumulationConfig & { lumpSums: LumpSum[] };
@@ -279,12 +263,6 @@ export type EngineAccumulationYear = YearRowBase & {
   totalTraditional: number;
   /** Scale factor applied by the contribution rate ceiling (1 = no cap, <1 = capped). null when no ceiling applied. */
   rateCeilingScale: number | null;
-  /** What overflowed to brokerage (beyond tax-advantaged space), after its income tax. */
-  overflowToBrokerage: number;
-  /** Additional brokerage contribution from annual ramp ($X × year index). */
-  brokerageRampContribution: number;
-  /** Total IRS-limited space this year. */
-  totalTaxAdvSpace: number;
   /** Brokerage goal withdrawals processed this year (during accumulation). */
   brokerageGoalWithdrawals: BrokerageGoalDraw[];
   /** Set when pay and Social Security don't cover the year's spending: what came
@@ -294,6 +272,9 @@ export type EngineAccumulationYear = YearRowBase & {
   rmd?: WorkingYearRmd;
   /** Nobody saved this year; absent when someone could. */
   savingStopped?: true;
+  /** No retirement contribution is entered for anyone at work this year; absent when one is,
+   *  even if a limit, the calendar or short pay leaves nothing of it to save. */
+  noRetirementContribution?: true;
   /** Retirement money at end of year: every account minus the
    *  Portfolio-parented ones (savings outside retirement accounts) — what
    *  retirement answers count (depletion, success, nest egg). */
@@ -309,7 +290,7 @@ export type EngineAccumulationYear = YearRowBase & {
   returnRate: number;
   /** The year's return as a rate a year, whatever part of year 0 is left (`returnRate` grows that part). */
   annualizedReturnRate: number;
-  /** Per-year warnings (cap hits, overflow, redistribution). */
+  /** Per-year warnings (limits reached, saving skipped). */
   warnings: ProjectionNote[];
 };
 
@@ -335,14 +316,8 @@ export type EngineDecumulationYear = YearRowBase & {
   /** The budget trajectory (growth + per-year overrides, never a strategy's adjustment); "vs
    *  Budget" comparisons read this. Equals `projectedExpenses` for Fixed. */
   budgetOnlyExpenses: number;
-  /** Brokerage (Portfolio-category) contributions that continue post-retirement. */
-  brokerageContribution: number;
-  /** Brokerage ramp amount continuing post-retirement. */
-  brokerageRampContribution: number;
   /** The year's portfolio withdrawal before tax: its need grossed up for tax, or as sized. */
   targetWithdrawal: number;
-  /** The need grossed up for its tax, not capped at the balance (`targetWithdrawal` when met). */
-  grossedUpNeed: number;
   /** The year's resolved settings (helpers.ts builds them), and each lump sum at what of it landed
    *  in its account. */
   config: ResolvedDecumulationConfig & { lumpSums: LumpSum[] };
@@ -366,7 +341,7 @@ export type EngineDecumulationYear = YearRowBase & {
   // --- Diagnostic fields (for debugging withdrawal calculations) ---
   /** Social Security income for this year (0 if not yet started). */
   ssIncome: number;
-  /** Per-person SS income breakdown (populated when socialSecurityEntries is provided). */
+  /** `ssIncome` by person, with two or more people: one person's is `ssIncome` itself. */
   ssIncomeByPerson?: { personId: number; personName: string; amount: number }[];
   /** A split year's work months' share of its year (the plan's share less `proRateFraction`). */
   workShare?: number;
@@ -374,8 +349,6 @@ export type EngineDecumulationYear = YearRowBase & {
   workPay?: { total: number; byPerson?: Record<number, number> };
   /** Year 0 as the retirement year, paid, but with no job ending in it: retired all year, pay left out. */
   payLeftOut?: true;
-  /** What a split year's work months put in at its start: its parts' credits summed; absent with none. */
-  workContributions?: { employee: number; employer: number };
   /** After-tax expense need (projectedExpenses - ssIncome - lumpSumToSpending; with `withdrawalSized`, what the fixed withdrawal delivers after tax). */
   afterTaxNeed: number;
   /** Gross-up multiplier: 1 / (1 - effectiveTaxRate). */
@@ -435,10 +408,6 @@ export type EngineDecumulationYear = YearRowBase & {
   rmdAmount: number;
   /** Per-person RMDs (`OwnerRmd`). */
   rmdByPerson?: OwnerRmd[];
-  /** Traditional dollars routing took from the wrong owner's accounts,
-   *  moved to fall on the right owner's for their RMD. No change in income.
-   *  Absent when nothing moved. */
-  rmdReassignedAmount?: number;
   /** Household-level Uniform Lifetime divisor when `rmdByPerson` isn't populated (a run with no
    *  real account): `rmdAmount = priorYearEndTradBalance / rmdDivisor`. */
   rmdDivisor?: number;
@@ -493,10 +462,6 @@ export type ProjectionResult = RunAccountFacts & {
   /** Retirement money before the first year runs (each row holds its year's end): what a plan that
    *  starts retired carries into its first year. */
   openingRetirementBalance: number;
-  /** The first year where overflow to brokerage occurs during accumulation. */
-  firstOverflowYear: number | null;
-  firstOverflowAge: number | null;
-  firstOverflowAmount: number | null;
   /** The first year retirement money runs out (retirementBalance < $1; null if it never does). A
    *  balance fact: unmet spending while money remains is a shortfall, not depletion. */
   retirementDepletionYear: number | null;
@@ -517,6 +482,5 @@ export type ProjectionResult = RunAccountFacts & {
     depletionAge: number;
   }[];
   undrawnBrokerageWithdrawals?: PlannedBrokerageWithdrawal[]; // no projected year
-  unchargedOneTimeExpenses?: UnchargedOneTimeExpense[];
   warnings: ProjectionNote[];
 };

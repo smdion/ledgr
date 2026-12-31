@@ -10,15 +10,13 @@ import {
   conversionRoutingInputs,
 } from "@/lib/pure/engine/conversion-room";
 import { conversionIncome } from "@/lib/pure/engine/conversion-income";
-import type { WithholdingBracket } from "@/lib/pure/engine/tax-estimation";
 import { accountBalancesFromTaxBuckets } from "../fixtures/tax-bucket-split";
 import { conversionParts, partsExclusion } from "../fixtures/conversion-parts";
-import { readTaxData } from "../../helpers/tax-data";
+import { shippedRateTable } from "../../helpers/tax-data";
 
-const { tables } = readTaxData().years["2026"]!.withholding;
 const FILING = {
-  MFJ: { table: tables.MFJ!.standard, standardDeduction: 32_200 },
-  Single: { table: tables.Single!.standard, standardDeduction: 16_100 },
+  MFJ: { table: shippedRateTable("MFJ"), standardDeduction: 32_200 },
+  Single: { table: shippedRateTable("Single"), standardDeduction: 16_100 },
 };
 
 /** The room of a year with `drawn` of Traditional withdrawals and no benefits. */
@@ -27,8 +25,10 @@ const room = (
   drawn: number,
   configTarget: number | undefined,
   rothBracketTarget: number | undefined,
+  convertible = 500_000,
 ) =>
   conversionRoomFor({
+    convertible,
     configTarget,
     rothBracketTarget,
     yearTaxableIncome: drawn,
@@ -40,8 +40,8 @@ const room = (
       wages: 0,
       filingStatus: filing,
     }),
-    saleGainsAt: undefined,
-    taxBrackets: FILING[filing].table as WithholdingBracket[],
+    saleGainsAt: () => 0,
+    taxBrackets: FILING[filing].table,
     standardDeduction: FILING[filing].standardDeduction,
   });
 
@@ -50,6 +50,12 @@ describe("a conversion's room", () => {
     expect(room("MFJ", 50_000, 0.12, undefined)).toBe(83_000);
     expect(room("MFJ", 50_000, 0.22, undefined)).toBe(193_600);
     expect(room("Single", 30_000, 0.12, undefined)).toBe(36_500);
+  });
+
+  it("is whole dollars, or all the Traditional money when it fits", () => {
+    // 133,000 − 50,000.40 = 82,999.60 of room.
+    expect(room("MFJ", 50_000.4, 0.12, undefined)).toBe(82_999);
+    expect(room("MFJ", 50_000, 0.12, undefined, 30_000.55)).toBe(30_000.55);
   });
 
   it("follows the Bracket Ceiling when no conversion rate is set, and the rate when one is", () => {
@@ -86,8 +92,7 @@ describe("what routing sets aside for a conversion", () => {
     const plan = { enableRothConversions: true, rothBracketTarget: 0.22 };
     expect(inputs({}, plan)).toEqual({
       conversionTarget: 0.22,
-      conversionsEnabled: true,
-      conversionSource: 500_000,
+      conversion: { source: 500_000 },
     });
     const withRate = { ...plan, rothConversionTarget: 0.12 };
     expect(inputs({}, withRate).conversionTarget).toBe(0.12);
@@ -98,9 +103,9 @@ describe("what routing sets aside for a conversion", () => {
 
   it("a rate of 0 turns the year's conversions off; a ceiling of 0 doesn't", () => {
     const plan = { enableRothConversions: true, rothBracketTarget: 0 };
-    expect(inputs({}, plan).conversionsEnabled).toBe(true);
-    expect(inputs({ rothConversionTarget: 0 }, plan).conversionsEnabled).toBe(
-      false,
-    );
+    expect(inputs({}, plan).conversion).toBeDefined();
+    expect(
+      inputs({ rothConversionTarget: 0 }, plan).conversion,
+    ).toBeUndefined();
   });
 });

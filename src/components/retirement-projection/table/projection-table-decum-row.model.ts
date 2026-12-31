@@ -5,9 +5,9 @@ import {
   ACCOUNT_TYPE_CONFIG,
   getAccountTypeConfig,
   getAllCategories,
-  isOverflowTarget,
+  isTaxableCategory,
+  isTaxedAsGains,
   isTaxFreeBucket,
-  overflowTargetCategory,
 } from "@/lib/config/account-types";
 import type {
   DecumulationSlot,
@@ -118,7 +118,7 @@ export function yearTaxLines(
 ): string[] {
   const money = (v: number) => formatCurrency(deflate(v, yearRow.year));
   const drewBrokerage = yearRow.slots.some(
-    (s) => isOverflowTarget(s.category) && s.withdrawal > 0,
+    (s) => isTaxedAsGains(s.category) && s.withdrawal > 0,
   );
   return [
     ...(yearRow.taxableSS > 0
@@ -232,7 +232,7 @@ export function totalWithdrawalItems(
             label: getAccountTypeConfig(sbCat).displayLabel,
             amount: deflate(sbWithdrawal, yearRow.year),
             prefix: "-",
-            color: sbCat === overflowTargetCategory() ? "amber" : "emerald",
+            color: isTaxableCategory(sbCat) ? "amber" : "emerald",
           });
       }
     }
@@ -291,7 +291,7 @@ export function categoryCellText(
     return `+${formatCurrency(deflate(catLumpTotal, yearRow.year))}`;
   if (withdrawal > 0)
     return `-${formatCurrency(deflate(withdrawal, yearRow.year))}`;
-  return "---";
+  return "—";
 }
 
 /** A tax-type cell's color: green when lump sums outweigh the draw. */
@@ -327,7 +327,7 @@ export function taxTypeCellText(
     return `+${formatCurrency(deflate(bucketLumpTotal, yearRow.year))}`;
   if (bucketWithdrawal > 0)
     return `-${formatCurrency(deflate(bucketWithdrawal, yearRow.year))}`;
-  return "---";
+  return "—";
 }
 
 /** The year's reinvested-money lines for the brokerage the excess lands in:

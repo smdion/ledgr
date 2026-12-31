@@ -9,7 +9,7 @@ import type {
 } from "@/lib/pure/paycheck/paycheck.types";
 import type { PaycheckResult } from "@/lib/pure/paycheck/paycheck.types";
 import { bonusCheckContribution } from "@/lib/pure/paycheck/bonus";
-import { bonusCheckNet, yearTotals } from "@/lib/pure/paycheck/year-totals";
+import { bonusNetIn, yearTotals } from "@/lib/pure/paycheck/year-totals";
 import { isPreTax } from "@/lib/pure/paycheck/taxable-wages";
 import { checkShare } from "@/lib/pure/paycheck/year-paydays";
 import { payOnChecks } from "@/lib/pure/paycheck/ended-job-pay";
@@ -112,15 +112,7 @@ export function computeAnnualEarnings(args: {
     // base, Additional Medicare starts above its threshold) — this job's,
     // from its first check this year; the bonus as its check pays it.
     netRegular: year.net,
-    netBonus:
-      bonusPaid && year.bonusGross > 0
-        ? bonusCheckNet({
-            gross: year.bonusGross,
-            federal: year.bonusFederal,
-            fica: year.bonusFica,
-            contributions: bonusEstimate.bonusContributions,
-          })
-        : 0,
+    netBonus: bonusPaid ? bonusNetIn(year, bonusEstimate) : 0,
     hsaOutsidePayroll: roundToCents(
       sumBy(
         args.contributionAccounts.filter(

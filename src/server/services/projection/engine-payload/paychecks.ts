@@ -1,4 +1,4 @@
-/** Each earner's paycheck input as the Paycheck page builds it: what a gap year's take-home reads. */
+/** Each earner's paycheck input as the Paycheck page builds it: what a working year's take-home reads. */
 import type { Db } from "@/lib/db";
 import { salaryOfAllJobs } from "@/lib/pure/household/job-pay";
 import type {
@@ -14,7 +14,8 @@ import {
 } from "@/server/services/paycheck/paycheck-setup";
 
 /** The Paycheck page's data on the payload's profiles: no What-If, the as-of year's tables.
- *  `reads`: the request's, so the page's paycheck summary shares the rows. */
+ *  `reads`: the request's, so the page's paycheck summary shares the rows. `hasYearEnded`: `asOf` is
+ *  the last day of a year that is over today. */
 export function payloadPaycheckData(
   db: Db,
   asOf: Date,
@@ -23,17 +24,20 @@ export function payloadPaycheckData(
   }: {
     readUnder: { contributionProfileId?: number; salaryProfileId?: number };
   },
-  { reads = readsOf(db) }: { reads?: Reads } = {},
+  {
+    reads: { load, share } = readsOf(db),
+    hasYearEnded = false,
+  }: { reads?: Reads; hasYearEnded?: boolean } = {},
 ) {
   return loadPaycheckData(
-    { db, scope: { asOf, load: reads.load, share: reads.share } },
+    { db, scope: { asOf, hasYearEnded, load, share } },
     { contributionProfileId, salaryProfileId },
   );
 }
 
 /** Each earner's paycheck input (their first job today, `todaysJobs`, at the pay of all of them; same
- *  profiles, no What-If, the formula bonus), its limits' year and its withholding tables' year,
- *  which later years grow each from. A job matching no withholding table is left out: the engine names it. */
+ *  profiles, no What-If, the formula bonus) and its limits' year, which later years grow from. A
+ *  job matching no withholding table is left out: the engine names it. */
 export function earnerPaychecks(
   data: PaycheckData,
   jobSalaries: readonly {
@@ -64,7 +68,6 @@ export function earnerPaychecks(
   return {
     childBirthYears: data.capHousehold.childBirthYears,
     taxYear: data.taxYear,
-    withholdingYear: data.resolvedTax?.sectionYears.withholding ?? undefined,
     byPerson,
   };
 }

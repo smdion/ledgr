@@ -545,11 +545,8 @@ describe("savings edge cases", () => {
     const result = calculateSavings({
       goals: [],
       monthlySavingsPool: 1000,
-      essentialMonthlyExpenses: 5000,
-      asOfDate: JAN_1,
     });
     expect(result.totalSaved).toBe(0);
-    expect(result.efundMonthsCovered).toBeNull();
     expect(result.goals).toHaveLength(0);
   });
 
@@ -562,36 +559,12 @@ describe("savings edge cases", () => {
           currentBalance: 1000,
           targetBalance: 5000,
           allocationPercent: 1.0,
-          isEmergencyFund: false,
           isActive: true,
         },
       ],
       monthlySavingsPool: 0,
-      essentialMonthlyExpenses: 5000,
-      asOfDate: JAN_1,
     });
     expect(result.goals[0]!.monthlyAllocation).toBe(0);
-  });
-
-  it("handles zero essential expenses (efund coverage)", () => {
-    const result = calculateSavings({
-      goals: [
-        {
-          id: 1,
-          name: "E-Fund",
-          currentBalance: 10000,
-          targetBalance: 20000,
-          allocationPercent: 1.0,
-          isEmergencyFund: true,
-          isActive: true,
-        },
-      ],
-      monthlySavingsPool: 500,
-      essentialMonthlyExpenses: 0,
-      asOfDate: JAN_1,
-    });
-    // safeDivide(10000, 0) = 0
-    expect(result.efundMonthsCovered).toBe(0);
   });
 
   it("handles goal already exceeded target", () => {
@@ -603,13 +576,10 @@ describe("savings edge cases", () => {
           currentBalance: 30000,
           targetBalance: 25000,
           allocationPercent: 1.0,
-          isEmergencyFund: false,
           isActive: true,
         },
       ],
       monthlySavingsPool: 500,
-      essentialMonthlyExpenses: 5000,
-      asOfDate: JAN_1,
     });
     expect(result.goals[0]!.progress).toBeGreaterThan(1.0);
   });
@@ -623,13 +593,10 @@ describe("savings edge cases", () => {
           currentBalance: 5000,
           targetBalance: 10000,
           allocationPercent: 1.0,
-          isEmergencyFund: false,
           isActive: false,
         },
       ],
       monthlySavingsPool: 500,
-      essentialMonthlyExpenses: 5000,
-      asOfDate: JAN_1,
     });
     expect(result.goals).toHaveLength(0);
     expect(result.totalSaved).toBe(0);
@@ -714,7 +681,7 @@ function makeBaseProjection(
       decumulationOverrides: [],
       currentAge,
       people: onePerson(JAN_1.getFullYear() - currentAge),
-      retirementYear: JAN_1.getFullYear() + 30,
+      withdrawalsStartYear: JAN_1.getFullYear() + 30,
       projectionEndYear: JAN_1.getFullYear() + 55,
       currentSalary: 0,
       salaryGrowthRate: 0,
@@ -763,7 +730,7 @@ describe("retirement projection edge cases", () => {
     const result = calculateProjection(
       makeBaseProjection({
         currentAge: 65,
-        retirementYear: 2025 + 0,
+        withdrawalsStartYear: 2025 + 0,
         projectionEndYear: 2025 + 25,
         startingBalances: {
           preTax: 0,
@@ -796,7 +763,7 @@ describe("retirement projection edge cases", () => {
     const result = calculateProjection(
       makeBaseProjection({
         currentAge: 70,
-        retirementYear: 2025 - 5,
+        withdrawalsStartYear: 2025 - 5,
         projectionEndYear: 2025 + 20,
         startingBalances: {
           preTax: 0,
@@ -829,7 +796,7 @@ describe("retirement projection edge cases", () => {
     const result = calculateProjection(
       makeBaseProjection({
         currentAge: 65,
-        retirementYear: 2025 + 0,
+        withdrawalsStartYear: 2025 + 0,
         projectionEndYear: 2025 + 0,
       }),
     );
@@ -842,7 +809,7 @@ describe("retirement projection edge cases", () => {
     const result = calculateProjection(
       makeBaseProjection({
         currentAge: 65,
-        retirementYear: 2025 + 0,
+        withdrawalsStartYear: 2025 + 0,
         projectionEndYear: 2025 + 30,
         startingBalances: {
           preTax: 0,
@@ -874,7 +841,7 @@ describe("retirement projection edge cases", () => {
       calculateProjection(
         makeBaseProjection({
           currentAge: 65,
-          retirementYear: 2025 + 0,
+          withdrawalsStartYear: 2025 + 0,
           projectionEndYear: 2025 + 10,
           startingBalances: {
             preTax: 0,
@@ -945,38 +912,37 @@ describe("retirement projection edge cases", () => {
 
   describe("a person's raise below -100%", () => {
     const own = "A person's salary growth rate clamped from -200.0% to -100%";
-    const household = "Salary growth rate clamped";
-    const warningsFor = (overrides: Partial<FixtureInput>) =>
+    const household = "Salary growth rate clamped from -200.0% to -100%";
+    const clampedFor = (overrides: Partial<FixtureInput>) =>
       noteTexts(
-        calculateProjection(
-          makeBaseProjection({ currentSalary: 100_000, ...overrides }),
-        ).warnings,
-      );
+        calculateProjection(makeBaseProjection(overrides)).warnings,
+      ).filter((w) => w.includes("clamped from -200.0%"));
 
-    it("warns for an earner's own rate, as for the household's", () => {
-      const warnings = warningsFor({
-        salaryByPerson: { 1: 100_000 },
-        salaryGrowthRateByPerson: { 1: -2.0 },
-      });
-      expect(warnings).toContain(own);
-      expect(warnings.some((w) => w.includes(household))).toBe(false);
+    it("warns for one of two earners' own rate", () => {
+      expect(
+        clampedFor({
+          salaryByPerson: { 1: 100_000, 2: 50_000 },
+          salaryGrowthRateByPerson: { 1: -2.0, 2: 0 },
+        }),
+      ).toEqual([own]);
+    });
+
+    it("warns once for a sole earner's, as the household's", () => {
+      expect(
+        clampedFor({
+          salaryByPerson: { 1: 100_000 },
+          salaryGrowthRateByPerson: { 1: -2.0 },
+        }),
+      ).toEqual([household]);
     });
 
     it("says nothing of a rate no earner's pay reads", () => {
-      const warnings = warningsFor({ salaryGrowthRateByPerson: { 1: -2.0 } });
-      expect(warnings).not.toContain(own);
-    });
-
-    // The payload sets the household rate to the primary's and puts it in the map too.
-    it("warns once when the household rate is the earner's own", () => {
-      const warnings = warningsFor({
-        salaryGrowthRate: -2.0,
-        salaryByPerson: { 1: 100_000 },
-        salaryGrowthRateByPerson: { 1: -2.0 },
-      });
       expect(
-        warnings.filter((w) => w.includes("clamped from -200.0%")),
-      ).toEqual([own]);
+        clampedFor({
+          salaryByPerson: { 1: 100_000 },
+          salaryGrowthRateByPerson: { 1: 0, 2: -2.0 },
+        }),
+      ).toEqual([]);
     });
   });
 
@@ -984,7 +950,7 @@ describe("retirement projection edge cases", () => {
     const result = calculateProjection(
       makeBaseProjection({
         currentAge: 65,
-        retirementYear: 2025 + 0,
+        withdrawalsStartYear: 2025 + 0,
         projectionEndYear: 2025 + 10,
         startingBalances: {
           preTax: 0,
@@ -1023,7 +989,7 @@ describe("retirement projection edge cases", () => {
     const result = calculateProjection(
       makeBaseProjection({
         currentAge: 35,
-        retirementYear: 2025 + 30,
+        withdrawalsStartYear: 2025 + 30,
         projectionEndYear: 2025 + 35,
         currentSalary: 200_000,
         salaryGrowthRate: 0.05,
@@ -1043,7 +1009,7 @@ describe("retirement projection edge cases", () => {
     const janStart = new Date(2025, 0, 1); // Jan 1
     const accInput = {
       currentAge: 35,
-      retirementYear: 2025 + 30,
+      withdrawalsStartYear: 2025 + 30,
       projectionEndYear: 2025 + 35,
       currentSalary: 100_000,
       accumulationDefaults: makeAccumulationDefaults({
@@ -1086,7 +1052,7 @@ describe("retirement projection edge cases", () => {
     const result = calculateProjection(
       makeBaseProjection({
         currentAge: 65,
-        retirementYear: JAN_1.getFullYear() + 0,
+        withdrawalsStartYear: JAN_1.getFullYear() + 0,
         projectionEndYear: JAN_1.getFullYear() + 5,
         decumulationDefaults: {
           ...DEFAULT_DECUMULATION,
@@ -1113,7 +1079,7 @@ describe("retirement projection edge cases", () => {
     const result = calculateProjection(
       makeBaseProjection({
         currentAge: 35,
-        retirementYear: JAN_1.getFullYear() + 30,
+        withdrawalsStartYear: JAN_1.getFullYear() + 30,
         projectionEndYear: JAN_1.getFullYear() + 35,
         currentSalary: 100_000,
         annualExpenses: 50_000,
@@ -1151,7 +1117,7 @@ describe("retirement projection edge cases", () => {
     const result = calculateProjection(
       makeBaseProjection({
         currentAge: 35,
-        retirementYear: JAN_1.getFullYear() + 55, // never retires in the projection
+        withdrawalsStartYear: JAN_1.getFullYear() + 55, // never retires in the projection
         projectionEndYear: JAN_1.getFullYear() + 10,
         startingBalances: {
           preTax: 0,
@@ -1190,7 +1156,7 @@ describe("retirement projection edge cases", () => {
     const result = calculateProjection(
       makeBaseProjection({
         currentAge: 35,
-        retirementYear: JAN_1.getFullYear() + 30,
+        withdrawalsStartYear: JAN_1.getFullYear() + 30,
         projectionEndYear: JAN_1.getFullYear() + 35,
         currentSalary: 100_000,
         salaryGrowthRate: 0.03,

@@ -142,7 +142,6 @@ describe("capContributions — the pages' year-0 caps are the engine's row 0", (
           ...caps,
           filingStatus: "Single",
           people: [],
-          accounts: [],
         },
         limitGrowthRate: 0.02,
       },

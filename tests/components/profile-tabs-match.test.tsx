@@ -8,7 +8,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, fireEvent, waitFor, within } from "@testing-library/react";
 import type { ComponentProps, ReactElement } from "react";
-import type { Permission } from "@/lib/config/permissions";
+import type { Role } from "@/lib/config/roles";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { renderWithApp } from "../helpers/render-with-app";
 import {
@@ -26,6 +26,9 @@ import {
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
+}));
+vi.mock("@/lib/context/scenario-context", () => ({
+  useScenario: () => ({ viewMode: "projected" }),
 }));
 vi.mock("@/components/ui/confirm-dialog", () => ({
   confirm: vi.fn(async () => true),
@@ -232,19 +235,18 @@ describe.each(TABS)("%s create panel", (_name, tab) => {
   });
 });
 
-describe("Savings, by permission", () => {
-  const renderAs = (permissions: Permission[], tab: ReactElement) =>
+describe("Savings, by role", () => {
+  const renderAs = (role: Role, tab: ReactElement) =>
     renderWithApp(<TooltipProvider>{tab}</TooltipProvider>, {
       name: "Sam",
-      role: "viewer",
-      permissions,
+      role,
     });
 
   it('"+ New" creates a Budget Profile and opens it', async () => {
     vi.mocked(promptText).mockResolvedValueOnce("Lean");
     setMutationResult("budget.createProfile", { id: 3 });
     const onSelectProfile = vi.fn();
-    renderAs(["savings", "budget"], savingsTab({ onSelectProfile }));
+    renderAs("admin", savingsTab({ onSelectProfile }));
     fireEvent.click(screen.getByRole("button", { name: "+ New" }));
     await waitFor(() =>
       expect(mutationCalls("budget.createProfile")).toEqual([{ name: "Lean" }]),
@@ -262,7 +264,7 @@ describe("Savings, by permission", () => {
         monthlyContribution: 100,
       },
     ]);
-    renderAs(["savings"], savingsTab());
+    renderAs("admin", savingsTab());
     const monthly = screen.getByRole("spinbutton", {
       name: "Roof monthly contribution",
     });
@@ -277,18 +279,15 @@ describe("Savings, by permission", () => {
     ]);
   });
 
-  it("without the Budget permission, offers no create and no activate", () => {
-    renderAs(["savings"], savingsTab({ viewingProfileId: 2 }));
+  it("offers a viewer no create and no activate", () => {
+    renderAs("viewer", savingsTab({ canEdit: false, viewingProfileId: 2 }));
     expect(screen.getByRole("heading", { name: "Later" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "+ New" })).toBeNull();
     expect(screen.queryByRole("button", { name: /activate/i })).toBeNull();
   });
 
   it("in What-If, marks the viewed profile and offers neither", () => {
-    renderAs(
-      ["savings", "budget"],
-      savingsTab({ viewingProfileId: 2, sandbox: true }),
-    );
+    renderAs("admin", savingsTab({ viewingProfileId: 2, sandbox: true }));
     expect(screen.getByText("VIEWING")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "+ New" })).toBeNull();
     expect(screen.queryByRole("button", { name: /activate/i })).toBeNull();

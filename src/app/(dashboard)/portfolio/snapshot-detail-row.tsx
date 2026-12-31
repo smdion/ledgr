@@ -22,7 +22,7 @@ export type SnapshotDetailRowProps = {
   snap: RouterOutputs["netWorth"]["listSnapshots"]["snapshots"][number];
   snapshotEditLocked: boolean;
   syncPending: ReturnType<typeof useSnapshotSyncPending>["pending"];
-  syncPendingSnapshot?: (snapshotId: number) => Promise<void>;
+  syncPendingSnapshot: (snapshotId: number) => Promise<void>;
   syncServiceLabel: string;
   toggleSnapshotEditLock: () => void;
 };
@@ -59,7 +59,7 @@ export function SnapshotDetailRow({
                       {snapshotEditLocked
                         ? "Balances are locked. Unlock to fix a wrong balance in this snapshot."
                         : `Click a balance to fix it — changes save immediately.${
-                            budgetApiConnected && syncPendingSnapshot
+                            budgetApiConnected
                               ? ` A "Sync to ${syncServiceLabel}" button appears here after an edit.`
                               : ""
                           }`}
@@ -68,10 +68,7 @@ export function SnapshotDetailRow({
                   {syncPending?.snapshotId === snap.id && (
                     <SyncPendingCallout
                       isPending={resyncPush.isPending}
-                      onSync={
-                        syncPendingSnapshot &&
-                        (() => void syncPendingSnapshot(snap.id))
-                      }
+                      onSync={() => void syncPendingSnapshot(snap.id)}
                       service={syncServiceLabel}
                     >
                       {syncPending.count} balance change

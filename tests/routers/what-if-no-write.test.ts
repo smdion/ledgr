@@ -14,11 +14,12 @@ vi.mock("@/lib/budget-api", async (importOriginal) => ({
   cacheGet: vi.fn().mockResolvedValue(null),
 }));
 
+import { getTableName, is } from "drizzle-orm";
+import { SQLiteTable } from "drizzle-orm/sqlite-core";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { budgetRouter } from "@/server/routers/budget";
 import { contributionRouter } from "@/server/routers/contribution";
 import { paycheckRouter } from "@/server/routers/paycheck";
-import { ROUTERS_ON_POSTGRES } from "./postgres-router-db";
 import {
   adminSession,
   createTestCallerFor,
@@ -38,23 +39,28 @@ const createTestCaller = createTestCallerFor({
 
 type Harness = Awaited<ReturnType<typeof createTestCaller>>;
 
-/** Every row of every table, by table name. */
-function dump(sqlite: Harness["sqlite"]): Record<string, unknown[]> {
-  const tables = sqlite
-    .prepare(
-      "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
-    )
-    .all() as { name: string }[];
+/** The schema's table names: the same on both databases. */
+const TABLES = Object.values(sqliteSchema)
+  .filter((value) => is(value, SQLiteTable))
+  .map((table) => getTableName(table))
+  .sort();
+
+/** Every row of every table, by table name. The rows are sorted here: a
+ *  database may return them in any order. */
+function dump(sqlite: Harness["sqlite"]): Record<string, string[]> {
   return Object.fromEntries(
-    tables.map(({ name }) => [
+    TABLES.map((name) => [
       name,
-      sqlite.prepare(`SELECT * FROM "${name}" ORDER BY rowid`).all(),
+      sqlite
+        .prepare(`SELECT * FROM "${name}"`)
+        .all()
+        .map((row) => JSON.stringify(row))
+        .sort(),
     ]),
   );
 }
 
-// The dump reads the SQLite catalog (sqlite_master, rowid): SQLite only.
-describe.skipIf(ROUTERS_ON_POSTGRES)("What-If sandbox reads", () => {
+describe("What-If sandbox reads", () => {
   it("leave every table as it was, while each edit moves a figure", async () => {
     const { caller, db, sqlite, cleanup } =
       await createTestCaller(adminSession);

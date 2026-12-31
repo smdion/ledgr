@@ -1,37 +1,25 @@
-/** How the engine payload splits new savings by default: by account type, and Traditional or Roth. */
+/** How the engine payload splits savings between Traditional and Roth, and Simple tax mode's inputs. */
 import {
   type AccountCategory,
   categoriesWithTaxPreference,
-  getAllCategories,
   isRetirementMoney,
 } from "@/lib/config/account-types";
 import { emptyTaxBucketMap } from "@/lib/config/tax-treatment-buckets";
 import type { capContributions } from "@/lib/pure/contributions/cap-contributions";
 import type { buildProfileContribData } from "@/lib/pure/contributions/profile-contrib-data";
 import type { SimpleTaxModeParts } from "@/lib/pure/tax/simple-tax-mode";
-import { sumBy } from "@/lib/utils/math";
 import type { startingAccounts } from "./accounts";
 
-/** Each account type's share of the contributions, and its Roth share. */
-export const splitsOf = (
+/** Each account type's Roth share of its contributions. */
+export const taxSplitsOf = (
   summaries: ReturnType<typeof capContributions>["contribByCategory"],
-) => {
-  const total = sumBy(Object.values(summaries), (c) => c.annual);
-  return {
-    accountSplits: Object.fromEntries(
-      getAllCategories().map((cat) => [
-        cat,
-        total > 0 ? summaries[cat].annual / total : 0,
-      ]),
-    ) as Record<AccountCategory, number>,
-    taxSplits: Object.fromEntries(
-      categoriesWithTaxPreference().map((cat) => [
-        cat,
-        summaries[cat].rothFraction,
-      ]),
-    ) as Partial<Record<AccountCategory, number>>,
-  };
-};
+) =>
+  Object.fromEntries(
+    categoriesWithTaxPreference().map((cat) => [
+      cat,
+      summaries[cat].rothFraction,
+    ]),
+  ) as Partial<Record<AccountCategory, number>>;
 
 /** Simple tax mode's starting balances and savings defaults, from retirement money alone. */
 export function simpleModeParts(
@@ -59,7 +47,7 @@ export function simpleModeParts(
       ),
     defaults: {
       ...contributionData.retirementOnly,
-      ...splitsOf(retirementContributionTotals.contribByCategory),
+      taxSplits: taxSplitsOf(retirementContributionTotals.contribByCategory),
     },
   };
 

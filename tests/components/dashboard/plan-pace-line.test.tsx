@@ -5,6 +5,9 @@ let projection: unknown;
 vi.mock("@/lib/hooks/use-dashboard-projection", () => ({
   useDashboardProjection: () => ({ data: projection }),
 }));
+vi.mock("@/lib/context/scenario-context", () => ({
+  useScenario: () => ({ viewMode: "projected" }),
+}));
 vi.mock("@/components/ui/help-tip", () => ({
   HelpTip: ({ text }: { text: string }) => (
     <span data-testid="tip">{text}</span>

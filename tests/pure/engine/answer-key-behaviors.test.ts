@@ -63,7 +63,7 @@ describe("answer key: a retirement year with no work months reports its ramp apa
       years(
         {
           ...WORKING,
-          retirementYear: 2026,
+          withdrawalsStartYear: 2026,
           decumulationAnnualExpenses: 40_000,
           brokerageContributionRamp: 1_000,
           contributionSpecs: [
@@ -76,7 +76,6 @@ describe("answer key: a retirement year with no work months reports its ramp apa
               baseAnnual: 12_000,
               taxTreatment: "after_tax",
               personId: 2,
-              allocationPriority: 0,
               contributionScaling: "fixed_amount",
               parentCategory: "Portfolio",
               retirementBehavior: "continues_after_retirement",
@@ -99,7 +98,6 @@ describe("answer key: a retirement year with no work months reports its ramp apa
       ramp: row?.rampContribution ?? 0,
     });
     const recorded = { contribution: 13_000, intentional: 12_000, ramp: 1_000 };
-    cents({ reported: y.brokerageContribution }, { reported: 13_000 });
     cents(fields(part), recorded);
     cents(fields(slice), recorded);
   });
@@ -128,7 +126,6 @@ describe("answer key: a retirement year with no work months reports its ramp apa
               baseAnnual: 12_000,
               taxTreatment: "after_tax",
               personId: 2,
-              allocationPriority: 0,
               contributionScaling: "fixed_amount",
               parentCategory: "Portfolio",
               retirementBehavior: "continues_after_retirement",
@@ -146,7 +143,7 @@ describe("answer key: a retirement year with no work months reports its ramp apa
     );
     cents(
       {
-        reported: y.brokerageContribution,
+        reported: part?.contribution ?? 0,
         intentional: part?.intentionalContribution ?? 0,
       },
       { reported: 9_000, intentional: 9_000 },
@@ -254,8 +251,8 @@ describe("answer key: a brokerage too small for the conversion's tax (decision D
         ],
         taxRates({
           taxBrackets: [
-            { threshold: 0, baseWithholding: 0, rate: 0.1 },
-            { threshold: 500_000, baseWithholding: 50_000, rate: 0.37 },
+            { threshold: 0, baseTax: 0, rate: 0.1 },
+            { threshold: 500_000, baseTax: 50_000, rate: 0.37 },
           ],
           enableRothConversions: true,
           rothConversionTarget: 0.1,

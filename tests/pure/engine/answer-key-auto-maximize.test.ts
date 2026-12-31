@@ -22,6 +22,7 @@ import { acct, household } from "../fixtures/two-person-household";
 import { paysInto } from "../fixtures/engine-fixtures";
 import { withAccountId } from "../fixtures/engine-input";
 import { planJobs } from "../fixtures/plan-jobs";
+import { putIn } from "./answer-key-behaviors-helpers";
 
 const annIra = withAccountId(acct("Ann IRA", "ira", 0, 1));
 const annRoth = withAccountId(acct("Ann Roth IRA", "ira", 0, 1, "taxFree"));
@@ -39,7 +40,6 @@ const tradRow = (
   baseAnnual: dollars,
   taxTreatment: "pre_tax",
   personId: 1,
-  allocationPriority: 0,
   contributionScaling: "fixed_dollars",
   parentCategory: "Retirement",
   contributionAccountId: 9,
@@ -72,7 +72,6 @@ const CAPS: ProjectionInput["irsLimitCaps"] = {
   ],
   held: [],
   people: [{ id: 1, birthYear: 1948 }],
-  accounts: [{ personId: 1, accountType: "ira", hsaCoverageType: null }],
 };
 
 function years(
@@ -82,7 +81,7 @@ function years(
 ) {
   return calculateProjection(
     household(accounts, {
-      retirementYear: 2035,
+      withdrawalsStartYear: 2035,
       currentSalary: 100_000,
       projectionEndYear: 2030,
       irsLimitCaps: CAPS,
@@ -172,7 +171,7 @@ describe("answer key: an Auto Maximize row takes its room each year (N47; owner 
   // in 2027 after 6 work months, 8,500 × 6/12 = 4,250.
   it("limits/N47:split [LIM-27] a split year's work months take room × work share: 4,250", () => {
     const ys = years([tradRow(8_000)], {
-      retirementYear: 2027,
+      withdrawalsStartYear: 2027,
       retirementYearWorkMonths: { 1: 6 },
     });
     expect(saved(ys, 2027, "Ann IRA")).toBeCloseTo(4_250, 2);
@@ -182,7 +181,7 @@ describe("answer key: an Auto Maximize row takes its room each year (N47; owner 
   // = 3,187.50 and 2,125 × 6/12 = 1,062.50.
   it("limits/N47:split-share [LIM-27] a split year's two maximize rows: 3,187.50 and 1,062.50", () => {
     const ys = years([tradRow(6_000), rothRow(2_000)], {
-      retirementYear: 2027,
+      withdrawalsStartYear: 2027,
       retirementYearWorkMonths: { 1: 6 },
     });
     cents(
@@ -236,10 +235,6 @@ describe("answer key: an Auto Maximize row takes its room each year (N47; owner 
             ...e,
             limits: { ...e.limits, ...k401Limits },
           })),
-          accounts: [
-            ...CAPS.accounts,
-            { personId: 1, accountType: "401k", hsaCoverageType: null },
-          ],
         },
       },
       [ann401k, annIra],
@@ -268,9 +263,9 @@ describe("answer key: an Auto Maximize row takes its room each year (N47; owner 
       retirementBehavior: "continues_after_retirement",
       account: paysInto(portfolioIra),
     });
-    const ys = years([row], { retirementYear: 2013 }, [portfolioIra]);
+    const ys = years([row], { withdrawalsStartYear: 2013 }, [portfolioIra]);
     const y = ys.find((r) => r.year === 2027)!;
     if (y.phase !== "decumulation") throw new Error("2027 isn't retired");
-    expect(y.brokerageContribution).toBeCloseTo(0, 2);
+    expect(putIn(y).employee).toBeCloseTo(0, 2);
   });
 });

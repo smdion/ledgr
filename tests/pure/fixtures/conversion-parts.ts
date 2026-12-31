@@ -6,6 +6,7 @@ import type {
   TaxBuckets,
 } from "@/lib/pure/accounts/account-balances.types";
 import type { ConversionParts } from "@/lib/pure/engine/individual-accounts/conversion";
+import type { ConversionTaxTerms } from "@/lib/pure/engine/conversion-tax";
 import type { RothConversionInput } from "@/lib/pure/engine/roth-conversion";
 import type { IrmaaBracket } from "@/lib/config/irmaa-tables";
 import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
@@ -18,6 +19,12 @@ import type {
 } from "@/lib/pure/engine/projection-year-handlers/types";
 import { makeIndividualAccount } from "./engine-fixtures";
 import { initRothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
+
+/** A year whose tax sale has no gain and whose draw has none: a conversion owes its ordinary tax. */
+export const ORDINARY_TAX_ONLY: ConversionTaxTerms = {
+  gainsTaxAdded: () => 0,
+  saleGainsOf: () => 0,
+};
 
 /** One Retirement-parented account per bucket's money: a 401(k)'s
  *  Traditional and Roth parts, an HSA, a brokerage at the buckets' basis.

@@ -20,6 +20,7 @@ import {
   poolByYearOf,
 } from "@/lib/pure/savings/goal-projections";
 import { usePoolInputs } from "@/lib/hooks/use-pool-inputs";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import { CardQueryBoundary, LoadingCard, queryPending } from "./utils";
 import { SK_EFUND_BUDGET_COLUMN } from "@/lib/constants/settings-keys";
 import { renderEfundNeeded } from "./savings-goals-card-efund";
@@ -27,6 +28,7 @@ import { CARD_GOAL_DOT, cardGoalLine } from "./savings-goals-card-status";
 
 function SavingsGoalsCardImpl() {
   const now = useToday();
+  const canEdit = isAdmin(useUser()); // the column is saved for the household
   const [efundBudgetColumn, setEfundBudgetColumn] = useIntegerSetting(
     SK_EFUND_BUDGET_COLUMN,
     -1,
@@ -87,6 +89,7 @@ function SavingsGoalsCardImpl() {
               look="tray-sm"
               ariaLabel="Budget column for income replacement"
               reselect
+              disabled={!canEdit}
               value={efundTierIndex}
               onChange={setEfundBudgetColumn}
               options={budgetTierLabels.map((label: string, index: number) => ({

@@ -20,7 +20,6 @@ import {
   adminSession,
   seedPerson,
   seedJob,
-  createViewerSessionWithPermissions,
 } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { eq, and } from "drizzle-orm";
@@ -518,10 +517,6 @@ describe("salaryProfile router", () => {
   });
 
   // ── SET ACTIVE ──
-  // Regression coverage: same bug/fix as contributionProfile.setActive —
-  // activating used to write through the adminProcedure-gated
-  // settings.appSettings.upsert, silently no-op-ing for a household member
-  // holding only the (shared) contributionProfile permission.
 
   describe("setActive", () => {
     it("writes the target profile id to app_settings", async () => {
@@ -549,21 +544,6 @@ describe("salaryProfile router", () => {
       });
     });
 
-    it("succeeds for a non-admin session holding only the contributionProfile permission", async () => {
-      const { caller, db, cleanup } = await createTestCaller(
-        createViewerSessionWithPermissions(["contributionProfile"]),
-      );
-      try {
-        const profileId = seedSalaryProfile(db, { name: "Non-Admin Target" });
-        const result = await caller.salaryProfile.setActive({
-          id: profileId,
-        });
-        expect(result).toEqual({ ok: true });
-      } finally {
-        cleanup();
-      }
-    });
-
     it("id: null clears the active-profile app_settings row instead of silently no-op'ing (advisor-caught 2026-09-01)", async () => {
       await withCaller(createTestCaller, async ({ caller, db }) => {
         const profileId = seedSalaryProfile(db, { name: "To Clear" });
@@ -585,139 +565,6 @@ describe("salaryProfile router", () => {
           ),
         ).toBeUndefined();
       });
-    });
-  });
-
-  it("the routing refresh skips an entry whose job is gone and refreshes the others", async () => {
-    await withCaller(createTestCaller, async ({ caller, db }) => {
-      const personId = await seedPerson(db, "Alex");
-      const jobId = seedJob(db, personId, { annualSalary: "100000" });
-      const routing = {
-        rules: [
-          { from: "2026-01", to: null, splits: [{ goalId: 1, pct: 100 }] },
-        ],
-        overrides: [],
-        baseNetPayPerCheck: 1,
-        payPeriod: "biweekly" as const,
-        anchorPayDate: "2025-01-03",
-      };
-      const gone = "987654";
-      const id = seedSalaryProfile(db, {
-        name: "Invented refresh",
-        salaries: {
-          [String(jobId)]: entry({ extraPaycheckRouting: routing }),
-          [gone]: entry({ extraPaycheckRouting: routing }),
-        },
-      });
-      await caller.salaryProfile.setActive({ id });
-      await caller.salaryProfile.patchEntry({
-        id,
-        jobId,
-        fields: { salary: 150000 },
-      });
-      const stored = db
-        .select()
-        .from(sqliteSchema.salaryProfiles)
-        .where(eq(sqliteSchema.salaryProfiles.id, id))
-        .get()!.salaries as Record<
-        string,
-        { extraPaycheckRouting: { baseNetPayPerCheck: number } }
-      >;
-      expect(
-        stored[String(jobId)]!.extraPaycheckRouting.baseNetPayPerCheck,
-      ).not.toBe(1);
-      expect(stored[gone]!.extraPaycheckRouting.baseNetPayPerCheck).toBe(1);
-    });
-  });
-
-  it("the routing refresh dates the renewed net pay with this year, so this year's growth isn't added again", async () => {
-    await withCaller(createTestCaller, async ({ caller, db }) => {
-      const thisYear = new Date().getFullYear();
-      const jobId = seedJob(db, await seedPerson(db, "Alex"), {
-        annualSalary: "100000",
-      });
-      const id = seedSalaryProfile(db, {
-        name: "Invented raise",
-        salaries: {
-          [String(jobId)]: entry({
-            extraPaycheckRouting: {
-              rules: [
-                {
-                  from: "2020-01",
-                  to: null,
-                  splits: [{ goalId: 1, pct: 100 }],
-                },
-              ],
-              overrides: [],
-              baseNetPayPerCheck: 1,
-              baseYear: thisYear - 1,
-              yearlyGrowth: { [thisYear]: { type: "pct", value: 10 } },
-              payPeriod: "biweekly",
-              anchorPayDate: "2025-01-03",
-            },
-          }),
-        },
-      });
-      await caller.salaryProfile.setActive({ id });
-      await caller.salaryProfile.patchEntry({
-        id,
-        jobId,
-        fields: { salary: 150000 },
-      });
-      const routing = (
-        db
-          .select()
-          .from(sqliteSchema.salaryProfiles)
-          .where(eq(sqliteSchema.salaryProfiles.id, id))
-          .get()!.salaries as Record<
-          string,
-          { extraPaycheckRouting: { baseNetPayPerCheck: number } }
-        >
-      )[String(jobId)]!.extraPaycheckRouting;
-      expect(routing.baseNetPayPerCheck).not.toBe(1);
-      // The renewed amount is this year's pay: this year's 10% is already in it.
-      expect(routing).toMatchObject({ baseYear: thisYear });
-    });
-  });
-
-  it("the routing refresh rewrites a Budget-mode job's extra income rows with the renewed net pay", async () => {
-    await withCaller(createTestCaller, async ({ caller, db }) => {
-      const jobId = seedJob(db, await seedPerson(db, "Alex"), {
-        annualSalary: "100000",
-      });
-      const id = seedSalaryProfile(db, {
-        name: "Invented budget mode",
-        salaries: {
-          [String(jobId)]: entry({
-            anchorPayDate: "2025-01-03",
-            extraPaycheckRouting: {
-              rules: [
-                {
-                  from: "2020-01",
-                  to: null,
-                  splits: [{ goalId: 1, pct: 100 }],
-                },
-              ],
-              overrides: [],
-              enabled: false,
-              baseNetPayPerCheck: 1,
-              payPeriod: "biweekly",
-              anchorPayDate: "2025-01-03",
-            },
-          }),
-        },
-      });
-      await caller.salaryProfile.setActive({ id });
-      await caller.salaryProfile.patchEntry({
-        id,
-        jobId,
-        fields: { salary: 150000 },
-      });
-      const rows = db.select().from(sqliteSchema.budgetIncomeAdjustments).all();
-      expect(rows.length).toBeGreaterThan(0);
-      expect(rows.every((r) => r.jobId === jobId && Number(r.amount) > 1)).toBe(
-        true,
-      );
     });
   });
 
@@ -744,9 +591,6 @@ describe("salaryProfile router", () => {
                   },
                 ],
                 overrides: [],
-                baseNetPayPerCheck: 3000,
-                payPeriod: "biweekly",
-                anchorPayDate: "2025-01-03",
               },
             }),
           },

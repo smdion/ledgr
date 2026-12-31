@@ -39,8 +39,6 @@ export type AccumulationSlot = {
   traditionalContrib: number;
   /** The room left under the IRS limit after the employee contribution. */
   remainingSpace: number;
-  /** True if a cross-account tax-type cap reduced contributions to this account. */
-  cappedByTaxType: boolean;
   /** Part of `employeeContrib` from Portfolio-parented specs — savings
    *  outside retirement accounts, so the retirement contribution-rate
    *  ceiling never scales it. Spec routing only. */

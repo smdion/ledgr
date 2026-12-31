@@ -15,7 +15,7 @@ export type GapYearDraw = {
   pay: number;
   ssIncome: number;
   contributions: number;
-  /** The paychecks' withholding and payroll tax, and the Social Security's own tax. */
+  /** The income tax the year's pay and Social Security owe, and the paychecks' payroll tax. */
   taxOnIncome: number;
   /** The paychecks' deductions besides tax and saving, less their other pay. */
   paycheckDeductions: number;

@@ -13,7 +13,10 @@ import {
   unreadableSalaryNotes,
 } from "@/lib/db/stored-salary-entries";
 import { projectedJobPay } from "@/lib/pure/household/projected-pay";
-import { resolveProfile } from "@/server/services/contributions/profile";
+import {
+  type ContribRowWithActiveFields,
+  resolveProfile,
+} from "@/server/services/contributions/profile";
 import type { buildProfileContribData } from "@/lib/pure/contributions/profile-contrib-data";
 import { toNumberOrNull } from "@/lib/utils/numbers";
 import type { SalaryProfileActiveMap } from "@/lib/pure/household/compensation";
@@ -29,6 +32,13 @@ import { missingSwitchProfileWarnings } from "@/lib/pure/retirement/missing-swit
 import type { Db } from "@/lib/db";
 
 type SalaryOverrideRow = RetirementData["salaryOverrideRows"][number];
+
+/** A stored contribution row with its account type as the config's, as the year steps read it. */
+export const withAccountCategory = <
+  Row extends Pick<ContribRowWithActiveFields, "accountType">,
+>(
+  row: Row,
+) => ({ ...row, accountType: row.accountType as AccountCategory });
 
 export async function loadSwitchProfiles(
   db: Db,
@@ -89,8 +99,7 @@ export function buildProfileSwitches<TJob extends CapJob>({
   salaryProfileActiveMap,
   perPersonSettings,
   inflationRate,
-  hasMultiplePeople,
-  profileContribCtx,
+  rowsContext,
   capHousehold,
 }: {
   profileSwitchOverrides: readonly SalaryOverrideRow[];
@@ -111,8 +120,7 @@ export function buildProfileSwitches<TJob extends CapJob>({
   }[];
   /** The plan's inflation rate: the raise of a person with none typed. */
   inflationRate: number;
-  hasMultiplePeople: boolean;
-  profileContribCtx: Parameters<typeof buildProfileContribData>[3];
+  rowsContext: Parameters<typeof buildProfileContribData>[3];
   /** The household's cap context — each switch's rows are capped like the
    *  active profile's, on that profile's pay. */
   capHousehold: CapRequestHousehold & Pick<ProfileStepsHousehold, "ended">;
@@ -124,14 +132,9 @@ export function buildProfileSwitches<TJob extends CapJob>({
     year: number;
     value: number;
   }[] = [];
-  const householdSalaryAdds: {
-    year: number;
-    value: number;
-    notes: string | undefined;
-  }[] = [];
   const lastStepYear = lastJobStepYear(
     planned,
-    payInput.retirementYear,
+    payInput.withdrawalsStartYear,
     currentYear,
   );
   const jobsOn = (jobs: readonly TJob[], salaries: SalaryProfileActiveMap) =>
@@ -194,7 +197,7 @@ export function buildProfileSwitches<TJob extends CapJob>({
             ownJobs.map(({ id }) => String(id) in switchSalaryEntriesByJob),
             {
               asOf: payInput.asOfDate,
-              retirementYear: payInput.retirementYear,
+              withdrawalsStartYear: payInput.withdrawalsStartYear,
               workMonths:
                 payInput.retirementYearWorkMonths?.[override.personId],
             },
@@ -206,13 +209,6 @@ export function buildProfileSwitches<TJob extends CapJob>({
     for (const { year, pay } of switchedPay) {
       const value = pay * Math.pow(1 + personRaiseRate, year - currentYear);
       perPersonSalaryAdds.push({ personId: override.personId, year, value });
-      // Also add to household-level overrides for single-person fallback
-      if (!hasMultiplePeople)
-        householdSalaryAdds.push({
-          year,
-          value,
-          notes: `Profile: ${salaryProfile?.name}`,
-        });
     }
 
     // Contribution side. A salary-only switch has nothing to build here.
@@ -243,20 +239,16 @@ export function buildProfileSwitches<TJob extends CapJob>({
         )
         .map((o) => o.projectionYear),
     );
-    const rows = resolved.activeContribs.map((c) => ({
-      ...c,
-      accountType: c.accountType as AccountCategory,
-    }));
     const [first, ...later] = profileYearSteps(
-      rows,
+      resolved.activeContribs.map(withAccountCategory),
       { jobs: resolved.patchedJobs, pays: resolved.jobSalaries },
-      { ...capHousehold, split: profileContribCtx.splitYear },
+      { ...capHousehold, split: rowsContext.splitYear },
       { ...payInput, jobs: jobsOn(planned, switchedSalaryProfileActiveMap) },
       {
         from: Math.max(override.projectionYear, currentYear),
         through: Math.min(nextSwitchYear - 1, lastStepYear),
       },
-      profileContribCtx,
+      rowsContext,
     );
     profileSwitches.push(
       { ...first!, year: override.projectionYear },
@@ -265,5 +257,5 @@ export function buildProfileSwitches<TJob extends CapJob>({
   }
 
   profileSwitches.sort((a, b) => a.year - b.year);
-  return { profileSwitches, perPersonSalaryAdds, householdSalaryAdds };
+  return { profileSwitches, perPersonSalaryAdds };
 }

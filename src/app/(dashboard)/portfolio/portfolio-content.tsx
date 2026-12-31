@@ -15,7 +15,6 @@ import { usePortfolioPage } from "./use-portfolio-page";
 
 export function PortfolioContent() {
   const {
-    user,
     canEdit,
     summary,
     data,
@@ -104,6 +103,13 @@ export function PortfolioContent() {
         syncServiceLabel={syncServiceLabel}
       />
 
+      {!snapshotDate && (
+        <EmptyState
+          message="No portfolio snapshots yet."
+          hint={canEdit ? "Add one with New Snapshot." : undefined}
+        />
+      )}
+
       <PortfolioPanels
         canEdit={canEdit}
         invalidateSnapshotQueries={invalidateSnapshotQueries}
@@ -148,7 +154,6 @@ export function PortfolioContent() {
       <PortfolioSettingsSections
         setShowHoldings={setShowHoldings}
         showHoldings={showHoldings}
-        user={user}
       />
     </div>
   );

@@ -1,9 +1,6 @@
 /** IRS-limit caps on contributions. Invented figures only. */
 import { describe, it, expect } from "vitest";
-import {
-  capContributionsByLimitGroup,
-  accountGroupLimits,
-} from "@/lib/pure/contributions/contribution-caps";
+import { capContributionsByLimitGroup } from "@/lib/pure/contributions/contribution-caps";
 import type {
   CapPerson,
   CapRow,
@@ -778,20 +775,25 @@ describe("group limits — every shared limit counted once", () => {
     expect(groupLimits.get("401k")).toBe(40000);
   });
 
-  it("from who holds which account: the same limits, no money needed", () => {
-    const out = accountGroupLimits(
+  it("from who holds which account, with no money in it", () => {
+    const { groupLimits } = capContributionsByLimitGroup(
       [
-        { personId: 1, accountType: "401k", hsaCoverageType: null },
-        { personId: 2, accountType: "403b", hsaCoverageType: null },
-        { personId: 1, accountType: "hsa", hsaCoverageType: "family" },
+        row({ personId: 1, accountType: "401k", employeeAnnual: 0 }),
+        row({ personId: 2, accountType: "403b", employeeAnnual: 0 }),
+        row({
+          personId: 1,
+          accountType: "hsa",
+          hsaCoverageType: "family",
+          employeeAnnual: 0,
+        }),
       ],
       ctx([person(1, 40), person(2, 55)]),
     );
-    expect(out.get("401k")).toBe(20000 + 27000);
+    expect(groupLimits.get("401k")).toBe(20000 + 27000);
     // Married, family coverage: the family base once; person 2 (55) holds
     // no HSA, so no catch-up of theirs.
-    expect(out.get("hsa")).toBe(8000);
-    expect(out.has("ira")).toBe(false); // nobody holds one
+    expect(groupLimits.get("hsa")).toBe(8000);
+    expect(groupLimits.has("ira")).toBe(false); // nobody holds one
   });
 });
 

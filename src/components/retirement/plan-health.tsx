@@ -1,9 +1,8 @@
 "use client";
 
 /**
- * PlanHealthCard: the server's Projection Health callouts (contribution order, glide path,
- * assumptions), then the stress test, which always shows and runs on the page's profiles and
- * snapshot.
+ * PlanHealthCard: the server's Projection Health callouts (glide path, assumptions), then the
+ * stress test, which always shows and runs on the page's profiles and snapshot.
  */
 
 import { Card } from "@/components/ui/card";
@@ -134,7 +133,7 @@ function StressTestPanel({
             rows.
           </caption>
           <thead>
-            <tr className="text-faint border-b text-left">
+            <tr className="text-muted border-b text-left">
               <th scope="col" className="py-2 pr-2 font-medium">
                 Scenario
               </th>

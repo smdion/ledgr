@@ -1,5 +1,9 @@
 /** A run of the year's checks summed from the year schedule: the one reader of year totals. */
-import type { PaycheckResult, PeriodBreakdown } from "./paycheck.types";
+import type {
+  BonusEstimate,
+  PaycheckResult,
+  PeriodBreakdown,
+} from "./paycheck.types";
 import { roundToCents, sumBy } from "../../utils/math";
 
 export type YearTotals = {
@@ -72,6 +76,20 @@ export function bonusCheckNet(c: {
 }): number {
   return roundToCents(c.gross - c.federal - c.fica - c.contributions);
 }
+
+/** The bonus take-home in a run of the year's checks (`yearTotals`): $0 when none of them pays it. */
+export const bonusNetIn = (
+  paid: Pick<YearTotals, "bonusGross" | "bonusFederal" | "bonusFica">,
+  { bonusContributions }: Pick<BonusEstimate, "bonusContributions">,
+): number =>
+  paid.bonusGross > 0
+    ? bonusCheckNet({
+        gross: paid.bonusGross,
+        federal: paid.bonusFederal,
+        fica: paid.bonusFica,
+        contributions: bonusContributions,
+      })
+    : 0;
 
 /** The bonus as the year schedule pays it: on its payday, with the Social Security and
  *  Medicare due that far into the year. Null when no check this year pays one. */

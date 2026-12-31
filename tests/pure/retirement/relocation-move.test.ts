@@ -174,7 +174,7 @@ describe("relocationMove: the FI target counts the upkeep of the purchases the s
     relocationMove({
       plannedYear,
       earliestYear,
-      run: { retirementYear: 2040 },
+      run: { withdrawalsStartYear: 2040 },
       yearZero: 2026,
       stay: moveRun(),
       moveRun,

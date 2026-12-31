@@ -175,9 +175,9 @@ function amortizeLoan(
       paidThrough(loan, buildAmortization(loan, loanExtras), asOfDate).balance,
     );
 
-  const payoffPercent = Number(
-    safeDivide(loan.originalBalance - currentBalance, loan.originalBalance) ??
-      0,
+  const payoffPercent = safeDivide(
+    loan.originalBalance - currentBalance,
+    loan.originalBalance,
   );
 
   const totalInterestLife = sumBy(schedule, (e) => e.interest);

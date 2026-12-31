@@ -116,7 +116,7 @@ export function YearRow({
         className={`border-subtle hover:bg-surface-sunken border-b ${showAccounts && accounts.length > 0 ? "cursor-pointer" : ""}`}
         onClick={showAccounts && accounts.length > 0 ? onToggle : undefined}
       >
-        <td className="px-4 py-3 font-medium">
+        <td className="px-3 py-2 font-medium">
           <span className="flex items-center gap-2">
             {showAccounts && accounts.length > 0 && (
               <svg
@@ -136,7 +136,7 @@ export function YearRow({
             )}
             {row.year}
             {row.isCurrentYear && (
-              <Badge color="blue" className="rounded-full">
+              <Badge color="blue" className="rounded-full whitespace-nowrap">
                 In Progress
               </Badge>
             )}
@@ -155,7 +155,7 @@ export function YearRow({
         </td>
         {!onlyBasis && (
           <>
-            <td className="px-4 py-3 text-right">
+            <td className="px-3 py-2 text-right">
               {formatCurrency(row.beginningBalance)}
             </td>
             {isEditable ? (
@@ -178,7 +178,7 @@ export function YearRow({
                 onKeyDown={onKeyDown}
               />
             ) : (
-              <td className="px-4 py-3 text-right">
+              <td className="px-3 py-2 text-right">
                 {typedMoney(row.totalContributions)}
               </td>
             )}
@@ -202,7 +202,7 @@ export function YearRow({
                 onKeyDown={onKeyDown}
               />
             ) : (
-              <td className="px-4 py-3 text-right">
+              <td className="px-3 py-2 text-right">
                 {typedMoney(row.employerContributions)}
               </td>
             )}
@@ -226,7 +226,7 @@ export function YearRow({
                 onKeyDown={onKeyDown}
               />
             ) : (
-              <td className="px-4 py-3 text-right">
+              <td className="px-3 py-2 text-right">
                 {typedMoney(row.distributions)}
               </td>
             )}
@@ -245,7 +245,7 @@ export function YearRow({
                 onKeyDown={onKeyDown}
               />
             ) : (
-              <td className="px-4 py-3 text-right">
+              <td className="px-3 py-2 text-right">
                 {typedMoney(row.rollovers)}
               </td>
             )}
@@ -264,7 +264,7 @@ export function YearRow({
                 onKeyDown={onKeyDown}
               />
             ) : (
-              <td className="px-4 py-3 text-right">{typedMoney(row.fees)}</td>
+              <td className="px-3 py-2 text-right">{typedMoney(row.fees)}</td>
             )}
             {isEditable ? (
               <EditableCell
@@ -289,7 +289,7 @@ export function YearRow({
               />
             ) : (
               <td
-                className={`px-4 py-3 text-right font-medium whitespace-nowrap ${gainColor}`}
+                className={`px-3 py-2 text-right font-medium whitespace-nowrap ${gainColor}`}
               >
                 {typedMoney(row.yearlyGainLoss)}
                 {yearCashBasisAnnotation}
@@ -316,7 +316,7 @@ export function YearRow({
                 className="font-medium"
               />
             ) : (
-              <td className="px-4 py-3 text-right font-medium">
+              <td className="px-3 py-2 text-right font-medium">
                 {formatCurrency(row.endingBalance)}
               </td>
             )}
@@ -324,7 +324,7 @@ export function YearRow({
         )}
         {showBasis && (
           <>
-            <td className="text-muted px-4 py-3 text-right">
+            <td className="text-muted px-3 py-2 text-right">
               {currencyOrDash(yearCostBasis)}
             </td>
             <BasisTotalCell
@@ -339,7 +339,7 @@ export function YearRow({
         )}
         {showUnrealized && (
           <td
-            className={`px-4 py-3 text-right font-medium ${
+            className={`px-3 py-2 text-right font-medium ${
               yearUnrealized === null
                 ? ""
                 : gainLossTextColor(yearUnrealized, "good")
@@ -349,7 +349,7 @@ export function YearRow({
           </td>
         )}
         <td
-          className={`px-4 py-3 text-right font-medium ${row.annualReturnPct !== null ? gainLossTextColor(row.annualReturnPct, "good") : ""}`}
+          className={`px-3 py-2 text-right font-medium ${row.annualReturnPct !== null ? gainLossTextColor(row.annualReturnPct, "good") : ""}`}
         >
           {!onlyBasis && <ReturnFigure row={row} />}
         </td>
@@ -409,7 +409,7 @@ export function YearRow({
               <tr
                 className={`group border-subtle border-b ${isHistoricalDivider || (activeAccountCount !== undefined && index >= activeAccountCount) ? "bg-surface-sunken/80 opacity-70" : "bg-surface-sunken/50"}`}
               >
-                <td className="text-muted px-4 py-2 pl-10">
+                <td className="text-muted px-3 py-1.5 pl-10">
                   <span className="flex items-center gap-2">
                     <span>{accountName}</span>
                     {!onlyBasis && (
@@ -446,7 +446,7 @@ export function YearRow({
                         className="text-muted"
                       />
                     ) : (
-                      <td className="text-muted px-4 py-2 text-right">
+                      <td className="text-muted px-3 py-1.5 text-right">
                         {formatCurrency(a.beginningBalance)}
                       </td>
                     )}
@@ -471,7 +471,7 @@ export function YearRow({
                         className="text-muted"
                       />
                     ) : (
-                      <td className="text-muted px-4 py-2 text-right">
+                      <td className="text-muted px-3 py-1.5 text-right">
                         {typedMoney(a.totalContributions)}
                       </td>
                     )}
@@ -499,7 +499,7 @@ export function YearRow({
                         className="text-muted"
                       />
                     ) : (
-                      <td className="text-muted px-4 py-2 text-right">
+                      <td className="text-muted px-3 py-1.5 text-right">
                         {typedMoney(a.employerContributions)}
                       </td>
                     )}
@@ -524,7 +524,7 @@ export function YearRow({
                         className="text-muted"
                       />
                     ) : (
-                      <td className="text-muted px-4 py-2 text-right">
+                      <td className="text-muted px-3 py-1.5 text-right">
                         {typedMoney(a.distributions)}
                       </td>
                     )}
@@ -544,7 +544,7 @@ export function YearRow({
                         className="text-muted"
                       />
                     ) : (
-                      <td className="text-muted px-4 py-2 text-right">
+                      <td className="text-muted px-3 py-1.5 text-right">
                         {typedMoney(a.rollovers)}
                       </td>
                     )}
@@ -564,7 +564,7 @@ export function YearRow({
                         className="text-muted"
                       />
                     ) : (
-                      <td className="text-muted px-4 py-2 text-right">
+                      <td className="text-muted px-3 py-1.5 text-right">
                         {typedMoney(a.fees)}
                       </td>
                     )}
@@ -591,7 +591,7 @@ export function YearRow({
                       />
                     ) : (
                       <td
-                        className={`px-4 py-2 text-right whitespace-nowrap ${accountGainColor}`}
+                        className={`px-3 py-1.5 text-right whitespace-nowrap ${accountGainColor}`}
                       >
                         {typedMoney(a.yearlyGainLoss)}
                         {cashBasisAnnotation}
@@ -618,7 +618,7 @@ export function YearRow({
                         className="text-muted"
                       />
                     ) : (
-                      <td className="text-muted px-4 py-2 text-right">
+                      <td className="text-muted px-3 py-1.5 text-right">
                         {formatCurrency(a.endingBalance)}
                       </td>
                     )}
@@ -627,7 +627,7 @@ export function YearRow({
                 {showBasis && (
                   <>
                     {!costTracked ? (
-                      <td className="text-faint px-4 py-2 text-right">—</td>
+                      <td className="text-faint px-3 py-1.5 text-right">—</td>
                     ) : accountEditable && master ? (
                       <EditableCell
                         label={`Cost Basis, ${accountLabel}`}
@@ -648,12 +648,12 @@ export function YearRow({
                         className="text-muted"
                       />
                     ) : (
-                      <td className="text-muted px-4 py-2 text-right">
+                      <td className="text-muted px-3 py-1.5 text-right">
                         {currencyOrDash(basis)}
                       </td>
                     )}
                     {!rothTracked ? (
-                      <td className="text-faint px-4 py-2 text-right">—</td>
+                      <td className="text-faint px-3 py-1.5 text-right">—</td>
                     ) : (
                       <BasisCell
                         row={a}
@@ -675,7 +675,7 @@ export function YearRow({
                       />
                     )}
                     {!rothTracked ? (
-                      <td className="text-faint px-4 py-2 text-right">—</td>
+                      <td className="text-faint px-3 py-1.5 text-right">—</td>
                     ) : (
                       <BasisCell
                         row={a}
@@ -700,16 +700,16 @@ export function YearRow({
                 )}
                 {showUnrealized &&
                   (!costTracked || unrealized === null ? (
-                    <td className="text-faint px-4 py-2 text-right">—</td>
+                    <td className="text-faint px-3 py-1.5 text-right">—</td>
                   ) : (
                     <td
-                      className={`px-4 py-2 text-right font-medium ${gainLossTextColor(unrealized, "good")}`}
+                      className={`px-3 py-1.5 text-right font-medium ${gainLossTextColor(unrealized, "good")}`}
                     >
                       {formatCurrency(unrealized)}
                     </td>
                   ))}
                 <td
-                  className={`px-4 py-2 text-right font-medium ${a.annualReturnPct !== null ? gainLossTextColor(a.annualReturnPct, "good") : "text-muted"}`}
+                  className={`px-3 py-1.5 text-right font-medium ${a.annualReturnPct !== null ? gainLossTextColor(a.annualReturnPct, "good") : "text-muted"}`}
                 >
                   {!onlyBasis && <ReturnFigure row={a} linked={false} />}
                 </td>

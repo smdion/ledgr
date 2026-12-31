@@ -10,7 +10,6 @@ import {
 } from "./engine-fixtures";
 import { onePerson } from "../../fixtures/engine-people";
 import type { FixtureInput } from "./engine-input";
-import { fixturePaychecks } from "./fixture-paychecks";
 
 const AS_OF = new Date("2026-03-07");
 
@@ -71,7 +70,7 @@ export function household(
     decumulationOverrides: [],
     budgetContributionLines: 0,
     currentAge: 78,
-    retirementYear: AS_OF.getFullYear() - 13,
+    withdrawalsStartYear: AS_OF.getFullYear() - 13,
     projectionEndYear: AS_OF.getFullYear() + 4,
     birthYear: 1948,
     currentSalary: 0,
@@ -164,10 +163,5 @@ export function household(
       })) ??
       onePerson(fields.birthYear!, fields.primaryPersonId),
   };
-  const engine = withConsistentStart(withCapsAge(input), input);
-  // Each earner's paycheck, unless the case gives its own: a gap year's take-home.
-  const paychecks = engine.paychecks ?? fixturePaychecks(engine);
-  return Object.keys(paychecks.byPerson).length > 0
-    ? { ...engine, paychecks }
-    : engine;
+  return withConsistentStart(withCapsAge(input), input);
 }

@@ -4,6 +4,7 @@
  */
 import { estimateEffectiveTaxRate } from "@/lib/pure/engine";
 import { getLtcgRate, ltcgStackBase } from "@/lib/pure/tax/ltcg";
+import type { RateTableRow } from "@/lib/pure/tax/rate-tables";
 import { returnDeductionTerms } from "@/lib/pure/tax/return-deductions";
 import { toNumber } from "@/lib/utils/numbers";
 import {
@@ -21,7 +22,8 @@ type ResolvedTax = ReturnType<typeof resolveTaxParams>;
 /** One stored tax year, resolved: its limits and each table. */
 export type TaxYearInput = {
   limitsMap: Record<string, number>;
-  bracketData: { threshold: number; baseWithholding: number; rate: number }[];
+  /** The filing status's rate table (`rateTableFor`). */
+  bracketData: RateTableRow[];
   ltcgBracketData: NonNullable<ResolvedTax["ltcgByStatus"]>;
   irmaaBracketData: NonNullable<ResolvedTax["irmaaByStatus"]>;
   latestTaxYear: number;
@@ -83,6 +85,21 @@ function yearTables(
     // The year `bracketData` and the deductions were seeded for, not necessarily the row's year,
     // so the engine grows indexed values from the right base (`taxDataYear`'s doc comment).
     taxDataYear: latestTaxYear,
+  };
+}
+
+/** A filing status's tables for the plan: the newest stored year's and each earlier one's
+ *  (`yearTaxRates` picks a projection year's). */
+export function planTaxTables(
+  newest: TaxYearInput,
+  earlierTaxYears: TaxYearInput[],
+  filingStatus: DistributionTaxRateInput["filingStatus"],
+) {
+  return {
+    ...yearTables(newest, filingStatus),
+    ...(earlierTaxYears.length > 0 && {
+      earlierTaxYears: earlierTaxYears.map((y) => yearTables(y, filingStatus)),
+    }),
   };
 }
 
@@ -153,11 +170,7 @@ export function buildDistributionTaxRates({
         ? toNumber(settings.distributionTaxRateRoth)
         : 0,
     brokerage: effectiveBrokerageRate,
-    ...yearTables(newest, filingStatus),
-    // Each projection year reads the newest stored year at or before it (`yearTaxRates`).
-    ...(earlierTaxYears.length > 0 && {
-      earlierTaxYears: earlierTaxYears.map((y) => yearTables(y, filingStatus)),
-    }),
+    ...planTaxTables(newest, earlierTaxYears, filingStatus),
     taxMultiplier: taxMult,
     rothBracketTarget: toNumber(
       settings.rothBracketTarget ?? String(DEFAULT_ROTH_BRACKET_TARGET),

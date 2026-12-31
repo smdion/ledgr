@@ -1,12 +1,16 @@
 /**
- * Benchmarks-page fund facts (portfolioProcedure): each holding's value, contents and cost,
+ * Benchmarks-page fund facts: each holding's value, contents and cost,
  * plus the household's answers where SEC has none (stand-ins, entered facts, asset classes).
  */
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
 import { and, eq, isNull, ne } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
-import { createTRPCRouter, portfolioProcedure } from "../../trpc";
+import {
+  adminProcedure,
+  createTRPCRouter,
+  protectedProcedure,
+} from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { compositionBucketSchema } from "@/lib/config/enum-values.schema";
 import type { CompositionBucket } from "@/lib/config/enum-values";
@@ -39,12 +43,12 @@ const CHECK_STANDIN_COOLDOWN_MS = 60 * 60 * 1000;
 export const investmentFundFactsRouter = createTRPCRouter({
   /** Holdings valued today, with each fund's facts; allocation vs target, and the asset mix
    *  reading built on it; blended cost. */
-  getHoldingsOverview: portfolioProcedure.query(({ ctx }) =>
+  getHoldingsOverview: protectedProcedure.query(({ ctx }) =>
     loadHoldingsOverviewWithMix(ctx.db, ctx.scope.asOf, ctx.scope),
   ),
 
   /** Use the suggested stand-in's SEC filings for this fund, and fetch them now. */
-  confirmStandIn: portfolioProcedure
+  confirmStandIn: adminProcedure
     .input(z.object({ securityId: zId }))
     .mutation(async ({ ctx, input }) => {
       const s = schema.securities;
@@ -81,7 +85,7 @@ export const investmentFundFactsRouter = createTRPCRouter({
    * fund fits. Facts that came from it are removed and it isn't suggested
    * again; your own entries are kept.
    */
-  rejectStandIn: portfolioProcedure
+  rejectStandIn: adminProcedure
     .input(z.object({ securityId: zId }))
     .mutation(async ({ ctx, input }) => {
       const s = schema.securities;
@@ -111,7 +115,7 @@ export const investmentFundFactsRouter = createTRPCRouter({
    * before using it. At most once an hour per fund unless the last check
    * failed — each check downloads several SEC files.
    */
-  checkStandIn: portfolioProcedure
+  checkStandIn: adminProcedure
     .input(z.object({ securityId: zId }))
     .mutation(async ({ ctx, input }) => {
       const s = schema.securities;
@@ -147,7 +151,7 @@ export const investmentFundFactsRouter = createTRPCRouter({
     }),
 
   /** After "Not a match": look for a stand-in again (asks SEC now). */
-  findStandIn: portfolioProcedure
+  findStandIn: adminProcedure
     .input(z.object({ securityId: zId }))
     .mutation(async ({ ctx, input }) => {
       const s = schema.securities;
@@ -180,7 +184,7 @@ export const investmentFundFactsRouter = createTRPCRouter({
     }),
 
   /** Remove your own expense ratio or mix for a fund, going back to SEC's (or none). */
-  clearUserFacts: portfolioProcedure
+  clearUserFacts: adminProcedure
     .input(
       z.object({
         securityId: zId,
@@ -218,7 +222,7 @@ export const investmentFundFactsRouter = createTRPCRouter({
     }),
 
   /** The household's own expense ratio and/or mix for a fund (e.g. from the plan's fee disclosure). */
-  setUserFacts: portfolioProcedure
+  setUserFacts: adminProcedure
     .input(userFactsInput)
     .mutation(async ({ ctx, input }) => {
       const comp = input.composition;
@@ -263,7 +267,7 @@ export const investmentFundFactsRouter = createTRPCRouter({
    * Which asset class a fund category counts toward (null = none). Several
    * categories may count toward one class; a category toward one class.
    */
-  linkCompositionBucket: portfolioProcedure
+  linkCompositionBucket: adminProcedure
     .input(
       z.object({
         bucket: compositionBucketSchema,

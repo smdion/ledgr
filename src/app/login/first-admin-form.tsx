@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { trpc } from "@/lib/trpc";
+import { Button } from "@/components/ui/button";
+import { SetupCodeHelp } from "@/components/onboarding/setup-code-help";
 import { friendlyMutationError } from "@/lib/utils/mutation-error";
 
 const INPUT_CLASS =
@@ -32,6 +34,7 @@ export function FirstAdminForm({
   /** The account exists but signing in with it failed. */
   onCreatedNotSignedIn: () => void;
 }) {
+  const [setupCode, setSetupCode] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -46,7 +49,7 @@ export function FirstAdminForm({
     if (problem) return;
     setIsLoading(true);
     try {
-      await createLocalAdmin.mutateAsync({ name, email, password });
+      await createLocalAdmin.mutateAsync({ setupCode, name, email, password });
     } catch (err) {
       onError(
         friendlyMutationError(err) ?? "Could not create the admin account.",
@@ -106,6 +109,15 @@ export function FirstAdminForm({
           with email and password.
         </p>
       </div>
+      {field(
+        "admin-setup-code",
+        "Setup code",
+        setupCode,
+        setSetupCode,
+        "text",
+        "off",
+      )}
+      <SetupCodeHelp />
       {field("admin-name", "Name", name, setName, "text", "name")}
       {field("admin-email", "Email", email, setEmail, "email", "email")}
       {field(
@@ -127,13 +139,9 @@ export function FirstAdminForm({
       <p className="text-muted text-xs">
         At least 12 characters, with an uppercase letter and a digit.
       </p>
-      <button
-        type="submit"
-        disabled={isLoading}
-        className="w-full rounded-lg bg-blue-600 px-4 py-2.5 font-medium text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
-      >
+      <Button type="submit" disabled={isLoading} className="min-h-11 w-full">
         {isLoading ? "Creating..." : "Create admin and sign in"}
-      </button>
+      </Button>
     </form>
   );
 }

@@ -29,14 +29,14 @@ const indBalance = new Map([
 
 /** The fixture household (as of 2026-03-07), paid, retiring in 2026, year 0. */
 const ctx = {
-  input: household([], { retirementYear: 2026, currentSalary: 100_000 }),
+  input: household([], { withdrawalsStartYear: 2026, currentSalary: 100_000 }),
   indAccounts,
   indKey,
 };
 
 describe("isWorkingYear", () => {
   it("every year before the retirement year is a working year; the retirement year and later aren't", () => {
-    const input = { retirementYear: 2030 };
+    const input = { withdrawalsStartYear: 2030 };
     expect(isWorkingYear(input, 2029)).toBe(true);
     expect(isWorkingYear(input, 2030)).toBe(false);
     expect(isWorkingYear(input, 2031)).toBe(false);

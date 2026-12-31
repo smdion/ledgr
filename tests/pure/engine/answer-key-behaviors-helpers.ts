@@ -40,8 +40,8 @@ export const bands = (
 ) =>
   taxRates({
     taxBrackets: [
-      { threshold: 0, baseWithholding: 0, rate: 0.1 },
-      { threshold: top, baseWithholding: top / 10, rate: 0.3 },
+      { threshold: 0, baseTax: 0, rate: 0.1 },
+      { threshold: top, baseTax: top / 10, rate: 0.3 },
     ],
     standardDeduction: undefined,
     ...changes,
@@ -54,6 +54,13 @@ export function retiredRow(ys: EngineYearProjection[], year: number) {
   return y;
 }
 
+/** What a split year with no continuing Portfolio row put in: its parts' contributions and match. */
+export function putIn(y: EngineYearProjection) {
+  const total = (key: "contribution" | "employerMatch") =>
+    y.individualAccountBalances.reduce((sum, part) => sum + part[key], 0);
+  return { employee: total("contribution"), employer: total("employerMatch") };
+}
+
 /** Year `year`'s row, which must be a working year. */
 export function workingRow(ys: EngineYearProjection[], year: number) {
   const y = ys.find((r) => r.year === year);
@@ -62,4 +69,4 @@ export function workingRow(ys: EngineYearProjection[], year: number) {
 }
 
 /** Ann working until 2035 (the fixture's people, a salary and no saving). */
-export const WORKING = { retirementYear: 2035, currentSalary: 100_000 };
+export const WORKING = { withdrawalsStartYear: 2035, currentSalary: 100_000 };

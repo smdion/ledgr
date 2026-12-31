@@ -49,7 +49,8 @@ export function EmergencyFundDetail({
   efund: EfundData;
   budgetTierLabels: string[];
   efundTierIndex: number;
-  onTierChange: (tier: number) => void;
+  /** Absent for a viewer: the tier shows, but can't be picked. */
+  onTierChange?: (tier: number) => void;
   onTargetMonthsChange?: (months: number) => void;
   reimbursements?: ReimbursementData | null;
   monthlyAllocation?: number;
@@ -79,7 +80,7 @@ export function EmergencyFundDetail({
           <p className="text-primary text-lg font-semibold">
             {efund.monthsCovered !== null
               ? formatNumber(efund.monthsCovered, 1)
-              : "N/A"}
+              : "—"}
           </p>
         </div>
         <div>
@@ -197,7 +198,8 @@ export function EmergencyFundDetail({
             id={`${id}-tier`}
             className="border-strong bg-surface-primary text-secondary rounded border px-1.5 py-0.5 text-xs"
             value={efundTierIndex}
-            onChange={(e) => onTierChange(Number(e.target.value))}
+            disabled={!onTierChange}
+            onChange={(e) => onTierChange?.(Number(e.target.value))}
           >
             {budgetTierLabels.map((label: string, i: number) => (
               <option key={label} value={i}>

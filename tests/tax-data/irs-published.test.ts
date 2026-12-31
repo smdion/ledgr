@@ -23,8 +23,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { describe, expect, it } from "vitest";
-import { readTaxData } from "../helpers/tax-data";
-import { toTaxableIncomeBrackets } from "@/lib/pure/tax/tax-brackets";
+import { readTaxData, shippedRateTable } from "../helpers/tax-data";
 import type { TaxDataYear } from "@/lib/db/migrate/reference-reconcile-core";
 import { PUBLISHED } from "../fixtures/irs-published";
 import type {
@@ -143,28 +142,14 @@ for (const [y, p] of Object.entries(PUBLISHED)) {
     for (const st of STATUSES) {
       const id = `tax/TAB-${y}-${SHORT[st]}`;
 
-      // The 1040 brackets Ledgr taxes with are rebuilt from the STANDARD
-      // withholding table (toTaxableIncomeBrackets); its base column is
-      // the rate table's base tax.
+      // The rate table the year's income tax is worked out from.
       it(`${id}:brackets [TAX-05] ${st} bands and base tax = ${p.rateSchedule[st].cite}`, () => {
-        const rows = shippedRows(year(y), st, "standard");
-        const derived = toTaxableIncomeBrackets(
-          rows.map((r, i) => ({
-            min: r.atLeast,
-            max: rows[i + 1]?.atLeast ?? null,
-            rate: r.rate,
+        expect(shippedRateTable(st, Number(y))).toEqual(
+          p.rateSchedule[st].value.map(({ over, baseTax, rate }) => ({
+            threshold: over,
+            baseTax,
+            rate,
           })),
-        );
-        const want = p.rateSchedule[st].value;
-        expect(derived).toEqual(
-          want.map((r, i) => ({
-            min: r.over,
-            max: want[i + 1]?.over ?? null,
-            rate: r.rate,
-          })),
-        );
-        expect(rows.filter((r) => r.rate > 0).map((r) => r.tentative)).toEqual(
-          want.map((r) => r.baseTax),
         );
       });
 

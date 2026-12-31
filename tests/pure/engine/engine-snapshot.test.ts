@@ -50,7 +50,7 @@ describe("engine snapshot parity", () => {
     // (see the file header).
     expect(result.sustainableWithdrawal).toBe(193621.62);
     expect(result.retirementDepletionYear).toBeNull();
-    expect(metrics.finalYear?.allAccountsBalance).toBe(30456087.82);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(30442160.6);
 
     // Snapshot the key metrics
     expect(metrics).toMatchSnapshot();
@@ -91,38 +91,14 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
 
     expect(result.sustainableWithdrawal).toBe(129081.08);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(13561756.54);
-    expect(metrics).toMatchSnapshot();
-  });
-
-  it("fixture 3: all accounts maxed, overflow to brokerage", () => {
-    const input = makeInput({
-      accumulationDefaults: makeAccumulationDefaults({
-        contributionRate: 0.5,
-        accountSplits: {
-          "401k": 0.4,
-          "403b": 0,
-          hsa: 0.1,
-          ira: 0.15,
-          brokerage: 0.35,
-        },
-      }),
-      currentSalary: 300000,
-    });
-    const result = calculateProjection(input);
-    const metrics = extractMetrics(result);
-
-    // With 50% contribution rate at $300k salary, overflow SHOULD occur
-    expect(result.firstOverflowYear).not.toBeNull();
-    expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(123785877.84);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(13801943.88);
     expect(metrics).toMatchSnapshot();
   });
 
   it("fixture 4: retirement phase only (age > retirement age)", () => {
     const input = makeInput({
       currentAge: 67,
-      retirementYear: AS_OF.getFullYear() - 2,
+      withdrawalsStartYear: AS_OF.getFullYear() - 2,
       projectionEndYear: AS_OF.getFullYear() + 23,
       currentSalary: 0,
       startingBalances: {
@@ -215,7 +191,6 @@ describe("engine snapshot parity", () => {
         periodsPerYear: 26,
         baseAnnual: 15000,
         taxTreatment: "pre_tax",
-        allocationPriority: 0,
         personId: 1,
         contributionAccountId: 1,
         account: ON_THE_POT,
@@ -229,7 +204,6 @@ describe("engine snapshot parity", () => {
         periodsPerYear: 26,
         baseAnnual: 9000,
         taxTreatment: "tax_free",
-        allocationPriority: 0,
         personId: 1,
         contributionAccountId: 2,
         account: ON_THE_POT,
@@ -243,7 +217,6 @@ describe("engine snapshot parity", () => {
         periodsPerYear: 26,
         baseAnnual: 4290,
         taxTreatment: "hsa",
-        allocationPriority: 0,
         personId: 1,
         contributionAccountId: 3,
         account: ON_THE_POT,
@@ -257,7 +230,6 @@ describe("engine snapshot parity", () => {
         periodsPerYear: 12,
         baseAnnual: 7000,
         taxTreatment: "tax_free",
-        allocationPriority: 0,
         personId: 1,
         contributionAccountId: 4,
         account: ON_THE_POT,
@@ -271,7 +243,6 @@ describe("engine snapshot parity", () => {
         periodsPerYear: 12,
         baseAnnual: 6000,
         taxTreatment: "after_tax",
-        allocationPriority: 0,
         personId: 1,
         contributionAccountId: 5,
         account: ON_THE_POT,
@@ -309,7 +280,7 @@ describe("engine snapshot parity", () => {
   it("fixture 13: asymmetric retirement ages — early retirement at 55", () => {
     const input = makeInput({
       currentAge: 40,
-      retirementYear: AS_OF.getFullYear() + 15,
+      withdrawalsStartYear: AS_OF.getFullYear() + 15,
       projectionEndYear: AS_OF.getFullYear() + 50,
       currentSalary: 180000,
       annualExpenses: 80000,
@@ -342,14 +313,14 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(148543.4);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(11507329.88);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(11263271.17);
     expect(metrics).toMatchSnapshot();
   });
 
   it("fixture 18: portfolio depletion — very low balance, high expenses", () => {
     const input = makeInput({
       currentAge: 65,
-      retirementYear: AS_OF.getFullYear() + 0,
+      withdrawalsStartYear: AS_OF.getFullYear() + 0,
       projectionEndYear: AS_OF.getFullYear() + 25,
       currentSalary: 0,
       socialSecurityAnnual: 18000,
@@ -390,7 +361,7 @@ describe("engine snapshot parity", () => {
   it("fixture 19: brokerage-heavy portfolio — goals tracking", () => {
     const input = makeInput({
       currentAge: 35,
-      retirementYear: AS_OF.getFullYear() + 25,
+      withdrawalsStartYear: AS_OF.getFullYear() + 25,
       projectionEndYear: AS_OF.getFullYear() + 55,
       currentSalary: 200000,
       annualExpenses: 90000,
@@ -431,7 +402,7 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(213916.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(36443554.32);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(36690300.78);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -439,7 +410,7 @@ describe("engine snapshot parity", () => {
     // Starts at age 49, crosses age 50 and 60 during projection
     const input = makeInput({
       currentAge: 49,
-      retirementYear: AS_OF.getFullYear() + 16,
+      withdrawalsStartYear: AS_OF.getFullYear() + 16,
       projectionEndYear: AS_OF.getFullYear() + 41,
       currentSalary: 160000,
     });
@@ -448,7 +419,7 @@ describe("engine snapshot parity", () => {
 
     expect(result.sustainableWithdrawal).toBe(137031.28);
     expect(result.retirementDepletionYear).toBeNull();
-    expect(metrics.finalYear?.allAccountsBalance).toBe(4974360.04);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(5169631.39);
 
     expect(metrics).toMatchSnapshot();
   });
@@ -456,7 +427,7 @@ describe("engine snapshot parity", () => {
   it("fixture 59: decumulationAnnualExpenses + postRetirementInflationRate", () => {
     const input = makeInput({
       currentAge: 50,
-      retirementYear: AS_OF.getFullYear() + 15,
+      withdrawalsStartYear: AS_OF.getFullYear() + 15,
       projectionEndYear: AS_OF.getFullYear() + 45,
       currentSalary: 180000,
       annualExpenses: 72000,
@@ -474,7 +445,7 @@ describe("engine snapshot parity", () => {
   it("fixture 60: traditionalFallbackRate with different accumulation/decumulation expenses", () => {
     const input = makeInput({
       currentAge: 55,
-      retirementYear: AS_OF.getFullYear() + 10,
+      withdrawalsStartYear: AS_OF.getFullYear() + 10,
       projectionEndYear: AS_OF.getFullYear() + 35,
       currentSalary: 160000,
       annualExpenses: 60000,
@@ -501,8 +472,8 @@ describe("engine snapshot parity", () => {
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
-    expect(result.sustainableWithdrawal).toBe(71769.68);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(3331791.51);
+    expect(result.sustainableWithdrawal).toBe(67862.51);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(3463684.57);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -510,7 +481,7 @@ describe("engine snapshot parity", () => {
     // Person 1 is 63, Person 2 is 58 — Person 1 hits 65 (Medicare) before Person 2
     const input = makeInput({
       currentAge: 63,
-      retirementYear: AS_OF.getFullYear() + 2,
+      withdrawalsStartYear: AS_OF.getFullYear() + 2,
       projectionEndYear: AS_OF.getFullYear() + 32,
       birthYear: 1962,
       filingStatus: "MFJ",
@@ -567,9 +538,9 @@ describe("engine snapshot parity", () => {
           enableRothConversions: true,
           rothConversionTarget: 0.12,
           taxBrackets: [
-            { threshold: 0, baseWithholding: 0, rate: 0.1 },
-            { threshold: 23200, baseWithholding: 2320, rate: 0.12 },
-            { threshold: 94300, baseWithholding: 10852, rate: 0.22 },
+            { threshold: 0, baseTax: 0, rate: 0.1 },
+            { threshold: 23200, baseTax: 2320, rate: 0.12 },
+            { threshold: 94300, baseTax: 10852, rate: 0.22 },
           ],
         },
       },
@@ -578,14 +549,14 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(75645);
     // v0.11.1 CV1, as fixture 31.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(4087386.98);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(4113160.67);
     expect(metrics).toMatchSnapshot();
   });
 
   it("fixture 62: Negative salaryGrowthRate with multi-person household", () => {
     const input = makeInput({
       currentAge: 50,
-      retirementYear: AS_OF.getFullYear() + 15,
+      withdrawalsStartYear: AS_OF.getFullYear() + 15,
       projectionEndYear: AS_OF.getFullYear() + 40,
       currentSalary: 300000,
       salaryGrowthRate: -0.02, // Declining salary (wind-down career)
@@ -598,7 +569,7 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(133689.06);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(6005999.06);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(6073447.14);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -609,7 +580,7 @@ describe("engine snapshot parity", () => {
     // Complements fixture 2 ($85k single) at the opposite end of the income curve.
     const input = makeInput({
       currentAge: 40,
-      retirementYear: AS_OF.getFullYear() + 25,
+      withdrawalsStartYear: AS_OF.getFullYear() + 25,
       projectionEndYear: AS_OF.getFullYear() + 50,
       currentSalary: 250000,
       filingStatus: "Single",
@@ -643,7 +614,7 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(285222.17);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(30918130.87);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(27912180);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -654,7 +625,7 @@ describe("engine snapshot parity", () => {
     // (catch-up at 50) and fixture 4 (already retired at 67).
     const input = makeInput({
       currentAge: 60,
-      retirementYear: AS_OF.getFullYear() + 5,
+      withdrawalsStartYear: AS_OF.getFullYear() + 5,
       projectionEndYear: AS_OF.getFullYear() + 30,
       currentSalary: 180000,
       filingStatus: "MFJ",
@@ -702,7 +673,7 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(116041.87);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(4690970.47);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(4745138.45);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });

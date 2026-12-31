@@ -19,7 +19,10 @@ import { MAX_TAX_MULTIPLIER } from "@/lib/constants";
 import { readTaxMultiplier } from "@/lib/pure/tax/tax-multiplier";
 import { HSA_DRAW_TREATMENT } from "@/lib/config/eligibility-labels";
 import { RunBadge } from "../run-badge";
+import { Button } from "@/components/ui/button";
 import { InlineEdit } from "@/components/ui/inline-edit";
+import { SectionHeading } from "@/components/ui/section-heading";
+import { TextAction } from "@/components/ui/text-action";
 import { formatPercent } from "@/lib/utils/format";
 import { taxTypeTextColor } from "@/lib/utils/colors";
 import { getDefaultDecumulationOrder } from "@/lib/config/account-types";
@@ -92,9 +95,7 @@ export function TaxesSection({
   return (
     <div className="bg-surface-sunken rounded-lg p-3">
       <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1">
-        <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
-          Taxes in Retirement
-        </h4>
+        <SectionHeading>Taxes in Retirement</SectionHeading>
         <select
           aria-label="Filing status"
           className="text-caption text-faint hover:border-border focus:border-accent cursor-pointer rounded border border-transparent bg-transparent px-1 py-0.5 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
@@ -152,7 +153,7 @@ export function TaxesSection({
         </div>
       </div>
       {/* Tax controls */}
-      <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm @xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm @md:grid-cols-2 @xl:grid-cols-3">
         <div>
           <span className="text-muted">
             Tax Multiplier
@@ -213,7 +214,10 @@ export function TaxesSection({
                 incomeTops={optimizer?.incomeTops}
               />
             </select>
-            <EngineWarnings warnings={optimizer?.notes ?? []} />
+            <EngineWarnings
+              warnings={optimizer?.notes ?? []}
+              className="mt-1.5"
+            />
             {recommendedTarget != null && (
               <div className="text-caption mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1">
                 <span className="text-faint">
@@ -224,12 +228,13 @@ export function TaxesSection({
                 </span>
                 <HelpTip text="Searches your own real tax brackets for the target that leaves the most after-tax value in today's dollars. That value is spending in retirement plus the money left after tax at the end of the projection. That money is valued as if sold, so an heir's step-up in basis isn't counted. It first prefers targets that leave the least spending unmet. Recomputed from your current settings — not a one-time suggestion." />
                 {isEditable && (
-                  <button
+                  <Button
+                    variant="secondary"
+                    size="xs"
                     onClick={applyRecommendedTarget}
-                    className="text-caption bg-accent/10 text-accent hover:bg-accent/20 rounded px-1.5 py-0.5"
                   >
                     Apply
-                  </button>
+                  </Button>
                 )}
                 {ownRateYears !== "" && (
                   <span className="text-micro text-faint w-full">
@@ -289,17 +294,17 @@ export function TaxesSection({
           disabled={!isEditable}
         />
         {settings.withdrawalOrder != null && isEditable && (
-          <button
-            type="button"
+          <TextAction
+            tone="muted"
             onClick={() =>
               upsertSettings.mutate(
                 buildSettingsPatch(settings, { withdrawalOrder: null }),
               )
             }
-            className="text-caption text-faint hover:text-secondary mt-1.5 underline"
+            className="mt-1.5"
           >
             Reset to default order
-          </button>
+          </TextAction>
         )}
 
         {routingMode === "percentage" && (

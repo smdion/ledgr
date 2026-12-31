@@ -1,4 +1,5 @@
 /** The Goals tab's switch between the projection's table and its chart. */
+import { SegmentedControl } from "@/components/ui/segmented-control";
 
 type ProjectionView = "table" | "chart";
 
@@ -10,27 +11,15 @@ export function ProjectionViewToggle({
   setProjectionView: (view: ProjectionView) => void;
 }) {
   return (
-    <div className="border-subtle flex overflow-hidden rounded border text-xs">
-      <button
-        onClick={() => setProjectionView("table")}
-        className={`px-2.5 py-1 transition-colors ${
-          projectionView === "table"
-            ? "bg-surface-elevated text-primary"
-            : "text-muted hover:text-primary"
-        }`}
-      >
-        Table
-      </button>
-      <button
-        onClick={() => setProjectionView("chart")}
-        className={`px-2.5 py-1 transition-colors ${
-          projectionView === "chart"
-            ? "bg-surface-elevated text-primary"
-            : "text-muted hover:text-primary"
-        }`}
-      >
-        Chart
-      </button>
-    </div>
+    <SegmentedControl
+      look="tray-md"
+      ariaLabel="Table or chart"
+      value={projectionView}
+      onChange={setProjectionView}
+      options={[
+        { value: "table", label: "Table" },
+        { value: "chart", label: "Chart" },
+      ]}
+    />
   );
 }

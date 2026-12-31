@@ -44,6 +44,7 @@ import {
 import { buildFullAccountNote } from "./account-notes";
 import { yearNotices } from "./year-notices.model";
 import { YearNoticesBadge } from "./year-notices-badge";
+import { SpendingCells } from "./spending-cells";
 import { RetirementSalaryCell } from "./retirement-salary-cell";
 import { yearAgesTooltip } from "./projection-table-accum-row.model";
 import {
@@ -239,7 +240,7 @@ export function DecumulationRow({
       </td>
       <RetirementSalaryCell yearRow={yearRow} state={state} />
       <Tooltip content="No contribution rate during retirement" side="top">
-        <td className="text-faint px-2 py-1.5 text-right">---</td>
+        <td className="text-faint px-2 py-1.5 text-right">—</td>
       </Tooltip>
       {contributionView === "account"
         ? getAllCategories()
@@ -374,6 +375,7 @@ export function DecumulationRow({
           {totalWithdrawalText(deflate, totalLumpSum, drawnShown, yearRow)}
         </td>
       </Tooltip>
+      <SpendingCells yearRow={yearRow} deflate={deflate} />
       {balanceView === "taxType" ? (
         (["preTax", "taxFree", "hsa", "afterTax"] as const)
           .filter((t) => visibleColumns.balanceTaxTypes.has(t))
@@ -528,22 +530,22 @@ export function DecumulationRow({
             </span>
           </Tooltip>
         )}
-        {diagMode && dyr.grossUpFactor != null && (
+        {diagMode && (
           <Tooltip
             lines={[
               dyr.withdrawalSized
                 ? `Strategy withdrawal: ${formatCurrency(deflate(dyr.projectedExpenses, yearRow.year))} (Social Security on top)`
                 : `Expenses: ${formatCurrency(deflate(dyr.projectedExpenses, yearRow.year))}`,
-              `SS Income: ${formatCurrency(deflate(dyr.ssIncome ?? 0, yearRow.year))}`,
+              `SS Income: ${formatCurrency(deflate(dyr.ssIncome, yearRow.year))}`,
               `Spending: ${formatCurrency(deflate(dyr.spending, yearRow.year))} (after tax, Social Security included)`,
-              `After-tax need: ${formatCurrency(deflate(dyr.afterTaxNeed ?? 0, yearRow.year))}`,
-              `Tax rate: ${formatPercent(dyr.effectiveTaxRate, 2)} (trad ${formatPercent(dyr.estTraditionalPortion ?? 0, 0)} of retirement money)`,
+              `After-tax need: ${formatCurrency(deflate(dyr.afterTaxNeed, yearRow.year))}`,
+              `Tax rate: ${formatPercent(dyr.effectiveTaxRate, 2)} (trad ${formatPercent(dyr.estTraditionalPortion, 0)} of retirement money)`,
               ...(dyr.ssTaxCost > 0
                 ? [
                     `Tax on Social Security: ${formatCurrency(deflate(dyr.ssTaxCost, yearRow.year))} (not in the rate)`,
                   ]
                 : []),
-              `Gross-up: ×${(dyr.grossUpFactor ?? 1).toFixed(3)}`,
+              `Gross-up: ×${dyr.grossUpFactor.toFixed(3)}`,
               `Target withdrawal: ${formatCurrency(deflate(dyr.targetWithdrawal, yearRow.year))}`,
               `Actual withdrawal: ${formatCurrency(deflate(dyr.totalWithdrawal, yearRow.year))}`,
               ...(dyr.bracketRoom != null
@@ -562,12 +564,12 @@ export function DecumulationRow({
                     .filter(
                       (c) =>
                         ACCOUNT_TYPE_CONFIG[c as AccountCategory]
-                          ?.supportsRothSplit,
+                          .supportsRothSplit,
                     )
                     .map((c) => {
                       const balance =
                         dyr.preWithdrawalAcctBal![c as AccountCategory];
-                      return balance && "roth" in balance
+                      return "roth" in balance
                         ? // eslint-disable-next-line no-restricted-syntax -- type narrowing for untyped API response
                           ` ${c} pre-wd: trad=${formatCurrency(deflate((balance as unknown as Record<string, number>).traditional ?? 0, yearRow.year))}, roth=${formatCurrency(deflate((balance as unknown as Record<string, number>).roth ?? 0, yearRow.year))}`
                         : ` ${c} pre-wd: n/a`;

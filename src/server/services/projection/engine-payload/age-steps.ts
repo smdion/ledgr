@@ -31,7 +31,7 @@ export const rowPayOf = ({ jobsPay, jobsPayHeld }: YearPay): RowPay => ({
 /** The household a profile's yearly steps are capped for. */
 export type ProfileStepsHousehold = Omit<
   Parameters<typeof capOnYearJobs>[1],
-  "taxYear" | "retirementYear" | "paidByHand"
+  "taxYear" | "withdrawalsStartYear" | "paidByHand"
 >;
 
 /**
@@ -51,12 +51,12 @@ export function profileYearSteps<
   rowsContext: RowsDataArgs[3],
 ): ProfileSwitch[] {
   const payIn = todaysPayByYear(payInput);
-  const { retirementYear } = payInput;
+  const { withdrawalsStartYear } = payInput;
   const steps = yearSteps(
     (taxYear) => {
       const pay = payIn(taxYear);
       const { paidByHand } = pay;
-      const year = { ...household, taxYear, retirementYear, paidByHand };
+      const year = { ...household, taxYear, withdrawalsStartYear, paidByHand };
       const onJobs = capOnYearJobs(rows, year, on.jobs, on.pays);
       return { ...onJobs, pay: rowPayOf(pay) };
     },

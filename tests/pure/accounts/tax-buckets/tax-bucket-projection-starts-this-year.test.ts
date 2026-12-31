@@ -62,14 +62,14 @@ const retiredYears = [2026, 2027].map(
     }) as EngineYearProjection,
 );
 
-const project = (retirementYear: number) =>
+const project = (withdrawalsStartYear: number) =>
   computeTaxBucketProjection({
     nowEntries: [plan401k, brokerage],
     projectionByYear: retiredYears,
     // 56 in 2026.
     people: [{ id: 1, name: "Alex", birthYear: 1970 }],
     retirementYearByPersonId: new Map([[1, 2026]]),
-    retirementYear,
+    withdrawalsStartYear,
   });
 
 describe("computeTaxBucketProjection — retirement starts this year", () => {
@@ -118,7 +118,7 @@ describe("computeTaxBucketProjection — retirement starts this year", () => {
       nowEntries: [plan401k, brokerage],
       projectionByYear: working,
       people: [{ id: 1, name: "Alex", birthYear: 1970 }],
-      retirementYear: 2028,
+      withdrawalsStartYear: 2028,
     });
     expect(result.transitionYear).toBe(2027);
     expect(result.retirementStartsThisYear).toBe(false);

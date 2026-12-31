@@ -1,12 +1,16 @@
 /**
- * Suggested Performance and Roth-basis figures from SimpleFIN transactions (portfolioProcedure).
+ * Suggested Performance and Roth-basis figures from SimpleFIN transactions.
  * Read-only: forms prefill from these and save through the usual mutations, which record
  * what was counted (server/services/sync/fill-ledger.ts).
  */
 import { z } from "zod/v4";
 import { zYear } from "@/lib/utils/zod-fields";
 import { and, eq } from "drizzle-orm";
-import { createTRPCRouter, portfolioProcedure } from "../../trpc";
+import {
+  adminProcedure,
+  createTRPCRouter,
+  protectedProcedure,
+} from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import {
   getEmployerMatchSubType,
@@ -58,7 +62,7 @@ export const investmentSuggestionsRouter = createTRPCRouter({
    * Suggested balances for a new portfolio snapshot, by snapshot
    * sub-account key, from linked SimpleFIN accounts.
    */
-  listSnapshotSuggestions: portfolioProcedure.query(async ({ ctx }) => {
+  listSnapshotSuggestions: adminProcedure.query(async ({ ctx }) => {
     const [context, accounts, mix, perfAccounts] = await Promise.all([
       loadFeedContext(ctx.db),
       loadAccounts(ctx.db, ctx.scope),
@@ -172,7 +176,7 @@ export const investmentSuggestionsRouter = createTRPCRouter({
    * The year's Performance rows with what SimpleFIN has seen that no saved
    * fill has counted yet, added onto the stored figures.
    */
-  listPerformanceSuggestions: portfolioProcedure
+  listPerformanceSuggestions: adminProcedure
     .input(z.object({ year: zYear }))
     .query(async ({ ctx, input }) => ({
       year: input.year,
@@ -188,9 +192,9 @@ export const investmentSuggestionsRouter = createTRPCRouter({
    * Saved so far this year against the paycheck plan, per tracked account
    * and for the household (Dashboard).
    */
-  computeSavingsThisYear: portfolioProcedure.query(async ({ ctx }) => {
+  computeSavingsThisYear: protectedProcedure.query(async ({ ctx }) => {
     const { db, scope } = ctx;
-    const live = await loadLiveContributions(db, scope.asOf, scope, true);
+    const live = await loadLiveContributions(db, scope.asOf, scope);
     return savingsPace(
       live.accounts.map(toPaceInput),
       sumBy([...live.unlinked.values()], accountTotal),
@@ -201,7 +205,7 @@ export const investmentSuggestionsRouter = createTRPCRouter({
    * The year's Roth basis rows plus Roth contributions and conversions no saved fill
    * counted yet (added onto the cumulative basis); money out reduces contributions first.
    */
-  listBasisSuggestions: portfolioProcedure
+  listBasisSuggestions: adminProcedure
     .input(z.object({ year: zYear }))
     .query(async ({ ctx, input }) => {
       const [basisRows, coverage, context, mix, ledger, flows, priorRows] =

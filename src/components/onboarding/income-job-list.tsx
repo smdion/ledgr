@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/utils/format";
 import type { PersonDraft, JobDraft } from "./wizard-state";
 
@@ -27,12 +28,13 @@ export function IncomeJobList({ jobs, people, removeJob }: IncomeJobListProps) {
                   {formatCurrency(Number(job.annualSalary))}/{job.payPeriod}
                 </span>
               </div>
-              <button
+              <Button
+                variant="danger-ghost"
+                size="sm"
                 onClick={() => removeJob(i)}
-                className="text-sm text-red-500 hover:text-red-700"
               >
                 Remove
-              </button>
+              </Button>
             </div>
           ))}
         </div>

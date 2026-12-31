@@ -1,11 +1,11 @@
 /**
- * Tax estimation: W-4 effective rate, bracket caps for bracket-filling, taxable SS and the tax of
+ * Tax estimation: effective rate, bracket caps for bracket-filling, taxable SS and the tax of
  * routed slots. The SS gross-up loop lives in withdrawal-solver.ts to avoid an import cycle.
  */
 import type { TaxBuckets } from "../accounts/account-balances.types";
 import type { DecumulationSlot } from "./types/routing";
 import { roundToCents, sumBy } from "../../utils/math";
-import { isOverflowTarget } from "../../config/account-types";
+import { isTaxedAsGains } from "../../config/account-types";
 import { scheduleDGainsTax } from "@/lib/pure/tax/ltcg";
 import { NO_SALE, sellSlots, type SaleShare } from "./brokerage-basis";
 import { MAX_EFFECTIVE_TAX_RATE } from "../../constants";
@@ -15,83 +15,46 @@ import {
   SS_TAX_TIER2_INCLUSION_RATE,
 } from "../../config/ss-tax";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
-import { deductionResidual } from "./deduction-residual";
+import { incomeTaxOn, type RateTableRow } from "@/lib/pure/tax/rate-tables";
 
 // ---------------------------------------------------------------------------
 // Tax bracket estimator — computes effective tax rate on traditional withdrawals
 // ---------------------------------------------------------------------------
 
-export type WithholdingBracket = {
-  threshold: number;
-  baseWithholding: number;
-  rate: number;
-};
-
 /**
- * Gross ordinary income → the adjusted wage the Pub 15-T table is denominated in: minus
- * (standardDeduction − first non-zero threshold), Worksheet 1A line 1g. Shifts income, not
- * thresholds (baseWithholding depends on them). Undefined `standardDeduction` returns gross.
- */
-function toOrdinaryBracketIncome(
-  grossOrdinaryIncome: number,
-  brackets: WithholdingBracket[],
-  standardDeduction: number | undefined,
-): number {
-  if (standardDeduction == null) return grossOrdinaryIncome;
-  const residual = deductionResidual(brackets, standardDeduction);
-  return Math.max(0, grossOrdinaryIncome - residual);
-}
-
-/**
- * Effective federal rate on taxable income (Traditional + taxable SS) from W-4 brackets, scaled
- * by `taxMultiplier`. Pass `standardDeduction` to subtract the Worksheet 1A residual the brackets
- * omit (else overstated). The rate is against GROSS income, as callers multiply it back.
+ * Effective federal rate on gross ordinary income (Traditional + taxable SS): the rate table's tax
+ * on it less `standardDeduction` (undefined subtracts nothing), scaled by `taxMultiplier`. The rate
+ * is against GROSS income, as callers multiply it back.
  */
 export function estimateEffectiveTaxRate(
-  taxableIncome: number,
-  brackets: WithholdingBracket[],
+  grossOrdinaryIncome: number,
+  brackets: readonly RateTableRow[],
   taxMultiplier: number = 1.0,
-  standardDeduction?: number,
+  standardDeduction: number = 0,
 ): number {
-  if (taxableIncome <= 0 || brackets.length === 0) return 0;
-
-  const bracketIncome = toOrdinaryBracketIncome(
-    taxableIncome,
+  if (grossOrdinaryIncome <= 0) return 0;
+  const { tax } = incomeTaxOn(
+    grossOrdinaryIncome - standardDeduction,
     brackets,
-    standardDeduction,
   );
-  if (bracketIncome <= 0) return 0;
-
-  // Find the applicable bracket
-  let tax = 0;
-  for (let i = brackets.length - 1; i >= 0; i--) {
-    const b = brackets[i]!;
-    if (bracketIncome >= b.threshold) {
-      tax = b.baseWithholding + (bracketIncome - b.threshold) * b.rate;
-      break;
-    }
-  }
-
-  tax *= taxMultiplier;
-  return Math.min(tax / taxableIncome, MAX_EFFECTIVE_TAX_RATE); // cap sanity check — gross denominator
+  // cap sanity check — gross denominator
+  return Math.min(
+    (tax * taxMultiplier) / grossOrdinaryIncome,
+    MAX_EFFECTIVE_TAX_RATE,
+  );
 }
 
 /**
  * Largest gross income within `targetRate`: the first higher bracket's threshold plus the
- * Worksheet 1A residual, used as a gross withdrawal cap. Infinity when no bracket exceeds it.
+ * standard deduction, used as a gross withdrawal cap. Infinity when no bracket exceeds it.
  */
 export function incomeCapForMarginalRate(
   targetRate: number,
-  brackets: WithholdingBracket[],
-  standardDeduction?: number,
+  brackets: readonly RateTableRow[],
+  standardDeduction: number = 0,
 ): number {
-  for (const b of brackets) {
-    if (b.rate > targetRate) {
-      if (standardDeduction == null) return b.threshold;
-      return b.threshold + deductionResidual(brackets, standardDeduction);
-    }
-  }
-  return Infinity;
+  const above = brackets.find((b) => b.rate > targetRate);
+  return above ? above.threshold + standardDeduction : Infinity;
 }
 
 // ---------------------------------------------------------------------------
@@ -201,7 +164,7 @@ interface ComputeTaxFromSlotsInput {
     traditionalFallbackRate: number;
     roth: number;
     brokerage: number;
-    taxBrackets?: WithholdingBracket[];
+    taxBrackets?: RateTableRow[];
     taxMultiplier?: number;
     ltcgBrackets: Record<string, { threshold: number | null; rate: number }[]>;
     /** Converts `actualTaxableIncome` (gross) to the taxable income the LTCG
@@ -223,7 +186,7 @@ export interface ComputeTaxFromSlotsResult {
   brokerageBasisPortion: number;
   /** Taxable-gains portion of the after-tax sale. */
   brokerageGainsPortion: number;
-  /** Each overflow-target slot's share of the sale, in slot order (none with no sale). */
+  /** Each taxed-as-gains slot's share of the sale, in slot order (none with no sale). */
   sale: readonly SaleShare[];
   /** Tax on the brokerage withdrawal alone (subset of taxCost), in cents: its own line. */
   brokerageTaxCost: number;
@@ -232,7 +195,7 @@ export interface ComputeTaxFromSlotsResult {
   ssTaxCost: number;
   totalTraditionalWithdrawal: number;
   totalRothWithdrawal: number;
-  /** The overflow-target slots' draws: the after-tax sale, when after-tax money holds any. */
+  /** The taxed-as-gains slots' draws: the after-tax sale, when after-tax money holds any. */
   brokerageWithdrawal: number;
   /** Echoes `input.rothTaxableGrowth` — the portion of
    *  `totalRothWithdrawal` taxed as ordinary income this year. */
@@ -261,7 +224,7 @@ export function computeTaxFromSlots(
   const totalRothWithdrawal =
     input.totalRothWithdrawal ??
     roundToCents(sumBy(slots, (s) => s.rothWithdrawal));
-  const basisSlots = slots.filter((s) => isOverflowTarget(s.category));
+  const basisSlots = slots.filter((s) => isTaxedAsGains(s.category));
   const brokerageWithdrawal = sumBy(basisSlots, (s) => s.withdrawal);
   // Non-qualified Roth growth is ordinary income: it enters
   // actualTaxableIncome before bracket/LTCG stacking.
@@ -297,8 +260,8 @@ export function computeTaxFromSlots(
     brokerageTaxCost = roundToCents(input.brokerageTaxCostOverride);
   } else if (sellsBrokerage) {
     // Gains stack on ordinary income across 0%/15%/20%, at most their cost at
-    // ordinary rates (line 25). `actualTaxableIncome` is gross, as the W-4
-    // brackets above take it; the gains tax converts it first.
+    // ordinary rates (line 25). `actualTaxableIncome` is gross, as the
+    // rate above takes it; the gains tax takes the deduction off first.
     brokerageTaxCost = filingStatus
       ? roundToCents(
           scheduleDGainsTax(

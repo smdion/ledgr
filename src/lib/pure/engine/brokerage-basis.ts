@@ -78,7 +78,7 @@ export const NO_SALE = {
   shares: noShares,
 };
 
-/** The after-tax sale of the overflow-target `slots`' draws at `ratio` (`sellAtCost`), and
+/** The after-tax sale of the taxed-as-gains `slots`' draws at `ratio` (`sellAtCost`), and
  *  each slot's share of it. */
 export function sellSlots(slots: readonly DecumulationSlot[], ratio: number) {
   const sale = sellAtCost(

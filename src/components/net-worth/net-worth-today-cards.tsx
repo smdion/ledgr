@@ -3,6 +3,7 @@
 /** Today's net worth figures: the Net Worth page's cards of them, and the pies the spreadsheet view shares. */
 
 import dynamic from "next/dynamic";
+import { Card } from "@/components/ui/card";
 import { SkeletonChart } from "@/components/ui/skeleton";
 import { NetWorthComposition } from "@/components/net-worth/net-worth-composition";
 import { AssetsLiabilitiesCards } from "@/components/net-worth/assets-liabilities-cards";
@@ -92,11 +93,15 @@ export function NetWorthTodayCards({
   handleSettingUpdate?: (key: string, value: string) => void;
 }) {
   if (!result || displayHomeValue === null || displayNetWorth === null)
-    return TODAY_CARD_TITLES.map((title) => (
-      <CardBoundary key={title} title={title}>
-        <NoSnapshotNote />
-      </CardBoundary>
-    ));
+    return (
+      <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-2">
+        {TODAY_CARD_TITLES.map((title) => (
+          <Card key={title} title={title}>
+            <NoSnapshotNote />
+          </Card>
+        ))}
+      </div>
+    );
   const {
     portfolioTotal,
     portfolioAccounts,

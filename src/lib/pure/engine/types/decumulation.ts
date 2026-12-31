@@ -4,8 +4,13 @@ import type { z } from "zod/v4";
 import type { decumulationOverrideArraySchema } from "@/lib/pure/engine/types/overrides.schema";
 import type { LtcgBracketTable } from "../../../config/tax-tables";
 import type { IrmaaBracketTable } from "../../../config/irmaa-tables";
+import type { RateTableRow } from "../../tax/rate-tables";
 import type { RoutingMode, RoutingTaxType } from "./routing";
 import type { TaxYearTables } from "./tax-year-tables";
+
+/** A filing status's tax tables for the whole plan: the newest stored year's and the earlier ones. */
+export type PlanTaxTables = TaxYearTables<DecumulationDefaults> &
+  Pick<DecumulationDefaults["distributionTaxRates"], "earlierTaxYears">;
 
 /**
  * Page-level decumulation defaults: routing withdrawals out of accounts, with the same
@@ -49,12 +54,8 @@ export type DecumulationDefaults = {
     traditionalFallbackRate: number;
     roth: number;
     brokerage: number;
-    /** W-4 withholding brackets (from DB, person's filing status), sorted by threshold ascending. */
-    taxBrackets?: {
-      threshold: number;
-      baseWithholding: number;
-      rate: number;
-    }[];
+    /** The filing status's income tax rate table, on taxable income, lowest threshold first. */
+    taxBrackets?: RateTableRow[];
     /** Multiplier on computed tax (1.0 = current law, 0.8 = 20% lower). Default 1.0. */
     taxMultiplier?: number;
     /**
@@ -76,8 +77,7 @@ export type DecumulationDefaults = {
     /** The year's IRMAA brackets by filing status (`irmaa_brackets`). */
     irmaaBrackets: IrmaaBracketTable;
     /** Annual standard deduction (filing-status-keyed): turns gross ordinary income into the
-     *  taxable income LTCG brackets use; the ordinary path subtracts only its Pub 15-T residual
-     *  (`toOrdinaryBracketIncome`). Undefined ⇒ 0 / gross unchanged. */
+     *  taxable income `taxBrackets` and the LTCG brackets use. Undefined ⇒ 0 / gross unchanged. */
     standardDeduction?: number;
     /** IRC §63(f)(1) additional deduction per 65+ person, filing-status-resolved; the year handler
      *  multiplies it by that year's 65+ count and folds it into `standardDeduction` before growth.
@@ -101,7 +101,7 @@ export type DecumulationDefaults = {
      *  `yearIndex`; undefined ⇒ no growth. Other tables grow from their own years
      *  (`taxBracketsYear`, `ltcgBracketsYear`, `irmaaBracketsYear`). */
     taxDataYear?: number;
-    /** Year `taxBrackets` came from (database rows); undefined ⇒ `taxDataYear`. */
+    /** The year `taxBrackets` applies to; undefined ⇒ `taxDataYear`. */
     taxBracketsYear?: number;
     /** Year `ltcgBrackets` came from; undefined ⇒ `taxDataYear`. */
     ltcgBracketsYear?: number;

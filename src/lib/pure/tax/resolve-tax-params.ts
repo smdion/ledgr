@@ -248,7 +248,7 @@ export function limitsOf(
   return limits;
 }
 
-/** Stored withholding tables as every reader (projection, paycheck, job net pay) prices them:
+/** Stored withholding tables as every reader (the paycheck, job net pay) prices them:
  *  a negative rate reads as 0%, never a negative tax, with a note naming the table (`rateNotesOf`:
  *  the tables a reader used). Stored rows are kept; a table with no negative rate is the same object. */
 export function readWithholdingTables<
@@ -259,7 +259,6 @@ export function readWithholdingTables<
   rows: readonly R[],
 ): {
   tables: R[];
-  rateNotes: string[];
   rateNotesOf: (used: ReadonlySet<R>) => string[];
 } {
   const noted = new Map<R, string>();
@@ -277,7 +276,7 @@ export function readWithholdingTables<
   });
   const rateNotesOf = (used: ReadonlySet<R>) =>
     tables.flatMap((t) => (used.has(t) ? (noted.get(t) ?? []) : []));
-  return { tables, rateNotes: [...noted.values()], rateNotesOf };
+  return { tables, rateNotesOf };
 }
 
 /** Years whose rows cover every required filing status, an empty table counting as none (`keep`

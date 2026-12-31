@@ -1,7 +1,7 @@
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
-import { protectedProcedure, budgetProcedure } from "../../trpc";
+import { protectedProcedure, adminProcedure } from "../../trpc";
 import {
   loadBudgetItemLinks,
   setBudgetItemLink,
@@ -58,7 +58,7 @@ export const apiLinkProcedures = {
   }),
 
   /** Link a budget item to a budget API category. */
-  linkToApi: budgetProcedure
+  linkToApi: adminProcedure
     .input(
       z.object({
         budgetItemId: zId,
@@ -81,7 +81,7 @@ export const apiLinkProcedures = {
     }),
 
   /** Remove API link from a budget item. */
-  unlinkFromApi: budgetProcedure
+  unlinkFromApi: adminProcedure
     .input(
       z.object({
         budgetItemId: zId,
@@ -97,7 +97,7 @@ export const apiLinkProcedures = {
     }),
 
   /** Change sync direction on a linked budget item. */
-  setSyncDirection: budgetProcedure
+  setSyncDirection: adminProcedure
     .input(
       z.object({
         budgetItemId: zId,

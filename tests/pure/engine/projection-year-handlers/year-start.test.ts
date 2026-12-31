@@ -23,7 +23,7 @@ function start2027(workMonths: number) {
   });
   const input = household([acct("Ann IRA", "ira", 100_000, 1), brokerage], {
     currentSalary: 100_000,
-    retirementYear: 2027,
+    withdrawalsStartYear: 2027,
     retirementYearWorkMonths: { 1: workMonths },
     contributionSpecs: [
       makeContributionSpec({

@@ -35,7 +35,7 @@ export const TRINITY_AS_OF = new Date(AS_OF.getFullYear(), 0, 1);
 export function trinityHorizon(years: number) {
   const firstDrawYear = TRINITY_AS_OF.getFullYear();
   return {
-    retirementYear: firstDrawYear,
+    withdrawalsStartYear: firstDrawYear,
     projectionEndYear: firstDrawYear + years - 1,
   };
 }
@@ -118,7 +118,7 @@ export function makePureGrowthInput(
       decumulationOverrides: [],
       currentAge,
       people: onePerson(AS_OF.getFullYear() - currentAge),
-      retirementYear: AS_OF.getFullYear() + 30,
+      withdrawalsStartYear: AS_OF.getFullYear() + 30,
       projectionEndYear: AS_OF.getFullYear() + 55,
       currentSalary: 0,
       salaryGrowthRate: 0,
@@ -258,7 +258,7 @@ export function makeStandardInput(
       decumulationOverrides: [],
       currentAge,
       people: onePerson(AS_OF.getFullYear() - currentAge),
-      retirementYear: AS_OF.getFullYear() + 30,
+      withdrawalsStartYear: AS_OF.getFullYear() + 30,
       projectionEndYear: AS_OF.getFullYear() + 55,
       currentSalary: 150000,
       salaryGrowthRate: 0.03,

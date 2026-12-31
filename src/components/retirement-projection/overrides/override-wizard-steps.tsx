@@ -1,4 +1,6 @@
 import type { Dispatch, JSX, SetStateAction } from "react";
+import { Button } from "@/components/ui/button";
+import { TextAction } from "@/components/ui/text-action";
 import { type OverrideType, OVERRIDE_OPTIONS } from "./override-options";
 
 export type WizardProgressProps = {
@@ -90,13 +92,9 @@ export function WizardYearStep({
                 : `Pre-retirement (saving phase, retires ${retYear})`}
             </span>
           )}
-          <button
-            type="button"
-            onClick={() => setWizardStep("type")}
-            className="rounded bg-indigo-600 px-3 py-1.5 text-xs text-white hover:bg-indigo-700"
-          >
+          <Button type="button" size="sm" onClick={() => setWizardStep("type")}>
             Next
-          </button>
+          </Button>
         </div>
       )}
     </>
@@ -131,13 +129,9 @@ export function WizardTypeStep({
       {wizardStep === "type" && (
         <div>
           <div className="mb-2 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setWizardStep("year")}
-              className="text-caption text-indigo-600 hover:underline"
-            >
+            <TextAction tone="link" onClick={() => setWizardStep("year")}>
               ← Back
-            </button>
+            </TextAction>
             <span className="text-muted text-xs">
               Year {selectedYear} —{" "}
               {isPostRetirement ? "post-retirement" : "pre-retirement"}
@@ -189,13 +183,9 @@ export function WizardFieldsStep({
       {wizardStep === "fields" && selectedType && (
         <div>
           <div className="mb-2 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setWizardStep("type")}
-              className="text-caption text-indigo-600 hover:underline"
-            >
+            <TextAction tone="link" onClick={() => setWizardStep("type")}>
               ← Back
-            </button>
+            </TextAction>
             <span className="text-muted text-xs">
               Year {selectedYear} —{" "}
               {OVERRIDE_OPTIONS.find((o) => o.key === selectedType)?.label}

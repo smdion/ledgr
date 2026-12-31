@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { NOTHING } from "@/lib/pure/contributions/account-money-shares";
 import {
   markedSoFar,
+  marksOfTotal,
   NOT_RECORDED,
   partsOfRow,
   soFarMarks,
@@ -20,6 +21,36 @@ describe("markedSoFar", () => {
   it("is estimated once a cent of it is the plan's", () => {
     expect(markedSoFar(money(500), NOTHING).known).toBe("recorded");
     expect(markedSoFar(money(500), money(0, 20)).known).toBe("estimated");
+  });
+});
+
+describe("marksOfTotal", () => {
+  const cards = (...marks: ("none" | "part" | "all")[]) =>
+    marks.map((notRecorded) => ({
+      soFar: { isEstimated: false, notRecorded },
+    }));
+
+  it("leaves a part out when any card does, and is not recorded only when all are", () => {
+    expect(marksOfTotal(cards("none", "all")).notRecorded).toBe("part");
+    expect(marksOfTotal(cards("none", "part")).notRecorded).toBe("part");
+    expect(marksOfTotal(cards("part", "all")).notRecorded).toBe("part");
+    expect(marksOfTotal(cards("all", "all")).notRecorded).toBe("all");
+    expect(marksOfTotal(cards("none", "none")).notRecorded).toBe("none");
+  });
+
+  it("over no cards is a true $0", () => {
+    expect(marksOfTotal([])).toEqual({
+      isEstimated: false,
+      notRecorded: "none",
+    });
+  });
+
+  it("is estimated when any card is", () => {
+    const estimated = {
+      soFar: { isEstimated: true, notRecorded: "none" as const },
+    };
+    expect(marksOfTotal([...cards("none"), estimated]).isEstimated).toBe(true);
+    expect(marksOfTotal(cards("none")).isEstimated).toBe(false);
   });
 });
 

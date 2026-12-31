@@ -12,18 +12,15 @@ import {
   SAVINGS_LINE_HELP as LINE_HELP,
   SAVINGS_LINE_LABELS as LINE_LABEL,
   SAVINGS_RATE_PAY,
-  SAVINGS_VIEW_SUFFIX as VIEW_SUFFIX,
 } from "@/lib/config/display-labels/savings-rate-sentences";
-import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 import type { HouseholdSavings } from "@/lib/pure/contributions/savings-rate";
 
 /**
- * The household savings rate's parts: dollars over compensation by goal group and tax
+ * A full year's household savings rate in parts: dollars over compensation by goal group and tax
  * treatment, with the employer-match switch. Without toggle handlers it's read-only.
  */
 export function SavingsRateBreakdown({
   savings,
-  viewMode,
   excludeMatch,
   onToggleMatch,
   includePortfolio,
@@ -31,12 +28,8 @@ export function SavingsRateBreakdown({
   highIncome,
   highIncomeThreshold,
   targets,
-  noPayYet = false,
 }: {
-  /** No pay to divide by yet this year: the dollars alone, with no shares of it. */
-  noPayYet?: boolean;
   savings: HouseholdSavings;
-  viewMode: ViewMode;
   excludeMatch: boolean;
   onToggleMatch?: () => void;
   includePortfolio: boolean;
@@ -49,10 +42,7 @@ export function SavingsRateBreakdown({
     <div className="mt-1 mb-1 ml-6 space-y-2 text-xs">
       <div className="text-muted space-y-1">
         <p>
-          {formatCurrency(savings.total)}
-          {VIEW_SUFFIX[viewMode]}
-          {!noPayYet &&
-            ` of ${formatCurrency(savings.compensation)} ${viewMode === "ytd" ? "earned" : "total comp"}`}
+          {`${formatCurrency(savings.total)}/year of ${formatCurrency(savings.compensation)} total comp`}
         </p>
         {onToggleMatch && onTogglePortfolio && (
           // What the rate counts — the same household setting and switches
@@ -87,7 +77,7 @@ export function SavingsRateBreakdown({
           {formatCurrency(highIncomeThreshold)} income
         </p>
       )}
-      {(noPayYet ? [] : savings.groups).map((g) => (
+      {savings.groups.map((g) => (
         <div key={g.group}>
           <div className="flex justify-between text-sm">
             <span className="text-muted capitalize">{g.group}</span>

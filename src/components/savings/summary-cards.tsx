@@ -115,7 +115,7 @@ export function SummaryCards({
           }
         >
           <Metric
-            value={`${efund.monthsCovered !== null ? efund.monthsCovered.toFixed(1) : "---"} months`}
+            value={`${efund.monthsCovered !== null ? efund.monthsCovered.toFixed(1) : "—"} months`}
             label={`Target: ${efund.targetMonths} months`}
           />
           <div className="mt-2">

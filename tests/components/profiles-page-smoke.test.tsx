@@ -10,7 +10,7 @@ import "../routers/setup-mocks";
 import "../baseline/mocks";
 import { beforeEach, describe, it, expect, vi } from "vitest";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
-import type { Permission } from "@/lib/config/permissions";
+import type { Role } from "@/lib/config/roles";
 import { seededPage } from "../baseline/screen-mount";
 import { mutationCalls } from "./trpc-mock";
 
@@ -36,11 +36,9 @@ const page = seededPage(
   async () => (await import("@/app/(dashboard)/profiles/page")).default,
 );
 
-const open = (tab: string | null, permissions?: Permission[]) => {
+const open = (tab: string | null, role: Role = "admin") => {
   state.tab = tab;
-  return page.mount(
-    permissions ? { role: "viewer", permissions } : { role: "admin" },
-  );
+  return page.mount({ role });
 };
 const tabNames = () =>
   screen.getAllByRole("tab").map((t) => t.textContent?.trim());
@@ -73,29 +71,31 @@ describe("Profiles page", () => {
     });
   });
 
-  it("hides the Savings tab without its permission", async () => {
-    await open("savings", ["contributionProfile"]);
-    expect(tabNames()).not.toContain("Savings");
-    expect(screen.queryByText(/Live pool/)).toBeNull();
+  it("shows a viewer the Savings tab, with nothing to change on it", async () => {
+    const root = await open("savings", "viewer");
+    expect(selectedTab()).toBe("Savings");
+    expect(root.textContent).toMatch(/Live pool/);
+    expect(
+      within(root)
+        .queryAllByRole("spinbutton")
+        .filter((input) => !input.matches(":disabled")),
+    ).toEqual([]);
   });
 
-  it.each([
-    ["salary", "contributionProfile"],
-    ["contributions", "contributionProfile"],
-    ["savings", "savings"],
-    ["retirement", "scenario"],
-  ] as const)("locks %s to the %s permission", async (tab, permission) => {
-    const unlock = () =>
-      screen.queryAllByRole("button", {
-        name: "Unlock profile editing on every page",
-      }).length;
-    const others: Permission[] = ["budget", "brokerage"];
-    await open(tab, others);
-    expect(unlock()).toBe(0);
-    cleanup();
-    await open(tab, [permission]);
-    expect(unlock()).toBeGreaterThan(0);
-  });
+  it.each(["salary", "contributions", "savings", "retirement"])(
+    "unlocks %s only for an admin",
+    async (tab) => {
+      const unlock = () =>
+        screen.queryAllByRole("button", {
+          name: "Unlock profile editing on every page",
+        }).length;
+      await open(tab, "viewer");
+      expect(unlock()).toBe(0);
+      cleanup();
+      await open(tab);
+      expect(unlock()).toBeGreaterThan(0);
+    },
+  );
 
   it.each(["whatif", "plans"])("shows no page padlock on %s", async (tab) => {
     await open(tab);
@@ -146,21 +146,21 @@ describe("Profiles page", () => {
       screen.queryAllByRole("button", { name: "Restore as funding target" })
         .length;
     /** The unlocked Contributions tab: [Restore on the editor, on Compare]. */
-    const restoresShown = async (permissions?: Permission[]) => {
+    const restoresShown = async (role: Role) => {
       page.fresh();
       localStorage.setItem("ledgr:budget:locked", "false");
-      await open("contributions", permissions);
+      await open("contributions", role);
       const onEditor = restores();
       fireEvent.click(screen.getByRole("tab", { name: "Compare" }));
       return [onEditor, restores()];
     };
     try {
-      expect(await restoresShown(["contributionProfile"])).toEqual([0, 0]);
+      expect(await restoresShown("viewer")).toEqual([0, 0]);
       expect(
         screen.queryByRole("button", { name: "+ Add Account" }),
       ).toBeNull();
       cleanup();
-      const [onEditor, onCompare] = await restoresShown();
+      const [onEditor, onCompare] = await restoresShown("admin");
       expect(onEditor).toBeGreaterThan(0);
       expect(onCompare).toBeGreaterThan(0);
       fireEvent.click(screen.getByRole("button", { name: "+ Add Account" }));

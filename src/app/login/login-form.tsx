@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
+import { Button } from "@/components/ui/button";
 import { BRAND_COLORS } from "@/lib/utils/colors";
 import { FirstAdminForm } from "./first-admin-form";
 
@@ -134,10 +135,7 @@ export function LoginForm({
           {/* Authentik OIDC button */}
           {hasOidc && (
             <>
-              <button
-                onClick={handleOidcLogin}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-3 font-medium text-white transition-colors hover:bg-blue-700"
-              >
+              <Button onClick={handleOidcLogin} className="min-h-11 w-full">
                 <svg
                   aria-hidden="true"
                   width="20"
@@ -154,7 +152,7 @@ export function LoginForm({
                   <line x1="15" y1="12" x2="3" y2="12" />
                 </svg>
                 Sign in with Authentik
-              </button>
+              </Button>
 
               {/* Divider */}
               <div className="my-5 flex items-center gap-3">
@@ -208,13 +206,14 @@ export function LoginForm({
                   className="border-default bg-input text-input-text placeholder:text-input-placeholder w-full rounded-lg border px-3 py-2 focus:ring-2 focus:ring-[rgb(var(--c-focus-ring))] focus:outline-none"
                 />
               </div>
-              <button
+              <Button
                 type="submit"
+                variant="secondary"
                 disabled={isLoading}
-                className="border-default text-primary hover:bg-surface-secondary w-full rounded-lg border px-4 py-2.5 font-medium transition-colors disabled:opacity-50"
+                className="min-h-11 w-full"
               >
                 {isLoading ? "Signing in..." : "Sign in"}
-              </button>
+              </Button>
             </form>
           )}
         </div>

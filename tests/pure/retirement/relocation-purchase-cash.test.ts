@@ -41,7 +41,7 @@ const purchases = [
 const run = {
   inflationRate: 0,
   asOfDate: new Date(2029, 0, 1),
-  retirementYear: 2040,
+  withdrawalsStartYear: 2040,
   projectionEndYear: 2065,
 };
 const leftOut = (names: string[], year: number, net: number) => ({
@@ -151,7 +151,7 @@ describe("purchaseCash, a retirement year's loan payments and upkeep", () => {
   ];
   const amounts = (dates: {
     asOfDate: Date;
-    retirementYear: number;
+    withdrawalsStartYear: number;
     retirementYearWorkMonths?: Record<number, number>;
     inflationRate?: number;
   }) =>
@@ -164,7 +164,7 @@ describe("purchaseCash, a retirement year's loan payments and upkeep", () => {
   it("already retired: year 0 is charged for its months left, and upkeep outlasts the loan", () => {
     // 700 × 3 months left = 2,100; whole years 8,400; 2034 only the upkeep, 1,200.
     expect(
-      amounts({ asOfDate: new Date(2026, 9, 7), retirementYear: 2026 }),
+      amounts({ asOfDate: new Date(2026, 9, 7), withdrawalsStartYear: 2026 }),
     ).toEqual({
       2026: 2100,
       2027: 8400,
@@ -181,7 +181,7 @@ describe("purchaseCash, a retirement year's loan payments and upkeep", () => {
   it("upkeep grows with inflation from year 0; the loan payments stay flat", () => {
     const charged = amounts({
       asOfDate: new Date(2030, 0, 1),
-      retirementYear: 2030,
+      withdrawalsStartYear: 2030,
       inflationRate: 0.1,
     });
     // 600 a month flat, and 100 grown at 10% a year: 100, 110, 121, 133.10, then the upkeep alone.
@@ -198,7 +198,7 @@ describe("purchaseCash, a retirement year's loan payments and upkeep", () => {
     // The last earner works 9 months of 2032: 700 × 3 = 2,100.
     const charged = amounts({
       asOfDate: new Date(2026, 9, 7),
-      retirementYear: 2032,
+      withdrawalsStartYear: 2032,
       retirementYearWorkMonths: { 1: 6, 2: 9 },
     });
     expect(charged).toEqual({ 2032: 2100, 2033: 8400, 2034: 1200 });
@@ -218,7 +218,7 @@ describe("purchaseCash, a retirement year's loan payments and upkeep", () => {
       {
         inflationRate: 0,
         asOfDate: new Date(2026, 0, 1),
-        retirementYear: 2030,
+        withdrawalsStartYear: 2030,
         projectionEndYear: 2034,
       },
     ).from(2033, []);
@@ -233,7 +233,7 @@ describe("purchaseCash, a retirement year's loan payments and upkeep", () => {
   it("a retirement year worked to its end is charged nothing", () => {
     const charged = amounts({
       asOfDate: new Date(2026, 9, 7),
-      retirementYear: 2032,
+      withdrawalsStartYear: 2032,
       retirementYearWorkMonths: { 1: 12 },
     });
     expect(charged).toEqual({ 2033: 8400, 2034: 1200 });

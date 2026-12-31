@@ -45,8 +45,10 @@ const EMPLOYER_PLAN_FIELDS = {
   irsLimitGroup: "401k", // 403b shares the 401k limit
   irsLimitKeys: {
     base: "401k_employee_limit",
-    catchup: "401k_catchup_limit",
-    superCatchup: "401k_super_catchup_limit",
+    catchUps: [
+      { fromAge: 50, toAge: null, key: "401k_catchup_limit" },
+      { fromAge: 60, toAge: 63, key: "401k_super_catchup_limit" },
+    ],
     totalAdditions: "401k_total_additions_limit",
     compensationLimit: "401k_compensation_limit",
   },
@@ -54,11 +56,9 @@ const EMPLOYER_PLAN_FIELDS = {
   limitBoundedByCompensation: false,
   isHouseholdLimit: false,
   fooStep: null,
-  catchupAge: 50,
-  superCatchupAgeRange: [60, 63],
   isOverflowTarget: false,
+  paysConversionTax: false,
   fixedContribScalesWithSalary: false,
-  generateOverflowWarnings: true,
 } as const;
 
 export const ACCOUNT_TYPE_CONFIG = {
@@ -75,8 +75,6 @@ export const ACCOUNT_TYPE_CONFIG = {
     supportsPriorYearContrib: false,
     parentCategory: "Retirement",
     displayGroup: "retirement",
-    participatesInEngine: true,
-    engineParent: null,
     colors: {
       bg: "bg-blue-600",
       bgLight: "bg-blue-100",
@@ -84,9 +82,6 @@ export const ACCOUNT_TYPE_CONFIG = {
       text: "text-blue-700",
     },
     chartHex: { standard: "#3b82f6", roth: "#93c5fd" },
-    employerMatchLabel: "match",
-    hasDiscountBar: false,
-    employerContribKind: "match",
     subTypeOptions: ["Rollover", "Employer Match", "Profit Sharing"],
     employerMatchSubType: "Employer Match",
     subTypeDisplay: {},
@@ -103,8 +98,6 @@ export const ACCOUNT_TYPE_CONFIG = {
     supportsPriorYearContrib: false,
     parentCategory: "Retirement",
     displayGroup: "retirement",
-    participatesInEngine: true,
-    engineParent: null,
     colors: {
       bg: "bg-indigo-600",
       bgLight: "bg-indigo-100",
@@ -112,9 +105,6 @@ export const ACCOUNT_TYPE_CONFIG = {
       text: "text-indigo-700",
     },
     chartHex: { standard: "#3b82f6", roth: "#93c5fd" },
-    employerMatchLabel: "match",
-    hasDiscountBar: false,
-    employerContribKind: "match",
     subTypeOptions: ["Rollover", "Employer Match"],
     employerMatchSubType: "Employer Match",
     subTypeDisplay: {},
@@ -140,17 +130,15 @@ export const ACCOUNT_TYPE_CONFIG = {
     irsLimitGroup: "ira",
     irsLimitKeys: {
       base: "ira_limit",
-      catchup: "ira_catchup_limit",
+      catchUps: [{ fromAge: 50, toAge: null, key: "ira_catchup_limit" }],
     },
     matchCountsTowardLimit: false,
     limitBoundedByCompensation: true,
     isHouseholdLimit: false,
     fooStep: 5,
-    catchupAge: 50,
-    superCatchupAgeRange: null,
     isOverflowTarget: false,
+    paysConversionTax: false,
     fixedContribScalesWithSalary: false,
-    generateOverflowWarnings: true,
     defaultWithdrawalSplit: 0.25,
     decumulationRank: 3,
     isPayrollDeductible: false,
@@ -158,8 +146,6 @@ export const ACCOUNT_TYPE_CONFIG = {
     supportsPriorYearContrib: true,
     parentCategory: "Retirement",
     displayGroup: "retirement",
-    participatesInEngine: true,
-    engineParent: null,
     colors: {
       bg: "bg-purple-600",
       bgLight: "bg-purple-100",
@@ -167,9 +153,6 @@ export const ACCOUNT_TYPE_CONFIG = {
       text: "text-purple-700",
     },
     chartHex: { standard: "#8b5cf6", roth: "#c4b5fd" },
-    employerMatchLabel: "match",
-    hasDiscountBar: false,
-    employerContribKind: "match",
     subTypeOptions: ["Rollover"],
     subTypeDisplay: {},
   },
@@ -194,18 +177,16 @@ export const ACCOUNT_TYPE_CONFIG = {
     irsLimitGroup: "hsa",
     irsLimitKeys: {
       base: "hsa_individual_limit",
-      catchup: "hsa_catchup_limit",
+      catchUps: [{ fromAge: 55, toAge: null, key: "hsa_catchup_limit" }],
       coverageVariant: "hsa_family_limit",
     },
     matchCountsTowardLimit: true,
     limitBoundedByCompensation: false,
     isHouseholdLimit: true,
     fooStep: 5,
-    catchupAge: 55,
-    superCatchupAgeRange: null,
     isOverflowTarget: false,
+    paysConversionTax: false,
     fixedContribScalesWithSalary: false,
-    generateOverflowWarnings: true,
     defaultWithdrawalSplit: 0.1,
     decumulationRank: 5,
     isPayrollDeductible: true,
@@ -213,8 +194,6 @@ export const ACCOUNT_TYPE_CONFIG = {
     supportsPriorYearContrib: true,
     parentCategory: "Retirement",
     displayGroup: "hsa",
-    participatesInEngine: true,
-    engineParent: null,
     colors: {
       bg: "bg-teal-600",
       bgLight: "bg-teal-100",
@@ -222,9 +201,6 @@ export const ACCOUNT_TYPE_CONFIG = {
       text: "text-teal-700",
     },
     chartHex: { standard: "#10b981", roth: "#6ee7b7" },
-    employerMatchLabel: "match",
-    hasDiscountBar: false,
-    employerContribKind: "match",
     subTypeOptions: [],
     subTypeDisplay: {},
   },
@@ -260,11 +236,9 @@ export const ACCOUNT_TYPE_CONFIG = {
     limitBoundedByCompensation: false,
     isHouseholdLimit: false,
     fooStep: null,
-    catchupAge: null,
-    superCatchupAgeRange: null,
     isOverflowTarget: true,
+    paysConversionTax: true,
     fixedContribScalesWithSalary: true,
-    generateOverflowWarnings: false,
     defaultWithdrawalSplit: 0.3,
     decumulationRank: 4,
     isPayrollDeductible: false,
@@ -272,8 +246,6 @@ export const ACCOUNT_TYPE_CONFIG = {
     supportsPriorYearContrib: false,
     parentCategory: null,
     displayGroup: "taxable",
-    participatesInEngine: true,
-    engineParent: null,
     colors: {
       bg: "bg-amber-600",
       bgLight: "bg-amber-100",
@@ -281,9 +253,6 @@ export const ACCOUNT_TYPE_CONFIG = {
       text: "text-amber-700",
     },
     chartHex: { standard: "#f97316", roth: "#fdba74" },
-    employerMatchLabel: "match",
-    hasDiscountBar: false,
-    employerContribKind: "match",
     subTypeOptions: ["ESPP"],
     subTypeDisplay: {
       espp: {
@@ -349,7 +318,8 @@ export function normalizeContributionKey(name: string): string | null {
 // Display config resolver
 // ---------------------------------------------------------------------------
 
-/** Resolve display config for an account — checks subTypeDisplay overrides first, then base config. */
+/** An account's label and how its employer money shows: its sub-type's own display (ESPP), else its
+ *  type's label and a cash match, as every type's employer money is. */
 export function getDisplayConfig(
   accountType: string,
   subType?: string | null,
@@ -360,14 +330,14 @@ export function getDisplayConfig(
   employerContribKind: EmployerMoneyKind;
 } {
   const cfg = CONFIG_BY_TEXT[accountType];
-  if (!cfg)
-    return {
+  return (
+    cfg?.subTypeDisplay[subType?.toLowerCase() ?? ""] ?? {
       hasDiscountBar: false,
       employerContribKind: "match",
       employerMatchLabel: "match",
-      displayLabel: accountType,
-    };
-  return cfg.subTypeDisplay[subType?.toLowerCase() ?? ""] ?? cfg;
+      displayLabel: cfg?.displayLabel ?? accountType,
+    }
+  );
 }
 
 /** True when this sub-type has its own label and colours (ESPP under brokerage). */
@@ -412,28 +382,11 @@ export function getAllCategories(): AccountCategory[] {
   return Object.keys(ACCOUNT_TYPE_CONFIG) as AccountCategory[];
 }
 
-/** Categories that participate in the retirement engine (excludes sub-types that roll up). */
-export function getEngineCategories(): AccountCategory[] {
-  return getAllCategories().filter(
-    (c) =>
-      ACCOUNT_TYPE_CONFIG[c].participatesInEngine && // config: a category set false drops out
-      !ACCOUNT_TYPE_CONFIG[c].engineParent,
-  );
-}
-
 /** Categories that support Traditional/Roth split. */
 export function categoriesWithTaxPreference(): AccountCategory[] {
   return getAllCategories().filter(
     (c) => ACCOUNT_TYPE_CONFIG[c].supportsRothSplit,
   );
-}
-
-/** The Traditional-preference categories that take part in engine routing
- *  (`getEngineCategories() ∩ categoriesWithTaxPreference()`), for
- *  bracket_filling's Phase 1 and the Withdrawal Routing summary. */
-export function tradPreferenceEngineCategories(): AccountCategory[] {
-  const engineCats = new Set(getEngineCategories());
-  return categoriesWithTaxPreference().filter((c) => engineCats.has(c));
 }
 
 /** Categories that have IRS contribution limits. */
@@ -462,13 +415,23 @@ export function getRothFraction(
   return taxSplits[category] ?? 0;
 }
 
-/** Whether this category absorbs overflow from other accounts. */
+/** Whether money with no other home lands in this category: required withdrawals not spent, and
+ *  lump sums. */
 export function isOverflowTarget(category: AccountCategory): boolean {
   return ACCOUNT_TYPE_CONFIG[category].isOverflowTarget;
 }
 /** The one overflow-target category; a config test holds it at one. */
 export const overflowTargetCategory = (): AccountCategory =>
   getAllCategories().find(isOverflowTarget)!;
+
+/** Whether money leaves this category by a sale, taxed on its gain alone (`withdrawalTaxType`). */
+export function isTaxedAsGains(category: AccountCategory): boolean {
+  return ACCOUNT_TYPE_CONFIG[category].withdrawalTaxType === "capital_gains";
+}
+
+/** The one category that pays a Roth conversion's tax; a config test holds it at one. */
+export const conversionTaxCategory = (): AccountCategory =>
+  getAllCategories().find((c) => ACCOUNT_TYPE_CONFIG[c].paysConversionTax)!;
 
 /** Get the limit group for a category (for shared IRS limits like 401k/403b). */
 export function getLimitGroup(category: string): string | null {
@@ -686,10 +649,10 @@ export function getDefaultTaxTreatment(category: AccountCategory): string {
 // UI helpers — replace scattered label maps and column key builders
 // ---------------------------------------------------------------------------
 
-/** Get the column segments for all engine categories. */
+/** Get the column segments for all categories. */
 export function getAccountSegments(): AccountSegment<AccountCategory>[] {
   const segments: AccountSegment<AccountCategory>[] = [];
-  for (const cat of getEngineCategories()) {
+  for (const cat of getAllCategories()) {
     const cfg = ACCOUNT_TYPE_CONFIG[cat];
     if (cfg.balanceStructure === "roth_traditional") {
       segments.push(
@@ -748,25 +711,25 @@ export function getColumnLabel(key: string): string {
   return cfg.displayLabel;
 }
 
-/** Get the default accumulation order (engine categories only). */
+/** Get the default accumulation order. */
 export function getDefaultAccumulationOrder(): AccountCategory[] {
-  return getEngineCategories();
+  return getAllCategories();
 }
 
 /** Get the default decumulation order. */
 export function getDefaultDecumulationOrder(): AccountCategory[] {
-  return getEngineCategories().sort(
+  return getAllCategories().sort(
     (a, b) =>
       ACCOUNT_TYPE_CONFIG[a].decumulationRank -
       ACCOUNT_TYPE_CONFIG[b].decumulationRank,
   );
 }
 
-/** Build an empty record keyed by all engine categories with a factory. */
+/** Build a record keyed by all categories with a factory. */
 export function buildCategoryRecord<T>(
   factory: (category: AccountCategory) => T,
 ): Record<AccountCategory, T> {
   return Object.fromEntries(
-    getEngineCategories().map((c) => [c, factory(c)]),
+    getAllCategories().map((c) => [c, factory(c)]),
   ) as Record<AccountCategory, T>;
 }

@@ -7,7 +7,8 @@ import type {
 } from "../accounts/account-balances.types";
 import { stackedDrawCost, type IncomeBeside } from "./draw-cost";
 import { roundToCents } from "../../utils/math";
-import { computeTaxFromSlots, type WithholdingBracket } from "./tax-estimation";
+import type { RateTableRow } from "@/lib/pure/tax/rate-tables";
+import { computeTaxFromSlots } from "./tax-estimation";
 import { rmdFirstStart, routeFromStart } from "./withdrawal-routing/rmd-first";
 import type { RouteBracketInfo } from "./withdrawal-routing/types";
 import { deriveBasisRankingInputs } from "./withdrawal-cost-ranking";
@@ -44,7 +45,7 @@ export interface TaxEstimationInput {
     traditionalFallbackRate: number;
     roth: number;
     brokerage: number;
-    taxBrackets?: WithholdingBracket[];
+    taxBrackets?: RateTableRow[];
     rothBracketTarget?: number;
     /** See RouteBracketInfo.conversionTarget's docblock (withdrawal-routing/types.ts). */
     rothConversionTarget?: number;

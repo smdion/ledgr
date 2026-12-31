@@ -28,7 +28,10 @@ export function TaxesSummary({
   const isYtd = viewMode === "ytd";
   const isBlended = viewMode === "blended";
   const hasPaycheck = data?.people.some((d) => d.paycheck) ?? false;
-  const householdTax = data?.householdTax ?? null;
+  // Projected has its own tax, on its own pay and contributions; the year's real one is Year-end's.
+  const householdTax =
+    (viewMode === "projected" ? data?.projectedTax : data?.householdTax) ??
+    null;
   const notCovered = data?.returnNotCovered ?? null;
   // What was withheld so far is each person's own, so YTD shows it on any household.
   if (notCovered && !isYtd)
@@ -37,26 +40,18 @@ export function TaxesSummary({
         {RETURN_NOT_COVERED[notCovered]}
       </p>
     );
-  // householdTax is set whenever anyone had pay this year — a current job
-  // or one that ended (its withholding counts in YTD).
+  // The year's tax is set whenever anyone had pay this year, from a job that ended too;
+  // Projected's when someone has a job today.
   if (!householdTax && (!isYtd || !hasPaycheck)) return null;
 
-  // Projected and year-end: the household tax on household annual income
-  // (salary + the resolved bonus — one standard deduction, FICA per person,
-  // Additional Medicare on the household). YTD: paycheck withholding so far.
-  let totalFederal: number;
-  let totalFica: number;
-  if (isYtd) {
-    // From the year schedule, which charges full Social Security until the
-    // wage base is reached (the per-check figure is the year's average),
-    // plus what jobs that ended this year withheld.
-    const withheld = householdWithheldSoFar(data?.people ?? []);
-    totalFederal = withheld.federal;
-    totalFica = withheld.fica;
-  } else {
-    totalFederal = householdTax!.federalTax;
-    totalFica = householdTax!.ficaSS + householdTax!.ficaMedicare;
-  }
+  // Projected and year-end: the household tax on the view's income (one
+  // standard deduction, FICA per person, Additional Medicare on the household).
+  // YTD: every job's paycheck withholding so far.
+  const withheld = householdWithheldSoFar(data?.people ?? []);
+  const totalFederal = isYtd ? withheld.federal : householdTax!.federalTax;
+  const totalFica = isYtd
+    ? withheld.fica
+    : householdTax!.ficaSS + householdTax!.ficaMedicare;
 
   return (
     <div className="border-subtle mt-2 border-t pt-2 text-xs">

@@ -2,8 +2,10 @@
  *  unmapped tracking accounts and the new mapping's options. */
 import { formatCurrency } from "@/lib/utils/format";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
-  allowedDirectionsForLocalId,
+  isPushedMapping,
+  linkDirection,
   mappingsWithTypedIds,
 } from "@/lib/pure/sync/account-mapping";
 import {
@@ -106,11 +108,11 @@ export function mappedLocalLabel(
   return mappedName(m, localOptions(portfolio));
 }
 
-/** Which Ledgr accounts roll up into each tracking account. */
+/** What is sent to each tracking account that several Ledgr accounts are sent to. */
 export function renderRollupSummary(portfolio: Portfolio) {
   const all = localOptions(portfolio);
   const multiRollups = [
-    ...linkedByRemote(portfolio.existingMappings, all),
+    ...linkedByRemote(portfolio.existingMappings.filter(isPushedMapping), all),
   ].filter(([, { mappings }]) => mappings.length > 1);
   if (multiRollups.length === 0) return null;
   return (
@@ -124,8 +126,6 @@ export function renderRollupSummary(portfolio: Portfolio) {
           <div key={remoteId}>
             {mappings.map((m) => mappedName(m, all)).join(" + ")} ={" "}
             {formatCurrency(localTotal)} &rarr; {tracking?.name ?? "Unknown"}
-            {accounts.some((a) => a.fedBySimplefin) &&
-              " (paused: SimpleFIN reports this loan)"}
           </div>
         );
       })}
@@ -172,21 +172,22 @@ export function renderUnmappedTracking(
               <span className="text-faint text-caption whitespace-nowrap tabular-nums">
                 {formatCurrency(t.balance)}
               </span>
-              <button
+              <Button
+                variant="secondary"
+                size="xs"
                 onClick={() =>
                   createAssetAndMapMut.mutate({
                     service,
                     assetName: t.name,
                     balance: t.balance,
                     remoteAccountId: t.id,
-                    syncDirection: "pull",
                   })
                 }
                 disabled={createAssetAndMapMut.isPending}
-                className="text-caption rounded bg-blue-50 px-1.5 py-0.5 whitespace-nowrap text-blue-600 hover:bg-blue-100 disabled:opacity-50"
+                className="whitespace-nowrap"
               >
                 + Create Asset
-              </button>
+              </Button>
             </div>
             {availableLocal.length > 0 && (
               <div className="flex items-center gap-1 pl-14">
@@ -201,11 +202,7 @@ export function renderUnmappedTracking(
                       {
                         ...picked,
                         remoteAccountId: t.id,
-                        syncDirection: allowedDirectionsForLocalId(
-                          picked.localId,
-                        ).includes("pull")
-                          ? ("pull" as const)
-                          : ("push" as const),
+                        syncDirection: linkDirection(picked),
                       },
                     ];
                     updateMappingsMut.mutate({

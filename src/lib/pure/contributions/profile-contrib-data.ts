@@ -29,9 +29,9 @@ import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 
 /** Context needed from the main buildEnginePayload for spec building. */
 type ProfileContributionContext = {
-  perfCategoryMap: Map<number, string>;
-  perfRetirementBehaviorMap: Map<number, string>;
-  perfContributionScalingMap: Map<number, string>;
+  categoryByAccountId: Map<number, string>;
+  retirementBehaviorByAccountId: Map<number, string>;
+  contributionScalingByAccountId: Map<number, string>;
   personNameById: Map<number, string>;
   splitYear?: Parameters<typeof partYearFields>[1];
   /** This year's IRS limits (the employer match's 401(a)(17)). */
@@ -73,8 +73,6 @@ type ContributionInputRow = {
   /** Also taken from bonus checks (Contribution Profile election). */
   fromBonus: boolean | undefined;
   performanceAccountId: number | null;
-  targetAnnual?: string | number | null;
-  allocationPriority: number;
   ownership: AccountOwnership;
   hsaCoverageType?: string | null;
   /** Set by the IRS-limit cap pass; calculations read computeValue(c). */
@@ -237,10 +235,10 @@ export function buildProfileContribData(
       const contribOwner =
         resolveOwnerName(c.personId, ctx.personNameById) ?? undefined;
       const contribParentCat =
-        c.parentCategory ?? byAccount(ctx.perfCategoryMap, c);
+        c.parentCategory ?? byAccount(ctx.categoryByAccountId, c);
       const behavior =
-        c.retirementBehavior ?? byAccount(ctx.perfRetirementBehaviorMap, c);
-      const scaling = byAccount(ctx.perfContributionScalingMap, c);
+        c.retirementBehavior ?? byAccount(ctx.retirementBehaviorByAccountId, c);
+      const scaling = byAccount(ctx.contributionScalingByAccountId, c);
 
       return {
         category: cat,
@@ -257,8 +255,6 @@ export function buildProfileContribData(
         ownerName: contribOwner,
         contributionAccountId: c.id,
         account: specAccountOf(c.performanceAccountId),
-        targetAnnual: c.targetAnnual ? Number(c.targetAnnual) : null,
-        allocationPriority: c.allocationPriority,
         parentCategory: contribParentCat,
         // A workplace plan takes money only from a paycheck, whatever its row's job says.
         ...(!isPaidThroughPayroll(c) &&

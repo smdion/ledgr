@@ -59,7 +59,7 @@ type Props = {
   showModeManager: boolean;
   isWeighted: boolean;
   allColumnResults: ColumnResult[] | null;
-  /** The active column's pick: given only with Budget access while the active
+  /** The active column's pick: given only to an admin while the active
    *  profile is shown (a weighted table offers none either). */
   setActiveColumn?: (n: number) => void;
   payroll: PayrollBreakdown | null;

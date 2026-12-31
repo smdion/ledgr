@@ -195,7 +195,7 @@ describe("AccumulationRow smoke", () => {
       const { yr, row } = renderAccum(2026);
       expect(yr.proRateFraction).toBe(0);
       // No pay is left to save from: no savings rate, not 0%.
-      expect(within(row).getAllByRole("cell")[3]).toHaveTextContent("---");
+      expect(within(row).getAllByRole("cell")[3]).toHaveTextContent("—");
       const tips = within(row)
         .getAllByRole("cell")
         .map((cell) => {
@@ -232,7 +232,7 @@ describe("AccumulationRow smoke", () => {
 });
 
 describe("AccumulationRow tax-type contribution cells", () => {
-  /** A cell's dollars ("---" is none). */
+  /** A cell's dollars ("—" is none). */
   const dollarsOf = (text: string | null) => {
     const found = /\$([\d,]+\.\d\d)/.exec(text ?? "");
     return found ? Number(found[1]!.replace(/,/g, "")) : 0;
@@ -304,7 +304,7 @@ describe("DecumulationRow smoke", () => {
     const cells = within(row).getAllByRole("cell");
     expect(cells[0]).toHaveTextContent("2033");
     expect(cells[1]).toHaveTextContent("DRAW");
-    expect(cells[2]).toHaveTextContent("---");
+    expect(cells[2]).toHaveTextContent("—");
     expect(row).toHaveTextContent(`-${formatCurrency(yr.totalWithdrawal)}`);
     expect(yr.totalWithdrawal).toBeGreaterThan(0);
   });
@@ -324,7 +324,7 @@ describe("DecumulationRow smoke", () => {
         calculateProjection(
           annAndBo({
             asOfDate: new Date(2026, 11, 20),
-            retirementYear: 2026,
+            withdrawalsStartYear: 2026,
             retirementYearByPerson: { 1: 2026, 2: 2026 },
           }),
         ),
@@ -426,12 +426,12 @@ describe("DecumulationRow withdrawal cells under a person filter", () => {
 
   it("the brokerage cell shows no draw under Ann's filter, though Bo drew from his", () => {
     boDraw();
-    expect(withdrawalCell(1, "account", "brokerage")).toHaveTextContent("---");
+    expect(withdrawalCell(1, "account", "brokerage")).toHaveTextContent("—");
   });
 
   it("the after-tax cell shows no draw under Ann's filter, though Bo drew from his", () => {
     boDraw();
-    expect(withdrawalCell(1, "taxType", "afterTax")).toHaveTextContent("---");
+    expect(withdrawalCell(1, "taxType", "afterTax")).toHaveTextContent("—");
   });
 
   /** The withdrawal total cell, after the account-type cells. */
@@ -491,6 +491,6 @@ describe("DecumulationRow withdrawal cells under a person filter", () => {
 
   it("the withdrawal total shows no draw under Ann's filter, though Bo drew", () => {
     boDraw();
-    expect(totalCell(1)).toHaveTextContent("---");
+    expect(totalCell(1)).toHaveTextContent("—");
   });
 });

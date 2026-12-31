@@ -6,6 +6,7 @@ import { useScenario } from "@/lib/context/scenario-context";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
+import { CARD_TITLE } from "@/components/ui/card-title";
 import {
   accountColor,
   accountMatchColor,
@@ -93,6 +94,7 @@ export function ContributionSnapshot() {
       help: "Accounts with parentCategory 'Retirement': 401k, IRA, HSA, and retirement-tagged brokerage.",
       without: groupTotal(withoutMatch.all, "retirement"),
       with: groupTotal(withMatch.all, "retirement"),
+      soFar: withMatch.all.soFar.retirement,
     },
     {
       key: "portfolio",
@@ -100,6 +102,7 @@ export function ContributionSnapshot() {
       help: "Non-retirement investment accounts: brokerage, ESPP, and other taxable accounts outside the retirement nest egg.",
       without: groupTotal(withoutMatch.all, "portfolio"),
       with: groupTotal(withMatch.all, "portfolio"),
+      soFar: withMatch.all.soFar.portfolio,
     },
     {
       key: "total",
@@ -109,6 +112,7 @@ export function ContributionSnapshot() {
         : "Retirement accounts only — Brokerage is switched off in the savings rate.",
       without: withoutMatch.counted.total,
       with: withMatch.counted.total,
+      soFar: withMatch.counted.soFar.total,
     },
   ];
 
@@ -118,10 +122,8 @@ export function ContributionSnapshot() {
     <div className="mt-10 border-t-2 pt-8">
       <div className="mb-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="h-7 w-1.5 rounded-full bg-indigo-500" />
-          <h2 className="text-primary text-xl font-bold">
-            Household Contribution Snapshot
-          </h2>
+          <div className="h-5 w-1.5 rounded-full bg-indigo-500" />
+          <h2 className={CARD_TITLE}>Household Contribution Snapshot</h2>
         </div>
         <ContributionPeriodToggle value={period} onChange={setPeriod} />
       </div>
@@ -516,7 +518,9 @@ export function ContributionSnapshot() {
               </p>
               <div className="flex items-baseline gap-2">
                 <span className="text-primary text-lg font-bold">
-                  {formatCurrency(main * householdMult)}
+                  <SoFarMoney card={t} viewMode={viewMode}>
+                    {formatCurrency(main * householdMult)}
+                  </SoFarMoney>
                 </span>
                 {alt !== main && (
                   <span className="text-muted">

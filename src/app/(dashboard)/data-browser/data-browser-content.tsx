@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { formatNumber } from "@/lib/utils/format";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
@@ -241,12 +242,13 @@ export function DataBrowserContent() {
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={handleExportJson}
-                    className="hover:bg-surface-elevated rounded border px-3 py-1 text-sm transition-colors"
                   >
                     Export JSON
-                  </button>
+                  </Button>
                 </div>
               </div>
 
@@ -318,25 +320,27 @@ export function DataBrowserContent() {
                     {formatNumber(totalCount)}
                   </p>
                   <div className="flex items-center gap-2">
-                    <button
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       onClick={() => setPage((p) => Math.max(0, p - 1))}
                       disabled={page === 0}
-                      className="hover:bg-surface-elevated rounded border px-3 py-1 text-sm transition-colors disabled:opacity-30"
                     >
                       Prev
-                    </button>
+                    </Button>
                     <span className="text-muted text-xs">
                       {page + 1} / {totalPages}
                     </span>
-                    <button
+                    <Button
+                      variant="secondary"
+                      size="sm"
                       onClick={() =>
                         setPage((p) => Math.min(totalPages - 1, p + 1))
                       }
                       disabled={page >= totalPages - 1}
-                      className="hover:bg-surface-elevated rounded border px-3 py-1 text-sm transition-colors disabled:opacity-30"
                     >
                       Next
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}

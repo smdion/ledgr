@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo } from "react";
+import { Button } from "@/components/ui/button";
 import { formatCurrency, MONTH_NAMES_SHORT } from "@/lib/utils/format";
 import { FUND_COLORS } from "@/lib/utils/colors";
 import type { GoalProjection } from "./types";
@@ -127,7 +128,7 @@ export function SavingsTrajectoryTable({
 
   return (
     <div className="space-y-2">
-      <div className="text-label text-faint border-subtle bg-surface-sunken flex items-center justify-between gap-4 rounded-lg border px-3 py-2">
+      <div className="text-label text-faint border-subtle bg-surface-sunken flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border px-3 py-2">
         {hasAnyFixedTarget || hasAnyRevolving || hasAnyEvents ? (
           // A colour key: "$0,000" is a sample, not an amount.
           <div
@@ -179,29 +180,31 @@ export function SavingsTrajectoryTable({
             <option value="12">1 year history</option>
             <option value="all">All history</option>
           </select>
-          <button
+          <Button
+            variant="secondary"
+            size="xs"
             onClick={() => setShowAllocations(!showAllocations)}
-            className="border-surface-strong text-faint hover:text-primary hover:border-primary text-label flex items-center gap-1 rounded border px-2 py-0.5 transition-colors"
           >
             <span>{showAllocations ? "▾" : "▸"}</span>
             <span>{showAllocations ? "Hide" : "Show"} allocations</span>
-          </button>
+          </Button>
           {hasAnyEvents && (
-            <button
+            <Button
+              variant="secondary"
+              size="xs"
               onClick={() => setShowEvents(!showEvents)}
-              className="border-surface-strong text-faint hover:text-primary hover:border-primary text-label flex items-center gap-1 rounded border px-2 py-0.5 transition-colors"
             >
               <span>{showEvents ? "▾" : "▸"}</span>
               <span>{showEvents ? "Hide" : "Show"} transactions</span>
-            </button>
+            </Button>
           )}
         </div>
       </div>
       <div className="max-h-[480px] overflow-auto rounded-lg border">
-        <table className="w-full table-fixed border-separate border-spacing-0 text-sm">
+        <table className="w-full table-fixed border-separate border-spacing-0 text-sm max-md:w-max max-md:table-auto">
           <thead>
             <tr className="bg-surface-sunken border-b">
-              <th className="bg-surface-sunken text-muted sticky top-0 left-0 z-20 w-48 border-r px-3 py-2 text-left text-xs font-medium whitespace-nowrap">
+              <th className="bg-surface-sunken text-muted sticky top-0 left-0 z-20 border-r px-3 py-2 text-left text-xs font-medium whitespace-nowrap md:w-48">
                 Month
               </th>
               {visibleProjections.map((gp) => {

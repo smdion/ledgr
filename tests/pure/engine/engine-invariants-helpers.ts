@@ -48,7 +48,7 @@ const savingAccountNamed = (name: string) =>
 export const savingFixture = (): FixtureInput => ({
   ...makeFixture({
     currentAge: 40,
-    retirementYear: AS_OF.getFullYear() + 25,
+    withdrawalsStartYear: AS_OF.getFullYear() + 25,
     currentSalary: 200000,
     salaryGrowthRate: 0,
     limitGrowthRate: 0,
@@ -94,7 +94,6 @@ export const savingFixture = (): FixtureInput => ({
     salaryFraction: 1,
     baseAnnual: annual,
     taxTreatment,
-    allocationPriority: 0,
     parentCategory,
     contributionAccountId: i + 1,
     account: savingAccountNamed(name),
@@ -109,9 +108,3 @@ export const savingFixture = (): FixtureInput => ({
   individualAccounts: savingAccounts,
 });
 export const savingInput = () => engineInput(savingFixture());
-
-/** The same household with no contribution entered: it saves its 50% rate, $100,000 a year,
- *  and what the IRS limits don't hold overflows. */
-export const rateSized = <T extends FixtureInput | ProjectionInput>(
-  base: T,
-): T => ({ ...base, contributionSpecs: [], baseYearContributions: undefined });

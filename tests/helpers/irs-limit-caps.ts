@@ -72,16 +72,6 @@ export function capsFromBaseLimits(legacy: {
     limitsYear: new Date().getFullYear(),
     held: HELD_LIMIT_KEYS,
     people: [...byId].map(([id, birthYear]) => ({ id, birthYear })),
-    // No specs: everyone holds each group the fixture gave a limit.
-    accounts: [...byId.keys()].flatMap((personId) =>
-      Object.keys(KEYS)
-        .filter((g) => (legacy.baseLimits[g] ?? 0) > 0)
-        .map((accountType) => ({
-          personId,
-          accountType,
-          hsaCoverageType: null,
-        })),
-    ),
   };
   if (!legacy.catchupGroupParticipants) synthetic.set(caps, legacy);
   return caps;
@@ -91,7 +81,7 @@ export function capsFromBaseLimits(legacy: {
  * Size a fixture's caps from the finished input (overrides applied): one
  * person per spec owner (one when no spec names an owner), each aged
  * `currentAge` in the as-of year (the engine's own clock when the fixture
- * has no asOfDate); the specs' accounts; the fixture's filing status.
+ * has no asOfDate); the fixture's filing status.
  */
 export function withCapsAge<
   T extends {
@@ -99,11 +89,7 @@ export function withCapsAge<
     currentAge?: number;
     asOfDate?: Date;
     filingStatus?: string;
-    contributionSpecs?: {
-      personId?: number | null;
-      category: string;
-      hsaCoverageType?: string | null;
-    }[];
+    contributionSpecs?: { personId?: number | null }[];
   },
 >(input: T): T {
   const legacy = synthetic.get(input.irsLimitCaps);
@@ -129,21 +115,12 @@ export function withCapsAge<
       Object.keys(KEYS).map((g) => [g, participants]),
     ),
   });
-  const specs = input.contributionSpecs ?? [];
   return {
     ...input,
     irsLimitCaps: {
       ...caps,
       limitsYear: (input.asOfDate ?? new Date()).getFullYear(),
       filingStatus: input.filingStatus ?? caps.filingStatus,
-      accounts:
-        specs.length === 0
-          ? caps.accounts
-          : specs.map((s) => ({
-              personId: s.personId ?? null,
-              accountType: s.category,
-              hsaCoverageType: s.hsaCoverageType ?? null,
-            })),
     },
   };
 }

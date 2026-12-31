@@ -3,9 +3,15 @@ import {
   DEFAULT_CHECKPOINT_SOURCE,
   DEFAULT_SAVINGS_TARGET_SOURCE,
 } from "@/lib/config/milestones";
-import { evaluateMilestones } from "@/lib/pure/advice/milestones/milestones";
 import {
+  evaluateMilestones,
+  type MilestoneLimit,
+} from "@/lib/pure/advice/milestones/milestones";
+import {
+  atFullYearPay,
   buildMilestoneInput,
+  householdLimits,
+  limitRoomLeft,
   milestoneHoldings,
   milestoneLimits,
   retirementUnlimitedContributions,
@@ -323,6 +329,55 @@ describe("input builders", () => {
     ]);
   });
 
+  it("an ended job's money fills the limit its person still contributes to", () => {
+    // $4,000 went into the first job's 401(k), and the second's takes $5,000: $24,500 less
+    // $9,000. The first job's HSA has no current contribution, so it makes no row of its own.
+    const acct = (
+      categoryKey: string,
+      limit: number,
+      contributions: number,
+    ) => ({
+      categoryKey,
+      accountType: categoryKey,
+      parentCategory: "Retirement",
+      limit,
+      employeeContrib: contributions,
+      limitMoney: { contributions, employerMatch: 0 },
+      payrollDeductedContrib: 0,
+      nonPayrollContrib: 0,
+      bonusContrib: 0,
+    });
+    const ended = (categoryKey: string, limit: number, money: number) => ({
+      ...acct(categoryKey, limit, money),
+      employeeContrib: 0,
+      endedJob: true as const,
+    });
+    const limits = householdLimits({
+      people: [
+        {
+          person: { id: 1, name: "Sam" },
+          accountTypes: [
+            ended("401k", 24_500, 4_000),
+            ended("hsa", 4_400, 1_000),
+            acct("401k", 24_500, 5_000),
+          ],
+        },
+      ],
+      jointAccountTypes: [],
+      spouses: [],
+    });
+    expect(limits).toMatchObject([
+      { owner: "Sam", label: "401k", contributed: 9_000, limit: 24_500 },
+    ]);
+    expect(limitRoomLeft(limits)).toBe(15_500);
+  });
+
+  it("the room left never counts a limit that is over", () => {
+    const over = { contributed: 25_000, limit: 24_500 };
+    const under = { contributed: 6_000, limit: 7_500 };
+    expect(limitRoomLeft([over, under] as MilestoneLimit[])).toBe(1_500);
+  });
+
   it("two self-only HSAs are two limits, not one household limit", () => {
     const hsa = (employeeContrib: number, hsaCoverageType: string | null) => ({
       categoryKey: "hsa",
@@ -466,6 +521,7 @@ describe("input builders", () => {
         blended: preTaxOnly(15_000),
         ytd: preTaxOnly(10_000),
       },
+      soFar: { isEstimated: false, notRecorded: "none" as const },
       views: {
         projected: { employeeContrib: 15_000, totalContrib: 20_000 },
         blended: { employeeContrib: 15_000, totalContrib: 20_000 },
@@ -479,7 +535,7 @@ describe("input builders", () => {
       portfolioWithMatch: 10_000,
       compensation: 100_000,
     };
-    const base = {
+    const given = {
       inputs: {
         checkpointSource: DEFAULT_CHECKPOINT_SOURCE,
         savingsTargetSource: DEFAULT_SAVINGS_TARGET_SOURCE,
@@ -525,6 +581,32 @@ describe("input builders", () => {
       projection: null,
       holdings: null,
     };
+    // Nothing changed this year, so the full year is this year's summary.
+    type Raw = Parameters<typeof buildMilestoneInput>[0];
+    const saving = (summary: Raw["contributions"] & Raw["fullYear"]) => ({
+      contributions: summary,
+      fullYear: summary,
+    });
+    const base = { ...given, ...saving(given.contributions) };
+    // This year's pay is the full year's $100,000, also once the year is closed early.
+    const recorded = { grossIncome: 40_000, isCurrent: false };
+    const asOf = PRICES.planStart;
+    const paid = (contributions: typeof base.fullYear) =>
+      atFullYearPay(
+        {
+          asOf,
+          years: [
+            makeYear({ ...recorded, year: asOf.year - 1 }),
+            makeYear({ ...recorded, year: asOf.year }),
+          ],
+        },
+        contributions,
+      ).map((y) => y.grossIncome);
+    expect(paid(base.fullYear)).toEqual([40_000, 100_000]);
+    expect(paid({ ...given.contributions, people: [] })).toEqual([
+      40_000,
+      null,
+    ]);
     // A date-only payoff string keeps its year in every time zone.
     expect(
       buildMilestoneInput({
@@ -647,14 +729,14 @@ describe("input builders", () => {
     const twoEarners = buildMilestoneInput({
       ...base,
       highIncomeThreshold: 300_000,
-      contributions: {
-        ...base.contributions,
+      ...saving({
+        ...given.contributions,
         people: [
-          ...base.contributions.people,
+          ...given.contributions.people,
           earner("Sam", {}),
           earner("Lee", null),
         ],
-      },
+      }),
     });
     expect(twoEarners.savings).toMatchObject({
       rate: 0.15,
@@ -666,7 +748,7 @@ describe("input builders", () => {
     const alone = buildMilestoneInput({
       ...base,
       highIncomeThreshold: 300_000,
-      contributions: { ...base.contributions, people: [earner("Sam", {})] },
+      ...saving({ ...given.contributions, people: [earner("Sam", {})] }),
     });
     expect(alone.savings).toMatchObject({
       rate: 0,
@@ -678,12 +760,12 @@ describe("input builders", () => {
     const jointOnly = buildMilestoneInput({
       ...base,
       highIncomeThreshold: 300_000,
-      contributions: {
+      ...saving({
         people: [earner("Sam", {})],
         jointAccountTypes: [account],
         afterTaxPlans: [],
         spouses: [],
-      },
+      }),
     });
     expect(jointOnly.savings?.saved).toBeGreaterThan(0);
     expect(jointOnly.match).toBeNull();
@@ -691,7 +773,7 @@ describe("input builders", () => {
     const noJob = buildMilestoneInput({
       ...base,
       highIncomeThreshold: 300_000,
-      contributions: { ...base.contributions, people: [earner("Lee", null)] },
+      ...saving({ ...given.contributions, people: [earner("Lee", null)] }),
     });
     expect(noJob.savings).toBeNull();
     // A goal with $0 essentials asks for them, whatever its target months.

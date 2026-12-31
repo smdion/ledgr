@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useCallback } from "react";
+import { Button } from "@/components/ui/button";
+import { TextAction } from "@/components/ui/text-action";
 import { splitPool } from "@/lib/pure/savings/split-pool";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { FUND_COLORS } from "@/lib/utils/colors";
@@ -159,14 +161,14 @@ export function PoolDistributionEditor({
                   )}
                 </div>
                 {!isDefault && (
-                  <button
+                  <TextAction
+                    tone="muted"
                     onClick={() =>
                       updateFundAmount(fund.goalId, fund.defaultAmount)
                     }
-                    className="text-caption text-faint hover:text-muted"
                   >
                     Reset
-                  </button>
+                  </TextAction>
                 )}
               </div>
 
@@ -295,12 +297,9 @@ export function PoolDistributionEditor({
           )}
         </div>
         {(isUnderAllocated || isOverAllocated) && (
-          <button
-            onClick={distributeRemaining}
-            className="bg-surface-strong text-secondary hover:bg-surface-strong rounded px-2.5 py-1 text-xs"
-          >
+          <Button variant="secondary" size="sm" onClick={distributeRemaining}>
             Distribute
-          </button>
+          </Button>
         )}
       </div>
     </div>

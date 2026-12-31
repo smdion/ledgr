@@ -16,6 +16,7 @@ import {
 } from "@/lib/config/display-labels";
 import { Button } from "@/components/ui/button";
 import { HelpTip } from "@/components/ui/help-tip";
+import { TextAction } from "@/components/ui/text-action";
 import {
   EMPLOYER_PART_MISSING,
   firstBalanceSays,
@@ -52,7 +53,7 @@ export function UpdatePerformanceForm({
     onSuccess: onSaved,
   });
 
-  // Hidden (no error shown) without the portfolio permission it needs.
+  // The form works without them, so a failed load shows no error.
   const { data: found } = trpc.investments.listPerformanceSuggestions.useQuery(
     { year: currentYear },
     { retry: false },
@@ -395,13 +396,14 @@ export function UpdatePerformanceForm({
                 : "Add what SimpleFIN has seen since these figures were last updated."}
             </span>
             {!fill && (
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="xs"
                 onClick={fillFromSimplefin}
-                className="rounded bg-blue-600 px-2 py-0.5 text-white hover:bg-blue-700"
               >
                 Fill from SimpleFIN
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -489,21 +491,16 @@ export function UpdatePerformanceForm({
       </div>
 
       <div className="flex items-center justify-end gap-3">
-        <button
-          type="button"
-          onClick={onClose}
-          className="text-muted hover:text-primary border-strong rounded border px-3 py-1.5 text-sm"
-        >
+        <Button type="button" variant="secondary" onClick={onClose}>
           {closing ? "Back" : "Cancel"}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           onClick={handleSave}
           disabled={batchMutation.isPending || currentRows.length === 0}
-          className="rounded bg-blue-600 px-4 py-1.5 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
         >
           {batchMutation.isPending ? "Saving..." : saveLabel}
-        </button>
+        </Button>
       </div>
 
       {batchMutation.isError && (
@@ -649,8 +646,8 @@ function AccountFormRow({
           <p className="text-caption mb-1 text-amber-700">
             Last year ended at {formatCurrency(row.previousEnding)} — this year
             usually starts there.{" "}
-            <button
-              type="button"
+            <TextAction
+              tone="link"
               onClick={() =>
                 onFieldChange(
                   id,
@@ -658,10 +655,9 @@ function AccountFormRow({
                   row.previousEnding!.toFixed(2),
                 )
               }
-              className="text-blue-600 underline hover:text-blue-800"
             >
               Use that
-            </button>
+            </TextAction>
           </p>
         )}
       <FirstBalanceNote
@@ -805,13 +801,12 @@ function AccountFormRow({
                 />
               </div>
               <span className="text-caption text-amber-600 italic">manual</span>
-              <button
-                type="button"
+              <TextAction
+                tone="link"
                 onClick={() => onFieldChange(id, "gainLossOverride", false)}
-                className="text-caption text-blue-600 hover:text-blue-800"
               >
                 reset
-              </button>
+              </TextAction>
             </>
           ) : (
             <>

@@ -35,10 +35,14 @@ export function SoFarMoney({
   return (
     <>
       {children}
+      {/* The space, not a margin, lets the marks wrap in a narrow column. */}
       {marks.length > 0 && (
-        <span className="text-faint text-caption ml-1 font-normal">
-          {marks.join(", ")}
-        </span>
+        <>
+          {" "}
+          <span className="text-faint text-caption font-normal">
+            {marks.join(", ")}
+          </span>
+        </>
       )}
     </>
   );

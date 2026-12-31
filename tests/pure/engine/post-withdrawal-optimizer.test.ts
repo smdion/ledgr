@@ -19,6 +19,7 @@ import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balance
 import { shippedTaxTables } from "../../helpers/tax-data";
 import {
   conversionParts,
+  ORDINARY_TAX_ONLY,
   partsExclusion,
   settleConversion,
   withIrmaaCap,
@@ -64,6 +65,7 @@ function makeRothInput({
   const parts = overrides.parts ?? conversionParts(balances, accountBalance);
   const input: RothConversionInput = {
     parts,
+    taxTerms: ORDINARY_TAX_ONLY,
     nonRetirement: partsExclusion(parts),
     enableRothConversions: true,
     taxBrackets: TEST_BRACKETS,
@@ -207,8 +209,8 @@ describe("performRothConversion", () => {
 
   it("shrinks the conversion to what the brokerage can pay the tax of (CV1)", () => {
     // $1 of brokerage can't pay the ~46,175 conversion's tax; income
-    // 50,000 sits in the 12% band, so $1 pays the largest cent whose exact
-    // tax is ≤ $1.00: 8.33 (0.9996, charged $1.00; 8.34 costs 1.0008).
+    // 50,000 sits in the 12% band, so $1 pays the most whole dollars whose
+    // tax is ≤ $1.00: 8 (0.96; 9 costs 1.08).
     const balances = makeTaxBuckets({ afterTax: 1, afterTaxBasis: 0 });
     const accountBalance = makeAccountBalances({
       afterTax: 1,
@@ -217,9 +219,9 @@ describe("performRothConversion", () => {
     const input = makeRothInput({ balances, accountBalance });
     const result = performRothConversion(input);
     settleConversion(input);
-    expect(result.rothConversionAmount).toBe(8.33);
-    expect(result.rothConversionTaxCost).toBe(1);
-    expect(balances.afterTax).toBe(0);
+    expect(result.rothConversionAmount).toBe(8);
+    expect(result.rothConversionTaxCost).toBe(0.96);
+    expect(balances.afterTax).toBe(0.04);
   });
 
   it("with an empty brokerage still converts the room that costs no tax (CV1), its $0 tax taken from nothing", () => {
@@ -700,11 +702,10 @@ describe("performRothConversion (nonRetirement scope)", () => {
       }),
     );
     // Income 50,000 in the 12% band: the $500 Retirement brokerage pays
-    // the largest cent whose exact tax is ≤ $500.00: 4,166.66 (499.9992,
-    // charged $500.00; 4,166.67 costs 500.0004); the Portfolio brokerage
-    // pays none of it.
-    expect(result.rothConversionAmount).toBe(4_166.66);
-    expect(result.rothConversionTaxCost).toBe(500);
+    // the most whole dollars whose tax is ≤ $500.00: 4,166 (499.92; 4,167
+    // costs 500.04); the Portfolio brokerage pays none of it.
+    expect(result.rothConversionAmount).toBe(4_166);
+    expect(result.rothConversionTaxCost).toBe(499.92);
   });
 
   it("caps the amount by nonRetirement's Traditional exclusion alone", () => {

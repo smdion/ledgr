@@ -4,7 +4,6 @@ import {
   createTRPCRouter,
   protectedProcedure,
   adminProcedure,
-  brokerageProcedure,
   getSessionUserLabel,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
@@ -239,11 +238,11 @@ export const overrideProcedures = {
           ).unknownTypeNotes,
       ),
     /**
-     * Replace one kind's saved changes by year, at the brokerage permission for every kind;
-     * a set its kind's shape refuses is refused. Stored entries for unknown account types are
-     * kept (`storeSet`); the notes name any a deleted row took.
+     * Replace one kind's saved changes by year; a set its kind's shape refuses is refused.
+     * Stored entries for unknown account types are kept (`storeSet`); the notes name any a
+     * deleted row took.
      */
-    save: brokerageProcedure
+    save: adminProcedure
       .input(
         z
           .object({
@@ -270,10 +269,10 @@ export const overrideProcedures = {
         return { ...row, unknownTypeNotes };
       }),
     /**
-     * Delete one kind's saved changes by year, at the brokerage permission for every kind; the
-     * Brokerage page's events to an account type this version doesn't know stay (`storeSet`).
+     * Delete one kind's saved changes by year; the Brokerage page's events to an account type
+     * this version doesn't know stay (`storeSet`).
      */
-    clear: brokerageProcedure
+    clear: adminProcedure
       .input(
         z.object({
           overrideType: z.enum(["accumulation", "decumulation", "brokerage"]),

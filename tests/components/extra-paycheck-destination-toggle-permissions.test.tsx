@@ -1,15 +1,13 @@
 /**
- * The Savings/Budget toggle on Paycheck and Salary Profiles calls
- * `setEnabled`, a savingsProcedure. It is enabled only for someone `savings`
- * lets through, whatever the page's own read-only state says (RULES §
+ * The Savings/Budget toggle on Paycheck and Salary Profiles is enabled only
+ * for an admin, whatever the page's own read-only state says (RULES §
  * Security 1).
  *
  * Invented household: Alex routes the extra paychecks to one savings goal.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen } from "@testing-library/react";
-import { renderWithApp } from "../helpers/render-with-app";
-import type { Permission } from "@/lib/config/permissions";
+import { renderWithApp, type AppUser } from "../helpers/render-with-app";
 import type { ExtraPaycheckRoutingData } from "@/lib/db/schema-pg";
 import { mutationCalls, resetTrpcMock } from "./trpc-mock";
 
@@ -19,21 +17,8 @@ vi.mock("@/lib/trpc", async () => ({
 
 import { ExtraPaycheckDestinationToggle } from "@/components/savings/extra-paycheck-rules-editor";
 
-type Person = {
-  name: string;
-  role: "admin" | "viewer";
-  permissions: Permission[];
-};
-
-const admin: Person = { name: "Alex", role: "admin", permissions: [] };
-const savingsHolder: Person = {
-  name: "Sam",
-  role: "viewer",
-  permissions: ["savings"],
-};
-const viewer: Person = { name: "Sam", role: "viewer", permissions: ["budget"] };
-// The user a demo-only server signs everyone in as (dashboard layout).
-const demo: Person = { name: "Demo User", role: "viewer", permissions: [] };
+const admin: AppUser = { role: "admin" };
+const viewer: AppUser = { role: "viewer" };
 
 const routing: ExtraPaycheckRoutingData = {
   rules: [{ from: "2026-01", to: null, splits: [{ goalId: 31, pct: 100 }] }],
@@ -43,7 +28,7 @@ beforeEach(() => {
   resetTrpcMock();
 });
 
-const renderAs = (user: Person, disabled = false) =>
+const renderAs = (user: AppUser, disabled = false) =>
   renderWithApp(
     <ExtraPaycheckDestinationToggle
       jobId={10}
@@ -55,12 +40,10 @@ const renderAs = (user: Person, disabled = false) =>
 
 const people = [
   ["an admin", admin, true],
-  ["a `savings` holder", savingsHolder, true],
-  ["a viewer without `savings`", viewer, false],
-  ["a demo", demo, false],
+  ["a viewer", viewer, false],
 ] as const;
 
-describe("extra-paycheck Savings/Budget toggle by permission", () => {
+describe("extra-paycheck Savings/Budget toggle by role", () => {
   for (const [who, user, canEdit] of people) {
     it(`${who} ${canEdit ? "can" : "cannot"} switch it`, () => {
       renderAs(user);
@@ -72,8 +55,8 @@ describe("extra-paycheck Savings/Budget toggle by permission", () => {
     });
   }
 
-  it("a `savings` holder is still locked out when the page is read-only", () => {
-    renderAs(savingsHolder, true);
+  it("an admin is still locked out when the page is read-only", () => {
+    renderAs(admin, true);
     expect(screen.getByRole("radio", { name: "Budget" })).toBeDisabled();
   });
 

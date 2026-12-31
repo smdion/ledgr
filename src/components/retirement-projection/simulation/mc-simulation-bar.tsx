@@ -8,8 +8,7 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
 import { ControlZone } from "@/components/ui/control-zone";
 import { formatPercent } from "@/lib/utils/format";
-import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
-import { firstSpendingYear } from "@/lib/pure/engine";
+import { firstYearSpending } from "@/lib/pure/retirement/first-year-spending";
 import type { ProjectionState } from "../projection-table-types";
 import {
   SimulationRateTiles,
@@ -63,11 +62,6 @@ export function SimulationBar({
   setShowAssumptions,
   lastYear,
 }: SimulationBarProps) {
-  // The first retirement year that spends: its `spending` (under the active strategy and
-  // overrides), as a rate a year, feeds the first-year spending figure.
-  const firstDecumYear: EngineDecumulationYear | null =
-    (result && firstSpendingYear(result.projectionByYear)) ?? null;
-
   // The engine's Guardrails anchor when the strategy sets one, else the first-year rate.
   const anchor = result?.strategyAnchorRate ?? null;
   const rate = anchor ?? (result ? yearOneRate(result) : null);
@@ -145,7 +139,7 @@ export function SimulationBar({
       <div className="flex flex-wrap gap-x-8 gap-y-3 border-t border-dashed border-current/15 pt-2.5">
         <SimulationRateTiles si={si} mixLines={mixLines} lastYear={lastYear} />
         <SimulationRunTiles
-          firstDecumYear={firstDecumYear}
+          firstYear={result && firstYearSpending(result.projectionByYear)}
           deflate={deflate}
           si={si}
           dollarMode={dollarMode}

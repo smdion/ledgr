@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { mutationCalls } from "./trpc-mock";
 import { PersonPaycheck } from "@/components/paycheck/person-paycheck";
+import { paidByView } from "@/lib/pure/household/income-by-view";
 import type { PaycheckResult } from "@/lib/pure/paycheck/paycheck.types";
 
 vi.mock("@/components/ui/inline-edit", () => ({
@@ -18,10 +19,6 @@ vi.mock("@/components/ui/inline-edit", () => ({
   ),
 }));
 
-vi.mock("@/lib/utils/format", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/utils/format")>()),
-  formatCurrency: (n: number) => `$${Math.round(n).toLocaleString()}`,
-}));
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
@@ -156,6 +153,7 @@ const defaultProps = {
   fullFormulaBonusEstimate: basePaycheck.bonusEstimate,
   ficaRates: null,
   mode: "projected" as const,
+  years: paidByView([]),
   rawDeductions: [],
   rawContribs: [],
   bonusCheckAccounts: [],
@@ -177,7 +175,7 @@ describe("PersonPaycheck", () => {
   it("heads the card with the person, their salary, employer and title", () => {
     render(<PersonPaycheck {...defaultProps} />);
     expect(screen.getByText("Alice")).toBeInTheDocument();
-    expect(screen.getByText("$120,000")).toBeInTheDocument();
+    expect(screen.getByText("$120,000.00")).toBeInTheDocument();
     expect(screen.getByText("Software Engineer")).toBeInTheDocument();
     expect(screen.getByText("Acme Corp")).toBeInTheDocument();
   });
@@ -185,7 +183,7 @@ describe("PersonPaycheck", () => {
   it("shows the bonus right below the annual salary, the figure the card computes", () => {
     render(<PersonPaycheck {...defaultProps} />);
     const salaryCaption = screen.getByText("annual salary");
-    const bonus = screen.getByText("$12,000 bonus");
+    const bonus = screen.getByText("$12,000.00 bonus");
     expect(salaryCaption.nextElementSibling).toBe(bonus);
   });
 

@@ -129,7 +129,7 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
       decumulationOverrides: [],
       currentAge: 60,
       people: onePerson(AS_OF.getFullYear() - 60),
-      retirementYear: AS_OF.getFullYear() + 1,
+      withdrawalsStartYear: AS_OF.getFullYear() + 1,
       projectionEndYear: AS_OF.getFullYear() + 15,
       currentSalary: 150000,
       salaryGrowthRate: 0.03,
@@ -222,7 +222,7 @@ function brokerages(
 function goalInput(scale: number): ProjectionInput {
   const year = AS_OF.getFullYear();
   return makeInput({
-    retirementYear: year + 6,
+    withdrawalsStartYear: year + 6,
     individualAccounts: [...accounts(), ...brokerages("Portfolio", [1])],
     brokerageGoals: [1, 2, 3, 4].map((k) => ({
       id: k,
@@ -249,7 +249,7 @@ function gapInput(expenses: number): ProjectionInput {
       startAge: 70,
       annualAmount: 0,
     })),
-    retirementYear: 2035,
+    withdrawalsStartYear: 2035,
     retirementYearByPerson: { 1: 2030, 2: 2035 },
     projectionEndYear: 2040,
     salaryByPerson: { 1: 100000, 2: 60000 },

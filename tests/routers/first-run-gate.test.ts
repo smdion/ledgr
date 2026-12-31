@@ -1,17 +1,15 @@
 /**
- * The first-admin gate after Reset all data, a restore or an import
- * (settleFirstRunGate): closed while a way to sign in remains (a local
- * admin, or Authentik), otherwise open as on a fresh install, so a backup
- * with no admin can't lock the household out.
+ * When Ledgr offers its first admin (`firstRunState`): worked out from what is stored now. No
+ * local admin exists, and Authentik doesn't sign people in to a household already set up. The
+ * setup code guards the offer whenever it is open (setup-code.test.ts).
  */
 import "./setup-mocks";
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { createTestCallerFor, seedPerson } from "./setup";
+import { createTestCallerFor, seedAppSetting, seedPerson } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
-import { log } from "@/lib/logger";
-import { settleFirstRunGate } from "@/server/data/first-run";
 import { settingsRouter } from "@/server/routers/settings";
 import { versionRouter } from "@/server/routers/version";
+import { setupCodeFromLog } from "../helpers/setup-code";
 
 const createTestCaller = createTestCallerFor({
   settings: settingsRouter,
@@ -22,19 +20,14 @@ vi.mock("@/lib/logger", () => ({ log: vi.fn(), logWarnOnce: vi.fn() }));
 
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 
-const onboardingFlag = (ctx: Ctx) =>
-  ctx.db
-    .select()
-    .from(schema.appSettings)
-    .all()
-    .find((s) => s.key === "onboarding_completed")?.value;
-
-function seedLocalAdmin(ctx: Ctx) {
+const seedLocalAdmin = (ctx: Ctx) =>
   ctx.db
     .insert(schema.localAdmins)
     .values({ email: "admin@test.local", passwordHash: "hash", name: "A" })
     .run();
-}
+
+const offered = async (ctx: Ctx) =>
+  (await ctx.caller.settings.getFirstRunState()).adminNeeded;
 
 async function withCtx(fn: (ctx: Ctx) => Promise<void>) {
   const ctx = await createTestCaller();
@@ -45,171 +38,87 @@ async function withCtx(fn: (ctx: Ctx) => Promise<void>) {
   }
 }
 
-afterEach(() => {
-  vi.unstubAllEnvs();
-  vi.mocked(log).mockClear();
-});
+afterEach(() => vi.unstubAllEnvs());
 
-describe("settleFirstRunGate", () => {
-  it("closes the gate while a local admin exists", () =>
-    withCtx(async (ctx) => {
-      seedLocalAdmin(ctx);
-      await settleFirstRunGate(ctx.rawDb, "restore");
-      expect(onboardingFlag(ctx)).toBe(true);
-      expect(await ctx.caller.settings.getFirstRunState()).toEqual({
-        adminNeeded: false,
-      });
-    }));
+const AUTHENTIK = "https://auth.example.test/o/ledgr/";
 
-  it("closes the gate when Authentik is configured, with no local admin", () =>
+describe("the first admin's offer", () => {
+  it.each([
+    ["a local admin exists", "", true, true, false],
+    ["a local admin exists, with Authentik", AUTHENTIK, true, false, false],
+    ["nothing is set up", "", false, false, true],
+    ["a person exists and nobody can sign in", "", false, true, true],
+    ["Authentik is on and nothing is set up", AUTHENTIK, false, false, true],
+    ["Authentik is on and a person exists", AUTHENTIK, false, true, false],
+  ])("%s", (_, issuer, admin, person, isOffered) =>
     withCtx(async (ctx) => {
-      vi.stubEnv("AUTH_AUTHENTIK_ISSUER", "https://auth.example.test/o/ledgr/");
-      await settleFirstRunGate(ctx.rawDb, "import");
-      expect(onboardingFlag(ctx)).toBe(true);
-      expect(await ctx.caller.settings.getFirstRunState()).toEqual({
-        adminNeeded: false,
-      });
-    }));
-
-  it("leaves it open, even with people, when no way to sign in remains", () =>
-    withCtx(async (ctx) => {
-      vi.stubEnv("AUTH_AUTHENTIK_ISSUER", "");
-      await seedPerson(ctx.db, "Robin");
-      await settleFirstRunGate(ctx.rawDb, "import");
-      expect(onboardingFlag(ctx)).toBe(false);
-      expect(await ctx.caller.settings.getFirstRunState()).toEqual({
-        adminNeeded: true,
-      });
-      // The household is still onboarded: no wizard.
+      vi.stubEnv("AUTH_AUTHENTIK_ISSUER", issuer);
+      if (admin) seedLocalAdmin(ctx);
+      if (person) await seedPerson(ctx.db, "Robin");
+      expect(await offered(ctx)).toBe(isOffered);
+      // The household is set up once a person exists, whoever can sign in.
       expect(await ctx.caller.settings.getOnboardingStatus()).toEqual({
-        complete: true,
+        complete: person,
       });
-      expect(log).toHaveBeenCalledWith(
-        "warn",
-        "first_admin_gate_open",
-        expect.objectContaining({ after: "import" }),
-      );
-    }));
-});
+    }),
+  );
 
-describe("a stored false, once Authentik is configured", () => {
-  const firstAdmin = {
-    name: "First Admin",
-    email: "admin@example.test",
-    password: "Gate-test-pass-1",
-  };
+  it.each([true, false])(
+    "an older version's stored flag (%s) changes nothing",
+    (flag) =>
+      withCtx(async (ctx) => {
+        seedAppSetting(ctx.db, "onboarding_completed", flag);
+        vi.stubEnv("AUTH_AUTHENTIK_ISSUER", "");
+        expect(await offered(ctx)).toBe(true);
+        seedLocalAdmin(ctx);
+        expect(await offered(ctx)).toBe(false);
+      }),
+  );
 
-  it("offers no first admin and refuses the create; without Authentik it is offered again", () =>
+  it("is refused by the create itself while it isn't made", () =>
     withCtx(async (ctx) => {
-      vi.stubEnv("AUTH_AUTHENTIK_ISSUER", "");
-      await settleFirstRunGate(ctx.rawDb, "reset");
-      expect(onboardingFlag(ctx)).toBe(false);
-
-      vi.stubEnv("AUTH_AUTHENTIK_ISSUER", "https://auth.example.test/o/ledgr/");
-      expect(await ctx.caller.settings.getFirstRunState()).toEqual({
-        adminNeeded: false,
-      });
+      vi.stubEnv("AUTH_AUTHENTIK_ISSUER", AUTHENTIK);
+      await seedPerson(ctx.db, "Robin");
       await expect(
-        ctx.caller.settings.createLocalAdmin(firstAdmin),
+        ctx.caller.settings.createLocalAdmin({
+          setupCode: setupCodeFromLog(),
+          name: "First Admin",
+          email: "admin@example.test",
+          password: "Gate-test-pass-1",
+        }),
       ).rejects.toThrow(/onboarding is complete/);
-
-      vi.stubEnv("AUTH_AUTHENTIK_ISSUER", "");
-      expect(await ctx.caller.settings.getFirstRunState()).toEqual({
-        adminNeeded: true,
-      });
-    }));
-
-  it("leaves a fresh install (no flag, nobody added) offering its first admin", () =>
-    withCtx(async (ctx) => {
-      vi.stubEnv("AUTH_AUTHENTIK_ISSUER", "https://auth.example.test/o/ledgr/");
-      expect(await ctx.caller.settings.getFirstRunState()).toEqual({
-        adminNeeded: true,
-      });
+      expect(ctx.db.select().from(schema.localAdmins).all()).toEqual([]);
     }));
 });
 
 describe("after Reset all data", () => {
-  it("is closed while the local admin survives the reset", () =>
+  it.each([
+    ["isn't made while the local admin survives the reset", "", true, false],
+    ["is made with no local admin and no Authentik", "", false, true],
+    [
+      "is made on an Authentik install: setup starts over",
+      AUTHENTIK,
+      false,
+      true,
+    ],
+  ])("%s", (_, issuer, admin, isOffered) =>
     withCtx(async (ctx) => {
-      seedLocalAdmin(ctx);
+      vi.stubEnv("AUTH_AUTHENTIK_ISSUER", issuer);
+      await seedPerson(ctx.db, "Robin");
+      if (admin) seedLocalAdmin(ctx);
       await ctx.caller.version.resetAllData({ confirmation: "delete" });
-      expect(onboardingFlag(ctx)).toBe(true);
-    }));
-
-  it("is open with no local admin and no Authentik", () =>
-    withCtx(async (ctx) => {
-      vi.stubEnv("AUTH_AUTHENTIK_ISSUER", "");
-      ctx.db
-        .insert(schema.appSettings)
-        .values({ key: "onboarding_completed", value: true })
-        .run();
-      await ctx.caller.version.resetAllData({ confirmation: "delete" });
-      expect(await ctx.caller.settings.getFirstRunState()).toEqual({
-        adminNeeded: true,
-      });
-    }));
+      expect(await offered(ctx)).toBe(isOffered);
+    }),
+  );
 });
 
-describe("the generic setting write", () => {
-  it("can't reopen the gate on an Authentik-only install", () =>
-    withCtx(async (ctx) => {
-      vi.stubEnv("AUTH_AUTHENTIK_ISSUER", "https://auth.example.test/o/ledgr/");
-      await settleFirstRunGate(ctx.rawDb, "import");
-      const key = "onboarding_completed";
-      for (const value of [false, null])
-        await expect(
-          ctx.caller.settings.appSettings.upsert({ key, value }),
-        ).rejects.toThrow(/onboarding/i);
-      await expect(
-        ctx.caller.settings.appSettings.delete({ key }),
-      ).rejects.toThrow(/onboarding/i);
-      expect(onboardingFlag(ctx)).toBe(true);
-      expect(await ctx.caller.settings.getFirstRunState()).toEqual({
-        adminNeeded: false,
-      });
-    }));
-});
-
-describe("after a restore", () => {
-  it("stays closed when the restored version has no local admin: today's stay (SE1)", () =>
-    withCtx(async (ctx) => {
-      vi.stubEnv("AUTH_AUTHENTIK_ISSUER", "");
-      await seedPerson(ctx.db, "Robin");
-      const version = await ctx.caller.version.create({ name: "no admin" });
-      seedLocalAdmin(ctx);
-      await ctx.caller.version.restore({ id: version.id });
-      expect(ctx.db.select().from(schema.localAdmins).all()).toHaveLength(1);
-      expect(await ctx.caller.settings.getFirstRunState()).toEqual({
-        adminNeeded: false,
-      });
-    }));
-
-  it("stays closed after the last person is deleted, when a version with a person and no flag is restored on an Authentik install", () =>
-    withCtx(async (ctx) => {
-      vi.stubEnv("AUTH_AUTHENTIK_ISSUER", "https://auth.example.test/o/ledgr/");
-      await seedPerson(ctx.db, "Robin");
-      const version = await ctx.caller.version.create({ name: "no flag" });
-      // As the first-admin latch tag leaves an upgraded install.
-      ctx.db
-        .insert(schema.appSettings)
-        .values({ key: "onboarding_completed", value: true })
-        .run();
-      await ctx.caller.version.restore({ id: version.id });
-      ctx.db.delete(schema.people).run();
-      expect(await ctx.caller.settings.getFirstRunState()).toEqual({
-        adminNeeded: false,
-      });
-    }));
-
-  it("is closed when the restored version holds a local admin", () =>
-    withCtx(async (ctx) => {
-      seedLocalAdmin(ctx);
-      await seedPerson(ctx.db, "Robin");
-      const version = await ctx.caller.version.create({ name: "admin" });
-      await ctx.caller.version.restore({ id: version.id });
-      expect(onboardingFlag(ctx)).toBe(true);
-      expect(await ctx.caller.settings.getFirstRunState()).toEqual({
-        adminNeeded: false,
-      });
-    }));
-});
+it("a restore of a version from before the local admin existed keeps them", () =>
+  withCtx(async (ctx) => {
+    vi.stubEnv("AUTH_AUTHENTIK_ISSUER", "");
+    await seedPerson(ctx.db, "Robin");
+    const version = await ctx.caller.version.create({ name: "no admin" });
+    seedLocalAdmin(ctx);
+    await ctx.caller.version.restore({ id: version.id });
+    expect(ctx.db.select().from(schema.localAdmins).all()).toHaveLength(1);
+    expect(await offered(ctx)).toBe(false);
+  }));

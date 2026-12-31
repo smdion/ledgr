@@ -2,8 +2,6 @@ Retirement Projection
 Budget scenario: Standard
 Projection
 Projection Health
-Portfolio Snapshot:
-[Latest]
 Investment Survival?
 70%
 runs out ~2056
@@ -24,6 +22,17 @@ $45,792.15 first-year withdrawal
 vs $43,800.00 spending
 Simulated: not run yet
 Run
+Profile
+Current Retirement
+Retire
+65
+Stop saving
+At retirement
+Dollars
+Today's $
+Adjust
+Portfolio Snapshot:
+[Latest]
 Profile— your saved settings·Current Retirement
 View only — unlock to edit
 When
@@ -32,30 +41,6 @@ Spending
 Strategy?Spending DeclineSpending raise?Follow inflationBracket Ceiling?12%
 Growth
 Inflation?3.00%
-Print Chart & Table
-Print Full Report
-Simulation— what was run
-Custom mix?Returns: Market history (1961–2026)Tax-aware?Your figures?10 trials?last run just now
-Clear Cache
-View Assumptions →
-Growth today?
-7.00%
-inflation included
-Growth to 2080?
-7.00%
-inflation included
-Swings?
-17.20%
-typical 8–19%
-Inflation?
-3.00%
-typical 2–3%
-First-year spending?
-$43,800
-today's $
-First-year rate?
-10.79%
-of your balance
 Compute— what gets run
 Stop saving?
 At retirement
@@ -91,6 +76,31 @@ On
 Off
 $Balance Projection
 Traditional After-tax Sim. median Middle 50% of runsSS StartRequired withdrawals (RMD) start
+Simulation— what was run
+Custom mix?Returns: Market history (1961–2026)Tax-aware?Your figures?10 trials?last run just now
+Clear Cache
+View Assumptions →
+Growth today?
+7.00%
+inflation included
+Growth to 2080?
+7.00%
+inflation included
+Swings?
+17.20%
+typical 8–19%
+Inflation?
+3.00%
+typical 2–3%
+First-year spending?
+$43,800
+today's $
+First-year rate?
+10.79%
+of your balance
+Print Chart & Table
+Print Full Report
+Retirement budget in 2053: $43,800 a year.
 Contributions
 Account
 Tax Type
@@ -100,6 +110,7 @@ Account
 All years
 Timeline
 Contributions
+Spending in retirement
 Balances (by Tax Type)
 Simulation
 Notes
@@ -109,6 +120,8 @@ Salary?
 Rate?
 401k?
 In / Out?
+Spending?
+Gap to Retirement budget?
 Traditional?
 After-tax?
 Balance?
@@ -120,6 +133,8 @@ $72,000.00
 4.8%
 $2,850.00
 $2,850.00
+—
+—
 $90,683.97
 $0.00
 $90,683.97
@@ -131,6 +146,8 @@ $72,000.00
 5.0%
 $3,600.00
 $3,600.00
+—
+—
 $121,544.55
 $0.00
 $121,544.55
@@ -141,6 +158,8 @@ $72,000.00
 5.0%
 $3,600.00
 $3,600.00
+—
+—
 $167,359.79
 $0.00
 $167,359.79
@@ -151,6 +170,8 @@ $72,000.00
 5.0%
 $3,600.00
 $3,600.00
+—
+—
 $222,789.51
 $0.00
 $222,789.51
@@ -161,6 +182,8 @@ $72,000.00
 5.0%
 $3,600.00
 $3,600.00
+—
+—
 $289,851.33
 $0.00
 $289,851.33
@@ -171,16 +194,20 @@ $72,000.00
 5.0%
 $3,600.00
 $3,600.00
+—
+—
 $370,986.32
 $0.00
 $370,986.32
 $341,120.81
 2053
 DRAW
----
----
+—
+—
 -$45,792.15
 -$45,792.15
+$43,800.00
+$0.00
 $376,062.93
 $0.00
 $376,062.93
@@ -188,10 +215,12 @@ $390,932.57
 ~$1,992.15 tax (4.4% eff.)
 2055
 DRAW
----
----
+—
+—
 -$27,557.48
 -$27,557.48
+$42,065.52
+−$1,734.48
 $328,487.45
 $0.00
 $328,487.45
@@ -199,10 +228,12 @@ $309,592.14
 ~$998.96 tax (3.6% eff.) + $493.00 on Social Security
 2060
 DRAW
----
----
+—
+—
 -$14,143.51
 -$14,143.51
+$38,023.90
+−$5,776.10
 $306,644.88
 $0.00
 $306,644.88
@@ -210,10 +241,12 @@ $252,978.09
 ~$61.66 tax (0.4% eff.) + $57.95 on Social Security
 2065
 DRAW
----
----
+—
+—
 -$13,076.47
 -$13,076.47
+$34,370.59
+−$9,429.41
 $298,965.31
 $5,091.51
 $304,056.81
@@ -221,10 +254,12 @@ $242,699.88
 ~$22.01 tax (0.2% eff.) + $22.91 on Social Security
 2070
 DRAW
----
----
+—
+—
 -$15,352.25
 -$15,352.25
+$31,068.29
+−$12,731.71
 $280,476.22
 $37,941.65
 $318,417.87
@@ -232,10 +267,12 @@ $275,085.63
 ~$274.70 tax (1.8% eff.) + $297.09 on Social Security
 2075
 DRAW
----
----
+—
+—
 -$17,542.33
 -$17,542.33
+$28,083.28
+−$15,716.72
 $245,402.04
 $105,059.86
 $350,461.90
@@ -243,10 +280,12 @@ $336,223.62
 ~$507.57 tax (2.9% eff.) + $560.69 on Social Security
 2080
 DRAW
----
----
+—
+—
 -$18,875.18
 -$18,875.18
+$25,385.06
+−$18,414.94
 $193,109.35
 $209,891.19
 $403,000.55
@@ -266,7 +305,7 @@ Traditional
 —
 Salary + IRS cap
 Accumulation Engine?
-Routes contributions across 401k, IRA, HSA, and brokerage using waterfall, percentage, or per-account specs. Handles IRS limit growth, catch-up contributions (SECURE 2.0), employer matches, Roth/Traditional splits, and overflow to brokerage.
+Puts contributions into 401k, IRA, HSA, and brokerage accounts as you entered them. Handles IRS limit growth, catch-up contributions (SECURE 2.0), employer matches, and Roth/Traditional splits.
 Full methodology →
 Decumulation Engine?
 Computes annual need (budget × inflation − Social Security from each person's start age), grosses up for taxes, and routes withdrawals via bracket filling (Traditional to bracket cap, then whichever of Roth or Brokerage is cheaper that year, HSA last). Enforces required withdrawals, optional Roth conversions, 8 dynamic spending strategies (Morningstar), and Medicare surcharge cliff awareness.

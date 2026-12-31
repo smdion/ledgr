@@ -14,6 +14,13 @@ export const CONTRIBUTION_PERIOD_TEXT = {
   annual: { label: "Annual", suffix: "/yr" },
 } as const;
 
+/** What follows a year's amount in a view: Year to date is money in, not a yearly rate. */
+export const YEAR_AMOUNT_SUFFIX = {
+  projected: CONTRIBUTION_PERIOD_TEXT.annual.suffix,
+  blended: CONTRIBUTION_PERIOD_TEXT.annual.suffix,
+  ytd: " so far this year",
+} as const;
+
 export const CONTRIBUTION_METHOD_LABELS: Record<string, string> = {
   percent_of_salary: "% of Salary",
   fixed_per_period: "Fixed/Period",

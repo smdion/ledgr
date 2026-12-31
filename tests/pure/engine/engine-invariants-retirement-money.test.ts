@@ -1,6 +1,6 @@
 /**
  * Engine invariants: retirement money stays retirement money through
- * overflow, lump sums, goals, the contribution-rate ceiling and Simple tax mode.
+ * lump sums, goals, the contribution-rate ceiling and Simple tax mode.
  */
 import { describe, it, expect } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
@@ -17,11 +17,7 @@ import type {
 } from "@/lib/pure/engine/types";
 import { engineInput } from "../fixtures/engine-input";
 import { openingTotals } from "@/lib/pure/accounts/opening-totals";
-import {
-  rateSized,
-  savingFixture,
-  savingInput,
-} from "./engine-invariants-helpers";
+import { savingFixture, savingInput } from "./engine-invariants-helpers";
 
 /** A working year (throws if the projection put it in retirement). */
 function asAccumulation(y: EngineYearProjection): EngineAccumulationYear {
@@ -32,29 +28,6 @@ function asAccumulation(y: EngineYearProjection): EngineAccumulationYear {
 
 describe("engine invariants", () => {
   describe("retirement money stays retirement money", () => {
-    it("overflow is added once, to Retirement accounts, and per-account balances add up", () => {
-      const years = calculateProjection(
-        rateSized(savingInput()),
-      ).projectionByYear.slice(0, 5);
-      for (const y of years) {
-        const accts = y.individualAccountBalances ?? [];
-        const brokerage = accts.filter((a) => a.category === "brokerage");
-        expect(
-          asAccumulation(y).overflowToBrokerage,
-          `${y.year} overflow`,
-        ).toBeGreaterThan(0);
-        expect(
-          brokerage.reduce((s, a) => s + a.balance, 0),
-          `${y.year} brokerage accounts = brokerage total`,
-        ).toBeCloseTo(y.balanceByTaxType.afterTax, 0);
-        // The Portfolio brokerage gets none of it.
-        const portfolio = brokerage.find(
-          (a) => a.parentCategory === "Portfolio",
-        )!;
-        expect(portfolio.balance).toBe(10000);
-      }
-    });
-
     it("a lump sum with no named account goes to a Retirement account", () => {
       const base = savingInput();
       const year = base.asOfDate.getFullYear() + 1;
@@ -195,7 +168,8 @@ describe("engine invariants", () => {
       brokerageAddsUp(input);
     });
 
-    describe("no Retirement brokerage: overflow lands in the projection-only one", () => {
+    it("with no Retirement brokerage, a retirement lump sum lands in the projection-only one, not Portfolio", () => {
+      const saving = savingFixture();
       const projected: IndividualAccountInput = {
         name: "Retirement brokerage (projected)",
         category: "brokerage",
@@ -205,78 +179,52 @@ describe("engine invariants", () => {
         parentCategory: "Retirement",
         origin: "projected",
       };
-      const withoutRetirementBrokerage = (
-        keepPortfolio: boolean,
-      ): ProjectionInput => {
-        const base = rateSized(savingFixture());
-        const afterTax = keepPortfolio ? 10000 : 0;
-        return engineInput({
-          ...base,
-          startingBalances: {
-            ...base.startingBalances,
-            afterTax,
-            afterTaxBasis: afterTax,
+      const base = engineInput({
+        ...saving,
+        contributionSpecs: saving.contributionSpecs!.filter(
+          (sp) => sp.name === "401k",
+        ),
+        baseYearContributions: undefined,
+        startingBalances: {
+          ...saving.startingBalances,
+          afterTax: 10000,
+          afterTaxBasis: 10000,
+        },
+        startingAccountBalances: {
+          ...saving.startingAccountBalances!,
+          brokerage: {
+            structure: "basis_tracking",
+            balance: 10000,
+            basis: 10000,
           },
-          startingAccountBalances: {
-            ...base.startingAccountBalances!,
-            brokerage: {
-              structure: "basis_tracking",
-              balance: afterTax,
-              basis: afterTax,
-            },
-          },
-          individualAccounts: [
-            ...base.individualAccounts!.filter(
-              (ia) =>
-                ia.name === "401k" ||
-                (keepPortfolio && ia.name === "Long-term brokerage"),
-            ),
-            projected,
-          ],
-        });
+        },
+        individualAccounts: [
+          ...saving.individualAccounts!.filter(
+            (ia) => ia.name === "401k" || ia.name === "Long-term brokerage",
+          ),
+          projected,
+        ],
+      });
+      const year = base.asOfDate.getFullYear() + 1;
+      const accountsIn = (input: ProjectionInput) =>
+        calculateProjection(input).projectionByYear.find(
+          (y) => y.year === year,
+        )!.individualAccountBalances!;
+      const portfolioIn = (input: ProjectionInput) =>
+        accountsIn(input).find((a) => a.parentCategory === "Portfolio")!
+          .balance;
+      const input: ProjectionInput = {
+        ...base,
+        accumulationOverrides: [
+          ...base.accumulationOverrides,
+          { year, lumpSums: [{ amount: 50000, targetAccount: "brokerage" }] },
+        ] satisfies ProjectionInput["accumulationOverrides"],
       };
-
-      it("only a Portfolio brokerage: the Portfolio one gets none of it", () => {
-        const input = withoutRetirementBrokerage(true);
-        const years = calculateProjection(input).projectionByYear.slice(0, 4);
-        for (const y of years) {
-          const accts = y.individualAccountBalances ?? [];
-          const portfolio = accts.find(
-            (a) => a.parentCategory === "Portfolio",
-          )!;
-          expect(portfolio.balance, `${y.year}`).toBe(10000);
-        }
-        expect(
-          years[3]!.individualAccountBalances!.find((a) => a.projectedOnly)
-            ?.balance,
-        ).toBeGreaterThan(0);
-        brokerageAddsUp(input);
-      });
-
-      it("a retirement lump sum lands in the projection-only one, not Portfolio", () => {
-        const base = withoutRetirementBrokerage(true);
-        const year = base.asOfDate.getFullYear() + 1;
-        const portfolioIn = (input: ProjectionInput) =>
-          calculateProjection(input)
-            .projectionByYear.find((y) => y.year === year)!
-            .individualAccountBalances!.find(
-              (a) => a.parentCategory === "Portfolio",
-            )!.balance;
-        const input: ProjectionInput = {
-          ...base,
-          accumulationOverrides: [
-            ...base.accumulationOverrides,
-            { year, lumpSums: [{ amount: 50000, targetAccount: "brokerage" }] },
-          ] satisfies ProjectionInput["accumulationOverrides"],
-        };
-        expect(portfolioIn(input)).toBeCloseTo(portfolioIn(base), 0);
-        brokerageAddsUp(input);
-      });
-
-      it("no brokerage at all: the projection-only one holds all of it", () => {
-        const input = withoutRetirementBrokerage(false);
-        brokerageAddsUp(input);
-      });
+      expect(portfolioIn(input)).toBeCloseTo(portfolioIn(base), 0);
+      expect(
+        accountsIn(input).find((a) => a.projectedOnly)?.balance,
+      ).toBeGreaterThan(0);
+      brokerageAddsUp(input);
     });
 
     it("the ramp stays Portfolio money when only a Retirement brokerage has a spec", () => {
@@ -316,11 +264,6 @@ describe("engine invariants", () => {
           baseYearContributions: { ...zero, "401k": 40000, brokerage: 5000 },
           baseYearEmployerMatch: zero,
           employerMatchRateByCategory: zero,
-          accountSplits: {
-            ...zero,
-            "401k": 40000 / 45000,
-            brokerage: 5000 / 45000,
-          },
           taxSplits: {},
         },
       };

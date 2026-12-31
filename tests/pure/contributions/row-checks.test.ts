@@ -245,6 +245,7 @@ describe("contrib/27-paydays-room [LIM-06, PAY-22] a yearly limit is spread even
         ]),
         unlinked: new Map(),
         contributedThrough: new Map(),
+        hasEnded: false,
         everyRow: [row],
         leftOut: [],
       },
@@ -347,11 +348,12 @@ describe("Projected after a job change: the old job's money takes room under the
         ]),
         unlinked: new Map(),
         contributedThrough: new Map(),
+        hasEnded: false,
         everyRow: rows,
         leftOut: [],
       },
     );
-    cents(pass.projectedMoney().get(2)!.employee, 12_500);
+    cents(pass.projected().yearMoney().get(2)!.employee, 12_500);
   });
 });
 

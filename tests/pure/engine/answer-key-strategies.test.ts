@@ -85,6 +85,7 @@ import type {
   SpendingStrategyInput,
 } from "@/lib/pure/engine/types/spending-strategy";
 import { calculateProjection } from "@/lib/pure/engine";
+import { runningStrategyParams } from "@/lib/config/strategy-params";
 import type { WithdrawalStrategyType } from "@/lib/config/withdrawal-strategies";
 import type {
   EngineYearProjection,
@@ -102,6 +103,9 @@ import {
 // ---------------------------------------------------------------------------
 
 type Params = Record<string, number | boolean>;
+
+/** Guardrails as the engine runs it with nothing saved. */
+const GUARDRAILS: Params = runningStrategyParams("guyton_klinger", undefined);
 
 /** One strategy year. `projectedExpenses` is what the orchestrator hands
  *  the strategy: last year's amount, already raised by inflation for the
@@ -240,7 +244,7 @@ function retiree(o: {
       asOfDate: new Date(o.startYear, 0, 1),
       currentAge: o.startYear - o.birthYear,
       birthYear: o.birthYear,
-      retirementYear: o.startYear,
+      withdrawalsStartYear: o.startYear,
       projectionEndYear: o.endYear,
       annualExpenses: o.spend,
       decumulationAnnualExpenses: o.spend,
@@ -396,7 +400,7 @@ function gk(o: {
 }): number {
   return amount(
     "guyton_klinger",
-    {},
+    GUARDRAILS,
     input({
       projectedExpenses: o.prior * (1 + o.pi),
       portfolioBalance: o.B,
@@ -421,7 +425,7 @@ describe("answer key: Guardrails", () => {
     // (K07 prints 68,062).
     const w = amount(
       "guyton_klinger",
-      {},
+      GUARDRAILS,
       input({
         projectedExpenses: 75_625,
         portfolioBalance: 1_250_000,
@@ -441,7 +445,7 @@ describe("answer key: Guardrails", () => {
     // (> 20%) → raise 10%: 79,000 × 1.1 = 86,900.
     const w = amount(
       "guyton_klinger",
-      {},
+      GUARDRAILS,
       input({
         projectedExpenses: 79_000,
         portfolioBalance: 2_000_000,
@@ -586,16 +590,12 @@ describe("answer key: Guardrails", () => {
     //   5: 47,740.50 ÷ 682,250.63 = 7.00% > 6% → 42,966.45 → 831,069.43.
     //   6: 44,255.44 ÷ 831,069.43 = 5.33% → 44,255.44.
     //   7: 45,583.11 ÷ 1,022,858 = 4.46% → 45,583.11.
-    const { w } = ledger(
-      "guyton_klinger",
-      {},
-      {
-        balance: 1_000_000,
-        first: 50_000,
-        returns: [0.2, -0.1, -0.25, 0.05, 0.3, 0.3, 0.1],
-        inflation: 0.03,
-      },
-    );
+    const { w } = ledger("guyton_klinger", GUARDRAILS, {
+      balance: 1_000_000,
+      first: 50_000,
+      returns: [0.2, -0.1, -0.25, 0.05, 0.3, 0.3, 0.1],
+      inflation: 0.03,
+    });
     cents(named("w", w), {
       w1: 50_000,
       w2: 51_500,
@@ -612,16 +612,12 @@ describe("answer key: Guardrails", () => {
     //   2: 51,500 ÷ 665,000 = 7.74%, loss → freeze 50,000; 7.52% → 45,000.
     //   3: 46,350 ÷ 496,000 = 9.34%, loss → freeze 45,000; 9.07% → 40,500.
     //   4: 41,715 ÷ 478,275 = 8.72%, no loss → 41,715 × 0.9 = 37,543.50.
-    const { w } = ledger(
-      "guyton_klinger",
-      {},
-      {
-        balance: 1_000_000,
-        first: 50_000,
-        returns: [-0.3, -0.2, 0.05, 0.05],
-        inflation: 0.03,
-      },
-    );
+    const { w } = ledger("guyton_klinger", GUARDRAILS, {
+      balance: 1_000_000,
+      first: 50_000,
+      returns: [-0.3, -0.2, 0.05, 0.05],
+      inflation: 0.03,
+    });
     cents(named("w", w), { w1: 50_000, w2: 45_000, w3: 40_500, w4: 37_543.5 });
   });
 

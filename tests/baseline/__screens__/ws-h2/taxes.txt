@@ -2,7 +2,8 @@ Taxes this year
 This year's tax on salary and bonus, and whether you can contribute to a Roth IRA directly
 Confirm your filing status: this year's taxes use Head of household, taken from the Retirement Profile. You can change it on the Taxes page.
 Confirm
-Projected tax
+Your expected tax for the whole year. The view buttons don't change it.
+Expected tax
 Tax year 2026
 Salary + bonus?$72,000.00
 Pre-tax money?−$10,453.00
@@ -17,7 +18,7 @@ Social Security$4,285.44
 Medicare$1,002.24
 Total$9,421.32
 Effective · marginal?6.7% · 12.0%
-Withheld so far (federal + FICA)$1,962.80
+Withheld so far (federal + FICA)$1,585.35
 State and local income tax is left out: every tax figure is federal.
 Roth IRA
 Income for this limit (MAGI, est.)?$61,547.00

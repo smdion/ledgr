@@ -23,7 +23,6 @@ import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { STATUS_COLORS } from "@/lib/utils/colors";
-import { deductionDisplayName } from "./deduction-row";
 import type { PaycheckResult } from "./types";
 
 const FIELDS: { key: keyof PaystubFigures; label: string; hint?: string }[] = [
@@ -54,7 +53,7 @@ const CHECK_KINDS = [
 
 /**
  * "Check against a pay stub": enter any of a real stub's figures (regular or bonus check) and
- * see where Ledgr's paycheck differs and the likely fix. Nothing is saved.
+ * see where Ledgr's paycheck differs. Nothing is saved.
  */
 export function PaystubCheck({
   paycheck,
@@ -88,17 +87,15 @@ export function PaystubCheck({
   );
   const isBonusCheck = paycheck.bonusPeriod === n;
   const result = useMemo(() => {
-    if (otherYear) return { findings: [], allMatch: false };
+    if (otherYear)
+      return { findings: [], verdict: "nothing_compared" as const };
     const stub: PaystubFigures = {};
     for (const f of FIELDS) {
       const v = values[f.key];
       if (v !== undefined && v.trim() !== "" && Number.isFinite(Number(v)))
         stub[f.key] = Number(v);
     }
-    return checkPaystub(
-      ledgrCheckFor(paycheck, rates, n, deductionDisplayName, kind),
-      stub,
-    );
+    return checkPaystub(ledgrCheckFor(paycheck, rates, n, kind), stub);
   }, [values, paycheck, rates, n, otherYear, kind]);
 
   return (
@@ -204,10 +201,13 @@ export function PaystubCheck({
               </p>
             ) : (
               <>
-                {result.allMatch && (
+                {result.verdict === "matches" && (
                   <p className={`font-medium ${STATUS_COLORS.green.text}`}>
                     Matches your stub.
                   </p>
+                )}
+                {result.verdict === "nothing_compared" && (
+                  <p className="text-muted font-medium">Nothing to compare.</p>
                 )}
                 <ul className="space-y-2">
                   {result.findings.map((f) => (

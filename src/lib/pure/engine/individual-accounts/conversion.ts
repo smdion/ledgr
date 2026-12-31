@@ -76,7 +76,7 @@ export function debitConvertedParts(
   }
 }
 
-/** The conversion's tax, from the overflow category's Retirement-parented
+/** The conversion's tax, from the paying category's Retirement-parented
  *  accounts by balance, whoever converts: it is the household's money. Each
  *  part gives up basis at its own ratio (average cost, IRC 1012). */
 export function payConversionTaxFromParts(

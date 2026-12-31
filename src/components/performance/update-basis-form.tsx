@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import {
   accountDisplayName,
@@ -50,7 +51,7 @@ export function UpdateBasisForm({
   const batchMutation = trpc.taxBuckets.batchUpdateRothBasis.useMutation({
     onSuccess: onSaved,
   });
-  // Hidden (no error shown) without the portfolio permission it needs.
+  // The form works without them, so a failed load shows no error.
   const { data: suggestions } = trpc.investments.listBasisSuggestions.useQuery(
     { year: currentYear },
     { retry: false },
@@ -200,13 +201,14 @@ export function UpdateBasisForm({
                 : "Add Roth contributions and conversions SimpleFIN has seen since each row was last saved."}
             </span>
             {!fillNotes && (
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="xs"
                 onClick={fillFromSimplefin}
-                className="rounded bg-blue-600 px-2 py-0.5 text-white hover:bg-blue-700"
               >
                 Fill from SimpleFIN
-              </button>
+              </Button>
             )}
           </div>
         )}
@@ -281,19 +283,12 @@ export function UpdateBasisForm({
             Save failed — try again.
           </span>
         )}
-        <button
-          onClick={onClose}
-          className="text-muted hover:text-primary px-3 py-1.5 text-sm transition-colors"
-        >
+        <Button variant="secondary" onClick={onClose}>
           Cancel
-        </button>
-        <button
-          onClick={handleSave}
-          disabled={batchMutation.isPending}
-          className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-indigo-700 disabled:opacity-50"
-        >
+        </Button>
+        <Button onClick={handleSave} disabled={batchMutation.isPending}>
           {batchMutation.isPending ? "Saving..." : "Save Basis"}
-        </button>
+        </Button>
       </div>
     </div>
   );

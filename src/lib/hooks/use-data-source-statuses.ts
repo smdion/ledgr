@@ -7,7 +7,6 @@
  */
 import { useSyncExternalStore } from "react";
 import { trpc } from "@/lib/trpc";
-import { useUser, hasPermission } from "@/lib/context/user-context";
 import {
   evaluateDataSources,
   type DataSourceStatus,
@@ -33,14 +32,12 @@ export function useDataSourceStatuses() {
   const { data: simplefinStatus } = trpc.simplefin.getStatus.useQuery();
   const { data: secStatus } = trpc.sec.getStatus.useQuery();
   const { data: taxDataStatus } = trpc.settings.taxData.getStatus.useQuery();
-  const user = useUser();
   const simplefinCanSync = simplefinStatus?.credentials === "ok";
   // The shell doesn't prefetch the holdings checks, so the server renders without them;
   // a hydrating render does too, and they fill in after.
   const hydrated = useSyncExternalStore(noChange, isClient, isServer);
-  // Holdings checks name accounts and values: portfolio permission only.
   const health = trpc.investments.computeHealth.useQuery(undefined, {
-    enabled: hydrated && simplefinCanSync && hasPermission(user, "portfolio"),
+    enabled: hydrated && simplefinCanSync,
   });
   const investmentHealth = hydrated ? health.data : undefined;
   // "ok" credentials come only with an active service.

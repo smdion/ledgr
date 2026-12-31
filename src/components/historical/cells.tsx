@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect } from "react";
 import { formatCurrency, formatDate, formatPercent } from "@/lib/utils/format";
+import { TextAction } from "@/components/ui/text-action";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useInlineNumberEdit } from "@/lib/hooks/use-inline-number-edit";
 import { useClickOutside } from "@/lib/hooks/use-click-outside";
@@ -126,18 +127,12 @@ export function NoteButton({
           placeholder="Add note..."
         />
         <div className="mt-1.5 flex justify-end gap-1.5">
-          <button
-            onClick={cancel}
-            className="text-caption text-faint hover:text-muted"
-          >
+          <TextAction tone="muted" onClick={cancel}>
             Cancel
-          </button>
-          <button
-            onClick={commit}
-            className="text-caption font-medium text-blue-600 hover:text-blue-800"
-          >
+          </TextAction>
+          <TextAction tone="link" onClick={commit}>
             Save
-          </button>
+          </TextAction>
         </div>
       </span>
     );

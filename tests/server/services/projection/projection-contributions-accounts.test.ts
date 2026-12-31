@@ -17,6 +17,7 @@ vi.mock("@/lib/pure/contributions/limit-coverage", () => ({
 vi.mock("@/lib/pure/engine", () => ({
   specOwners: () => new Map(),
   contributionGrowth: () => "none",
+  firstYearLimitsStatus: () => "Single",
 }));
 
 import { projectionContributions } from "@/server/services/projection/projection-contributions";
@@ -60,40 +61,43 @@ const accounts = [
 ];
 
 const payload = {
-  activeContribs: [
-    makeContribRow({
-      id: 1,
-      accountType: "brokerage",
-      performanceAccountId: 11,
-      contributionMethod: "fixed_per_period",
-      contributionValue: "0",
-      taxTreatment: "after_tax",
-    }),
-    makeContribRow({
-      id: 2,
-      performanceAccountId: 12,
-      contributionValue: "6",
-      taxTreatment: "tax_free",
-    }),
-    makeContribRow({
-      id: 3,
-      performanceAccountId: 12,
-      contributionValue: "0",
-      taxTreatment: "pre_tax",
-    }),
-  ],
-  people: [{ id: 1, name: "Avery" }],
-  activeJobs: [makeJob()],
-  jobSalaries: [makeJobSalary()],
-  perfCategoryMap: new Map(accounts.map((a) => [a.id, a.parentCategory])),
-  perfAccountMap: new Map(accounts.map((a) => [a.id, a])),
-  accountBreakdownByCategory: {},
+  household: {
+    people: [{ id: 1, name: "Avery" }],
+    activeJobs: [makeJob()],
+    jobSalaries: [makeJobSalary()],
+  },
+  accounts: {
+    activeContribs: [
+      makeContribRow({
+        id: 1,
+        accountType: "brokerage",
+        performanceAccountId: 11,
+        contributionMethod: "fixed_per_period",
+        contributionValue: "0",
+        taxTreatment: "after_tax",
+      }),
+      makeContribRow({
+        id: 2,
+        performanceAccountId: 12,
+        contributionValue: "6",
+        taxTreatment: "tax_free",
+      }),
+      makeContribRow({
+        id: 3,
+        performanceAccountId: 12,
+        contributionValue: "0",
+        taxTreatment: "pre_tax",
+      }),
+    ],
+    perfAccountMap: new Map(accounts.map((a) => [a.id, a])),
+    accountBreakdownByCategory: {},
+    limits: {},
+  },
   baseEngineInput: {
     individualAccounts: [],
     irsLimitCaps: { filingStatus: "single" },
     contributionSpecs: [],
   },
-  limits: {},
   // eslint-disable-next-line no-restricted-syntax -- a partial payload: only the fields these functions read
 } as unknown as Payload;
 

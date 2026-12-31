@@ -66,7 +66,7 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
       decumulationOverrides: [],
       currentAge,
       people: onePerson(AS_OF.getFullYear() - currentAge),
-      retirementYear: AS_OF.getFullYear() + 25,
+      withdrawalsStartYear: AS_OF.getFullYear() + 25,
       projectionEndYear: AS_OF.getFullYear() + 50,
       currentSalary: 150000,
       salaryGrowthRate: 0.03,
@@ -135,8 +135,8 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
 describe("per-person catch-up gating", () => {
   it("grants super-catchup only to the 61-year-old, not standard catchup to both", () => {
     // AS_OF is 2025-01-01, so projection year 0 = 2025.
-    // Person 1: born 1985 -> age 40 in 2025 (under catchupAge 50, gets nothing extra)
-    // Person 2: born 1964 -> age 61 in 2025 (in superCatchupAgeRange [60,63])
+    // Person 1: born 1985 -> age 40 in 2025 (under 50, gets nothing extra)
+    // Person 2: born 1964 -> age 61 in 2025 (the larger catch-up, 60 to 63)
     const specs: ContributionSpec[] = [
       {
         category: "401k" as AccountCategory,
@@ -147,7 +147,6 @@ describe("per-person catch-up gating", () => {
         periodsPerYear: 12,
         baseAnnual: 12000,
         taxTreatment: "pre_tax",
-        allocationPriority: 0,
         personId: 1,
         contributionAccountId: 1,
         account: ON_THE_POT,
@@ -161,7 +160,6 @@ describe("per-person catch-up gating", () => {
         periodsPerYear: 12,
         baseAnnual: 12000,
         taxTreatment: "pre_tax",
-        allocationPriority: 0,
         personId: 2,
         contributionAccountId: 2,
         account: ON_THE_POT,
@@ -206,7 +204,6 @@ describe("per-person catch-up gating", () => {
         periodsPerYear: 12,
         baseAnnual: 24000,
         taxTreatment: "pre_tax",
-        allocationPriority: 0,
         contributionAccountId: 1,
         account: ON_THE_POT,
       },
@@ -214,7 +211,7 @@ describe("per-person catch-up gating", () => {
 
     const input = makeInput({
       contributionSpecs: specs,
-      currentAge: 55, // >= catchupAge 50, < superCatchupAgeRange[0] 60
+      currentAge: 55, // the catch-up from 50, not yet the larger one at 60
     });
 
     const result = calculateProjection(input);
@@ -238,7 +235,6 @@ describe("year 0 — a contribution over its IRS limit, late in the year", () =>
       salaryFraction: 1,
       baseAnnual: 23500, // capped
       taxTreatment: "pre_tax",
-      allocationPriority: 0,
       personId: 1,
       contributionAccountId: 1,
       account: ON_THE_POT,
@@ -280,22 +276,6 @@ describe("year 0 — a contribution over its IRS limit, late in the year", () =>
     });
     expect(run({ ...spec(), ...left(15000) })).toBeCloseTo(15000, 1);
     expect(run({ ...spec(30000), ...left(1000) })).toBeCloseTo(1000, 1);
-
-    // What the configured rate puts in past the limit is pay: none goes to brokerage.
-    const overflow = (s: ContributionSpec) => {
-      const year0 = calculateProjection(
-        makeInput({
-          asOfDate: new Date("2025-10-01"),
-          contributionSpecs: [s],
-          baseYearContributions: { ...zero, "401k": 23500 },
-          baseYearEmployerMatch: zero,
-        }),
-      ).projectionByYear[0]!;
-      if (year0.phase !== "accumulation") throw new Error("accumulation");
-      return year0.overflowToBrokerage;
-    };
-    expect(overflow(spec(30000))).toBe(0);
-    expect(overflow(spec(200000))).toBe(0);
   });
 
   it("saving stopped in a gap year: a spec keeps nothing, whatever it had left", () => {
@@ -312,7 +292,6 @@ describe("year 0 — a contribution over its IRS limit, late in the year", () =>
               salaryFraction: 1,
               baseAnnual: 12000,
               taxTreatment: "pre_tax",
-              allocationPriority: 0,
               personId: 1,
               contributionAccountId: 1,
               account: ON_THE_POT,

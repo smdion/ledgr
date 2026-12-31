@@ -592,6 +592,11 @@ body {
   ::before {
     border-color: var(--border-default);
   }
+
+  /* Column headings are medium weight, not the browser's bold. */
+  thead th {
+    font-weight: var(--font-weight-medium);
+  }
 }
 
 /* Keyboard focus rings for accessibility */

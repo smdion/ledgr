@@ -20,12 +20,14 @@ import type {
 import {
   buildCoastFireProfileSwitches,
   findCoastFireAge,
+  meetsFirstYearNeed,
   retiredCoastFireAnswer,
   simulatedCoastFireMaxFailures,
   simulatedCoastFirePasses,
 } from "@/lib/pure/retirement/coast-fire";
 import { simulationSuccessRate } from "@/lib/pure/simulation/success-rate";
 import { calculateProjection } from "@/lib/pure/engine";
+import { observeEngineRuns } from "@/lib/utils/engine-runs";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import { cents } from "../../fixtures/answer-key";
 import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
@@ -73,7 +75,7 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
       decumulationOverrides: [],
       currentAge,
       people: onePerson(AS_OF.getFullYear() - currentAge),
-      retirementYear: AS_OF.getFullYear() + 30,
+      withdrawalsStartYear: AS_OF.getFullYear() + 30,
       projectionEndYear: AS_OF.getFullYear() + 55,
       currentSalary: 150000,
       salaryGrowthRate: 0.03,
@@ -140,6 +142,34 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
   );
 }
 
+/** A 30-year-old with $500 saved and 35 years of saving ahead. */
+const lateStarter = (expenses: number) =>
+  makeInput({
+    currentAge: 30,
+    withdrawalsStartYear: AS_OF.getFullYear() + 35,
+    currentSalary: 150_000,
+    annualExpenses: expenses,
+    decumulationAnnualExpenses: expenses,
+    startingBalances: {
+      preTax: 500,
+      taxFree: 0,
+      afterTax: 0,
+      afterTaxBasis: 0,
+      hsa: 0,
+    },
+    startingAccountBalances: {
+      "401k": {
+        structure: "roth_traditional",
+        traditional: 500,
+        roth: 0,
+      },
+      "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
+      hsa: { structure: "single_bucket", balance: 0 },
+      ira: { structure: "roth_traditional", traditional: 0, roth: 0 },
+      brokerage: { structure: "basis_tracking", balance: 0, basis: 0 },
+    },
+  });
+
 describe("findCoastFireAge", () => {
   it("returns already_coast when user can stop contributing today", () => {
     // Huge starting balance, modest expenses — no contributions needed to pass.
@@ -189,7 +219,7 @@ describe("findCoastFireAge", () => {
     // so "already Coast FIRE" would be false. The plan judge fails it.
     const input = makeInput({
       currentAge: 70,
-      retirementYear: AS_OF.getFullYear() - 5,
+      withdrawalsStartYear: AS_OF.getFullYear() - 5,
       currentSalary: 0,
       startingBalances: {
         preTax: 100_000,
@@ -258,7 +288,7 @@ describe("findCoastFireAge", () => {
     // between currentAge and retirementAge.
     const input = makeInput({
       currentAge: 35,
-      retirementYear: AS_OF.getFullYear() + 30,
+      withdrawalsStartYear: AS_OF.getFullYear() + 30,
       currentSalary: 150_000,
       annualExpenses: 72_000,
       decumulationAnnualExpenses: 72_000,
@@ -312,7 +342,7 @@ describe("findCoastFireAge", () => {
   it("returns already_coast when currentAge >= retirementAge", () => {
     const input = makeInput({
       currentAge: 70,
-      retirementYear: AS_OF.getFullYear() - 5,
+      withdrawalsStartYear: AS_OF.getFullYear() - 5,
       currentSalary: 0,
       startingBalances: {
         preTax: 780000,
@@ -358,7 +388,7 @@ describe("findCoastFireAge", () => {
     const input = makeInput({
       asOfDate: new Date(AS_OF.getFullYear(), 11, 20),
       currentAge: 65,
-      retirementYear: AS_OF.getFullYear(),
+      withdrawalsStartYear: AS_OF.getFullYear(),
       currentSalary: 50_000,
       startingBalances: {
         preTax: 1_000_000,
@@ -415,31 +445,7 @@ describe("findCoastFireAge", () => {
     // Near-zero balance → can't coast today (stopNow fails).
     // 35 years of contributions at $150k salary → easily passes if stopping
     // at retirementAge-1 (stopLate passes). Forces the binary search branch.
-    const input = makeInput({
-      currentAge: 30,
-      retirementYear: AS_OF.getFullYear() + 35,
-      currentSalary: 150_000,
-      annualExpenses: 60_000,
-      decumulationAnnualExpenses: 60_000,
-      startingBalances: {
-        preTax: 500,
-        taxFree: 0,
-        afterTax: 0,
-        afterTaxBasis: 0,
-        hsa: 0,
-      },
-      startingAccountBalances: {
-        "401k": {
-          structure: "roth_traditional",
-          traditional: 500,
-          roth: 0,
-        },
-        "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
-        hsa: { structure: "single_bucket", balance: 0 },
-        ira: { structure: "roth_traditional", traditional: 0, roth: 0 },
-        brokerage: { structure: "basis_tracking", balance: 0, basis: 0 },
-      },
-    });
+    const input = lateStarter(60_000);
 
     const result = findCoastFireAge(input);
 
@@ -452,13 +458,55 @@ describe("findCoastFireAge", () => {
     );
   });
 
+  it("finds the age and figures trying every age finds, and runs no age twice", () => {
+    const found = new Set<number>();
+    for (let expenses = 30_000; expenses <= 130_000; expenses += 10_000) {
+      const input = lateStarter(expenses);
+      let runs = 0;
+      observeEngineRuns(() => runs++);
+      const result = findCoastFireAge(input);
+      observeEngineRuns(null);
+      if (result.status !== "found") continue;
+      found.add(result.coastFireAge);
+
+      const last = planWithdrawalsStartAge(input) - 1;
+      const stopAt = (age: number) =>
+        calculateProjection({
+          ...input,
+          profileSwitches: buildCoastFireProfileSwitches(input, age),
+        });
+      let earliest = input.currentAge;
+      let expected = stopAt(earliest);
+      while (
+        earliest < last &&
+        !(assessPlan(expected).succeeded && meetsFirstYearNeed(expected))
+      )
+        expected = stopAt(++earliest);
+      expect(result.coastFireAge).toBe(earliest);
+      expect(result.endRetirementBalance).toBe(
+        expected.projectionByYear.at(-1)!.retirementBalance,
+      );
+      expect(result.sustainableWithdrawal).toBe(expected.sustainableWithdrawal);
+
+      // The first and last ages, then one run each time the ages left are halved.
+      let halvings = 0;
+      for (let lo = input.currentAge + 1, hi = last; lo < hi; halvings++) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (mid >= earliest) hi = mid;
+        else lo = mid + 1;
+      }
+      expect(runs).toBe(2 + halvings);
+    }
+    expect(found.size).toBeGreaterThan(3);
+  });
+
   it("returns an earliest-age result (binary search invariant)", () => {
     // Run with the moderate-balance fixture; if status is "found", verify
     // that the age immediately before coastFireAge does NOT pass — i.e.,
     // the search genuinely found the earliest age.
     const input = makeInput({
       currentAge: 40,
-      retirementYear: AS_OF.getFullYear() + 25,
+      withdrawalsStartYear: AS_OF.getFullYear() + 25,
       currentSalary: 200_000,
       annualExpenses: 80_000,
       decumulationAnnualExpenses: 80_000,
@@ -537,11 +585,11 @@ describe("findCoastFireAge — open money that runs out before 59½", () => {
         accumulationDefaults: makeAccumulationDefaults({
           contributionRate: 0.29,
           accountSplits: {
-            "401k": 0.5,
+            "401k": 0.3,
             "403b": 0,
             hsa: 0.05,
             ira: 0.15,
-            brokerage: 0.3,
+            brokerage: 0.5,
           },
         }),
         decumulationDefaults: {
@@ -570,7 +618,7 @@ describe("findCoastFireAge — open money that runs out before 59½", () => {
         decumulationOverrides: [],
         currentAge: 37,
         people: onePerson(AS_OF_2.getFullYear() - 37),
-        retirementYear: AS_OF_2.getFullYear() + 18,
+        withdrawalsStartYear: AS_OF_2.getFullYear() + 18,
         projectionEndYear: AS_OF_2.getFullYear() + 58,
         currentSalary: 300000,
         salaryGrowthRate: 0.03,
@@ -701,7 +749,7 @@ describe("findCoastFireAge — open money that runs out before 59½", () => {
         (y): y is EngineDecumulationYear =>
           y.phase === "decumulation" && y.age === age,
       )!;
-    // By hand, at 58: the brokerage's last $170,460.84 is the open money, and
+    // By hand, at 58: the brokerage's last $86,691.53 is the open money, and
     // it can't deliver the $174,867.69 need after tax. The rest comes from
     // locked money (the 401(k) and Roth growth; no Rule of 55, Roth basis
     // spent), so the need is met and the penalty is 10% of what was drawn
@@ -725,8 +773,8 @@ describe("findCoastFireAge — open money that runs out before 59½", () => {
       },
       {
         need58: 174867.69,
-        open58: 170460.84,
-        penalty58: 0.1 * (at58.totalWithdrawal - 170460.84),
+        open58: 86691.53,
+        penalty58: 0.1 * (at58.totalWithdrawal - 86691.53),
         unmet58: 0,
         need59: 180113.72,
         unmet59: 0,
@@ -801,7 +849,7 @@ describe("findCoastFireAge — non-retirement exclusion baseline honesty", () =>
         decumulationOverrides: [],
         currentAge: 66,
         people: onePerson(AS_OF_3.getFullYear() - 66),
-        retirementYear: AS_OF_3.getFullYear() + 1,
+        withdrawalsStartYear: AS_OF_3.getFullYear() + 1,
         projectionEndYear: AS_OF_3.getFullYear() + 24,
         currentSalary: 150000,
         salaryGrowthRate: 0.03,
@@ -987,7 +1035,6 @@ describe("findCoastFireAge — contributions stop on the per-account (spec) path
           salaryFraction: 1,
           baseAnnual: 24000,
           taxTreatment: "pre_tax",
-          allocationPriority: 0,
           parentCategory: "Retirement",
           contributionAccountId: 1,
           account: ON_THE_POT,

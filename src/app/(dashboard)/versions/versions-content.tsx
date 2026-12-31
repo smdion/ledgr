@@ -22,7 +22,7 @@ import { UpgradeBanner } from "@/components/versions/upgrade-banner";
 import { VersionList } from "@/components/versions/version-list";
 import { VersionPreview } from "@/components/versions/version-preview";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
-import { hasPermission, isAdmin, useUser } from "@/lib/context/user-context";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 
 /** Downloads the export as a JSON file. */
 async function handleExport() {
@@ -50,9 +50,7 @@ async function handleExport() {
 }
 
 export function VersionsContent() {
-  const user = useUser();
-  // versionProcedure's gate, and the versions routes'; clearing all data is adminProcedure.
-  const canManage = hasPermission(user, "version");
+  const canManage = isAdmin(useUser());
   const utils = trpc.useUtils();
 
   const createMutation = trpc.version.create.useMutation({
@@ -178,7 +176,7 @@ export function VersionsContent() {
         subtitle="Full-database versioning with automatic and manual save points"
       >
         {canManage && (
-          <Button size="xs" onClick={() => setShowCreateForm(true)}>
+          <Button onClick={() => setShowCreateForm(true)}>
             Create Version
           </Button>
         )}
@@ -206,18 +204,22 @@ export function VersionsContent() {
         {canManage && (
           <Card title="Backup / Restore">
             <div className="flex flex-col gap-2">
-              <button
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={handleExport}
-                className="w-full rounded bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
+                className="w-full"
               >
                 Download Backup
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
                 onClick={() => fileInputRef.current?.click()}
-                className="text-secondary bg-surface-elevated hover:bg-surface-strong w-full rounded px-3 py-1.5 text-xs font-medium"
+                className="w-full"
               >
                 Import Backup
-              </button>
+              </Button>
               <input
                 ref={fileInputRef}
                 type="file"
@@ -232,7 +234,7 @@ export function VersionsContent() {
             </p>
           </Card>
         )}
-        {isAdmin(user) && <DangerZoneCard />}
+        {canManage && <DangerZoneCard />}
       </div>
 
       <VersionList

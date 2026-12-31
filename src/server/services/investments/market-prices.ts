@@ -165,6 +165,18 @@ async function askFrom(db: Db, ticker: string, from: string) {
 /** Rows one insert binds: 6 values each, under SQLite's 32,766 and PostgreSQL's 65,535. */
 const ROWS_PER_INSERT = 1000;
 
+/** The ticker save now running or last run. */
+let lastSave: Promise<unknown> = Promise.resolve();
+
+/** Tickers are fetched together and saved in turn: while another write runs, they wait on one
+ *  database connection, not on one each, which could leave none for the pages. */
+function storeInTurn(...args: Parameters<typeof storeCloses>): Promise<void> {
+  const mine = () => storeCloses(...args);
+  const save = lastSave.then(mine, mine); // one ticker's failed save doesn't stop the next
+  lastSave = save;
+  return save;
+}
+
 /** Stores the closes in one transaction: a failure part way leaves no gap in the series. */
 async function storeCloses(
   db: Db,
@@ -225,7 +237,7 @@ async function loadDailyCloses(
         ? await askFrom(db, ticker, from)
         : addDays(stored.at(-1)!.date, -REREAD_DAYS),
     );
-    await storeCloses(db, ticker, fetched);
+    await storeInTurn(db, ticker, fetched);
     const merged = await storedCloses(db, ticker, from);
     // Nothing at all: Tiingo has no prices for it yet, so not asked again today.
     if (merged.length === 0) nextAsk.set(ticker, now + SETTLED_RETRY_MS);

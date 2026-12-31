@@ -226,8 +226,10 @@ describe("accumulation row view model", () => {
         ),
       ).meta;
     // Deflated by half: 2,400 shows as $1,200.00.
-    expect(meta(2_400)).toContain(" tax, $1,200.00 of paycheck deductions and");
-    expect(meta(0)).not.toContain("paycheck deductions");
+    expect(meta(2_400)).toContain(
+      " of tax it owes (your paychecks may withhold a different amount), $1,200.00 of paycheck deductions and what's saved",
+    );
+    expect(meta(0)).toContain("a different amount) and what's saved");
   });
 
   it("totalContributionTooltip's header reads Employee only when every part that saved is a payroll plan's", () => {
@@ -367,7 +369,7 @@ describe("decumulation row view model", () => {
     expect(
       categoryCellText([], slot.category, slot.withdrawal, deflate, yr),
     ).toBe(`-${formatCurrency(slot.withdrawal / 2)}`);
-    expect(categoryCellText([], slot.category, 0, deflate, yr)).toBe("---");
+    expect(categoryCellText([], slot.category, 0, deflate, yr)).toBe("—");
   });
 
   it("categoryCellColor is the category's color when no lump sum lands", () => {
@@ -477,7 +479,7 @@ describe("the salary and savings rate a row shows", () => {
     expect(salaryShown(annAlone, 1)).toBe(200000);
     // A year that doesn't say whose salary it is shows none for a person.
     expect(salaryShown(year(null, false), 1)).toBeUndefined();
-    expect(displaySalary(year(null, false), 1, deflate)).toBe("---");
+    expect(displaySalary(year(null, false), 1, deflate)).toBe("—");
   });
 
   it("rates a non-earner against no salary, not the earner's", () => {
@@ -534,6 +536,58 @@ describe("the salary and savings rate a row shows", () => {
     };
     expect(noteOf("all")).toBe(true);
     expect(noteOf(1)).toBe(false);
+  });
+
+  /** The Retirement view's tooltip lines for a household year with a typed 15% cap. */
+  const cappedYearLines = (own: number, extra: object = {}) => {
+    const cappedYear = {
+      ...year(null),
+      individualAccountBalances: [{ ownerPersonId: 1, contribution: own }],
+      sliceTotals: [{ ownerPersonId: 1, contribution: own }],
+      rateCeilingScale: null,
+      config: { contributionRate: 0.15, contributionRateSet: true },
+      ...extra,
+    } as unknown as EngineAccumulationYear;
+    const data = dataOf(
+      savingsRateTooltip(
+        cappedYear,
+        savingsRateShown(cappedYear, "all", false),
+        false,
+        deflate,
+        PERF_CATEGORY_RETIREMENT,
+        [],
+        undefined,
+        renderTooltip,
+      ),
+    ) as { lines: { text: string }[] };
+    return data.lines.slice(1).map((l) => l.text);
+  };
+  const CAP_LINE =
+    "Retirement Contribution Cap (retirement accounts, your money): 15.0%";
+
+  it("with a cap and nothing entered, says nothing is entered", () => {
+    expect(cappedYearLines(0, { noRetirementContribution: true })).toEqual([
+      CAP_LINE,
+      "Nothing saved: no retirement contribution is entered for anyone working this year",
+    ]);
+  });
+
+  it("with a contribution entered but its limit already reached, keeps the general reason", () => {
+    expect(cappedYearLines(0)).toEqual([
+      CAP_LINE,
+      "Actual lower — per-account specs / IRS limits",
+    ]);
+  });
+
+  it("with less entered than the cap, keeps the general reason", () => {
+    expect(cappedYearLines(20000)).toEqual([
+      CAP_LINE,
+      "Actual lower — per-account specs / IRS limits",
+    ]);
+  });
+
+  it("gives no reason in a year nobody saves: the phase says HOLD", () => {
+    expect(cappedYearLines(0, { savingStopped: true })).toEqual([CAP_LINE]);
   });
 });
 

@@ -2,10 +2,10 @@
  * Render a component or hook inside the app's real user provider, and the
  * tooltip provider the app's shell gives every page (a HelpTip needs it).
  *
- * The test names who is signed in: a role and the permissions they hold.
- * `useUser`, `isAdmin`, `hasPermission` and `canTakeStep` then run as in the
- * app, so a test proves the page's real gate. Never mock `user-context`
- * beside this helper: a mocked gate can pass a check the real one refuses.
+ * The test names who is signed in by role. `useUser` and `isAdmin` then run
+ * as in the app, so a test proves the page's real gate. Never mock
+ * `user-context` beside this helper: a mocked gate can pass a check the real
+ * one refuses.
  */
 import type { ReactElement, ReactNode } from "react";
 import {
@@ -16,17 +16,16 @@ import {
 } from "@testing-library/react";
 import { UserProvider } from "@/lib/context/user-context";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import type { Permission } from "@/lib/config/permissions";
+import type { Role } from "@/lib/config/roles";
 
-/** Who is signed in. An admin holds every permission. */
+/** Who is signed in. */
 export type AppUser = {
-  role: "admin" | "viewer";
-  permissions?: Permission[];
+  role: Role;
   name?: string;
 };
 
-function appProviders({ role, permissions = [], name = "Test" }: AppUser) {
-  const user = { name, role, permissions };
+function appProviders({ role, name = "Test" }: AppUser) {
+  const user = { name, role };
   return function AppProviders({ children }: { children: ReactNode }) {
     return (
       <UserProvider user={user}>

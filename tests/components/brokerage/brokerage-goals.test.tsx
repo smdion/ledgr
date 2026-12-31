@@ -11,9 +11,8 @@ import {
 } from "../trpc-mock";
 
 // Smoke test for BrokerageGoalsSection — covers the loading state, the
-// mutation path (create goal), and the permission gate (canEdit via
-// hasPermission("brokerage")): viewers should not see Edit/Delete/Add
-// controls, admins should.
+// mutation path (create goal), and the gate: viewers should not see
+// Edit/Delete/Add controls, admins should.
 
 let mockRole: "admin" | "viewer" = "admin";
 

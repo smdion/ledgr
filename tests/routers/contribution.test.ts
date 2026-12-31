@@ -222,13 +222,6 @@ describe("contribution router", () => {
       expect(person!.totals.views.projected.totalWithoutMatch).toBe(0);
       expect(person!.totals.views.projected.totalWithMatch).toBe(0);
     });
-
-    it("returns periodsPerYear based on pay period", async () => {
-      const result = await computeSummary();
-      const person = result.people.find((p) => p.person.id === personId);
-      // biweekly = 26 periods
-      expect(person!.periodsPerYear).toBe(26);
-    });
   });
 
   describe("computeSummary — a Salary Profile entry it can't read", () => {
@@ -1223,7 +1216,6 @@ describe("contribution router", () => {
       });
       const result = await computeSummary();
       const person = result.people.find((p) => p.person.id === personId);
-      expect(person!.periodsPerYear).toBe(24);
       const acctType = person!.accountTypes.find(
         (a) => a.categoryKey === "401k",
       );
@@ -1241,11 +1233,11 @@ describe("contribution router", () => {
     });
   });
 
-  describe("computeSummary — allocation priority and target annual", () => {
+  describe("computeSummary — target annual", () => {
     let personId: number;
 
     beforeAll(async () => {
-      personId = await seedPerson(db, "Priority-Target", "1990-01-01");
+      personId = await seedPerson(db, "Annual-Target", "1990-01-01");
       const jobId = seedJob(db, personId, { annualSalary: "100000" });
       insertContribAccount(db, {
         personId,
@@ -1257,11 +1249,10 @@ describe("contribution router", () => {
         employerMatchType: "none",
         parentCategory: "Retirement",
         targetAnnual: "20000",
-        allocationPriority: 1,
       });
     });
 
-    it("includes targetAnnual and allocationPriority in snapshot", async () => {
+    it("includes targetAnnual in snapshot", async () => {
       const result = await computeSummary();
       const person = result.people.find((p) => p.person.id === personId);
       const acctType = person!.accountTypes.find(
@@ -1269,7 +1260,6 @@ describe("contribution router", () => {
       );
       expect(acctType).toBeDefined();
       expect(acctType!.targetAnnual).toBe(20000);
-      expect(acctType!.allocationPriority).toBe(1);
     });
   });
 });
@@ -1403,7 +1393,6 @@ describe("computeSummary — married, a Self Only spouse whose partner is on Fam
   ])(
     "counts the spouse's $soFar so far in Year to date, not their planned year (born $birth)",
     async ({ birth, soFar, pct, missing }) => {
-      // Without the portfolio permission, money so far is what Performance holds.
       await withCaller(asViewer, async (t) => {
         const plans = { alex: "0", sam: "8750" };
         const { hsaOf } = await marriedHsa(t, birth, plans, soFar);

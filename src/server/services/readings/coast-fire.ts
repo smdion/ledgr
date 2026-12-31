@@ -50,7 +50,7 @@ async function runBaseline(
         year: engineInput.asOfDate.getFullYear(),
         age: engineInput.currentAge,
       },
-      people: payload.perPersonSettings,
+      people: payload.household.perPersonSettings,
     },
   };
 }
@@ -77,7 +77,7 @@ export async function coastFireReading(ctx: Ctx, sent?: CoastFireInput) {
     // With no payload or no growth choice there is no run, so the key is never read.
     run: runStateOf(
       peek,
-      payload?.growthModel.growthChoice ?? DEFAULT_SIMULATION.preset,
+      payload?.plan.growthModel.growthChoice ?? DEFAULT_SIMULATION.preset,
     ),
     readAt: ctx.scope.asOf.toISOString(),
   };

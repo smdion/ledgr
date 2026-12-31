@@ -7,13 +7,16 @@ import { focusHref } from "@/lib/config/focus-topics";
 import React, { useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useFocusMatch, useFocusedState } from "@/lib/hooks/use-focus";
+import { CARD_TITLE } from "@/components/ui/card-title";
 import { useScrollToFocus } from "@/components/ui/focus-target";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
-import { useUser, hasPermission } from "@/lib/context/user-context";
+import { useUser, isAdmin } from "@/lib/context/user-context";
 import { PageHeader } from "@/components/ui/page-header";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
+import { ViewNote } from "@/components/ui/view-note";
+import { VIEW_NOTES } from "@/lib/config/display-labels/view-notes";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Tabs, tabPanelProps } from "@/components/ui/tabs";
 import { useSavingsProjectionYears } from "@/lib/hooks/use-savings-projection-years";
@@ -73,7 +76,7 @@ const SavingsTrajectoryChart = dynamic(
 export function SavingsContent() {
   const now = useToday();
   const user = useUser();
-  const canEdit = hasPermission(user, "savings");
+  const canEdit = isAdmin(user);
   // The Budget page's four profile tabs share this lock, so locking this data
   // on one page locks it on the other.
   const [savingsAllocationsLocked, toggleSavingsAllocationsLocked] =
@@ -277,13 +280,14 @@ export function SavingsContent() {
     <div className="space-y-6">
       <PageHeader title="Savings" subtitle={pageSubtitle}></PageHeader>
 
+      <ViewNote text={VIEW_NOTES.monthly} />
       <StoredDataNotes notes={paycheckData?.unknownTypeNotes ?? []} />
       <WarningBox warnings={savings.warnings} />
 
       {/* ── At a Glance ── */}
       <CardBoundary title="Overview">
         <section className="space-y-4">
-          <h2 className="text-primary text-base font-semibold">Overview</h2>
+          <h2 className={CARD_TITLE}>Overview</h2>
           <SummaryCards
             savings={savings}
             efund={efund}
@@ -304,23 +308,25 @@ export function SavingsContent() {
       </CardBoundary>
 
       {/* ── Master tabs ── */}
-      <Tabs
-        look="underline-lg"
-        id="savings-master"
-        value={masterTab}
-        onChange={setMasterTab}
-        tabs={[
-          { value: "plan", label: "Goals" },
-          { value: "manage", label: "Manage" },
-        ]}
-      />
+      <div className="border-b">
+        <Tabs
+          look="underline"
+          id="savings-master"
+          value={masterTab}
+          onChange={setMasterTab}
+          tabs={[
+            { value: "plan", label: "Goals" },
+            { value: "manage", label: "Manage" },
+          ]}
+        />
+      </div>
 
       {/* ── Plan tab ── */}
       {masterTab === "plan" && (
         <CardBoundary title="Goals">
           <section
             {...tabPanelProps("savings-master", "plan")}
-            className="bg-surface-primary border-default space-y-4 rounded-lg border p-4 sm:p-5"
+            className="bg-surface-primary border-default space-y-4 rounded-lg border p-3 shadow-sm sm:p-4"
           >
             {/* Controls row */}
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -370,9 +376,10 @@ export function SavingsContent() {
             {/* Edit tabs */}
             {goalProjections.length > 0 && (
               <div className="border-subtle/60 space-y-4 border-t pt-4">
-                <div className="flex items-center border-b">
+                <div className="flex flex-wrap items-center border-b">
                   <Tabs
-                    look="underline-sm"
+                    look="underline"
+                    surface="card"
                     value={editTab}
                     onChange={setEditTab}
                     tabs={[
@@ -467,7 +474,7 @@ export function SavingsContent() {
         <CardBoundary title="Manage">
           <section
             {...tabPanelProps("savings-master", "manage")}
-            className="bg-surface-primary border-default space-y-3 rounded-lg border p-4 sm:p-5"
+            className="bg-surface-primary border-default space-y-3 rounded-lg border p-3 shadow-sm sm:p-4"
           >
             {canEdit && showNewFund && (
               <NewFundFormCard

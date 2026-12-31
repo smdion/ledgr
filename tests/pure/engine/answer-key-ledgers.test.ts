@@ -23,9 +23,8 @@
  *
  * The ledgers' rules: C1 indexed tax figures grow unrounded, C3 limits grow
  * unrounded (household H5), C4 average cost matches D8, C2 the annual-method
- * gap-year take-home. D7 replaces C2 with the person's real paycheck net
- * (household H2, 2028–2032), so those rows are today's regression, rebuilt
- * when it lands.
+ * gap-year take-home (household H2, 2028–2032): pay less the year's tax,
+ * as the engine has it since decision 29.
  *
  * Each ledger includes its end year, and the engine runs it (`-end`, or
  * the whole-ledger case).
@@ -417,12 +416,10 @@ describe("answer key: engine ledger H2 (two earners, gap years)", () => {
 
   describe("engine/H2", () => {
     // Every row of `H2.ledger.csv` / `H2.accounts.csv`, 2026–2044. Today
-    // differs in E2, E3, E4 and E10 (engine verdicts); rows 2028–2032 are
-    // to be rebuilt per D7 (the person's real paycheck net) before this can
-    // pass.
+    // differs in E2, E3, E4 and E10 (engine verdicts).
     xfail({
       id: "engine/H2 [ENG-15]",
-      todo: `${GAP_YEARS} (E4, E10; with E2, E3 and D7's rebuild of 2028–2032)`,
+      todo: `${GAP_YEARS} (E4, E10; with E2, E3)`,
       run: () => ({ rowsOff: rowsOff("H2") }),
       expected: { rowsOff: 0 },
     });

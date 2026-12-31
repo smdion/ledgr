@@ -116,7 +116,7 @@ export function startingAccounts(
 
   // Where reinvested RMD and Social Security money goes: the chosen Retirement
   // brokerage, else every one, never a Portfolio account. With none, a
-  // projection-only one holds that money and contribution overflow.
+  // projection-only one holds that money.
   const rmdTarget = resolveRmdExcessTarget({
     targetPerformanceAccountId:
       settings.rmdExcessTargetPerformanceAccountId ?? null,
@@ -210,7 +210,6 @@ export function startingAccounts(
     inputWarnings,
     accountNoteAt,
     addAccountNotes,
-    personNameById,
     individualAccounts,
   };
 }

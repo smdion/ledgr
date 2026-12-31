@@ -13,10 +13,10 @@ import { planMonthsLeft } from "./household-timeline";
 /** A job's first and last day (YYYY-MM-DD; no last day: still running). */
 export type JobDates = { startDate: string; endDate: string | null };
 
-/** A job in the plan: whose it is (null: the household's one salary, naming no one), its yearly pay
- *  and its federally taxable other pay in today's dollars, and its dates. */
+/** A job in the plan: whose it is, its yearly pay and its federally taxable other pay in today's
+ *  dollars, and its dates. */
 export type PlanJob = JobDates & {
-  personId: number | null;
+  personId: number;
   pay: number;
   otherWages: number;
 };
@@ -100,7 +100,7 @@ export const workEnds = (
 export type PayYear = {
   year: number;
   asOf: Date;
-  retirementYear: number;
+  withdrawalsStartYear: number;
   workMonths: number | undefined;
 };
 
@@ -117,10 +117,10 @@ export function planMonths(year: number, asOf: Date): YearMonths {
  *  worked in it, which the engine then multiplies by. */
 export function jobShares(
   jobs: readonly JobDates[],
-  { year, asOf, retirementYear, workMonths }: PayYear,
+  { year, asOf, withdrawalsStartYear, workMonths }: PayYear,
 ): { shares: number[]; worked: number } {
   const { start } = planMonths(year, asOf);
-  const retiring = year === retirementYear ? workMonths : undefined;
+  const retiring = year === withdrawalsStartYear ? workMonths : undefined;
   const left = retiring ?? MONTHS_PER_YEAR - start;
   if (left > 0) return sharesOf(jobs, { year, start, end: start + left }, left);
   // No month left to count (from December 16, or work that ends as the plan starts): the yearly
@@ -190,13 +190,15 @@ export function lastJob<J extends JobDates>(jobs: readonly J[]): J | undefined {
   return [...jobs].sort((a, b) => endOf(b).localeCompare(endOf(a)))[0];
 }
 
-/** The job a person retires from: their last one (`lastJob`) that starts by `retirementYear`. One
+/** The job a person retires from: their last one (`lastJob`) that starts by `withdrawalsStartYear`. One
  *  that starts later isn't worked in the plan. */
 export const lastJobBefore = <J extends JobDates>(
   jobs: readonly J[],
-  retirementYear: number,
+  withdrawalsStartYear: number,
 ): J | undefined =>
-  lastJob(jobs.filter((job) => calendarYear(job.startDate) <= retirementYear));
+  lastJob(
+    jobs.filter((job) => calendarYear(job.startDate) <= withdrawalsStartYear),
+  );
 
 /** Whether a salary change stands for a job nobody entered: the latest one from the plan's first
  *  year to `year`, set in a year the person isn't at work, is above $0. */

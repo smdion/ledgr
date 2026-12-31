@@ -11,6 +11,7 @@ import {
   COMPARISON_HELP,
   NOT_RECORDED_LABEL,
 } from "@/lib/config/display-labels";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Skeleton } from "@/components/ui/skeleton";
 import { gainLossTextColor } from "@/lib/utils/colors";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
@@ -119,20 +120,13 @@ export function NetWorthCompare({
       isDefaultOpen={false}
     >
       {/* Preset buttons */}
-      <div className="mb-4 flex flex-wrap gap-1.5">
-        {PRESETS.map((p) => (
-          <button
-            key={p.key}
-            onClick={() => setActivePreset(p.key)}
-            className={`rounded-full px-3 py-1 text-xs transition-colors ${
-              activePreset === p.key
-                ? "bg-blue-600 text-white"
-                : "bg-surface-elevated text-muted hover:bg-surface-strong"
-            }`}
-          >
-            {p.label}
-          </button>
-        ))}
+      <div className="mb-4">
+        <SegmentedControl
+          ariaLabel="Period"
+          value={activePreset}
+          onChange={setActivePreset}
+          options={PRESETS.map((p) => ({ value: p.key, label: p.label }))}
+        />
       </div>
 
       {/* Year vs Year pickers */}

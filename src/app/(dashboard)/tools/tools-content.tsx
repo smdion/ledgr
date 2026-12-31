@@ -10,9 +10,11 @@ import { useToday } from "@/lib/hooks/use-today";
 import { calendarYear } from "@/lib/utils/date";
 import { planYear } from "@/lib/utils/plan-year";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
+import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { HelpTip } from "@/components/ui/help-tip";
+import { TextAction } from "@/components/ui/text-action";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import type { RelocationScenarioParams } from "@/lib/db/schema";
 
@@ -417,15 +419,15 @@ export function ToolsContent() {
                 }}
               />
               {relocMoveYear !== null && (
-                <button
-                  className="text-muted hover:text-secondary text-xs"
+                <TextAction
+                  tone="muted"
                   onClick={() => {
                     setRelocMoveYear(null);
                     setRelocMoveYearInput("");
                   }}
                 >
                   Clear
-                </button>
+                </TextAction>
               )}
               {relocFi?.earliestRelocateYear != null &&
                 relocMoveYear === null && (
@@ -437,12 +439,9 @@ export function ToolsContent() {
             </div>
 
             {relocRefused ? (
-              <p
-                role="note"
-                className="rounded bg-amber-50 px-3 py-2 text-sm text-amber-600"
-              >
+              <Callout tone="warn" role="note">
                 {relocationRefusalText(relocRefused)}
-              </p>
+              </Callout>
             ) : (
               <RelocationMetricsAndBanner
                 payNotes={relocQuery.data.notes}

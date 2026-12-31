@@ -17,7 +17,6 @@ import {
   accountTextColor,
 } from "@/lib/utils/colors";
 import { useScenario } from "@/lib/context/scenario-context";
-import { hasPermission, useUser } from "@/lib/context/user-context";
 import { OVER_LIMIT_THRESHOLD } from "@/lib/constants";
 import { discountShare } from "@/lib/pure/contributions/employer-match";
 import {
@@ -54,12 +53,10 @@ function ContributionsCardImpl() {
     useContributionSummaryInput(),
   );
   const { data } = summary;
-  // Live status per tracked account, asked only with the portfolio permission
-  // its procedure checks; the card works without it.
-  const user = useUser();
+  // Live status per tracked account; the card works without it.
   const { data: pace } = trpc.investments.computeSavingsThisYear.useQuery(
     undefined,
-    { enabled: hasPermission(user, "portfolio"), retry: false },
+    { retry: false },
   );
   const paceOf = (ids: readonly number[]) => {
     const a = pace?.accounts.find(
@@ -98,12 +95,14 @@ function ContributionsCardImpl() {
       label: PERF_CATEGORY_RETIREMENT,
       without: groupTotal(withoutMatch.all, "retirement"),
       with: groupTotal(withMatch.all, "retirement"),
+      soFar: withMatch.all.soFar.retirement,
     },
     {
       key: "portfolio",
       label: PERF_CATEGORY_BROKERAGE,
       without: groupTotal(withoutMatch.all, "portfolio"),
       with: groupTotal(withMatch.all, "portfolio"),
+      soFar: withMatch.all.soFar.portfolio,
     },
     {
       key: "total",
@@ -112,6 +111,7 @@ function ContributionsCardImpl() {
       }`,
       without: withoutMatch.counted.total,
       with: withMatch.counted.total,
+      soFar: withMatch.counted.soFar.total,
     },
   ];
 
@@ -410,7 +410,9 @@ function ContributionsCardImpl() {
                 </p>
                 <div className="text-xs">
                   <span className="text-primary font-semibold">
-                    {formatCurrency(main * householdMult)}
+                    <SoFarMoney card={f} viewMode={viewMode}>
+                      {formatCurrency(main * householdMult)}
+                    </SoFarMoney>
                   </span>
                   {alt !== main && (
                     <span className="text-muted block">

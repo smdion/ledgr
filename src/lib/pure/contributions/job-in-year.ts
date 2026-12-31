@@ -1,4 +1,4 @@
-/** Whether a job is held in a year, and the job whose checks a contribution's part of a year counts. */
+/** Whether a job is held in a year, and the job a contribution's part of a year follows. */
 import type { JobLike } from "@/lib/pure/household/profiles";
 import { rowYearLeft } from "@/lib/pure/paycheck/job-last-check";
 import type { PayCalendarDay } from "@/lib/utils/date";
@@ -20,8 +20,9 @@ export function heldInYear(job: JobLike, year: number): boolean {
   );
 }
 
-/** The job whose checks a row's part year counts (rowPaySchedule's), or none, by months: a row with
- *  no job of its own is a yearly amount once its person's job ends in `year`. */
+/** The job a row's part year follows (rowPaySchedule's): its checks, or its months in a split
+ *  retirement year. None for a row with no job of its own once its person's job ends in `year`: that
+ *  row is a yearly amount, by months. */
 export function partYearJob<J extends JobRef & JobLike>(
   row: Parameters<typeof rowPaySchedule>[0],
   jobs: readonly J[],

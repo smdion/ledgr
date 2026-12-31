@@ -8,7 +8,7 @@
  *   - getDataFreshness
  *   - rbacGroups.get
  *   - the validation schemas zDecimal (lib/utils/zod-fields) and settingValue
- *     (settings/_shared)
+ *     (db/shapes/json-schemas)
  *
  * savingsGoals, performanceAccounts, portfolioSnapshots and
  * relocationScenarios CRUD live in savings/goals.ts, performance/accounts.ts,
@@ -20,9 +20,6 @@
  *
  * All procedures live at caller.settings.* because adminProcedures is spread
  * into settingsRouter (see src/server/routers/settings/index.ts).
- *
- * Permission-gated procedures (scenarioProcedure) pass through the admin
- * role check automatically — the default adminSession has role: "admin".
  */
 import "./setup-mocks";
 import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
@@ -35,7 +32,7 @@ import {
   viewerSession,
 } from "./setup";
 import { zDecimal } from "@/lib/utils/zod-fields";
-import { settingValue } from "@/server/routers/settings/_shared";
+import { settingValueSchema as settingValue } from "@/lib/db/shapes/json-schemas";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { eq } from "drizzle-orm";
 import { settingsRouter } from "@/server/routers/settings";
@@ -565,21 +562,6 @@ describe("settings.rbacGroups.get", () => {
   it("defaults adminGroup to 'ledgr-admin' when no override is set", async () => {
     const result = await caller.settings.rbacGroups.get();
     expect(result.adminGroup).toBe("ledgr-admin");
-    expect(result.isAdminCustom).toBe(false);
-  });
-
-  it("permissions is an array with entries for each known permission", async () => {
-    const result = await caller.settings.rbacGroups.get();
-    expect(Array.isArray(result.permissions)).toBe(true);
-    expect(result.permissions.length).toBeGreaterThan(0);
-  });
-
-  it("shows the default group sign-in grants each permission by", async () => {
-    const { permissions } = await caller.settings.rbacGroups.get();
-    const groupOf = (name: string) =>
-      permissions.find((p) => p.permission === name)?.group;
-    expect(groupOf("budget")).toBe("ledgr-budget");
-    expect(groupOf("contributionProfile")).toBe("ledgr-contribution-profile");
   });
 
   it("reflects a custom adminGroup when the app setting is present", async () => {
@@ -587,19 +569,44 @@ describe("settings.rbacGroups.get", () => {
 
     const result = await caller.settings.rbacGroups.get();
     expect(result.adminGroup).toBe("my-custom-admin");
-    expect(result.isAdminCustom).toBe(true);
   });
 
-  it("reflects a custom permission group when the RBAC setting is present", async () => {
-    seedAppSetting(db, "rbac_group_scenario", "custom-scenario-group");
-
-    const result = await caller.settings.rbacGroups.get();
-    const scenarioPerm = result.permissions.find(
-      (p: { permission: string }) => p.permission === "scenario",
-    );
-    expect(scenarioPerm).toBeDefined();
-    expect(scenarioPerm!.group).toBe("custom-scenario-group");
-    expect(scenarioPerm!.isCustom).toBe(true);
+  it("names who else has saved changes, once each, where Authentik signs people in", async () => {
+    const changed = (changedBy: string) => ({
+      tableName: "budget.createItem",
+      recordId: 1,
+      fieldName: "mutation",
+      changedBy,
+    });
+    db.insert(sqliteSchema.changeLog)
+      .values(
+        [
+          "Zoe Example",
+          "Ana Example",
+          "Zoe Example",
+          "Local Example",
+          adminSession.user.name,
+          "dev",
+          "import-backup script",
+        ].map(changed),
+      )
+      .run();
+    db.insert(sqliteSchema.localAdmins)
+      .values({
+        name: "Local Example",
+        email: "local@test.local",
+        passwordHash: "x",
+      })
+      .run();
+    const { pastEditors } = await caller.settings.rbacGroups.get();
+    expect(pastEditors).toEqual([]);
+    vi.stubEnv("AUTH_AUTHENTIK_ISSUER", "https://auth.example.com/o/ledgr/");
+    try {
+      const asked = await caller.settings.rbacGroups.get();
+      expect(asked.pastEditors).toEqual(["Ana Example", "Zoe Example"]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 
@@ -732,42 +739,27 @@ describe("settings.rbacGroups.save", () => {
     }
   }
 
-  it("stores trimmed names, and no row for a default or a blank one", () =>
+  it("stores a trimmed name, and no row for the default or a blank one", () =>
     signedIn("local", async (ctx, stored) => {
-      await ctx.caller.settings.rbacGroups.save({
-        adminGroup: " owners ",
-        groups: { budget: "budgeters", savings: "savers" },
-      });
-      expect(await stored()).toEqual({
-        rbac_admin_group: "owners",
-        rbac_group_budget: "budgeters",
-        rbac_group_savings: "savers",
-      });
-      await ctx.caller.settings.rbacGroups.save({
-        adminGroup: "",
-        groups: { budget: "ledgr-budget" },
-      });
-      // Savings wasn't sent, so it stays.
-      expect(await stored()).toEqual({ rbac_group_savings: "savers" });
+      for (const reset of ["", "ledgr-admin"]) {
+        await ctx.caller.settings.rbacGroups.save({ adminGroup: " owners " });
+        expect(await stored()).toEqual({ rbac_admin_group: "owners" });
+        await ctx.caller.settings.rbacGroups.save({ adminGroup: reset });
+        expect(await stored()).toEqual({});
+      }
     }));
 
   it("refuses an Authentik admin an admin group they aren't in, and stores nothing", () =>
     signedIn(inGroups("ledgr-admin"), async (ctx, stored) => {
       await expect(
-        ctx.caller.settings.rbacGroups.save({
-          adminGroup: "ledgr-admn",
-          groups: { budget: "budgeters" },
-        }),
+        ctx.caller.settings.rbacGroups.save({ adminGroup: "ledgr-admn" }),
       ).rejects.toThrow(/weren't in the Authentik group "ledgr-admn"/);
       expect(await stored()).toEqual({});
     }));
 
   it("takes one they are in", () =>
     signedIn(inGroups("ledgr-admin", "owners"), async (ctx, stored) => {
-      await ctx.caller.settings.rbacGroups.save({
-        adminGroup: "owners",
-        groups: {},
-      });
+      await ctx.caller.settings.rbacGroups.save({ adminGroup: "owners" });
       expect(await stored()).toEqual({ rbac_admin_group: "owners" });
     }));
 
@@ -775,57 +767,38 @@ describe("settings.rbacGroups.save", () => {
     signedIn(inGroups("owners"), async (ctx) => {
       seedAppSetting(ctx.db, "rbac_admin_group", "owners");
       await expect(
-        ctx.caller.settings.rbacGroups.save({ adminGroup: "", groups: {} }),
+        ctx.caller.settings.rbacGroups.save({ adminGroup: "" }),
       ).rejects.toThrow(/weren't in the Authentik group "ledgr-admin"/);
     }));
 
   it.each([
     ["a token that kept no groups", { authentikGroups: null }],
     ["a session that doesn't say how it signed in", undefined],
-  ])("refuses a new admin group from %s, but still saves the others", (_, by) =>
+  ])("refuses a new admin group from %s", (_, by) =>
     signedIn(by, async (ctx, stored) => {
       await expect(
-        ctx.caller.settings.rbacGroups.save({
-          adminGroup: "owners",
-          groups: {},
-        }),
+        ctx.caller.settings.rbacGroups.save({ adminGroup: "owners" }),
       ).rejects.toThrow(/doesn't have your Authentik groups/);
-      await ctx.caller.settings.rbacGroups.save({
-        adminGroup: "ledgr-admin",
-        groups: { budget: "budgeters" },
-      });
-      expect(await stored()).toEqual({ rbac_group_budget: "budgeters" });
+      expect(await stored()).toEqual({});
     }),
   );
-
-  it("refuses a permission the admin group, which would make its members admins", () =>
-    signedIn("local", async (ctx, stored) => {
-      for (const input of [
-        { adminGroup: "family", groups: { budget: "family" } },
-        { adminGroup: "ledgr-sync", groups: {} },
-      ])
-        await expect(
-          ctx.caller.settings.rbacGroups.save(input),
-        ).rejects.toThrow(/is the Admin group/);
-      expect(await stored()).toEqual({});
-    }));
 
   it("is the only writer: the generic setting write refuses the keys", () =>
     signedIn("local", async (ctx) => {
       for (const key of ["rbac_admin_group", "rbac_group_budget"]) {
         await expect(
           ctx.caller.settings.appSettings.upsert({ key, value: "typo" }),
-        ).rejects.toThrow(/RBAC Groups/);
+        ).rejects.toThrow(/Access Control → Roles/);
         await expect(
           ctx.caller.settings.appSettings.delete({ key }),
-        ).rejects.toThrow(/RBAC Groups/);
+        ).rejects.toThrow(/Access Control → Roles/);
       }
     }));
 
   it("refuses someone who isn't an admin", async () => {
     await withCaller(asViewer, async (ctx) => {
       await expect(
-        ctx.caller.settings.rbacGroups.save({ adminGroup: "x", groups: {} }),
+        ctx.caller.settings.rbacGroups.save({ adminGroup: "x" }),
       ).rejects.toThrow();
     });
   });
@@ -1033,7 +1006,7 @@ describe("zDecimal validation", () => {
   });
 });
 
-describe("settings/_shared: settingValue validation", () => {
+describe("settingValueSchema validation", () => {
   it("accepts a string value", () => {
     expect(settingValue.safeParse("hello").success).toBe(true);
   });

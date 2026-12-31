@@ -2,7 +2,9 @@
 
 import React, { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
+import { TextAction } from "@/components/ui/text-action";
 import { accountDisplayName } from "@/lib/utils/format";
 import { describeCheck, PERF_FIELD_HELP } from "@/lib/config/performance-help";
 import {
@@ -88,9 +90,8 @@ export function AccountNotesDialog({
                   {c.accepted && acc ? (
                     <p className="text-muted mt-1 text-xs">
                       Accepted {acc.on}: “{acc.note}”{" "}
-                      <button
-                        type="button"
-                        className="text-blue-600 underline hover:text-blue-800"
+                      <TextAction
+                        tone="link"
                         disabled={annotate.isPending}
                         onClick={() =>
                           annotate.mutate({
@@ -100,7 +101,7 @@ export function AccountNotesDialog({
                         }
                       >
                         Un-accept
-                      </button>
+                      </TextAction>
                     </p>
                   ) : (
                     <div className="mt-1 flex gap-2">
@@ -118,8 +119,10 @@ export function AccountNotesDialog({
                         }
                         className="border-default min-w-0 flex-1 rounded border px-2 py-1 text-xs"
                       />
-                      <button
+                      <Button
                         type="button"
+                        variant="secondary"
+                        size="sm"
                         disabled={
                           annotate.isPending || !reasons[c.kind]?.trim()
                         }
@@ -132,10 +135,9 @@ export function AccountNotesDialog({
                             },
                           })
                         }
-                        className="rounded bg-amber-600 px-2 py-1 text-xs text-white hover:bg-amber-700 disabled:opacity-50"
                       >
                         Accept
-                      </button>
+                      </Button>
                     </div>
                   )}
                 </li>
@@ -193,14 +195,10 @@ export function AccountNotesDialog({
       )}
 
       <div className="mt-4 flex justify-end gap-3">
-        <button
-          type="button"
-          onClick={onClose}
-          className="text-muted hover:text-primary border-strong rounded border px-3 py-1.5 text-sm"
-        >
+        <Button type="button" variant="secondary" onClick={onClose}>
           Close
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
           disabled={annotate.isPending}
           onClick={() =>
@@ -213,10 +211,9 @@ export function AccountNotesDialog({
               { onSuccess: onClose },
             )
           }
-          className="rounded bg-blue-600 px-4 py-1.5 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
         >
           Save note &amp; estimates
-        </button>
+        </Button>
       </div>
     </Modal>
   );

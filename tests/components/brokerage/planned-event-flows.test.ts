@@ -80,7 +80,7 @@ describe("plannedWithdrawalNotes", () => {
     };
     const result = calculateProjection(
       household([acct("Roth IRA", "ira", 1_000_000, 1, "taxFree"), brokerage], {
-        retirementYear: 2035,
+        withdrawalsStartYear: 2035,
         currentSalary: 100_000,
         projectionEndYear: 2040,
         brokerageWithdrawals: [
@@ -107,7 +107,7 @@ describe("plannedWithdrawalNotes", () => {
           },
         ],
         {
-          retirementYear: 2035,
+          withdrawalsStartYear: 2035,
           currentSalary: 100_000,
           brokerageWithdrawals: [{ id: "a", year: 2027, amount: 1_000 }],
         },

@@ -1,5 +1,5 @@
 import type { DbOrTx } from "@/lib/db";
-import type { Permission, StepGate } from "@/lib/config/permissions";
+import { isAdmin, type Role } from "@/lib/config/roles";
 import { calendarDateOf, type CalendarDate } from "@/lib/utils/calendar-date";
 import { onDataWrite } from "./data-write";
 
@@ -13,10 +13,12 @@ export type RequestScope = {
   readonly db: DbOrTx;
   readonly asOf: Date;
   readonly today: CalendarDate;
-  /** Whether the viewer passes a gate (the admin role, or a permission by
-   *  userHasPermission; none with no session): what a service asks instead of
-   *  the session, and the reader a refusal's remedy is worded for. */
-  readonly can: (gate: StepGate) => boolean;
+  /** Set by a year's close on or after its December 31, whose scope is at that day: `asOf` alone
+   *  reads as a year still running. */
+  readonly hasYearEnded?: boolean;
+  /** Whether an admin asks (nobody does with no session): the reader a
+   *  refusal's remedy is worded for. */
+  readonly isAdmin: boolean;
   /** `read(db)`, shared by the request's other query calls on this db
    *  object when the scope has a memo (see ReadMemo); keyed by the loader
    *  itself, so `read` must not depend on anything but the db. */
@@ -89,34 +91,19 @@ function memoLoad<T>(
   return value;
 }
 
-/** A signed-in user's role and permission addons. */
-type Viewer = { role: string; permissions: readonly string[] };
-
-/** Whether a signed-in user holds a permission (admins hold all) — the rule withPermission enforces. */
-export function userHasPermission(
-  user: Viewer,
-  permission: Permission,
-): boolean {
-  return user.role === "admin" || user.permissions.includes(permission);
-}
-
 /** `memo`: the request's shared reads, for a query call only; without
  *  one, `load` and `share` run directly. */
 export function createRequestScope(
   db: DbOrTx,
   asOf: Date,
-  viewer: Viewer | null | undefined,
+  user: { role: Role } | null | undefined,
   memo?: ReadMemo,
 ): RequestScope {
   return {
     db,
     asOf,
     today: calendarDateOf(asOf),
-    can: (gate) =>
-      viewer != null &&
-      (gate === "admin"
-        ? viewer.role === "admin"
-        : userHasPermission(viewer, gate)),
+    isAdmin: user != null && isAdmin(user),
     ...readsOn(db, memo),
   };
 }

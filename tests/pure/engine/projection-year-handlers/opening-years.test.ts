@@ -35,17 +35,20 @@ const ctx = {
 /** The opening year when its MAGI is `magiOn` the deduction it takes. */
 function opened(magiOn: (deduction: number) => number) {
   const tried: number[] = [];
-  const { state, next } = runOpeningYears(input, ctx, (running, yearIndex) => {
-    tried.push(running.openingSeniorDeduction);
-    running.taxYears.set(2026 + yearIndex, {
-      wages: magiOn(running.openingSeniorDeduction),
-      traditionalDraws: 0,
-      rothConversions: 0,
-      rothTaxableGrowth: 0,
-      realizedGains: 0,
-      socialSecurity: { gross: 0, taxable: 0 },
-    });
-  });
+  const { state, next } = runOpeningYears(
+    () => ctx,
+    (running, yearIndex) => {
+      tried.push(running.openingSeniorDeduction);
+      running.taxYears.set(2026 + yearIndex, {
+        wages: magiOn(running.openingSeniorDeduction),
+        traditionalDraws: 0,
+        rothConversions: 0,
+        rothTaxableGrowth: 0,
+        realizedGains: 0,
+        socialSecurity: { gross: 0, taxable: 0 },
+      });
+    },
+  );
   return { taken: state.openingSeniorDeduction, next, tried };
 }
 

@@ -20,10 +20,8 @@ import {
   isOverflowTarget,
   isRetirementMoney,
 } from "@/lib/config/account-types";
-import { PROJECTED_RETIREMENT_BROKERAGE_LABEL } from "@/lib/config/display-labels/retirement-projection";
 import { acct } from "../fixtures/two-person-household";
 import { annRoth, couple } from "../fixtures/gap-year-couple";
-import { makeAccumulationDefaults } from "../fixtures/engine-fixtures";
 
 const RAMP = { brokerageContributionRamp: 1000 };
 const PROJECTED_PORTFOLIO = "Portfolio Brokerage (projected)";
@@ -81,7 +79,6 @@ const simpleParts: SimpleTaxModeParts = {
       ira: 0,
       brokerage: 0,
     },
-    accountSplits: { "401k": 0, "403b": 0, hsa: 0, ira: 0, brokerage: 0 },
     taxSplits: {},
   },
 };
@@ -91,7 +88,6 @@ describe("the brokerage ramp lands in Portfolio money", () => {
     const withRamp = years(couple(RAMP));
     const without = years(couple());
     const row = at(withRamp, 2029);
-    expect(row.brokerageRampContribution).toBe(3000);
     expect(rampInto(row, true)).toBe(3000);
     expect(rampInto(row, false)).toBe(0);
     expect(row.retirementBalance).toBe(at(without, 2029).retirementBalance);
@@ -131,39 +127,6 @@ describe("the brokerage ramp lands in Portfolio money", () => {
     expect(rampInto(row, false)).toBe(0);
   });
 
-  it("with no brokerage at all, overflow still goes to the projected Retirement brokerage and the ramp to the projected Portfolio one", () => {
-    const input = couple(
-      {
-        ...RAMP,
-        annualExpenses: 0, // the pay is all for saving: the ramp isn't cut
-        accumulationDefaults: makeAccumulationDefaults({
-          contributionRate: 0.5,
-          accountSplits: { "401k": 1, "403b": 0, hsa: 0, ira: 0, brokerage: 0 },
-          taxSplits: { "401k": 1, ira: 1 },
-        }),
-      },
-      [annRoth()],
-    );
-    expect(declaredNames(input)).toEqual(
-      expect.arrayContaining([
-        PROJECTED_RETIREMENT_BROKERAGE_LABEL,
-        PROJECTED_PORTFOLIO,
-      ]),
-    );
-    const row = at(years(input), 2029);
-    assert(row.phase === "accumulation");
-    expect(row.overflowToBrokerage).toBeGreaterThan(0);
-    const overflowInto = (portfolio: boolean) =>
-      brokerageSlices(row, portfolio).reduce(
-        (sum, s) => sum + (s.overflowContribution ?? 0),
-        0,
-      );
-    expect(overflowInto(false)).toBeCloseTo(row.overflowToBrokerage, 2);
-    expect(overflowInto(true)).toBe(0);
-    expect(rampInto(row, true)).toBe(3000);
-    expect(rampInto(row, false)).toBe(0);
-  });
-
   it("with no accounts entered, it lands in the projected Portfolio brokerage", () => {
     const row = at(years(couple(RAMP, [])), 2029);
     expect(rampInto(row, true)).toBe(3000);
@@ -189,7 +152,7 @@ describe("the brokerage ramp lands in Portfolio money", () => {
       for (const row of years(
         toSimpleTaxMode(couple(RAMP, accounts), simpleParts),
       ))
-        expect(row.brokerageRampContribution).toBe(0);
+        expect(rampInto(row, true) + rampInto(row, false)).toBe(0);
     },
   );
 
@@ -202,11 +165,11 @@ describe("the brokerage ramp lands in Portfolio money", () => {
     const rows = years(couple(RAMP));
     const row = at(rows, 2037);
     assert(row.phase === "decumulation");
-    expect(row.brokerageRampContribution).toBeGreaterThan(0);
+    expect(rampInto(row, true)).toBeGreaterThan(0);
     const [slice] = brokerageSlices(row, true);
     const [before] = brokerageSlices(at(rows, 2036), true);
     assert(slice && before);
-    expect(slice.contribution).toBe(row.brokerageRampContribution);
+    expect(slice.contribution).toBe(rampInto(row, true));
     expect(slice.balance).toBeCloseTo(
       before.balance + slice.growth - slice.withdrawal,
       2,
@@ -250,7 +213,6 @@ describe("the brokerage ramp lands in Portfolio money", () => {
     const row = at(years(couple({ ...RAMP, gapYearStopSaving: true })), 2031);
     assert(row.phase === "accumulation");
     expect(row.savingStopped).toBe(true);
-    expect(row.brokerageRampContribution).toBe(0);
     expect(rampInto(row, true)).toBe(0);
   });
 });

@@ -12,11 +12,12 @@ import { BrokerageGoalsPanel } from "./brokerage-sections";
 import { BrokerageFundingPanel } from "./brokerage-sections";
 import { brokerageFigures } from "./brokerage-figures";
 import { useBrokeragePage } from "./use-brokerage-page";
+import { useScenario } from "@/lib/context/scenario-context";
 
 export function BrokerageContent() {
+  const { viewMode } = useScenario();
   const {
     canEdit,
-    canEditCostBasis,
     portfolioBrokerageAccounts,
     updateCostBasis,
     activeProfileId,
@@ -78,7 +79,6 @@ export function BrokerageContent() {
     budgetLinks,
     deflate,
     totalDirectContribution,
-    totalOverflow,
     brokerageRamp,
     activeProfileName,
     hasContextOverrides,
@@ -89,6 +89,7 @@ export function BrokerageContent() {
     dollarMode,
     activeProfileId,
     contributionProfiles,
+    viewMode,
   );
 
   return (
@@ -104,14 +105,13 @@ export function BrokerageContent() {
         brokerageRamp={brokerageRamp}
         budgetLinks={budgetLinks}
         canEdit={canEdit}
-        canEditCostBasis={canEditCostBasis}
         hasContextOverrides={hasContextOverrides}
         portfolioAccounts={portfolioAccounts}
         portfolioBrokerageAccounts={portfolioBrokerageAccounts}
         totalDirectContribution={totalDirectContribution}
-        totalOverflow={totalOverflow}
         updateCostBasis={updateCostBasis}
         saveRamp={saveRamp}
+        viewMode={viewMode}
       />
 
       <BrokerageGoalsPanel

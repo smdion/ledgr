@@ -1,5 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
+import { TextAction } from "@/components/ui/text-action";
 import { formatCurrency } from "@/lib/utils/format";
 import type { ExtraPaycheckOverride } from "@/lib/db/schema-pg";
 import { fmt } from "./extra-paycheck-growth";
@@ -155,26 +156,27 @@ export function MonthOverrideFields({
             />
             <span className="text-caption text-muted">%</span>
             {overrideForm.length > 1 && (
-              <button
+              <TextAction
+                tone="danger"
                 onClick={() =>
                   setOverrideForm(overrideForm.filter((_, i) => i !== si))
                 }
-                className="text-faint text-xs transition-colors hover:text-red-600"
+                aria-label="Remove fund"
               >
                 ×
-              </button>
+              </TextAction>
             )}
           </div>
         ))}
         <div className="flex items-center justify-between">
-          <button
+          <TextAction
+            tone="link"
             onClick={() =>
               setOverrideForm([...overrideForm, { goalId: 0, pct: "0" }])
             }
-            className="text-xs text-blue-600 hover:text-blue-700"
           >
             + add fund
-          </button>
+          </TextAction>
           <span
             className={`text-caption tabular-nums ${
               Math.abs(overrideSplitTotal - 100) < 0.01
@@ -194,7 +196,7 @@ export function MonthOverrideFields({
 export function NotAssignedMonths({
   months,
 }: {
-  months: { month: string; netPay: number | undefined }[];
+  months: { month: string; netPay: number | null }[];
 }) {
   return months.map(({ month, netPay }) => (
     <div key={month} className="flex items-center gap-2 text-xs">
@@ -203,7 +205,7 @@ export function NotAssignedMonths({
       </span>
       <span className="text-muted flex-1">Not assigned</span>
       <span className="text-muted tabular-nums">
-        {netPay === undefined ? "Missing" : formatCurrency(netPay)}
+        {netPay === null ? "Missing" : formatCurrency(netPay)}
       </span>
     </div>
   ));
@@ -235,12 +237,9 @@ export function MonthOverrideList({
           Specific months
         </span>
         {overrideMonth === null && extraPaycheckMonthOptions.length > 0 && (
-          <button
-            onClick={openAddOverride}
-            className="text-label border-surface-strong bg-surface-elevated text-faint hover:text-primary hover:bg-surface-strong rounded border px-2.5 py-1 transition-colors"
-          >
+          <Button variant="secondary" size="sm" onClick={openAddOverride}>
             + Add a month
-          </button>
+          </Button>
         )}
       </div>
       {overrides.length > 0 && overrideMonth === null && (
@@ -258,19 +257,17 @@ export function MonthOverrideList({
                   })
                   .join(", ")}
               </span>
-              <button
-                onClick={() => openOverride(o.month)}
-                className="text-xs text-blue-600 hover:text-blue-700"
-              >
+              <TextAction tone="link" onClick={() => openOverride(o.month)}>
                 Edit
-              </button>
-              <button
+              </TextAction>
+              <TextAction
+                tone="danger"
                 onClick={() => deleteOverride(o.month)}
                 disabled={saveOverrideMutation.isPending}
-                className="text-faint text-xs transition-colors hover:text-red-600"
+                aria-label="Delete month change"
               >
                 ×
-              </button>
+              </TextAction>
             </div>
           ))}
         </div>

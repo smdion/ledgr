@@ -10,9 +10,12 @@ import { PlannedTxForm, emptyTxForm } from "./types";
 import {
   occurrenceKey,
   type PlannedTransaction,
+  type PlannedTxId,
 } from "@/lib/pure/savings/savings-projection";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { TextAction } from "@/components/ui/text-action";
 
 function txToForm(tx: PlannedTransaction): PlannedTxForm {
   return {
@@ -46,7 +49,7 @@ export function FundTransactionList({
   onDeleteTx: (params: { id: number }) => void;
   onDeleteTransfer?: (params: { transferPairId: string }) => void;
   onSettleTx?: (params: {
-    plannedTxId: number;
+    plannedTxId: PlannedTxId;
     occurrenceMonth: string;
   }) => void;
   settledOccurrences?: Set<string>;
@@ -80,12 +83,17 @@ export function FundTransactionList({
     setAddingTx(false);
   };
 
-  const handleDelete = (tx: PlannedTransaction) => {
-    if (tx.transferPairId && onDeleteTransfer) {
-      onDeleteTransfer({ transferPairId: tx.transferPairId });
-    } else {
-      onDeleteTx({ id: tx.id });
-    }
+  // An extra-paycheck deposit is managed by its routing, so its row has neither.
+  const rowEdits = (tx: PlannedTransaction) => {
+    const { id, transferPairId } = tx;
+    if (typeof id !== "number" || tx.source === "rule") return {};
+    return {
+      onDelete: () =>
+        transferPairId && onDeleteTransfer
+          ? onDeleteTransfer({ transferPairId })
+          : onDeleteTx({ id }),
+      onUpdate: onUpdateTx && ((form: PlannedTxForm) => onUpdateTx(id, form)),
+    };
   };
 
   return (
@@ -112,16 +120,16 @@ export function FundTransactionList({
           Transactions ({transactions.length})
         </button>
         {canEdit !== false && (
-          <button
+          <TextAction
+            tone="link"
             onClick={() => {
               setAddingTx(true);
               setIsOpen(true);
               setTxForm(emptyTxForm(goalId));
             }}
-            className="text-caption text-blue-600 hover:text-blue-700"
           >
             + Add
-          </button>
+          </TextAction>
         )}
       </div>
 
@@ -137,10 +145,7 @@ export function FundTransactionList({
               tx={tx}
               currentGoalId={goalId}
               goalById={goalById}
-              onDelete={() => handleDelete(tx)}
-              onUpdate={
-                onUpdateTx ? (form) => onUpdateTx(tx.id, form) : undefined
-              }
+              {...rowEdits(tx)}
               onSettleTx={onSettleTx}
               settledOccurrences={settledOccurrences}
               canEdit={canEdit}
@@ -149,12 +154,13 @@ export function FundTransactionList({
 
           {past.length > 0 && (
             <>
-              <button
+              <TextAction
+                tone="muted"
                 onClick={() => setShowHistory(!showHistory)}
-                className="text-caption text-muted hover:text-primary mt-1"
+                className="mt-1"
               >
                 {showHistory ? "Hide history" : `Show history (${past.length})`}
-              </button>
+              </TextAction>
               {showHistory && (
                 <div className="opacity-50">
                   {past.map((tx) => (
@@ -163,12 +169,7 @@ export function FundTransactionList({
                       tx={tx}
                       currentGoalId={goalId}
                       goalById={goalById}
-                      onDelete={() => handleDelete(tx)}
-                      onUpdate={
-                        onUpdateTx
-                          ? (form) => onUpdateTx(tx.id, form)
-                          : undefined
-                      }
+                      {...rowEdits(tx)}
                       onSettleTx={onSettleTx}
                       settledOccurrences={settledOccurrences}
                       canEdit={canEdit}
@@ -210,10 +211,10 @@ function TransactionRow({
   tx: PlannedTransaction;
   currentGoalId: number;
   goalById?: Map<number, { name: string }>;
-  onDelete: () => void;
+  onDelete?: () => void;
   onUpdate?: (form: PlannedTxForm) => Promise<void> | void;
   onSettleTx?: (params: {
-    plannedTxId: number;
+    plannedTxId: PlannedTxId;
     occurrenceMonth: string;
   }) => void;
   settledOccurrences?: Set<string>;
@@ -322,7 +323,8 @@ function TransactionRow({
           </div>
         </div>
         <div className="mt-3 flex gap-2">
-          <button
+          <Button
+            size="sm"
             onClick={async () => {
               if (
                 !editForm.transactionDate ||
@@ -342,19 +344,19 @@ function TransactionRow({
             disabled={
               submitting || (editForm.isRecurring && !editForm.recurrenceMonths)
             }
-            className="rounded bg-blue-600 px-3 py-1 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
           >
             {submitting ? "Saving..." : "Save"}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => {
               setEditForm(txToForm(tx));
               setEditing(false);
             }}
-            className="text-faint hover:bg-surface-elevated rounded border px-3 py-1 text-sm"
           >
             Cancel
-          </button>
+          </Button>
         </div>
       </div>
     );
@@ -388,16 +390,16 @@ function TransactionRow({
           {formatCurrency(tx.amount)}
         </span>
         {canEdit !== false && !isTransfer && onUpdate && (
-          <button
+          <TextAction
+            tone="muted"
             onClick={() => {
               setEditForm(txToForm(tx));
               setEditing(true);
             }}
-            className="text-muted/50 text-xs hover:text-blue-600"
             title="Edit"
           >
             ✎
-          </button>
+          </TextAction>
         )}
         {canEdit !== false &&
           !tx.isRecurring &&
@@ -412,27 +414,27 @@ function TransactionRow({
               <CheckCircle2 className="h-3 w-3" />
             </span>
           ) : (
-            <button
+            <TextAction
+              tone="muted"
               onClick={() =>
                 onSettleTx({
                   plannedTxId: tx.id,
                   occurrenceMonth: tx.transactionDate.slice(0, 7),
                 })
               }
-              className="text-muted/50 text-xs hover:text-green-600"
               title="Mark settled — this happened, exclude it from future projections"
             >
               ✓
-            </button>
+            </TextAction>
           ))}
-        {canEdit !== false && (
-          <button
+        {canEdit !== false && onDelete && (
+          <TextAction
+            tone="danger"
             onClick={onDelete}
-            className="text-xs text-red-600/50 hover:text-red-600"
             title={isTransfer ? "Delete transfer (both sides)" : "Delete"}
           >
             &times;
-          </button>
+          </TextAction>
         )}
       </div>
     </div>

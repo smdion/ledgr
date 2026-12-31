@@ -73,8 +73,7 @@ export function totalWithdrawalTooltip(
       : undefined;
   // Full RMD status (checkmark/shortfall/excess wording), matching the chart
   // tooltip (tooltip-renderer.tsx); the checkmark shows whenever the RMD was met.
-  const rmdShortfallAmount = dyr.rmdShortfallAmount ?? 0;
-  const rmdExcessAmount = dyr.rmdExcessAmount ?? 0;
+  const { rmdShortfallAmount, rmdExcessAmount } = dyr;
   const rmdSatisfied = rmdShortfallAmount <= 0;
   const part = (amount: number | undefined) =>
     amount !== undefined && amount > 0

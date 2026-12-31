@@ -23,6 +23,7 @@ import {
   filingRules,
 } from "@/lib/config/filing-status";
 import { engineInput, withAccountIds, type FixtureInput } from "./engine-input";
+import { totalPayOf } from "./saving-specs";
 
 export const AS_OF = new Date("2025-03-07");
 
@@ -76,7 +77,7 @@ export function makeFixture(
       decumulationOverrides: [],
       currentAge,
       people: onePerson(AS_OF.getFullYear() - currentAge),
-      retirementYear: AS_OF.getFullYear() + 30,
+      withdrawalsStartYear: AS_OF.getFullYear() + 30,
       projectionEndYear: AS_OF.getFullYear() + 55,
       currentSalary: 150000,
       salaryGrowthRate: 0.03,
@@ -176,7 +177,7 @@ function arbitraryFixture(): fc.Arbitrary<Partial<FixtureInput>> {
 
       return {
         currentAge: r.currentAge,
-        retirementYear: AS_OF.getFullYear() + r.yearsToRetirement,
+        withdrawalsStartYear: AS_OF.getFullYear() + r.yearsToRetirement,
         projectionEndYear:
           AS_OF.getFullYear() + projectionEndAge - r.currentAge,
         currentSalary: r.salary,
@@ -384,7 +385,6 @@ export function withPortfolioParts(
             salaryFraction: 1,
             baseAnnual: money.saving,
             taxTreatment: "after_tax" as const,
-            allocationPriority: 0,
             parentCategory: "Portfolio",
             personId: 1,
             ownership: "individual" as const,
@@ -426,7 +426,7 @@ export function arbitraryRetiredInput(): fc.Arbitrary<ProjectionInput> {
       const brokerBasis = Math.floor(r.brokerageBalance * 0.5);
       return makeInput({
         currentAge: r.currentAge,
-        retirementYear: AS_OF.getFullYear() - 1, // already retired
+        withdrawalsStartYear: AS_OF.getFullYear() - 1, // already retired
         projectionEndYear: AS_OF.getFullYear() + r.yearsRemaining,
         currentSalary: 0,
         annualExpenses: r.annualExpenses,
@@ -477,7 +477,8 @@ export function arbitraryRmdInput(): fc.Arbitrary<ProjectionInput> {
       const birthYear = AS_OF.getFullYear() - r.currentAge;
       return makeInput({
         currentAge: r.currentAge,
-        retirementYear: AS_OF.getFullYear() + (r.currentAge - 1) - r.currentAge,
+        withdrawalsStartYear:
+          AS_OF.getFullYear() + (r.currentAge - 1) - r.currentAge,
         projectionEndYear:
           AS_OF.getFullYear() +
           (r.currentAge + r.yearsRemaining) -
@@ -563,9 +564,8 @@ export function withAccountsAndSpecs(input: ProjectionInput): ProjectionInput {
     method: "percent_of_salary" as const,
     value: rate * share,
     salaryFraction: 1,
-    baseAnnual: input.currentSalary * rate * share,
+    baseAnnual: totalPayOf(input.salaryByPerson) * rate * share,
     taxTreatment,
-    allocationPriority: 0,
     parentCategory: "Retirement",
     contributionAccountId: i + 1,
     account: accountNamed(name),
@@ -603,11 +603,11 @@ export function withRothConversions(input: ProjectionInput): ProjectionInput {
         enableRothConversions: true,
         rothConversionTarget: 0.22,
         taxBrackets: [
-          { threshold: 0, baseWithholding: 0, rate: 0.1 },
-          { threshold: 23200, baseWithholding: 2320, rate: 0.12 },
-          { threshold: 94300, baseWithholding: 10852, rate: 0.22 },
-          { threshold: 201050, baseWithholding: 34337, rate: 0.24 },
-          { threshold: 383900, baseWithholding: 78221, rate: 0.32 },
+          { threshold: 0, baseTax: 0, rate: 0.1 },
+          { threshold: 23200, baseTax: 2320, rate: 0.12 },
+          { threshold: 94300, baseTax: 10852, rate: 0.22 },
+          { threshold: 201050, baseTax: 34337, rate: 0.24 },
+          { threshold: 383900, baseTax: 78221, rate: 0.32 },
         ],
       },
     },

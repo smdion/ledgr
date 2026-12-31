@@ -9,7 +9,7 @@ import { asc, eq } from "drizzle-orm";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import {
   createTestCallerFor,
-  createViewerSessionWithPermissions,
+  viewerSession,
   seedPerformanceAccount,
 } from "./setup";
 import { mortgageRouter } from "@/server/routers/mortgage";
@@ -95,6 +95,7 @@ describe("simplefin.mergeReaddedAccount", () => {
             accountName: "Example 401(k) Plan (1111)",
             exactName: false,
             linked: true,
+            bothCounted: true,
           },
         ],
       },
@@ -244,20 +245,18 @@ describe("simplefin.mergeReaddedAccount", () => {
   });
 
   it("is admin-only", async () => {
-    const syncer = await createTestCaller(
-      createViewerSessionWithPermissions(["sync"]),
-    );
+    const viewer = await createTestCaller(viewerSession);
     const admin = await createTestCaller();
     try {
       await expect(
-        syncer.caller.simplefin.mergeReaddedAccount({ copyId, keepId: oldId }),
+        viewer.caller.simplefin.mergeReaddedAccount({ copyId, keepId: oldId }),
       ).rejects.toThrow(/Admin access required/);
       // A separate database: the procedure is reached, the pair not found.
       await expect(
         admin.caller.simplefin.mergeReaddedAccount({ copyId, keepId: oldId }),
       ).rejects.toThrow(/not found/);
     } finally {
-      syncer.cleanup();
+      viewer.cleanup();
       admin.cleanup();
     }
   });

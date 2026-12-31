@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
 
 type AddItemFormProps = {
@@ -68,19 +69,12 @@ export function AddItemForm({
           />
           Essential
         </label>
-        <button
-          onClick={handleSubmit}
-          disabled={isPending}
-          className="text-caption rounded bg-blue-600 px-2 py-1 text-white hover:bg-blue-700 disabled:opacity-50"
-        >
+        <Button size="xs" onClick={handleSubmit} disabled={isPending}>
           {isPending ? "Adding..." : "Add"}
-        </button>
-        <button
-          onClick={onCancel}
-          className="text-faint hover:text-secondary text-xs"
-        >
+        </Button>
+        <Button variant="secondary" size="xs" onClick={onCancel}>
           Cancel
-        </button>
+        </Button>
       </div>
       <FormError message={validationError} />
       <FormError error={error} prefix="Failed to add item" />

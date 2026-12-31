@@ -8,6 +8,7 @@ import {
 import type { loadCapHousehold } from "@/server/services/contributions/cap-household";
 import { reachesAgeRule } from "@/lib/pure/household/age";
 import type { PaycheckData } from "@/server/services/paycheck/paycheck-setup";
+import { filterActiveJobs } from "@/lib/pure/household/profiles";
 import { heldInYear } from "@/lib/pure/contributions/job-in-year";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
@@ -20,11 +21,11 @@ import {
 } from "@/lib/pure/tax/ira-deduction";
 import { returnDeductionTerms } from "@/lib/pure/tax/return-deductions";
 import { returnPersonIds } from "@/lib/pure/tax/return-people";
+import { returnTaxTables } from "@/lib/pure/tax/return-tax-tables";
 import { calculateHouseholdTax } from "@/lib/pure/tax/tax";
 import { requireLimit } from "@/lib/pure/tax/tax-limits";
 import { withholdingShortfallNote } from "@/lib/pure/paycheck/withholding-shortfall";
 import { sumBy } from "@/lib/utils/math";
-import { liabilityBracketInput } from "@/server/services/paycheck/liability-bracket-input";
 
 type Earnings = Parameters<
   typeof calculateHouseholdTax
@@ -32,23 +33,41 @@ type Earnings = Parameters<
 
 /** The year's money per contribution account, as the IRA deduction reads it: everyone's own
  *  accounts and those of each job held in the year, ended ones too. */
-export function iraDeductionRows({
-  effectiveContributions,
-  contributionYearMoney,
-  effectiveJobs,
-  pricedYear,
-}: Pick<
-  PaycheckData,
-  | "effectiveContributions"
-  | "contributionYearMoney"
-  | "effectiveJobs"
-  | "pricedYear"
->): IraDeductionRow[] {
-  const held = new Set(
-    effectiveJobs.filter((j) => heldInYear(j, pricedYear)).map((j) => j.id),
+export const iraDeductionRows = (
+  data: Pick<
+    PaycheckData,
+    | "effectiveContributions"
+    | "contributionYearMoney"
+    | "effectiveJobs"
+    | "pricedYear"
+  >,
+) =>
+  deductionRows(
+    data.effectiveContributions,
+    data.contributionYearMoney(),
+    data.effectiveJobs.filter((j) => heldInYear(j, data.pricedYear)),
   );
-  const yearMoney = contributionYearMoney();
-  return effectiveContributions
+
+/** The same for the Projected view: its plan's money, in the jobs held today. */
+export const projectedDeductionRows = (
+  data: Pick<
+    PaycheckData,
+    "projectedContributions" | "effectiveJobs" | "asOfDate"
+  >,
+) =>
+  deductionRows(
+    data.projectedContributions.rows,
+    data.projectedContributions.yearMoney(),
+    filterActiveJobs(data.effectiveJobs, data.asOfDate),
+  );
+
+function deductionRows(
+  contributions: PaycheckData["effectiveContributions"],
+  yearMoney: ReturnType<PaycheckData["contributionYearMoney"]>,
+  jobs: readonly { id: number }[],
+): IraDeductionRow[] {
+  const held = new Set(jobs.map((j) => j.id));
+  return contributions
     .filter((c) => c.jobId === null || held.has(c.jobId))
     .flatMap((c) => {
       const { accountType, personId } = c;
@@ -75,7 +94,7 @@ export function iraDeductionRows({
 /** Federal tax on the earners' combined wages under the return's filing status, with the 65+
  *  deductions of the people on it (ages and the senior deduction's window in the year being
  *  priced, not the tables'), the Traditional IRA deduction and the child tax credit, FICA per
- *  person; null without that status's standard table. */
+ *  person; null without that status's rate table. */
 export function householdReturnTax(
   results: {
     person: Pick<
@@ -88,22 +107,16 @@ export function householdReturnTax(
   household: Awaited<ReturnType<typeof loadCapHousehold>>,
   /** Each contribution account's money in the year being priced (iraDeductionRows). */
   contributions: readonly IraDeductionRow[],
-  allBrackets: (typeof schema.taxBrackets.$inferSelect)[],
-  limitsMap: Map<string, number>,
+  rateTableOf: PaycheckData["rateTableOf"],
   limitsRecord: Record<string, number>,
   /** The year being priced, and the one the earners' checks are in. */
   { pricedYear, asOfYear }: { pricedYear: number; asOfYear: number },
-  /** Collects the withholding table it prices the return on. */
-  priced: Set<typeof schema.taxBrackets.$inferSelect>,
 ) {
   const status = parseReturnFilingStatus(household.filingStatus);
   if (!status) return null;
   const row = filingRules(status).survivorRow;
-  const bracketRow = allBrackets.find(
-    (b) => b.filingStatus === row && b.w4Checkbox === false,
-  );
-  if (!bracketRow) return null;
-  priced.add(bracketRow);
+  const rateTable = rateTableOf(row);
+  if (!rateTable) return null;
   // The return's people 65+ in the year being priced (a one-person return: its filer).
   const people = results.map((r) => r.person);
   const onReturn = returnPersonIds(status, household.people, [
@@ -121,7 +134,7 @@ export function householdReturnTax(
   const { childBirthYears } = household;
   const tax = calculateHouseholdTax({
     people: earners.map((e) => e.earnings),
-    taxBrackets: liabilityBracketInput(bracketRow, limitsMap),
+    taxBrackets: returnTaxTables(rateTable, row, limitsRecord),
     medicareLiabilityThreshold: requireLimit(
       limitsRecord,
       medicareLiabilityKey(status),

@@ -57,9 +57,9 @@ describe("paycheck: the ended jobs a year counts", () => {
     expect(s.householdIncome!.salary).toBeCloseTo(8_000, 2);
   });
 
-  it("a picked year: that year's ended job counts", async () => {
+  it("a picked year: the job held all of it counts, and the one that ended in it", async () => {
     const s = await summary(2027);
-    expect(counted(s)).toEqual([false, true, false]);
+    expect(counted(s)).toEqual([true, true, false]);
   });
 
   it("a picked year with no tax data: its ended job is named, its pay not counted", async () => {
@@ -108,10 +108,10 @@ async function changedJobs(picked?: number) {
 }
 
 describe("paycheck: a current job's year with a year picked", () => {
-  it("counts the as-of year's ended job beside the current job's checks, never the picked year's", async () => {
-    const asOfYear = await changedJobs();
-    // Mid Co's 4 checks (Jan 8, 22, Feb 5, 19), 8,000, are in it.
-    expect(asOfYear).toBeGreaterThan(8_000);
-    expect(await changedJobs(2026)).toBeCloseTo(asOfYear, 2);
+  it("counts that year's own jobs, and this year's with none picked", async () => {
+    // Mid Co's 4 checks (Jan 8, 22, Feb 5, 19) and New Co's 22 from March 5.
+    expect(await changedJobs()).toBeCloseTo(52_000, 2);
+    // Older Co's 13 checks to June 19 and Mid Co's 13 from July 10; New Co had not begun.
+    expect(await changedJobs(2026)).toBeCloseTo(52_000, 2);
   });
 });

@@ -54,7 +54,7 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
       decumulationOverrides: [],
       currentAge: 60,
       people: onePerson(AS_OF.getFullYear() - 60),
-      retirementYear: AS_OF.getFullYear() + 5,
+      withdrawalsStartYear: AS_OF.getFullYear() + 5,
       projectionEndYear: AS_OF.getFullYear() + 30,
       currentSalary: 150000,
       salaryGrowthRate: 0.03,
@@ -207,7 +207,7 @@ describe("firstDecumulationYearStatedNeed when retirement starts before a full y
     // 10 months left, 4 of them worked: 72,000 × 6/12 (UD-02).
     const { result, row } = firstRow(
       makeInput({
-        retirementYear: AS_OF.getFullYear(),
+        withdrawalsStartYear: AS_OF.getFullYear(),
         retirementYearWorkMonths: { 1: 4 },
       }),
     );
@@ -219,7 +219,7 @@ describe("firstDecumulationYearStatedNeed when retirement starts before a full y
     // 4,000 a month, 48,000 a year × 6/12.
     const { result } = firstRow(
       makeInput({
-        retirementYear: AS_OF.getFullYear(),
+        withdrawalsStartYear: AS_OF.getFullYear(),
         retirementYearWorkMonths: { 1: 4 },
         budgetOverrides: [{ year: AS_OF.getFullYear(), value: 4000 }],
       }),
@@ -230,7 +230,7 @@ describe("firstDecumulationYearStatedNeed when retirement starts before a full y
   it("already retired: this year is the first decumulation year, not inflated, its months' share", () => {
     // As of March 7, 10 of 12 months are left: 72,000 × 10/12 (UD-01).
     const { result, row } = firstRow(
-      makeInput({ retirementYear: AS_OF.getFullYear() - 3 }),
+      makeInput({ withdrawalsStartYear: AS_OF.getFullYear() - 3 }),
     );
     expect(row.year).toBe(AS_OF.getFullYear());
     expect(result.firstDecumulationYearStatedNeed).toBe(60000);
@@ -240,7 +240,7 @@ describe("firstDecumulationYearStatedNeed when retirement starts before a full y
     // 4,000 a month, 48,000 a year × 10/12 (UD-01).
     const { result } = firstRow(
       makeInput({
-        retirementYear: AS_OF.getFullYear() - 3,
+        withdrawalsStartYear: AS_OF.getFullYear() - 3,
         budgetOverrides: [{ year: AS_OF.getFullYear(), value: 4000 }],
       }),
     );
@@ -253,7 +253,7 @@ describe("firstDecumulationYearStatedNeed when retirement starts before a full y
   it("with an override in the retirement year and an ending the next, it equals the first year's budget-only expenses", () => {
     const { result, row } = firstRow(
       makeInput({
-        retirementYear: AS_OF.getFullYear(),
+        withdrawalsStartYear: AS_OF.getFullYear(),
         budgetOverrides: [{ year: AS_OF.getFullYear(), value: 5000 }],
         expenseEndings: [
           {

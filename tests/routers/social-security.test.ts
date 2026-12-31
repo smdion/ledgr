@@ -44,6 +44,7 @@ import type {
 } from "@/lib/pure/engine/types";
 import { projectionRouter } from "@/server/routers/projection";
 import { withCaller } from "../helpers/with-caller";
+import { sweepOnePerson } from "../pure/fixtures/claiming-sweep";
 
 const createTestCaller = createTestCallerFor({
   projection: projectionRouter,
@@ -185,20 +186,16 @@ describe("projection router — computeSocialSecurityClaimingSweep, MFJ two-pers
         asOf: new Date(),
       });
       if (!payload) throw new Error("expected a payload for seeded data");
-      const {
-        settings,
-        distributionTaxRates,
-        baseEngineInput,
-        perPersonSettings,
-      } = payload;
+      const { baseEngineInput, household, plan } = payload;
+      const { perPersonSettings } = household;
       const worker = perPersonSettings.find((p) => p.personId === workerId);
       if (!worker)
         throw new Error("expected the seeded worker in perPersonSettings");
       const engineInput = {
         ...baseEngineInput,
         decumulationDefaults: buildDecumulationDefaults(
-          { ...settings, fiRate: payload.fiRate },
-          distributionTaxRates,
+          { ...plan.settings, fiRate: plan.fiRate },
+          plan.distributionTaxRates,
         ),
         accumulationOverrides: [] as AccumulationOverride[],
         decumulationOverrides: [] as DecumulationOverride[],
@@ -208,8 +205,6 @@ describe("projection router — computeSocialSecurityClaimingSweep, MFJ two-pers
       // rebuild every person's entry through buildSocialSecurityEntries,
       // with only the swept worker overridden per candidate age.
       const direct = sweepClaimingAges({
-        input: engineInput,
-        personId: workerId,
         pia: 48000,
         dateOfBirth: worker.dateOfBirth,
         ages: [62, 70],
@@ -217,7 +212,7 @@ describe("projection router — computeSocialSecurityClaimingSweep, MFJ two-pers
           ...engineInput,
           socialSecurityEntries: buildSocialSecurityEntries(
             perPersonSettings,
-            settings.filingStatus,
+            plan.settings.filingStatus,
             0,
             new Map([[workerId, { pia: 48000, startAge: claimingAge }]]),
           ),
@@ -345,20 +340,16 @@ describe("projection router — computeSocialSecurityClaimingSweep", () => {
         asOf: new Date(),
       });
       if (!payload) throw new Error("expected a payload for seeded data");
-      const {
-        settings,
-        distributionTaxRates,
-        baseEngineInput,
-        perPersonSettings,
-      } = payload;
+      const { baseEngineInput, household, plan } = payload;
+      const { perPersonSettings } = household;
       const person = perPersonSettings.find((p) => p.personId === personId);
       if (!person)
         throw new Error("expected the seeded person in perPersonSettings");
       const engineInput = {
         ...baseEngineInput,
         decumulationDefaults: buildDecumulationDefaults(
-          { ...settings, fiRate: payload.fiRate },
-          distributionTaxRates,
+          { ...plan.settings, fiRate: plan.fiRate },
+          plan.distributionTaxRates,
         ),
         accumulationOverrides: [] as AccumulationOverride[],
         decumulationOverrides: [] as DecumulationOverride[],
@@ -367,9 +358,7 @@ describe("projection router — computeSocialSecurityClaimingSweep", () => {
       // itself uses — not hardcoded — so this test can't be fooled by two
       // different birth years landing on the same FRA bucket (see this
       // file's own docblock for why that already happened once).
-      const direct = sweepClaimingAges({
-        input: engineInput,
-        personId,
+      const direct = sweepOnePerson(engineInput, {
         pia: 30000,
         dateOfBirth: person.dateOfBirth,
         ages: [62, 67],

@@ -23,7 +23,7 @@ describe("engine invariants", () => {
       const twoBrokeragesFixture = (): FixtureInput => {
         const base = makeFixture({
           currentAge: 66,
-          retirementYear: AS_OF.getFullYear(),
+          withdrawalsStartYear: AS_OF.getFullYear(),
         });
         return {
           ...base,
@@ -202,9 +202,9 @@ describe("engine invariants", () => {
               enableRothConversions: true,
               rothConversionTarget: 0.22,
               taxBrackets: [
-                { threshold: 0, baseWithholding: 0, rate: 0.1 },
-                { threshold: 23200, baseWithholding: 2320, rate: 0.12 },
-                { threshold: 94300, baseWithholding: 10852, rate: 0.22 },
+                { threshold: 0, baseTax: 0, rate: 0.1 },
+                { threshold: 23200, baseTax: 2320, rate: 0.12 },
+                { threshold: 94300, baseTax: 10852, rate: 0.22 },
               ],
               grossUpForTaxes: true,
               taxMultiplier: 1.0,
@@ -231,29 +231,6 @@ describe("engine invariants", () => {
               lumpSums: [{ amount: 50000, targetAccount: "brokerage" }],
             },
           ] satisfies ProjectionInput["decumulationOverrides"],
-        });
-      });
-
-      it("without contribution specs, brokerage contributions keep their basis", () => {
-        const base = savingInput();
-        noBasisDrift({
-          ...base,
-          contributionSpecs: undefined,
-          individualAccounts: base.individualAccounts.map((ia) =>
-            ia.category === "brokerage"
-              ? { ...ia, startingBasis: ia.startingBalance }
-              : ia,
-          ),
-          accumulationDefaults: {
-            ...base.accumulationDefaults,
-            accountSplits: {
-              "401k": 0.5,
-              "403b": 0,
-              hsa: 0,
-              ira: 0,
-              brokerage: 0.5,
-            },
-          },
         });
       });
 
@@ -302,7 +279,7 @@ describe("engine invariants", () => {
       ): ProjectionInput => {
         const base = makeFixture({
           currentAge: 75,
-          retirementYear: AS_OF.getFullYear() - 10,
+          withdrawalsStartYear: AS_OF.getFullYear() - 10,
           projectionEndYear: AS_OF.getFullYear() + 3,
           birthYear: 1950,
           currentSalary: 0,

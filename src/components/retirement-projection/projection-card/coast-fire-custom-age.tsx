@@ -1,4 +1,5 @@
 /** The "At an age I pick" age check: an age box and its pass/fail result. */
+import { Button } from "@/components/ui/button";
 import { formatSuccessPercent } from "@/lib/utils/format";
 import type { ProjectionState } from "../projection-table-types";
 
@@ -56,14 +57,15 @@ export function CoastFireCustomAge({
         onBlur={commitDraft}
         className="w-16 rounded border px-1.5 py-0.5 text-sm tabular-nums"
       />
-      <button
+      <Button
         type="button"
+        variant="secondary"
+        size="sm"
         onClick={() => checkCoastFireCustomAge(commitDraft())}
         disabled={coastFireProbeLoading}
-        className="text-label border-subtle text-muted hover:bg-surface-primary/80 rounded-md border px-2.5 py-1 font-semibold shadow-sm transition-colors disabled:opacity-50"
       >
         {coastFireProbeLoading ? "Checking…" : "Check this age"}
-      </button>
+      </Button>
       {coastFireProbeError && (
         <span className="text-caption text-red-700">{coastFireProbeError}</span>
       )}

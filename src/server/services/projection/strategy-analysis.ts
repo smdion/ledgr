@@ -222,12 +222,16 @@ export async function analyzeStrategy(
       diagnosis: null as string | null,
       strategyLabel: "",
     };
-  const { growthModel } = payload;
-  const run = { data, simpleTaxMode: payload.simpleTaxMode };
-  const { settings, distributionTaxRates, baseEngineInput, perPersonSettings } =
-    payload;
-  const onSimulationReturns = (plan: typeof payload) =>
-    simulationEngineInput(ctx.db, plan.baseEngineInput, plan.growthModel.mix);
+  const { baseEngineInput, plan } = payload;
+  const { settings, distributionTaxRates, growthModel } = plan;
+  const { perPersonSettings } = payload.household;
+  const run = { data, simpleTaxMode: payload.accounts.simpleTaxMode };
+  const onSimulationReturns = (built: typeof payload) =>
+    simulationEngineInput(
+      ctx.db,
+      built.baseEngineInput,
+      built.plan.growthModel.mix,
+    );
 
   const notConfigured = payload.notConfigured ?? growthModel.notConfigured;
   if (notConfigured)
@@ -250,7 +254,7 @@ export async function analyzeStrategy(
     // buildDecumulationDefaults already resolves the active strategy and its
     // params, so no override is needed (unlike computeStrategyComparison).
     decumulationDefaults: buildDecumulationDefaults(
-      { ...settings, fiRate: payload.fiRate },
+      { ...settings, fiRate: plan.fiRate },
       distributionTaxRates,
     ),
   };
@@ -315,12 +319,8 @@ export async function analyzeStrategy(
     });
   }
 
-  // Baseline for the lever's `currentValue` and its delta below, not the possibly
-  // stale household scalar (see resolveSsStartAgeBaseline).
-  const ssStartAgeBaseline = resolveSsStartAgeBaseline(
-    perPersonSettings,
-    baseEngineInput.ssStartAge,
-  );
+  // Baseline for the lever's `currentValue` and its delta below.
+  const ssStartAgeBaseline = resolveSsStartAgeBaseline(perPersonSettings);
 
   // Universal levers
   const universalLevers: {
@@ -427,7 +427,7 @@ export async function analyzeStrategy(
           retirementAgeDelta: rounded - lever.currentValue,
         });
         if (!shifted) continue;
-        runsOn = shifted.growthModel;
+        runsOn = shifted.plan.growthModel;
         variantInput = {
           ...variantInput,
           ...(await onSimulationReturns(shifted)),
@@ -437,20 +437,14 @@ export async function analyzeStrategy(
         };
       } else if (lever.field === "ssStartAge") {
         // "Delay claiming by N years": shift every person's SS start age by the same
-        // delta from `ssStartAgeBaseline` (not the possibly stale scalar) and
-        // re-derive the benefit amounts.
-        const entries = buildSocialSecurityEntries(
-          perPersonSettings,
-          payload.filingStatus,
-          rounded - ssStartAgeBaseline,
-        );
-        // As the payload passes them: one person's as the household figure, more as entries.
+        // delta from `ssStartAgeBaseline` and re-derive the benefit amounts.
         variantInput = {
           ...variantInput,
-          ssStartAge: rounded,
-          ...(entries.length === 1
-            ? { socialSecurityAnnual: entries[0]!.annualAmount }
-            : { socialSecurityEntries: entries }),
+          socialSecurityEntries: buildSocialSecurityEntries(
+            perPersonSettings,
+            plan.filingStatus,
+            rounded - ssStartAgeBaseline,
+          ),
         };
       }
     }

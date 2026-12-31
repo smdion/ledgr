@@ -130,14 +130,14 @@ describe("answer key: year 0 read by later years as a whole tax year (decision D
   const OCTOBER = new Date(2026, 9, 1);
   const BO_IRA = () => [acct("Bo IRA", "ira", 2_000_000, 2)];
   const noTax = taxRates({
-    taxBrackets: [{ threshold: 0, baseWithholding: 0, rate: 0 }],
+    taxBrackets: [{ threshold: 0, baseTax: 0, rate: 0 }],
     standardDeduction: undefined,
   });
   /** A flat 10% with no deduction but the senior one: 6,000 a person 65+,
    *  less 6% of MAGI over 150,000 (MFJ), through 2028. */
   const tenPercent = (changes: Parameters<typeof taxRates>[0] = {}) =>
     taxRates({
-      taxBrackets: [{ threshold: 0, baseWithholding: 0, rate: 0.1 }],
+      taxBrackets: [{ threshold: 0, baseTax: 0, rate: 0.1 }],
       standardDeduction: 0,
       additionalStdDeduction65PerSenior: 0,
       obbbaSeniorDeductionPerPerson: 6_000,
@@ -202,7 +202,7 @@ describe("answer key: year 0 read by later years as a whole tax year (decision D
     const ys = years(
       {
         ...WORKING,
-        retirementYear: 2028,
+        withdrawalsStartYear: 2028,
         decumulationAnnualExpenses: 180_000,
         annualExpenses: 180_000,
         asOfDate: OCTOBER,
@@ -260,8 +260,8 @@ describe("answer key: year 0 read by later years as a whole tax year (decision D
   // is 12,000 − 12% × 68,000 = 3,840, so its draw is (45,000 − 384) ÷ 0.9 =
   // 49,573.33, a rate of 198,293.33, and the room is 19,706.67 (the months
   // left's 49,573.33 would leave 168,426.67, and 2028 would read more than
-  // 218,000). 2028 reads 218,000: no tier, 0.
-  it("engine/D2-retired-conversion-cap [RET-16] year 0's conversion stops at the cliff its whole year meets: 19,706.67; 2028 pays 0", () => {
+  // 218,000): 19,706 in whole dollars. 2028 reads 217,999.33: no tier, 0.
+  it("engine/D2-retired-conversion-cap [RET-16] year 0's conversion stops at the cliff its whole year meets: 19,706; 2028 pays 0", () => {
     const ys = years(
       {
         decumulationAnnualExpenses: 180_000,
@@ -274,8 +274,8 @@ describe("answer key: year 0 read by later years as a whole tax year (decision D
       ],
       tenPercent({
         taxBrackets: [
-          { threshold: 0, baseWithholding: 0, rate: 0.1 },
-          { threshold: 1_000_000, baseWithholding: 100_000, rate: 0.3 },
+          { threshold: 0, baseTax: 0, rate: 0.1 },
+          { threshold: 1_000_000, baseTax: 100_000, rate: 0.3 },
         ],
         enableRothConversions: true,
         rothConversionTarget: 0.1,
@@ -286,7 +286,7 @@ describe("answer key: year 0 read by later years as a whole tax year (decision D
         converted: retiredRow(ys, 2026).rothConversionAmount,
         y2: retiredRow(ys, 2028).irmaaCost,
       },
-      { converted: 19_706.67, y2: 0 },
+      { converted: 19_706, y2: 0 },
       0.02,
     );
   });
@@ -317,7 +317,7 @@ describe("answer key: year 0 read by later years as a whole tax year (decision D
     const ys = years(
       {
         ...WORKING,
-        retirementYear: 2027,
+        withdrawalsStartYear: 2027,
         decumulationAnnualExpenses: 40_000,
         ...work,
       },
@@ -384,7 +384,7 @@ describe("answer key: year 0 read by later years as a whole tax year (decision D
     const ys = years(
       {
         ...WORKING,
-        retirementYear: 2027,
+        withdrawalsStartYear: 2027,
         decumulationAnnualExpenses: 180_000,
         annualExpenses: 180_000,
         asOfDate,

@@ -15,6 +15,7 @@ import { noteTexts } from "../../helpers/note-texts";
 import {
   bands,
   IRA,
+  putIn,
   retiredRow,
   taxRates,
   WORKING,
@@ -31,7 +32,7 @@ describe("answer key: retiring this year with no earner (EN3)", () => {
   // 1,000,000 ÷ 24.1 = 41,493.78 (Pub 590-B Table II, owner 78, spouse 65).
   it("engine/EN3 [ENG-04] year 0 with nobody paid is a retirement year: 33,333.33 spent, a 41,666.66 draw, the RMD 41,493.78, tax 8,333.33", () => {
     const y0 = retiredRow(
-      years({ decumulationAnnualExpenses: 40_000, retirementYear: 2026 }),
+      years({ decumulationAnnualExpenses: 40_000, withdrawalsStartYear: 2026 }),
       2026,
     );
     cents(
@@ -52,7 +53,7 @@ describe("answer key: retiring this year with no earner (EN3)", () => {
     const warned = (overrides: Parameters<typeof household>[1]) =>
       noteTexts(
         calculateProjection(
-          household(IRA(), { retirementYear: 2026, ...overrides }),
+          household(IRA(), { withdrawalsStartYear: 2026, ...overrides }),
         ).warnings,
       ).some((w) => w.includes("entire projection"));
     expect(warned({})).toBe(true);
@@ -75,7 +76,7 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
       {
         ...WORKING,
         currentSalary: 120_000,
-        retirementYear: 2026,
+        withdrawalsStartYear: 2026,
         decumulationAnnualExpenses: 40_000,
         retirementYearWorkMonths: { 1: 4 },
         ...overrides,
@@ -133,7 +134,8 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
         {
           ...WORKING,
           currentSalary: 120_000,
-          retirementYear: 2026,
+          salaryPersonId: 2,
+          withdrawalsStartYear: 2026,
           decumulationAnnualExpenses: 40_000,
           retirementYearWorkMonths: { 2: 4 },
           contributionSpecs: [
@@ -146,7 +148,6 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
               baseAnnual: 20_000,
               taxTreatment: "pre_tax",
               personId: 2,
-              allocationPriority: 0,
               contributionScaling: "fixed_amount",
               contributionAccountId: 7,
               account: paysInto(bo401k),
@@ -165,12 +166,9 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
       2026,
     );
   };
+
   it("engine/Y0-split-saving [ENG-04] 4 work months put in 6,666.67, matched 4,000", () => {
-    const y = savingYear();
-    cents(y.workContributions ?? { employee: 0, employer: 0 }, {
-      employee: 6_666.67,
-      employer: 4_000,
-    });
+    cents(putIn(savingYear()), { employee: 6_666.67, employer: 4_000 });
   });
 
   // The row records the work months' saving as a working year's row does:
@@ -215,7 +213,8 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
         {
           ...WORKING,
           currentSalary: 120_000,
-          retirementYear: 2026,
+          salaryPersonId: 2,
+          withdrawalsStartYear: 2026,
           decumulationAnnualExpenses: 40_000,
           retirementYearWorkMonths: { 2: 4 },
           contributionSpecs: [
@@ -228,7 +227,6 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
               baseAnnual: 12_000,
               taxTreatment: "after_tax",
               personId: 2,
-              allocationPriority: 0,
               contributionScaling: "fixed_amount",
               parentCategory: "Portfolio",
               retirementBehavior: "continues_after_retirement",
@@ -244,15 +242,11 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
     const slice = y.sliceTotals.find((s) => s.category === "brokerage");
     cents(
       {
-        saved: y.workContributions?.employee ?? 0,
-        reported: y.brokerageContribution,
         contribution: slice?.contribution ?? 0,
         intentional: slice?.intentionalContribution ?? 0,
         balance: slice?.balance ?? 0,
       },
       {
-        saved: 4_000,
-        reported: 6_000,
         contribution: 10_000,
         intentional: 10_000,
         balance: 4_000,
@@ -273,14 +267,14 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
       {
         ...WORKING,
         currentSalary: 290_000,
-        retirementYear: 2026,
+        withdrawalsStartYear: 2026,
         decumulationAnnualExpenses: 0,
         asOfDate: new Date(2026, 9, 1),
         retirementYearWorkMonths: { 1: 2 },
       },
       [acct("Bo IRA", "ira", 2_000_000, 2)],
       taxRates({
-        taxBrackets: [{ threshold: 0, baseWithholding: 0, rate: 0 }],
+        taxBrackets: [{ threshold: 0, baseTax: 0, rate: 0 }],
         standardDeduction: undefined,
       }),
     );
@@ -300,14 +294,14 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
         ...WORKING,
         currentSalary: 360_000,
         salaryByPerson: { 1: 240_000, 2: 120_000 },
-        retirementYear: 2026,
+        withdrawalsStartYear: 2026,
         decumulationAnnualExpenses: 0,
         asOfDate: new Date(2026, 3, 1),
         retirementYearWorkMonths: { 1: 8, 2: 3 },
       },
       [acct("Bo IRA", "ira", 2_000_000, 2)],
       taxRates({
-        taxBrackets: [{ threshold: 0, baseWithholding: 0, rate: 0 }],
+        taxBrackets: [{ threshold: 0, baseTax: 0, rate: 0 }],
         standardDeduction: undefined,
       }),
     );
@@ -327,7 +321,7 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
           {
             ...WORKING,
             currentSalary: 300_000,
-            retirementYear: 2026,
+            withdrawalsStartYear: 2026,
             decumulationAnnualExpenses: 0,
             asOfDate: new Date(2026, 3, 1),
             retirementYearWorkMonths: { 1: months },
@@ -336,7 +330,7 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
           },
           [acct("Bo IRA", "ira", 2_000_000, 2)],
           taxRates({
-            taxBrackets: [{ threshold: 0, baseWithholding: 0, rate: 0 }],
+            taxBrackets: [{ threshold: 0, baseTax: 0, rate: 0 }],
             standardDeduction: undefined,
           }),
         ),

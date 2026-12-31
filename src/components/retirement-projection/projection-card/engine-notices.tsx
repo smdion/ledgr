@@ -1,5 +1,6 @@
 import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
 import { Callout } from "@/components/ui/callout";
+import { TextAction } from "@/components/ui/text-action";
 import type { ProjectionState } from "../projection-table-types";
 export function EngineNotices({
   engineQuery,
@@ -38,12 +39,9 @@ export function SimulationOffNotice({
           <span className="text-muted text-xs">
             The Simulation does not run by itself — chart bands unavailable.
           </span>
-          <button
-            onClick={() => runMonteCarlo()}
-            className="text-xs font-medium text-blue-500 hover:text-blue-400"
-          >
+          <TextAction tone="link" onClick={() => runMonteCarlo()}>
             Run Simulation
-          </button>
+          </TextAction>
         </div>
       )}
     </>

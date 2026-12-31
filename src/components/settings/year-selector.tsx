@@ -30,7 +30,7 @@ export function YearSelector({
   return (
     <div className="flex items-center gap-2">
       <Tabs
-        look="chip"
+        look="tray"
         ariaLabel={ariaLabel}
         value={activeYear}
         onChange={onSelectYear}
@@ -40,14 +40,7 @@ export function YearSelector({
             <>
               {year}
               {coverage?.[year] && (
-                <span
-                  className={
-                    year === activeYear ? "text-blue-100" : "text-faint"
-                  }
-                >
-                  {" "}
-                  · {coverage[year]}
-                </span>
+                <span className="text-faint"> · {coverage[year]}</span>
               )}
             </>
           ),

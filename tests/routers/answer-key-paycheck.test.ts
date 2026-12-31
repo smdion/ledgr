@@ -47,7 +47,7 @@ import {
   seedPerson,
 } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
-import { withheldThroughPeriod } from "@/lib/pure/paycheck/year-schedule";
+import { householdWithheldSoFar } from "@/lib/pure/paycheck/year-schedule";
 import { yearTotals } from "@/lib/pure/paycheck/year-totals";
 import { cents } from "../fixtures/answer-key";
 import { paycheckRouter } from "@/server/routers/paycheck";
@@ -376,9 +376,9 @@ describe("paycheck/N2: the Year-end estimate", () => {
   // 215,176.80.
   const s = household({ job: { ...MONTHLY, annualSalary: "300000" } });
   it("paycheck/N2 [PAY-24] the Year-end estimate charges Additional Medicare", () => {
-    const b = s().blendedAnnual;
+    const b = s().years!.blended;
     cents(
-      { medicare: b.ficaMedicare, net: b.netPay },
+      { medicare: b.ficaMedicare, net: b.net },
       { medicare: 5_250, net: 215_176.8 },
     );
   });
@@ -641,8 +641,7 @@ describe("paycheck/Y1, Y2: year to date", () => {
     now: "2026-07-02T12:00:00Z",
   });
   it("paycheck/Y2 [PAY-20] withheld so far includes the bonus check's withholding", () => {
-    const pc = y2().paycheck;
-    cents(withheldThroughPeriod(pc.yearSchedule, pc.periodsElapsedYtd), {
+    cents(householdWithheldSoFar([y2()]), {
       federal: 8_785.02,
       fica: 4_589.99,
     });

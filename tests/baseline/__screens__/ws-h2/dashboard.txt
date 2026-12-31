@@ -14,11 +14,11 @@ $72,000.00
 Projected (salary + bonus)
 Taylor
 $72,000.00
-Net annual (after tax + deductions)$52,125.60
+Net annual (after tax + deductions)$55,621.92
 Per-period take-home$2,317.58
 Income for the Roth IRA limit (MAGI, est.)Direct OK$61,547.00
-Taxes (annual)$9,421.32
-Federal $4,133.64 · FICA $5,287.686.7% effective?· 12.0% marginal?
+Taxes (annual)$9,898.08
+Federal $4,610.40 · FICA $5,287.687.0% effective?· 12.0% marginal?
 Financial Checkup?
 2/6 on track
 4 recommendations →
@@ -34,21 +34,21 @@ incl. match
 Wealth Score?
 Below average
 FI Progress?
-Not reached in projection
+8% there
 Not reached in the projection
 Estimates from the figures and assumptions you entered. Not financial, tax or legal advice.
 Savings Goals
 Monthly pool$0.00/mo
 Budget & Spending?
-1 of 1 meet Ramsey's range · Household budget · full-year view
+1 of 1 meet Ramsey's range · Household budget · a full year at today's rate
 $3,650.00/monthEssential $3,400.00 · Discretionary $250.00
 % of:
-Net ($52,125.60)
+Net ($55,621.92)
 Gross ($72,000.00)
 0%20%40%60%
-Food15% ($7,800.00) / 5%-15%
-Not sorted yet69% ($36,000.00)
-Unallocated16% ($8,325.60)
+Food14% ($7,800.00) / 5%-15%
+Not sorted yet65% ($36,000.00)
+Unallocated21% ($11,821.92)
 Total: 100% of net
 On target Below Above Target?
 Contributions
@@ -75,7 +75,7 @@ Years to retirement27 yrs (2026 → 2053)
 Retirement accounts$85,000.00
 Pre-tax$85,000.00
 Contributions$3,600.00/yr
-Tax-advantaged room$20,900.00/yr
+Tax-advantaged room left this year$16,927.00
 Retirement budget$43,800.00/yr
 First-year withdrawal?$45,792.15/yr(Spending Decline, varies)
 Coast FIRE?Fixed-return plan: 2030 (Taylor 42)(simulated: not run yet)

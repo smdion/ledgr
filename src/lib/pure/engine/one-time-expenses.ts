@@ -1,14 +1,11 @@
 /** One-time expenses: after-tax money a year pays once from retirement money, drawn beside its
- *  spending and RMDs (a working year: gap-year-draw.ts; a retirement year: expense-need.ts). The
- *  run lists one dated outside the projection as uncharged. */
+ *  spending and RMDs (a working year: gap-year-draw.ts; a retirement year: expense-need.ts). One
+ *  dated outside the projection is never charged. */
 import { roundToCents, sumBy } from "../../utils/math";
 import { RESIDUAL_TOLERANCE } from "./gross-up-search";
-import type { EngineYearProjection, ProjectionInput } from "./types";
+import type { ProjectionInput } from "./types";
 import type { DrawIncome, SolverFigures } from "./types/withdrawal-solver";
-import type {
-  OneTimeExpenseDraw,
-  UnchargedOneTimeExpense,
-} from "./types/year-overrides";
+import type { OneTimeExpenseDraw } from "./types/year-overrides";
 
 /** The expense's part of a year with none. */
 export const NO_EXPENSE: OneTimeExpenseDraw = {
@@ -73,15 +70,4 @@ export function oneTimeExpenseDraw(
     unmetNeed: roundToCents(expense - paid),
     fromSocialSecurity: 0,
   };
-}
-
-/** The one-time expenses no year charged: each is dated outside the projection. */
-export function unchargedOneTimeExpenses(
-  input: Pick<ProjectionInput, "oneTimeExpenses">,
-  years: readonly EngineYearProjection[],
-): UnchargedOneTimeExpense[] {
-  const projected = new Set(years.map((y) => y.year));
-  return (input.oneTimeExpenses ?? [])
-    .filter((e) => e.amount > 0 && !projected.has(e.year))
-    .map((e) => ({ ...e, reason: "outsideProjection" }));
 }

@@ -22,7 +22,6 @@ const ADMIN = {
     name: "Page vitals",
     email: "perf@local",
     role: "admin" as const,
-    permissions: [],
   },
   expires: "2099-12-31T23:59:59.999Z",
 };

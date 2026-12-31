@@ -11,6 +11,9 @@ import { acct, household } from "./two-person-household";
 import { paysInto } from "./engine-fixtures";
 import { withAccountId } from "./engine-input";
 
+/** Ann's 401(k), which only a test's own spec pays. */
+export const ANN_401K = paysInto(withAccountId(acct("Ann 401k", "401k", 0, 1)));
+
 /** Bo's 401(k), which Bo's 401(k) spec pays. */
 export const BO_401K = paysInto(withAccountId(acct("Bo 401k", "401k", 0, 2)));
 
@@ -58,11 +61,9 @@ export function twoEarners(
     {
       currentAge: 40,
       birthYear: 1986,
-      retirementYear: 2046,
+      withdrawalsStartYear: 2046,
       projectionEndYear: 2048,
       returnRates,
-      currentSalary: 150000,
-      salaryGrowthRate: 0.03,
       salaryByPerson: { 1: 90000, 2: 60000 },
       salaryGrowthRateByPerson: { 1: 0.1, 2: 0 },
       employerMatchRateByCategory: {

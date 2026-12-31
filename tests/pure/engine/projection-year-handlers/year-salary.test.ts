@@ -10,9 +10,8 @@ import { household } from "../../fixtures/two-person-household";
 import { planJobs } from "../../fixtures/plan-jobs";
 
 const ctx = (
-  perPerson: boolean,
+  twoEarners: boolean,
   more: {
-    salaryOverrideMap?: Map<number, number>;
     perPersonSalaryOverrides?: Map<number, Map<number, number>>;
     salaryCap?: number | null;
     rate?: number | null;
@@ -23,22 +22,22 @@ const ctx = (
 ) => ({
   input: household([], {
     salaryCap: more.salaryCap ?? null,
+    salaryByPerson: twoEarners ? { 1: 60_000, 2: 40_000 } : { 1: 100_000 },
+    // Everyone's raise, but for those with their own.
+    salaryGrowthRate: more.rate === undefined ? 0.1 : more.rate,
     salaryGrowthRateByPerson: more.rateByPerson,
   }),
-  jobs: perPerson
+  jobs: twoEarners
     ? planJobs({ 1: { pay: 60_000 }, 2: { pay: 40_000 } })
     : planJobs({ 1: { pay: 100_000 } }),
-  salaryGrowthRate: more.rate === undefined ? 0.1 : more.rate,
   inflation: buildInflationPath({
     inflationRate: 0.03,
     postRetirementRaise: undefined,
     baseYear: 2026,
     shocks: more.shocks,
   }),
-  salaryOverrideMap: more.salaryOverrideMap ?? new Map<number, number>(),
   perPersonSalaryOverrides:
     more.perPersonSalaryOverrides ?? new Map<number, Map<number, number>>(),
-  hasPerPersonSalary: perPerson,
 });
 
 describe("projectPay", () => {
@@ -60,9 +59,11 @@ describe("projectPay", () => {
   });
 
   it("a year's change is kept beside the job's own pay, floored at $0", () => {
-    const c = ctx(false, { salaryOverrideMap: new Map([[2026, -5]]) });
+    const c = ctx(false, {
+      perPersonSalaryOverrides: new Map([[2026, new Map([[1, -5]])]]),
+    });
     const pay = projectPay(c, startingPay(c), 2026, 0);
-    expect(pay.typed.get(null)).toBe(0);
+    expect(pay.typed.get(1)).toBe(0);
     expect(pay.byJob).toEqual([100_000]);
   });
 
@@ -127,11 +128,11 @@ describe("projectPay", () => {
     const c = ctx(false, {
       rate: null,
       salaryCap: 82_000,
-      salaryOverrideMap: new Map([[2027, 80_000]]),
+      perPersonSalaryOverrides: new Map([[2027, new Map([[1, 80_000]])]]),
     });
     const y1 = projectPay(c, startingPay(c), 2027, 1);
-    expect(y1.typed.get(null)).toBe(80_000);
+    expect(y1.typed.get(1)).toBe(80_000);
     // 80,000 × 1.03; the cap is 82,000 × 1.03² by then.
-    expect(projectPay(c, y1, 2028, 2).typed.get(null)).toBeCloseTo(82_400, 6);
+    expect(projectPay(c, y1, 2028, 2).typed.get(1)).toBeCloseTo(82_400, 6);
   });
 });

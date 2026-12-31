@@ -1,6 +1,6 @@
 /**
  * Sync rules for budget-API account mappings: typed ID fields derived from the `localId` prefix,
- * allowed directions, and double-pulled targets. Typed fields are canonical; every write path runs
+ * the direction a link goes, and double-pulled targets. Typed fields are canonical; every write path runs
  * mappings through `mappingWithTypedIds()`, leaving `localId` a UI select value.
  */
 
@@ -78,9 +78,8 @@ export function mappingWithTypedIds<M extends MappingFields>(
   return mapping;
 }
 
-/** Targets that only take a pulled balance: the Cash and Credit Card
- *  pseudo-accounts and debts (Ledgr has no figure of its own to push). */
-export function isPullOnlyLocalId(localId: string): boolean {
+/** Cash, Credit Card or a debt: any budget account can feed one, on-budget accounts included. */
+export function isCashOrDebtLocalId(localId: string): boolean {
   return (
     localId === "cash" ||
     localId === "creditCard" ||
@@ -88,26 +87,27 @@ export function isPullOnlyLocalId(localId: string): boolean {
   );
 }
 
-export type SyncDirection = ApiSyncDirection;
-
-/**
- * Allowed sync directions per target: cash, credit card and debts pull only; Portfolio
- * (`performance:`) push only, since a pull would double-count it as an asset; everything else any.
- */
-export function allowedDirectionsForLocalId(localId: string): SyncDirection[] {
-  if (isPullOnlyLocalId(localId)) return ["pull"];
-  if (localId.startsWith(PERFORMANCE_PREFIX)) return ["push"];
-  return ["pull", "push", "both"];
+/** The one way a link goes: an investment account sends its balance to the budget app
+ *  (`isPushedMapping`), everything else reads the budget app's. */
+export function linkDirection(
+  m: Pick<MappingFields, "localId" | "performanceAccountId">,
+): "push" | "pull" {
+  return m.performanceAccountId != null ||
+    m.localId?.startsWith(PERFORMANCE_PREFIX)
+    ? "push"
+    : "pull";
 }
 
-/** Same rule for a stored mapping, also honouring its typed ID fields so a
- *  mapping missing its `localId` breadcrumb can't slip past. */
-export function allowedDirectionsForMapping<M extends MappingFields>(
-  m: M,
-): SyncDirection[] {
-  if (m.performanceAccountId != null) return ["push"];
-  if (m.debtId != null) return ["pull"];
-  return allowedDirectionsForLocalId(m.localId ?? "");
+/** Whether a save takes the mapping's direction: `linkDirection`'s, or any on an asset or a home,
+ *  where older versions saved "push" and "both". Those stay as saved until the bridge release. */
+export function takesDirection<M extends MappingFields>(m: M): boolean {
+  const direction = linkDirection(m);
+  if (m.syncDirection === direction) return true;
+  return (
+    direction === "pull" &&
+    m.debtId == null &&
+    !isCashOrDebtLocalId(m.localId ?? "")
+  );
 }
 
 /** Pulls the balance into Ledgr (pull or both). */
@@ -140,10 +140,25 @@ export function accountsCountedAs<M extends MappingFields>(
 
 const CASH_TYPES = new Set(["checking", "savings", "cash"]);
 
-/** Does the account count as cash when none is linked to Cash? A closed one matches too, so a
- *  caller that means today's cash drops it. */
-export const isCashAccount = (a: { onBudget: boolean; type: string }) =>
-  a.onBudget && CASH_TYPES.has(a.type);
+/** The budget accounts that hold the household's cash: those linked to Cash, else every open
+ *  on-budget checking, savings or cash account. `withClosed` adds the ones closed since, for a
+ *  past day's cash; with none open today there is still no cash account. */
+export function cashAccountIds<M extends MappingFields>(
+  mappings: readonly M[],
+  accounts: readonly {
+    id: string;
+    type: string;
+    onBudget: boolean;
+    closed: boolean;
+  }[],
+  { withClosed = false } = {},
+): string[] {
+  const linked = accountsCountedAs(mappings, "cash");
+  if (linked.length > 0) return linked;
+  const detected = accounts.filter((a) => a.onBudget && CASH_TYPES.has(a.type));
+  const open = detected.filter((a) => !a.closed);
+  return (withClosed && open.length > 0 ? detected : open).map((a) => a.id);
+}
 
 /** A snapshot sends its balance: a push or both link to a portfolio account. */
 export function isPushedMapping<M extends MappingFields>(m: M): boolean {

@@ -12,7 +12,10 @@ import { ProjectionSlidePanels } from "./projection-card/slide-panels";
 import { useProjectionReport } from "./projection-card/use-projection-report";
 import { ReportControls } from "./projection-card/report-controls";
 import { ProjectionResults } from "./projection-card/projection-results";
+import type { SavedPicks } from "./projection-card/showing-line";
 import { TableArea } from "./projection-card/table-area";
+import { useViewChoice } from "@/lib/hooks/use-view-choice";
+import { SK_RETIREMENT_ADJUST_OPEN } from "@/lib/constants/settings-keys";
 import { useProjectionState } from "./use-projection-state";
 import type { EngineContributionRate } from "./use-projection-state.types";
 
@@ -32,8 +35,10 @@ type ProjectionCardProps = {
   /** The page's Dollars choice, shared with its other tabs. */
   dollarMode: DollarBasis;
   onDollarModeChange: (mode: DollarBasis) => void;
-  /** The Profile panel, placed under the headline cards. */
-  profile?: ReactNode;
+  /** The Portfolio Snapshot picker and the Profile panel, placed in Adjust. */
+  savedSettings?: ReactNode;
+  /** What those are set to, for the line beside the Adjust button. */
+  savedPicks?: SavedPicks;
 };
 
 export function ProjectionCard(props: ProjectionCardProps) {
@@ -76,6 +81,10 @@ export function ProjectionCard(props: ProjectionCardProps) {
     accumulationExpenseOverride,
   } = props;
   const report = useProjectionReport(state);
+  const [adjustOpen, setAdjustOpen] = useViewChoice<boolean>(
+    SK_RETIREMENT_ADJUST_OPEN,
+    false,
+  );
 
   return (
     <>
@@ -93,7 +102,10 @@ export function ProjectionCard(props: ProjectionCardProps) {
             people={people}
             dollarMode={dollarMode}
             setDollarMode={setDollarMode}
-            profile={props.profile}
+            savedSettings={props.savedSettings}
+            savedPicks={props.savedPicks}
+            adjustOpen={adjustOpen}
+            onToggleAdjust={() => setAdjustOpen(!adjustOpen)}
           />
 
           {/* LOADER — full skeleton card during engine loading / action state;

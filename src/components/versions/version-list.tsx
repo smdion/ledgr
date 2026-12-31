@@ -22,7 +22,7 @@ function formatBytes(bytes: number | null): string {
 }
 
 type VersionListProps = {
-  /** The `version` permission: Preview, Restore and Delete are versionProcedures. */
+  /** An admin, who can also preview, restore and delete. */
   canManage: boolean;
   /** The version whose preview is open. */
   previewVersionId: number | null;
@@ -117,13 +117,13 @@ export function VersionList({
                       {v.versionType}
                     </span>
                   </td>
-                  <td className="text-muted px-3 py-2 text-right font-mono">
+                  <td className="text-muted px-3 py-2 text-right tabular-nums">
                     {v.tableCount}
                   </td>
-                  <td className="text-muted px-3 py-2 text-right font-mono">
+                  <td className="text-muted px-3 py-2 text-right tabular-nums">
                     {v.totalRows.toLocaleString()}
                   </td>
-                  <td className="text-muted px-3 py-2 text-right font-mono">
+                  <td className="text-muted px-3 py-2 text-right tabular-nums">
                     {formatBytes(v.sizeEstimateBytes)}
                   </td>
                   <td className="text-muted px-3 py-2 whitespace-nowrap">
@@ -133,24 +133,26 @@ export function VersionList({
                   {canManage && (
                     <td className="px-3 py-2 text-right">
                       <div className="flex items-center justify-end gap-1">
-                        <button
+                        <Button
+                          variant="ghost"
+                          size="xs"
                           onClick={() =>
                             setPreviewVersionId(
                               previewVersionId === v.id ? null : v.id,
                             )
                           }
-                          className="rounded px-1.5 py-0.5 text-xs text-blue-600 hover:bg-blue-50 hover:text-blue-700"
                         >
                           {previewVersionId === v.id ? "Close" : "Preview"}
-                        </button>
-                        <button
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="xs"
                           onClick={() =>
                             setRestoreTarget({ id: v.id, name: v.name })
                           }
-                          className="rounded px-1.5 py-0.5 text-xs text-amber-600 hover:bg-amber-50 hover:text-amber-700"
                         >
                           Restore
-                        </button>
+                        </Button>
                         <Button
                           variant="danger-ghost"
                           size="xs"

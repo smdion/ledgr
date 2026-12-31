@@ -38,7 +38,7 @@ import {
   glidePathFromRows,
 } from "@/lib/pure/simulation/stock-share";
 import { firstRow } from "@/lib/utils/first-row";
-import { lockedRow, lockReturnRates } from "@/server/data/lock-row";
+import { lockedRow } from "@/server/data/lock-row";
 import type { RequestScope } from "@/server/data/request-scope";
 import { profilePlanAges } from "@/server/services/profiles/plan-ages";
 import { planWithdrawalsStartAge } from "@/lib/pure/household/household-timeline";
@@ -397,7 +397,6 @@ export async function saveTypedRates(
   if (missing) throw new TRPCError({ code: "BAD_REQUEST", message: missing });
   await ctx.db.transaction(async (tx) => {
     const t = schema.returnRateTable;
-    await lockReturnRates(tx);
     await lockedProfile(tx, id);
     checkRevision(input.expectedRevision, revisionOf(await listTypedRates(tx)));
     await tx.delete(t);

@@ -293,32 +293,6 @@ export function capContributionsByLimitGroup(
   return { byRow: out, groupLimits };
 }
 
-/**
- * Each limit group's household limit from who holds which account — the
- * same pass with no money in it (for a household-limit total, or a
- * projection that routes a household total rather than per-account specs).
- */
-export function accountGroupLimits(
-  accounts: readonly {
-    personId: number | null;
-    accountType: string;
-    hsaCoverageType: string | null;
-    account?: number | null;
-  }[],
-  ctx: CapContext,
-): Map<string, number> {
-  return capContributionsByLimitGroup(
-    accounts.map((a, i) => ({
-      ...a,
-      id: i,
-      employeeAnnual: 0,
-      employerAnnual: 0,
-      reducesCompensation: false,
-    })),
-    ctx,
-  ).groupLimits;
-}
-
 /** Rows that went through the IRS-limit cap pass. The builders that turn contribution rows into
  *  yearly figures take only these, so the compiler finds any set of rows that skipped the pass. */
 export type CapPassed = RowRoom & {

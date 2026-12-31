@@ -12,7 +12,19 @@ import { sizeYearContributions } from "./year-contributions";
 import { runWorkingYearFlows } from "./working-year-flows";
 import { closeYearAccounts } from "./year-end-accounts";
 import { salaryByPersonOf } from "./salary-by-person";
-import { rowLimitGrowth } from "../contribution-projection";
+import { asConfigured, rowLimitGrowth } from "../contribution-projection";
+import { isRetirementMoney } from "../../../config/account-types";
+
+/** Whether `specs` hold retirement money the household entered, before any limit cuts it. An
+ *  Auto Maximize row is one, whatever its amount. */
+const retirementContributionEntered = (
+  specs: ProjectionLoopState["contributionSpecs"],
+): boolean =>
+  (specs ?? []).some(
+    (spec) =>
+      isRetirementMoney(spec.parentCategory) &&
+      (spec.maximize !== undefined || asConfigured(spec).value > 0),
+  );
 
 /**
  * Runs a single working year: mutates state in place and pushes the year's
@@ -31,17 +43,8 @@ export function runAccumulationYear(
     effectiveSalary: projectedSalary,
     effectiveSalaryByPerson: projectedSalaryByPerson,
   } = setup;
-  const {
-    input,
-    salaryOverrideMap,
-    perPersonSalaryOverrides,
-    indAccounts,
-    indKey,
-    indParentCat,
-    firstYearFraction,
-  } = ctx;
+  const { input, perPersonSalaryOverrides, firstYearFraction } = ctx;
   const { balances, accountBalance } = state;
-  const { indBalance, indBasis, brokBasis } = state;
 
   const config = accumulationYearConfig(ctx, state, year);
   const lgf = rowLimitGrowth(input, year); // dollar rows' growth with their limits
@@ -53,7 +56,6 @@ export function runAccumulationYear(
   });
   const { targetContribution, slots, routeWarnings, rateCeilingScale } = sized;
   const { totalEmployee, totalEmployer, totalRoth, totalTraditional } = sized;
-  const { overflow, totalTaxAdvSpace, rampAmount } = sized;
   const flows = runWorkingYearFlows(ctx, state, setup, {
     yearIndex,
     config,
@@ -62,23 +64,7 @@ export function runAccumulationYear(
   const { gapDraw, effectiveReturn, goalWithdrawals, brokerageWithdrawals } =
     flows;
   const { accountView, allAccountsBalance, retirementBalance } =
-    closeYearAccounts(
-      ctx,
-      indAccounts,
-      indKey,
-      indBalance,
-      indParentCat,
-      flows.individualContributions,
-      flows.individualMatch,
-      flows.individualGrowth,
-      flows.individualIntentional,
-      flows.individualOverflow,
-      flows.individualRamp,
-      indBasis,
-      brokBasis,
-      flows.gapRun,
-      balances,
-    );
+    closeYearAccounts(ctx, state, flows);
 
   const yearProjection: EngineAccumulationYear = {
     year,
@@ -86,14 +72,9 @@ export function runAccumulationYear(
     priceLevel: ctx.inflation.growth(yearIndex),
     phase: "accumulation",
     projectedSalary: roundToCents(projectedSalary),
-    projectedSalaryByPerson: salaryByPersonOf(
-      ctx,
-      projectedSalary,
-      projectedSalaryByPerson,
-    ),
+    projectedSalaryByPerson: salaryByPersonOf(projectedSalaryByPerson),
     projectedExpenses: roundToCents(state.projectedExpenses),
-    hasSalaryOverride:
-      salaryOverrideMap.has(year) || perPersonSalaryOverrides.has(year),
+    hasSalaryOverride: perPersonSalaryOverrides.has(year),
     ...setup.source,
     proRateFraction:
       yearIndex === 0 && firstYearFraction < 1 ? firstYearFraction : null,
@@ -105,13 +86,15 @@ export function runAccumulationYear(
     totalRoth,
     totalTraditional,
     rateCeilingScale,
-    overflowToBrokerage: overflow,
-    brokerageRampContribution: rampAmount,
-    totalTaxAdvSpace,
     brokerageGoalWithdrawals: goalWithdrawals,
     ...(brokerageWithdrawals.length > 0 ? { brokerageWithdrawals } : {}),
     ...(gapDraw ? { gapDraw } : {}),
     ...(setup.savingStopped ? { savingStopped: true as const } : {}),
+    ...(retirementContributionEntered(
+      setup.yearSpecs ?? state.contributionSpecs,
+    )
+      ? {}
+      : { noRetirementContribution: true as const }),
     ...(flows.gapRun.rmd ? { rmd: flows.gapRun.rmd } : {}),
     ...flows.gapRun.oneTime,
     retirementBalance,

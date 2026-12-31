@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { renderWithApp } from "../helpers/render-with-app";
 import { resetTrpcMock, setMutationResult, setQuery } from "./trpc-mock";
 
@@ -62,9 +68,9 @@ describe("Versions page: values a restore or import set to their default", () =>
     fireEvent.change(screen.getByPlaceholderText("Spring"), {
       target: { value: "Spring" },
     });
-    const confirm = screen
-      .getAllByRole("button", { name: "Restore" })
-      .find((b) => b.className.includes("bg-amber-600"))!;
+    const confirm = within(screen.getByRole("dialog")).getByRole("button", {
+      name: "Restore",
+    });
     await act(async () => fireEvent.click(confirm));
   }
 
@@ -74,7 +80,6 @@ describe("Versions page: values a restore or import set to their default", () =>
       restoredRows: 100,
       valueNotes: [note],
       linkNotes: [],
-      refusedAdminGroup: null,
     });
     await renderPage();
     await restore();
@@ -91,7 +96,6 @@ describe("Versions page: values a restore or import set to their default", () =>
       restoredRows: 100,
       valueNotes: [],
       linkNotes: [linkNote],
-      refusedAdminGroup: null,
     });
     await renderPage();
     await restore();
@@ -108,7 +112,6 @@ describe("Versions page: values a restore or import set to their default", () =>
       restoredRows: 100,
       valueNotes: [],
       linkNotes: [],
-      refusedAdminGroup: null,
     });
     await renderPage();
     expect(refresh).not.toHaveBeenCalled();
@@ -122,31 +125,12 @@ describe("Versions page: values a restore or import set to their default", () =>
       restoredRows: 100,
       valueNotes: [],
       linkNotes: [],
-      refusedAdminGroup: null,
     });
     await renderPage();
     await restore();
     expect(screen.queryByText(/set to their defaults/)).toBeNull();
     expect(screen.queryByText(/links were cleared/)).toBeNull();
-    expect(screen.queryByText(/group names/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Dismiss" })).toBeNull();
-  });
-
-  it("says when the group names were kept, and Dismiss clears it", async () => {
-    setMutationResult("version.restore", {
-      restoredTables: 80,
-      restoredRows: 100,
-      valueNotes: [],
-      linkNotes: [],
-      refusedAdminGroup: "old-admins",
-    });
-    await renderPage();
-    await restore();
-    expect((await screen.findByText(/group names/)).textContent).toBe(
-      "Your Authentik group names in Settings → Access Control were kept. The backup’s Admin group is “old-admins”, and Ledgr couldn’t confirm that you are in it, so using it could lock you out.",
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
-    expect(screen.queryByText(/group names/)).toBeNull();
   });
 
   it("lists an import's notes", async () => {
@@ -160,7 +144,6 @@ describe("Versions page: values a restore or import set to their default", () =>
           restoredRows: 100,
           valueNotes: [note],
           linkNotes: [linkNote],
-          refusedAdminGroup: null,
         }),
       }),
     );
@@ -172,9 +155,9 @@ describe("Versions page: values a restore or import set to their default", () =>
     fireEvent.change(screen.getByPlaceholderText("IMPORT"), {
       target: { value: "IMPORT" },
     });
-    const confirm = screen
-      .getAllByRole("button", { name: "Import" })
-      .find((b) => b.className.includes("bg-amber-600"))!;
+    const confirm = within(screen.getByRole("dialog")).getByRole("button", {
+      name: "Import",
+    });
     await act(async () => fireEvent.click(confirm));
     await waitFor(() =>
       expect(screen.getByText(/withdrawal strategy/).textContent).toBe(

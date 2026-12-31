@@ -1,7 +1,6 @@
 /**
  * Savings tracker: active goals' shares of the monthly savings pool (budget income minus
- * expenses), warning when allocations don't sum to 100%, and months of essential expenses covered
- * for the `isEmergencyFund` goal.
+ * expenses), warning when allocations don't sum to 100%.
  */
 import type { SavingsInput, SavingsResult } from "./savings.types";
 import { formatPercent } from "../../utils/format";
@@ -10,7 +9,7 @@ import { ALLOCATION_TOLERANCE } from "../../constants";
 
 export function calculateSavings(input: SavingsInput): SavingsResult {
   const warnings: string[] = [];
-  const { goals, monthlySavingsPool, essentialMonthlyExpenses } = input;
+  const { goals, monthlySavingsPool } = input;
 
   const activeGoals = goals.filter((g) => g.isActive);
   const totalSaved = roundToCents(sumBy(activeGoals, (g) => g.currentBalance));
@@ -26,13 +25,6 @@ export function calculateSavings(input: SavingsInput): SavingsResult {
       `Allocation percentages sum to ${formatPercent(totalAllocation, 1)}, expected 100%`,
     );
   }
-
-  // Emergency fund: how many months of essential expenses does the e-fund cover?
-  // Uses essentialMonthlyExpenses from the budget calculator (not total expenses).
-  const efundGoal = activeGoals.find((g) => g.isEmergencyFund);
-  const efundMonthsCovered = efundGoal
-    ? Number(safeDivide(efundGoal.currentBalance, essentialMonthlyExpenses))
-    : null;
 
   // Per-goal breakdown
   const goalResults = activeGoals.map((g) => {
@@ -52,7 +44,6 @@ export function calculateSavings(input: SavingsInput): SavingsResult {
   });
 
   return {
-    efundMonthsCovered,
     totalSaved,
     goals: goalResults,
     warnings,

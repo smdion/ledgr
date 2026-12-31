@@ -1,7 +1,7 @@
 "use client";
 
 import { trpc } from "@/lib/trpc";
-import { useUser, hasPermission, isAdmin } from "@/lib/context/user-context";
+import { useUser, isAdmin } from "@/lib/context/user-context";
 import { Callout } from "@/components/ui/callout";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -30,7 +30,6 @@ function SetUpEditor({
   writes: ReturnType<typeof useProfileGrowthWrites>;
   onCancel: () => void;
 }) {
-  const ratesEditable = isAdmin(useUser());
   const query = trpc.growthModel.get.useQuery({ retirementProfileId });
   if (queryPending(query))
     return (
@@ -48,7 +47,6 @@ function SetUpEditor({
       choice={choice}
       model={model}
       editable
-      ratesEditable={ratesEditable}
       pending={writes.pending}
       onCancel={onCancel}
       onSaveCustom={(rows) => writes.saveCustom(rows, model.revision)}
@@ -114,7 +112,7 @@ function ProfileQuestion({
 /** Asks which growth choice each Retirement Profile without one gets; nothing once each has one.
  *  Not behind the padlock: an unanswered profile holds no choice a stray click could change. */
 export function GrowthQuestion() {
-  const editable = hasPermission(useUser(), "scenario");
+  const editable = isAdmin(useUser());
   const { data } = trpc.growthModel.listUnanswered.useQuery();
   if (!data || data.profiles.length === 0) return null;
   return (

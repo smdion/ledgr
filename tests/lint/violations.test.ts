@@ -33,8 +33,7 @@
  *   24. Local const re-declaring an ALL_CAPS name already exported from constants.ts / config/ (R43 audit F1 class)
  *   25. Review-history citation in a comment — finding-ID tag (H10)/(M42)/(C2), review-findings.md, expert-review, CodeRabbit. Scans src/, tests/, and scripts/.
  *   26. Broader review-history citation in a comment — attribution phrases ("advisor-caught", "live-user finding", "code-review ... finding") and bare roadmap R## tags scan src/, tests/, and scripts/; bare ISO date-stamps scan src/ only (ambiguous elsewhere — see the pattern's own comment)
- *   27. Timezone footguns: `.toISOString().slice(0, 10)` (reads a Date's calendar day in UTC — tomorrow for a US user any evening) and `new Date("YYYY-MM-DD")` (bare date-only string parses as UTC midnight — prior day/year in US zones). Use `calendarDateOf(d)` (`src/lib/utils/calendar-date.ts`) / `parseLocalDateOnly()` (`src/lib/utils/date.ts`). Also an ESLint rule (`local/no-tz-unsafe-date-string`).
- *   28. A strategy compared with a withdrawal-strategy key (`strategy === "fixed"`). Read a property of the strategy's config.
+ *   27. A strategy compared with a withdrawal-strategy key (`strategy === "fixed"`). Read a property of the strategy's config.
  *
  * Intentionally NOT checked (needs semantic analysis, not string matching):
  *   - "Router computing budget expenses with different column index" (#1)
@@ -81,25 +80,23 @@ import * as os from "node:os";
 import ts from "typescript";
 import {
   ACCOUNT_TYPE_CONFIG,
-  DEFAULT_WITHDRAWAL_SPLITS,
   accountCategoryEnum,
   earlyAccessRuleOf,
   getAccountTypeConfig,
   getAllCategories,
   getDefaultDecumulationOrder,
   isOverflowTarget,
+  isTaxedAsGains,
 } from "@/lib/config/account-types";
 import { ROTH_SPLIT_PARTS } from "@/lib/config/tax-treatment-buckets";
 import { CUSTOM_GOAL_METRICS } from "@/lib/config/milestones";
 import { calculateProjection } from "@/lib/pure/engine";
-import { decumulationOverrideArraySchema } from "@/lib/pure/engine/types";
 import { computeTaxBucketBreakdown } from "@/lib/pure/accounts/tax-buckets/tax-buckets";
 import { computeTaxBucketAnalysis } from "@/lib/pure/accounts/tax-buckets/tax-bucket-analysis";
 import { computeTaxBucketProjection } from "@/lib/pure/accounts/tax-buckets/tax-bucket-projection";
 import { earlyAccessSlices } from "@/lib/pure/accounts/early-access";
 import { accountIdKeyOf } from "@/lib/pure/accounts/account-part";
 import { buildBuckets } from "@/lib/pure/accounts/tax-buckets/accessible-buckets";
-import { categoryChartHex } from "@/lib/utils/colors";
 import { accountDisplayName } from "@/lib/utils/format";
 import {
   SYNTHETIC_CATEGORY,
@@ -118,18 +115,17 @@ import {
   RETURN_FILING_STATUS_VALUES,
   W4_FILING_STATUS_VALUES,
 } from "@/lib/config/filing-status";
-import { PERMISSIONS } from "@/lib/config/permissions";
-import { routePercentage } from "@/lib/pure/engine/contribution-routing";
+import { capSpecs, routeFromSpecs } from "@/lib/pure/engine/spec-routing";
 import { routeWithdrawalsPercentage } from "@/lib/pure/engine/withdrawal-routing/percentage";
 import { computeWithdrawalEligibility } from "@/lib/pure/accounts/eligibility";
 import { computeEarlyWithdrawalPenalty } from "@/lib/pure/accounts/early-withdrawal-penalty";
-import { validateContributionOrder } from "@/lib/pure/contributions/contribution-order";
 import {
   makeAccountBalances,
-  makeAccumulationConfig,
+  makeContributionSpec,
   makeDecumulationConfig,
   makeEmployerMatch,
   makeYearLimits,
+  ON_THE_POT,
 } from "../pure/fixtures/engine-fixtures";
 
 // `let`, not `const`: the positive controls at the bottom point every
@@ -384,12 +380,6 @@ const CLOSED_SETS: ClosedSet[] = [
     definedIn: "src/lib/config/enum-values.ts",
     use: "PAY_PERIOD_VALUES (enum-values.ts) / PAY_PERIOD_CONFIG",
   },
-  {
-    name: "permission",
-    members: () => PERMISSIONS,
-    definedIn: "src/lib/config/permissions.ts",
-    use: "PERMISSIONS (permissions.ts)",
-  },
 ];
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -538,7 +528,7 @@ function findTaxTypeStringEqualityViolations(): Violation[] {
   );
 }
 
-// Rule 28: a strategy compared with a withdrawal-strategy key. What a
+// Rule 27: a strategy compared with a withdrawal-strategy key. What a
 // strategy does is a property of its entry in WITHDRAWAL_STRATEGY_CONFIG.
 // The keys are read at scan time, so a new strategy is covered with no edit.
 function findStrategyKeyEqualityViolations(): Violation[] {
@@ -1046,28 +1036,6 @@ function findBroadCitationViolations(): Violation[] {
   ];
 }
 
-// Rule 27: two timezone footguns (also enforced by the ESLint rule
-// `local/no-tz-unsafe-date-string` — this is the belt-and-braces copy).
-//   a) `d.toISOString()` renders in UTC, so `.slice(0, 10)` /
-//      `.substring(0, 10)` / `.split("T")[0]` on it returns TOMORROW's date
-//      for any user behind UTC once local time passes midnight there (all
-//      of the US, every evening). Fix: `calendarDateOf(d)`.
-//   b) `new Date("YYYY-MM-DD")` — a bare date-only string literal parses as
-//      UTC midnight, which reads back as the prior day (or prior YEAR at a
-//      Jan-1 boundary) in any US zone. Fix: `parseLocalDateOnly(...)` or an
-//      explicit `Date.UTC(...)`.
-// Both fixes live in `src/lib/utils/date.ts`, which documents the anti-patterns.
-const TZ_UNSAFE_DATE_EXEMPT = new Set<string>(["src/lib/utils/date.ts"]);
-const TZ_UNSAFE_DATE_PATTERN =
-  /\.toISOString\(\)\s*\.\s*(?:slice|substring)\(\s*0\s*,\s*(?:10|7)\s*\)|\.toISOString\(\)\s*\.\s*split\(\s*["']T["']\s*\)\s*\[\s*0\s*\]|new Date\(\s*["']\d{4}-\d{2}-\d{2}["']\s*\)/;
-function findTzUnsafeDateViolations(): Violation[] {
-  return scanLines(
-    "no-tz-unsafe-date-extraction",
-    (line) => TZ_UNSAFE_DATE_PATTERN.test(line),
-    { skip: (rel) => TZ_UNSAFE_DATE_EXEMPT.has(rel) },
-  );
-}
-
 // ── Tests ───────────────────────────────────────────────────────────
 
 function formatViolations(label: string, violations: Violation[]): string {
@@ -1439,24 +1407,6 @@ describe("RULES.md violations sweep", () => {
       );
     }
   });
-
-  it("no timezone-unsafe date handling (.toISOString().slice / new Date('YYYY-MM-DD'))", () => {
-    const violations = findTzUnsafeDateViolations();
-    if (violations.length > 0) {
-      expect.fail(
-        `Found ${violations.length} timezone-unsafe date sites. Either ` +
-          `\`d.toISOString().slice(0, 10)\` (reads the calendar day in UTC — ` +
-          `tomorrow for any user behind UTC every evening) or ` +
-          `\`new Date("YYYY-MM-DD")\` (a bare date-only string parses as UTC ` +
-          `midnight — the prior day, or prior year at a Jan-1 boundary, in ` +
-          `any US zone). Use \`calendarDateOf(d)\` / \`parseLocalDateOnly(s)\` ` +
-          `from \`src/lib/utils/date.ts\`. If UTC is genuinely intended (an ` +
-          `internally UTC-consistent key never compared to a local day), add ` +
-          `\`lint-violation-ok\` to that line.\n` +
-          formatViolations("Violations", violations),
-      );
-    }
-  });
 });
 
 // ── Positive controls ───────────────────────────────────────────────
@@ -1675,11 +1625,6 @@ const POSITIVE_CONTROLS: [string, () => Violation[], Record<string, string>][] =
       findBroadCitationViolations,
       { "src/a.ts": "// advisor-caught: guards the empty case\nexport {};\n" },
     ],
-    [
-      "timezone-unsafe date",
-      findTzUnsafeDateViolations,
-      { "src/a.ts": "const d = new Date().toISOString().slice(0, 10);\n" },
-    ],
   ];
 
 /** An exempt list, the finders it silences, and a way to run with one of
@@ -1752,15 +1697,6 @@ const SET_EXEMPT_LISTS: {
     set: FILING_STATUS_LITERAL_EXEMPT,
     rel: "src/a.ts",
     hit: "const T = { MFJ: 1, Single: 2, HOH: 3 };\n",
-    clean: "export const a = 1;\n",
-  },
-  {
-    list: setExemptList("TZ_UNSAFE_DATE_EXEMPT", TZ_UNSAFE_DATE_EXEMPT, [
-      findTzUnsafeDateViolations,
-    ]),
-    set: TZ_UNSAFE_DATE_EXEMPT,
-    rel: "src/a.ts",
-    hit: "const d = new Date().toISOString().slice(0, 10);\n",
     clean: "export const a = 1;\n",
   },
   {
@@ -1906,10 +1842,10 @@ describe("RULES.md violations sweep — positive controls", () => {
       scanPlanted(findCategoryEqualityViolations, under(3, category)),
     ).toEqual(["src/a.ts"]);
     expect(
-      scanPlanted(
-        findTzUnsafeDateViolations,
-        under(0, "const d = new Date().toISOString().slice(0, 10);"),
-      ),
+      scanPlanted(findRedeclaredConfigExportViolations, {
+        "src/lib/config/limits.ts": "export const FIXTURE_LIMIT = 1;\n",
+        ...under(0, "const FIXTURE_LIMIT = 2;"),
+      }),
     ).toEqual(["src/a.ts"]);
   });
 
@@ -1930,25 +1866,27 @@ describe("RULES.md violations sweep — positive controls", () => {
 describe("config facts the engine relies on", () => {
   // A goal's draw is capped by the overflow targets' parts and priced at
   // their basis ratio, which counts basis-tracked parts only.
-  it("every overflow target category is basis-tracked", () => {
-    const targets = getAllCategories().filter(isOverflowTarget);
-    expect(targets.length).toBeGreaterThan(0);
-    for (const category of targets)
+  it("every category that takes overflow or is taxed as gains is basis-tracked", () => {
+    const tracked = getAllCategories().filter(
+      (c) => isOverflowTarget(c) || isTaxedAsGains(c),
+    );
+    expect(tracked.length).toBeGreaterThan(0);
+    for (const category of tracked)
       expect(getAccountTypeConfig(category).balanceStructure).toBe(
         "basis_tracking",
       );
   });
 });
 
-// ── One config entry adds an account type ──────────────────────────
+// ── One config entry adds a look-alike account type ────────────────
 //
-// RULES.md § Code standards 4 promises that adding an account type is one
-// ACCOUNT_TYPE_CONFIG entry. These tests add a synthetic category to the
-// config object for the length of one test. The entry is added at run
-// time, so a list derived when its module loads would miss it too: a fix
-// derives at call time (or this test re-evaluates the modules).
+// RULES.md § Code standards 4: an account type that behaves like an existing
+// one is one ACCOUNT_TYPE_CONFIG entry. These tests add a brokerage-like
+// category to the config object for the length of one test. A list built when
+// its module loads misses an entry added at run time, though not one written
+// in the config file, so only what is worked out when called is tested here.
 
-describe("one config entry adds an account type", () => {
+describe("one config entry adds a look-alike account type", () => {
   it("the category rules here cover a category added to the config", () => {
     withSyntheticCategory(() => {
       expect(
@@ -1973,17 +1911,34 @@ describe("one config entry adds an account type", () => {
   });
 
   // The engine reads the category list at call time, so an entry added at
-  // run time reaches each router.
-  it("percentage contribution routing reaches it", () => {
+  // run time reaches the contributions.
+  it("contribution routing reaches it", () => {
     withSyntheticCategory(() => {
-      const config = makeAccumulationConfig({ routingMode: "percentage" });
-      Reflect.set(config.accountSplits, SYNTHETIC_CATEGORY, 1);
       const limits = makeYearLimits();
       Reflect.set(limits, SYNTHETIC_CATEGORY, Infinity);
       const match = makeEmployerMatch();
       Reflect.set(match, SYNTHETIC_CATEGORY, 0);
-      const { slots } = routePercentage(1000, config, limits, match);
-      expect(slots.map((s) => s.category)).toContain(SYNTHETIC_CATEGORY);
+      const spec = makeContributionSpec({
+        contributionAccountId: 1,
+        account: ON_THE_POT,
+        taxTreatment: "after_tax",
+        baseAnnual: 1000,
+      });
+      Reflect.set(spec, "category", SYNTHETIC_CATEGORY);
+      const capped = capSpecs(
+        [spec],
+        { projectedSalary: 1, salaryBase: 1, limitGrowthFactor: () => 1 },
+        {
+          ctx: { taxYear: 2026, filingStatus: "Single", limits: {} },
+          people: [],
+          wagesByPerson: null,
+          employerMatch: match,
+          employerWeight: () => 0,
+        },
+      );
+      expect(
+        routeFromSpecs([spec], capped, limits, match).map((s) => s.category),
+      ).toContain(SYNTHETIC_CATEGORY);
     });
   });
 
@@ -2016,44 +1971,6 @@ describe("one config entry adds an account type", () => {
     });
   });
 
-  it("the contribution order flags a triple tax-advantaged entry by its field, not its name", () => {
-    withSyntheticCategory(() => {
-      Reflect.set(ACCOUNT_TYPE_CONFIG, SYNTHETIC_CATEGORY, {
-        ...ACCOUNT_TYPE_CONFIG.hsa,
-        displayLabel: "Synthetic Plan",
-      });
-      const [warning] = validateContributionOrder(["401k", SYNTHETIC_CATEGORY]);
-      expect(warning).toMatchObject({
-        category: SYNTHETIC_CATEGORY,
-        position: 1,
-      });
-      expect(warning?.message).toContain("Synthetic Plan appears after");
-    });
-  });
-
-  it("two triple tax-advantaged types don't flag each other", () => {
-    withSyntheticCategory(() => {
-      Reflect.set(ACCOUNT_TYPE_CONFIG, SYNTHETIC_CATEGORY, {
-        ...ACCOUNT_TYPE_CONFIG.hsa,
-        displayLabel: "Synthetic Plan",
-      });
-      const infos = (order: string[]) =>
-        validateContributionOrder(order).filter((w) => w.severity === "info");
-      expect(infos([SYNTHETIC_CATEGORY, "hsa"])).toEqual([]);
-      expect(infos(["hsa", SYNTHETIC_CATEGORY])).toEqual([]);
-      // Config order: hsa, then the synthetic entry added at the end.
-      expect(
-        infos(["401k", SYNTHETIC_CATEGORY, "hsa"]).map((w) => [
-          w.category,
-          w.position,
-        ]),
-      ).toEqual([
-        ["hsa", 2],
-        [SYNTHETIC_CATEGORY, 1],
-      ]);
-    });
-  });
-
   it("percentage withdrawal routing draws from it", () => {
     withSyntheticCategory(() => {
       const config = makeDecumulationConfig({
@@ -2079,15 +1996,6 @@ describe("one config entry adds an account type", () => {
     });
   });
 
-  it.fails(
-    "the default withdrawal splits include it (v0.11 One config entry: DEFAULT_WITHDRAWAL_SPLITS is built at load)",
-    () => {
-      withSyntheticCategory(() => {
-        expect(DEFAULT_WITHDRAWAL_SPLITS).toHaveProperty([SYNTHETIC_CATEGORY]);
-      });
-    },
-  );
-
   it("an account's name shows its label", () => {
     withSyntheticCategory(() => {
       expect(
@@ -2102,27 +2010,6 @@ describe("one config entry adds an account type", () => {
       ).toContain("Synthetic Plan");
     });
   });
-
-  it.fails(
-    "charts draw it in its own colour (v0.11 One config entry: CATEGORY_CHART_HEX is built at load)",
-    () => {
-      withSyntheticCategory(() => {
-        expect(categoryChartHex(SYNTHETIC_CATEGORY, false)).toBe("#123456");
-      });
-    },
-  );
-
-  it.fails(
-    "the projection inputs accept it (v0.11 One config entry: router schemas are built at load)",
-    () => {
-      withSyntheticCategory(() => {
-        const parsed = decumulationOverrideArraySchema.safeParse([
-          { year: 2030, withdrawalOrder: [SYNTHETIC_CATEGORY] },
-        ]);
-        expect(parsed.success).toBe(true);
-      });
-    },
-  );
 
   it("a two-year projection contributes to it, then draws from it", () => {
     withSyntheticCategory(() => {
@@ -2330,13 +2217,11 @@ const BUILT_AT_LOAD = [
 
 const CATEGORY_LIST_CALLS = new Set([
   "getAllCategories",
-  "getEngineCategories",
   "categoriesWithTaxPreference",
   "categoriesWithIrsLimit",
   "getDefaultDecumulationOrder",
   "getDefaultAccumulationOrder",
   "accountCategoryEnum",
-  "tradPreferenceEngineCategories",
 ]);
 
 /** Every top-level `const` under src/ whose value calls a category-list

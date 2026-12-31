@@ -2,8 +2,34 @@ import { describe, it, expect } from "vitest";
 import {
   accumulationAverageRate,
   averageRateOverAges,
+  rateStretches,
   returnRateAtAge,
 } from "@/lib/pure/simulation/return-rate-breakpoints";
+
+describe("rateStretches", () => {
+  it("runs one rate over the whole plan", () => {
+    // Balanced sends one row, at age 0.
+    expect(rateStretches([[0, 0.07]], 40, 92)).toEqual([
+      { fromAge: 40, toAge: 92, rate: 0.07 },
+    ]);
+  });
+
+  it("gives each rate the ages it is in effect, up to the plan's end", () => {
+    const rows: [number, number][] = [
+      [40, 0.08],
+      [41, 0.08],
+      [65, 0.055],
+    ];
+    expect(rateStretches(rows, 40, 92)).toEqual([
+      { fromAge: 40, toAge: 64, rate: 0.08 },
+      { fromAge: 65, toAge: 92, rate: 0.055 },
+    ]);
+  });
+
+  it("is empty with no rate", () => {
+    expect(rateStretches([], 40, 92)).toEqual([]);
+  });
+});
 
 describe("averageRateOverAges", () => {
   const breakpoints: [number, number][] = [

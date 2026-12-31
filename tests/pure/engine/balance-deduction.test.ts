@@ -405,19 +405,17 @@ describe("reinvestRmdExcess: what the RMD added past the draw's cost (D1), reinv
     expect(takeBackCredit(0, new Map(), again, basis)).toBe(0);
   });
 
-  it("socialSecurityOwners: each person's benefit; a household benefit is the primary person's", () => {
+  it("socialSecurityOwners: each person's benefit", () => {
     const entries = [
       { personId: 1, amount: 30000 },
       { personId: 2, amount: 0 },
     ];
-    expect(socialSecurityOwners(entries, 1)).toEqual(
+    expect(socialSecurityOwners(entries)).toEqual(
       new Map([
         [1, 30000],
         [2, 0],
       ]),
     );
-    expect(socialSecurityOwners(undefined, 1)).toEqual(new Map([[1, 1]]));
-    expect(socialSecurityOwners(undefined, null)).toEqual(new Map());
   });
 });
 
@@ -447,6 +445,18 @@ describe("trackDepletions", () => {
     trackDepletions(run, 2041, 81);
     expect(run.accountDepletions).toEqual(PINNED_DEPLETIONS);
     expect([...run.depletionTracked].sort()).toEqual(["hsa", "ira_trad"]);
+  });
+
+  it("a part left with cents is emptied, one left with a dollar isn't", () => {
+    const run = emptied();
+    run.accountBalance.hsa = { structure: "single_bucket", balance: 0.13 };
+    run.accountBalance.ira = {
+      structure: "roth_traditional",
+      traditional: 1,
+      roth: 0,
+    };
+    trackDepletions(run, 2040, 80);
+    expect(run.accountDepletions.map((d) => d.category)).toEqual(["hsa"]);
   });
 
   it("a part that never held money is never emptied (403(b) and the IRA's Roth side at $0)", () => {

@@ -71,7 +71,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
 
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(47722070.28);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(47708143.12);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -92,7 +92,7 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(178252.08);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(35669835.21);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(35336202.07);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -110,7 +110,7 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(30456087.82);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(30442160.6);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -169,7 +169,7 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(47722070.54);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(47708144.75);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -220,8 +220,8 @@ describe("engine snapshot parity", () => {
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
-    expect(result.sustainableWithdrawal).toBe(173692.87);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(47943185.15);
+    expect(result.sustainableWithdrawal).toBe(170909.42);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(48029930.83);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -249,35 +249,23 @@ describe("engine snapshot parity", () => {
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
-    expect(result.sustainableWithdrawal).toBe(183557.39);
+    expect(result.sustainableWithdrawal).toBe(182950.11);
     // Age 73 was $24.7k short of spending: the tax gross-up now funds what
     // routing delivers, and the percentage router places the excess of an
     // emptied account instead of dropping it — no year falls short.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(31515696.82);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(31521233.56);
     expect(metrics).toMatchSnapshot();
   });
 
   it("fixture 42: Multiple saving + withdrawal + life change overrides in same projection", () => {
     const input = makeInput({
       currentAge: 45,
-      retirementYear: AS_OF.getFullYear() + 15,
+      withdrawalsStartYear: AS_OF.getFullYear() + 15,
       projectionEndYear: AS_OF.getFullYear() + 45,
       currentSalary: 200000,
       accumulationOverrides: [
-        { year: 2030, contributionRate: 0.35, notes: "Kids leave home" },
-        {
-          year: 2035,
-          contributionRate: 0.4,
-          routingMode: "percentage",
-          accountSplits: {
-            "401k": 0.5,
-            "403b": 0,
-            hsa: 0.1,
-            ira: 0.15,
-            brokerage: 0.25,
-          },
-          notes: "Max savings push",
-        },
+        { year: 2030, contributionRate: 0.15, notes: "College years" },
+        { year: 2035, contributionRate: 0.2, notes: "Kids leave home" },
       ],
       salaryOverrides: [{ year: 2032, value: 250000, notes: "Promotion" }],
       budgetOverrides: [
@@ -300,55 +288,34 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(98468.03);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(14261772.55);
-    expect(metrics).toMatchSnapshot();
-  });
-
-  it("fixture 48: Override: taxTypeCaps", () => {
-    const input = makeInput({
-      currentAge: 35,
-      retirementYear: AS_OF.getFullYear() + 30,
-      projectionEndYear: AS_OF.getFullYear() + 55,
-      currentSalary: 200000,
-      accumulationOverrides: [
-        {
-          year: 2028,
-          taxTypeCaps: { roth: 20000 },
-          notes: "Cap Roth across accounts",
-        },
-      ],
-    });
-    const result = calculateProjection(input);
-    const metrics = extractMetrics(result);
-    expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(41623755.11);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(7972989.95);
     expect(metrics).toMatchSnapshot();
   });
 
   it("fixture 49: Override: reset: true followed by new override in later year", () => {
     const input = makeInput({
       currentAge: 35,
-      retirementYear: AS_OF.getFullYear() + 30,
+      withdrawalsStartYear: AS_OF.getFullYear() + 30,
       projectionEndYear: AS_OF.getFullYear() + 55,
       currentSalary: 150000,
       annualExpenses: 24000, // within the pay's take-home: nothing drawn before retirement
       accumulationOverrides: [
-        { year: 2028, contributionRate: 0.4, notes: "Aggressive savings" },
+        { year: 2028, contributionRate: 0.1, notes: "Tight years" },
         { year: 2032, reset: true, notes: "Revert to defaults" },
-        { year: 2035, contributionRate: 0.3, notes: "Moderate post-reset" },
+        { year: 2035, contributionRate: 0.2, notes: "Moderate post-reset" },
       ],
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(37042039.38);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(23870136.06);
     expect(metrics).toMatchSnapshot();
   });
 
   it("fixture 51: Zero-balance account category with active withdrawal routing", () => {
     const input = makeInput({
       currentAge: 67,
-      retirementYear: AS_OF.getFullYear() - 2,
+      withdrawalsStartYear: AS_OF.getFullYear() - 2,
       projectionEndYear: AS_OF.getFullYear() + 23,
       currentSalary: 0,
       annualExpenses: 50000,
@@ -401,7 +368,7 @@ describe("engine snapshot parity", () => {
   it("fixture 58: Convergence loop with withdrawalAccountCaps active", () => {
     const input = makeInput({
       currentAge: 67,
-      retirementYear: AS_OF.getFullYear() - 2,
+      withdrawalsStartYear: AS_OF.getFullYear() - 2,
       projectionEndYear: AS_OF.getFullYear() + 23,
       currentSalary: 0,
       annualExpenses: 80000,

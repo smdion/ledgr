@@ -26,7 +26,7 @@ vi.mock("@/lib/context/scenario-context", () => ({
   useScenario: () => ({ activeScenario: null }),
 }));
 const user = vi.hoisted(() => ({
-  current: { name: "Alex", role: "viewer", permissions: [] as string[] },
+  current: { name: "Alex", role: "viewer" },
 }));
 vi.mock("@/lib/context/user-context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
@@ -99,24 +99,14 @@ const contribQuery = {
           {
             parentCategory: "Retirement",
             nonPayrollContrib: 2000,
-            limitMoney: { contributions: 2000, employerMatch: 0 },
+            employeeContrib: 2000,
           },
           {
             parentCategory: "Retirement",
             nonPayrollContrib: 0,
-            limitMoney: { contributions: 5000, employerMatch: 0 },
+            employeeContrib: 5000,
           },
         ],
-        // Today's rate all year ($24,000 on the 401k): the tax doesn't count it, so Gross mode
-        // must not either.
-        totals: {
-          views: {
-            projected: {
-              retirementWithoutMatch: 26000,
-              portfolioWithoutMatch: 0,
-            },
-          },
-        },
       },
     ],
     jointAccountTypes: [],
@@ -176,6 +166,24 @@ describe("LivingCostsCard load", () => {
     expect(queryRefetch("budget.computeActiveSummary")).toHaveBeenCalled();
     expect(screen.queryByText(/activate a budget profile/)).toBeNull();
   });
+});
+
+it("asks for a full year at today's rate, for its pay, tax and contributions", () => {
+  const asked: unknown[] = [];
+  const answer =
+    <D,>(data: D) =>
+    (input: unknown) => {
+      asked.push(input);
+      return data;
+    };
+  setQuery(
+    "paycheck.computeSummary",
+    answer(paycheckQuery.data as MockOutput<"paycheck.computeSummary">),
+  );
+  setQuery("contribution.computeSummary", answer(contribQuery.data));
+  render(<LivingCostsCard />);
+  expect(asked).toHaveLength(2);
+  for (const input of asked) expect(input).toMatchObject({ isFullYear: true });
 });
 
 describe("LivingCostsCard math", () => {
@@ -243,8 +251,8 @@ describe("LivingCostsCard math", () => {
     expect(screen.getByText("Other Paycheck Deductions")).toBeInTheDocument();
     expect(screen.getByText("($1,200.00)")).toBeInTheDocument();
 
-    // Retirement (Gross): full $7,000 (IRA + 401k), the year's money the tax
-    // counts, not today's rate all year -> 7000/60000 = 11.67% -> rounds to 12%.
+    // Retirement (Gross): full $7,000 (IRA + 401k)
+    // -> 7000/60000 = 11.67% -> rounds to 12%.
     expect(screen.getByText("12%")).toBeInTheDocument();
     expect(screen.getByText("($7,000.00)")).toBeInTheDocument();
 
@@ -333,12 +341,12 @@ describe("LivingCostsCard math", () => {
     });
 
     it.each([
-      [["budget"], true],
-      [["savings"], false],
+      ["admin", true],
+      ["viewer", false],
     ])(
-      "links the unsorted lines to the Budget page's sorting for %j: %s",
-      (permissions, shown) => {
-        user.current = { name: "Sam", role: "viewer", permissions };
+      "links the unsorted lines to the Budget page's sorting for the role %s: %s",
+      (role, shown) => {
+        user.current = { name: "Sam", role };
         show(null, "personal");
         fireEvent.click(
           screen.getByRole("button", { name: /^Not sorted yet / }),
@@ -433,11 +441,14 @@ describe("LivingCostsCard math", () => {
             { from: "2024-01", to: null, splits: [{ goalId: 1, pct: 100 }] },
           ],
         },
+        netPay: { perCheck: null, missing: "No tax brackets are stored." },
       },
     ] as MockOutput<"savings.extraPaycheckRouting.list">);
     render(<LivingCostsCard />);
     expect(
-      screen.getByText(/Extra Paycheck leaves out Example Works: no base pay/),
+      screen.getByText(
+        "Extra Paycheck leaves out Example Works: Ledgr can't work out its net pay.",
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByText("Extra Paycheck")).not.toBeInTheDocument();
   });

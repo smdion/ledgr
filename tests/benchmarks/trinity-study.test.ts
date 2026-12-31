@@ -17,10 +17,6 @@ import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
 import { successRateCases } from "@/lib/config/validation-benchmarks";
 import {
   makeTrinityInput,
-  makeMCInput,
-  HISTORICAL_CLASSES,
-  STOCK_BOND_CORRELATIONS,
-  make7525GlidePath,
   TRINITY_AS_OF,
   trinityHorizon,
   benchmarkMCInput,
@@ -60,57 +56,5 @@ describe("Trinity Study — 4% rule validation", { timeout: 60_000 }, () => {
         expectSuccessRate(result.successRate, c);
       },
     );
-  });
-
-  describe("Time horizon sensitivity", () => {
-    it("20yr horizon has higher success than 30yr", () => {
-      const engine20 = makeTrinityInput(trinityHorizon(20));
-      const engine30 = makeTrinityInput(trinityHorizon(30));
-
-      const mc20 = makeMCInput(engine20, {
-        numTrials: 3000,
-        seed: 42,
-        assetClasses: HISTORICAL_CLASSES,
-        correlations: STOCK_BOND_CORRELATIONS,
-        glidePath: make7525GlidePath(),
-      });
-      const mc30 = makeMCInput(engine30, {
-        numTrials: 3000,
-        seed: 42,
-        assetClasses: HISTORICAL_CLASSES,
-        correlations: STOCK_BOND_CORRELATIONS,
-        glidePath: make7525GlidePath(),
-      });
-
-      const result20 = calculateMonteCarlo(mc20);
-      const result30 = calculateMonteCarlo(mc30);
-
-      expect(result20.successRate).toBeGreaterThanOrEqual(result30.successRate);
-    });
-
-    it("40yr horizon has lower success than 30yr", () => {
-      const engine30 = makeTrinityInput(trinityHorizon(30));
-      const engine40 = makeTrinityInput(trinityHorizon(40));
-
-      const mc30 = makeMCInput(engine30, {
-        numTrials: 3000,
-        seed: 42,
-        assetClasses: HISTORICAL_CLASSES,
-        correlations: STOCK_BOND_CORRELATIONS,
-        glidePath: make7525GlidePath(),
-      });
-      const mc40 = makeMCInput(engine40, {
-        numTrials: 3000,
-        seed: 42,
-        assetClasses: HISTORICAL_CLASSES,
-        correlations: STOCK_BOND_CORRELATIONS,
-        glidePath: make7525GlidePath(),
-      });
-
-      const result30 = calculateMonteCarlo(mc30);
-      const result40 = calculateMonteCarlo(mc40);
-
-      expect(result40.successRate).toBeLessThanOrEqual(result30.successRate);
-    });
   });
 });

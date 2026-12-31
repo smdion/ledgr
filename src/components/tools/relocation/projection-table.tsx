@@ -233,25 +233,25 @@ function ComparisonTable({
                   </span>
                 )}
               </td>
-              <td className="py-1 pr-3 text-right font-mono">
+              <td className="py-1 pr-3 text-right tabular-nums">
                 {formatCurrency(row.currentContribution)}
               </td>
-              <td className="py-1 pr-3 text-right font-mono">
+              <td className="py-1 pr-3 text-right tabular-nums">
                 {formatCurrency(row.currentBalance)}
               </td>
-              <td className="py-1 pr-3 text-right font-mono">
+              <td className="py-1 pr-3 text-right tabular-nums">
                 {formatCurrency(moveContribution)}
               </td>
-              <td className="py-1 pr-3 text-right font-mono">
+              <td className="py-1 pr-3 text-right tabular-nums">
                 {formatCurrency(moveBalance)}
               </td>
               <td
-                className={`py-1 pr-3 text-right font-mono ${gap < 0 ? "text-red-600" : gap > 0 ? "text-green-600" : "text-muted"}`}
+                className={`py-1 pr-3 text-right tabular-nums ${gap < 0 ? "text-red-600" : gap > 0 ? "text-green-600" : "text-muted"}`}
               >
                 {gap > 0 ? "+" : gap === 0 ? "" : ""}
                 {formatCurrency(gap)}
               </td>
-              <td className="py-1 text-right font-mono">
+              <td className="py-1 text-right tabular-nums">
                 {formatCurrency(moveExpenses / 12)}/mo
                 {hasAdjustment && <span className="ml-1 text-blue-500">*</span>}
                 {largePurchaseImpact !== 0 && (

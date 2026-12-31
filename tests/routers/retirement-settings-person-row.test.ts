@@ -57,7 +57,9 @@ async function engineSettingsFor(personId: number) {
   });
   if (!payload) throw new Error("expected a payload for the seeded household");
   return {
-    own: payload.perPersonSettings.find((p) => p.personId === personId),
+    own: payload.household.perPersonSettings.find(
+      (p) => p.personId === personId,
+    ),
     socialSecurity: payload.baseEngineInput.socialSecurityEntries?.find(
       (e) => e.personId === personId,
     ),

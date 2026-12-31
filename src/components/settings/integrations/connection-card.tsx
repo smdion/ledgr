@@ -14,7 +14,7 @@ import {
   unreadableCredentialsNote,
   type CredentialNounService,
 } from "@/lib/config/display-labels";
-import { canTakeStep, useUser } from "@/lib/context/user-context";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 import type { CredentialsStatus } from "@/lib/db/shapes/credentials";
 
 /** The note on a card whose saved credentials Ledgr can't read, as the
@@ -26,7 +26,7 @@ export function UnreadableNote({
   service: CredentialNounService;
   status: { credentials: CredentialsStatus } | undefined;
 }) {
-  const canTake = canTakeStep(useUser());
+  const canTake = isAdmin(useUser());
   if (status?.credentials !== "unreadable") return null;
   return (
     <Callout tone="warn">{unreadableCredentialsNote(service, canTake)}</Callout>

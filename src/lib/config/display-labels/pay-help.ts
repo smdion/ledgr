@@ -21,7 +21,7 @@ export const PAY_STUB_TIPS = {
   federalTaxable:
     "Gross pay minus before-tax deductions — what federal income tax is figured on",
   federalWithholding:
-    "Federal income tax withheld based on your W-4 filing status and salary. This is your per-job withholding election — retirement projections use a separate filing status setting.",
+    "Federal income tax withheld based on your W-4 filing status and salary. This is your per-job withholding election. The Projection doesn't use it.",
   socialSecurity:
     "The year's Social Security rate on pay up to its wage base. In a year you pass that, this check shows the year's average.",
   medicare:
@@ -84,6 +84,5 @@ export const PAYCHECK_TIPS = {
     "W-4 Step 4(c) — a flat extra amount added to federal withholding each paycheck, on top of the bracket calculation.",
   otherPay:
     "Lines on your stub's earnings side besides salary. A taxable benefit that isn't paid (e.g. group life insurance over $50k) adds to your taxes but not your take-home.",
-  stubCheck:
-    "Ledgr compares each figure with its own for the same check, and says what most likely explains a difference — a deduction taxed differently, a taxable benefit, or the W-4.",
+  stubCheck: "Ledgr compares each figure with its own for the same check.",
 };

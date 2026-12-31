@@ -43,7 +43,7 @@ const ended = {
 const person = (
   name: string,
   checksThisYear: number,
-  accountTypes: (typeof current | typeof ended)[],
+  accountTypes: (typeof current & { endedJob?: true })[],
 ) => ({ name, checksThisYear, accountTypes });
 
 const alex = person("Alex", 24, [current]);
@@ -53,27 +53,23 @@ const names = (shown: { people: { name: string }[] }) =>
   shown.people.map((p) => p.name);
 
 describe("shownPeople", () => {
-  it("lists a person with only an ended job's line in every view, at the household's checks", () => {
-    for (const view of ["projected", "blended", "ytd"] as const) {
+  it("lists a person with only an ended job's line in Year-end and YTD, at the household's checks", () => {
+    for (const view of ["blended", "ytd"] as const) {
       const shown = shownPeople([alex, sam, pat], view);
       expect(names(shown)).toEqual(["Alex", "Sam"]);
       expect(shown.avgPeriodsPerYear).toBe(24);
       expect(shown.people[1]!.checksThisYear).toBe(24);
     }
+    expect(names(shownPeople([alex, sam, pat], "projected"))).toEqual(["Alex"]);
   });
 
-  it("Projected shows an ended job's line with the money it brought, and the same limit", () => {
-    const [{ accountTypes }] = shownPeople(
-      [person("Ari", 24, [current, ended])],
-      "projected",
-    ).people as [typeof alex];
-    expect(accountTypes.map((a) => a.views.projected)).toEqual([
-      money(7_200, 0),
-      money(6_000, 3_000),
-    ]);
-    expect(accountTypes.map((a) => a.taxSides.projected.taxFree)).toEqual([
-      7_200, 6_000,
-    ]);
+  it("Projected is the current jobs' year: an ended job's line shows only in the other views", () => {
+    const ari = person("Ari", 24, [current, ended]);
+    const cards = (view: "projected" | "blended" | "ytd") =>
+      shownPeople([ari], view).people[0]!.accountTypes;
+    expect(cards("projected")).toEqual([current]);
+    expect(cards("blended")).toEqual([current, ended]);
+    expect(cards("ytd")).toEqual([current, ended]);
   });
 
   it("also lists whom the surface counts with no card", () => {

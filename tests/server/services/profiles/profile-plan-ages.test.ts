@@ -85,14 +85,14 @@ describe("profilePlanAges, on a couple with two profiles and a snapshot", () => 
         asOfDate,
         currentAge,
         projectionEndYear,
-        retirementYear,
+        withdrawalsStartYear,
         inflationRate,
       } = payload!.baseEngineInput;
       expect(await planAges(id)).toEqual({
         asOfDate,
         currentAge,
         projectionEndYear,
-        retirementYear,
+        withdrawalsStartYear,
         inflationRate,
       });
     }

@@ -1,10 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { cents } from "../../fixtures/answer-key";
 import {
-  routeWaterfall,
-  routePercentage,
-} from "@/lib/pure/engine/contribution-routing";
-import {
   routeFromSpecs,
   capSpecs,
   slotLimits,
@@ -19,8 +15,6 @@ import { setsItsDollars } from "@/lib/pure/engine/contribution-projection";
 import { decumulationSpecContributions } from "@/lib/pure/engine/projection-year-handlers/decumulation-spec-contributions";
 import type { ContributionSpec } from "@/lib/pure/engine/types";
 import {
-  makeAccumulationConfig,
-  makeYearLimits,
   makeEmployerMatch,
   makeContributionSpec,
   makeIndividualAccount,
@@ -29,7 +23,6 @@ import {
   retiredYearSetup,
 } from "../fixtures/engine-fixtures";
 import { capsFromBaseLimits } from "../../helpers/irs-limit-caps";
-import { noteTexts } from "../../helpers/note-texts";
 
 /** The IRA's 7,000 limit and no catch-up, for the retirement report's year caps. */
 const IRA_CAPS = capsFromBaseLimits({ baseLimits: { ira: 7_000 } });
@@ -37,214 +30,6 @@ const IRA_CAPS = capsFromBaseLimits({ baseLimits: { ira: 7_000 } });
 function slotFor<T extends { category: string }>(slots: T[], cat: string) {
   return slots.find((s) => s.category === cat);
 }
-
-// ---------------------------------------------------------------------------
-// routeWaterfall
-// ---------------------------------------------------------------------------
-
-describe("routeWaterfall", () => {
-  it("fills accounts in priority order up to IRS limits", () => {
-    const config = makeAccumulationConfig({
-      accountOrder: ["401k", "hsa", "ira", "brokerage"],
-    });
-    const { slots, warnings } = routeWaterfall(
-      50000,
-      config,
-      makeYearLimits(),
-      makeEmployerMatch(),
-    );
-    const s401k = slotFor(slots, "401k")!;
-    expect(s401k.employeeContrib).toBe(23500); // IRS limit
-
-    const sHsa = slotFor(slots, "hsa")!;
-    expect(sHsa.employeeContrib).toBe(4300); // IRS limit
-
-    const sIra = slotFor(slots, "ira")!;
-    expect(sIra.employeeContrib).toBe(7000); // IRS limit
-
-    // Remainder to brokerage: 50000 - 23500 - 4300 - 7000 = 15200
-    const sBrok = slotFor(slots, "brokerage")!;
-    expect(sBrok.employeeContrib).toBeCloseTo(15200, 0);
-    expect(warnings).toHaveLength(0);
-  });
-
-  it("warns when account order is empty", () => {
-    const config = makeAccumulationConfig({ accountOrder: [] });
-    const { warnings } = routeWaterfall(
-      50000,
-      config,
-      makeYearLimits(),
-      makeEmployerMatch(),
-    );
-    expect(
-      noteTexts(warnings).some((w) => w.includes("No account order")),
-    ).toBe(true);
-  });
-
-  it("applies tax splits (Roth/Traditional)", () => {
-    const config = makeAccumulationConfig({
-      accountOrder: ["401k", "brokerage"],
-      taxSplits: { "401k": 0.7 }, // 70% Roth
-    });
-    const { slots } = routeWaterfall(
-      23500,
-      config,
-      makeYearLimits(),
-      makeEmployerMatch(),
-    );
-    const s401k = slotFor(slots, "401k")!;
-    expect(s401k.rothContrib).toBeCloseTo(23500 * 0.7, 0);
-    expect(s401k.traditionalContrib).toBeCloseTo(23500 * 0.3, 0);
-  });
-
-  it("enforces cross-account roth tax-type cap", () => {
-    const config = makeAccumulationConfig({
-      accountOrder: ["401k", "ira", "brokerage"],
-      taxSplits: { "401k": 1.0, ira: 1.0 }, // 100% Roth
-      taxTypeCaps: { traditional: null, roth: 15000 },
-    });
-    const { slots } = routeWaterfall(
-      30000,
-      config,
-      makeYearLimits(),
-      makeEmployerMatch(),
-    );
-    const totalRoth = slots.reduce((s, sl) => s + sl.rothContrib, 0);
-    expect(totalRoth).toBeLessThanOrEqual(15000);
-  });
-
-  it("handles zero salary (zero contribution target)", () => {
-    const config = makeAccumulationConfig();
-    const { slots } = routeWaterfall(
-      0,
-      config,
-      makeYearLimits(),
-      makeEmployerMatch(),
-    );
-    expect(slots.every((s) => s.employeeContrib === 0)).toBe(true);
-  });
-
-  it("includes employer match in slot output", () => {
-    const config = makeAccumulationConfig({
-      accountOrder: ["401k", "brokerage"],
-    });
-    const { slots } = routeWaterfall(
-      23500,
-      config,
-      makeYearLimits(),
-      makeEmployerMatch({ "401k": 5000 }),
-    );
-    const s401k = slotFor(slots, "401k")!;
-    expect(s401k.employerMatch).toBe(5000);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// routePercentage
-// ---------------------------------------------------------------------------
-
-describe("routePercentage", () => {
-  it("splits contributions by configured percentages", () => {
-    const config = makeAccumulationConfig({
-      routingMode: "percentage",
-      accountSplits: {
-        "401k": 0.5,
-        "403b": 0,
-        hsa: 0.15,
-        ira: 0.15,
-        brokerage: 0.2,
-      },
-    });
-    const { slots } = routePercentage(
-      40000,
-      config,
-      makeYearLimits(),
-      makeEmployerMatch(),
-    );
-    const s401k = slotFor(slots, "401k")!;
-    // 50% of 40k = 20000, plus overflow from HSA/IRA caps redistributed
-    expect(s401k.employeeContrib).toBeGreaterThanOrEqual(20000);
-
-    const sHsa = slotFor(slots, "hsa")!;
-    expect(sHsa.employeeContrib).toBeCloseTo(4300, -2); // capped by IRS limit (4300 < 6000)
-  });
-
-  it("redistributes overflow from capped accounts", () => {
-    const config = makeAccumulationConfig({
-      routingMode: "percentage",
-      accountSplits: {
-        "401k": 0.3,
-        "403b": 0,
-        hsa: 0.7, // wants 70000, but HSA limit is 4300
-        ira: 0,
-        brokerage: 0,
-      },
-    });
-    const { slots } = routePercentage(
-      100000,
-      config,
-      makeYearLimits(),
-      makeEmployerMatch(),
-    );
-    const sHsa = slotFor(slots, "hsa")!;
-    expect(sHsa.employeeContrib).toBe(4300); // capped
-
-    // 401k is also capped at IRS limit 23500. Overflow from both HSA and 401k
-    // ultimately goes to brokerage.
-    const s401k = slotFor(slots, "401k")!;
-    expect(s401k.employeeContrib).toBe(23500); // capped at IRS limit
-
-    // Remaining overflow goes to brokerage
-    const sBrok = slotFor(slots, "brokerage")!;
-    expect(sBrok.employeeContrib).toBeGreaterThan(0);
-  });
-
-  it("overflow ultimately goes to brokerage", () => {
-    const config = makeAccumulationConfig({
-      routingMode: "percentage",
-      accountSplits: {
-        "401k": 0.5,
-        "403b": 0,
-        hsa: 0.3,
-        ira: 0.2,
-        brokerage: 0,
-      },
-    });
-    const { slots } = routePercentage(
-      200000,
-      config,
-      makeYearLimits(),
-      makeEmployerMatch(),
-    );
-    // All limited accounts should hit their IRS caps
-    // Overflow to brokerage
-    const sBrok = slotFor(slots, "brokerage")!;
-    expect(sBrok.employeeContrib).toBeGreaterThan(0);
-  });
-
-  it("applies tax splits within each account", () => {
-    const config = makeAccumulationConfig({
-      routingMode: "percentage",
-      accountSplits: {
-        "401k": 1.0,
-        "403b": 0,
-        hsa: 0,
-        ira: 0,
-        brokerage: 0,
-      },
-      taxSplits: { "401k": 0.5 }, // 50% Roth
-    });
-    const { slots } = routePercentage(
-      20000,
-      config,
-      makeYearLimits(),
-      makeEmployerMatch(),
-    );
-    const s401k = slotFor(slots, "401k")!;
-    expect(s401k.rothContrib).toBeCloseTo(10000, -2);
-    expect(s401k.traditionalContrib).toBeCloseTo(10000, -2);
-  });
-});
 
 // ---------------------------------------------------------------------------
 // routeFromSpecs
@@ -554,13 +339,14 @@ describe("decumulationPortfolioContributions — a fixed row after retirement", 
       indBalance: new Map([[indKey(brokerage), 1000]]),
     };
     type Step = typeof decumulationPortfolioContributions;
-    return decumulationPortfolioContributions(
+    const { byKind } = decumulationPortfolioContributions(
       // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
       context as unknown as Parameters<Step>[0],
       // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
       state as unknown as Parameters<Step>[1],
       { yearIndex: 5, setup: retiredYearSetup(2031, 1) },
-    ).decumBrokerageContribution;
+    );
+    return byKind.specs.get(indKey(brokerage));
   }
 
   it("fixed_dollars reports its base dollars", () => {
@@ -621,6 +407,8 @@ describe("decumulationPortfolioContributions — a fixed row after retirement", 
       indBalance: new Map(accounts.map((a) => [indKey(a), 1000])),
     };
     type Step = typeof decumulationPortfolioContributions;
+    const sumOf = (byPart: Map<string, number>) =>
+      [...byPart.values()].reduce((sum, amount) => sum + amount, 0);
     const reportedAt = (yearIndex: number, spendingShare: number) => {
       const out = decumulationPortfolioContributions(
         // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
@@ -633,7 +421,7 @@ describe("decumulationPortfolioContributions — a fixed row after retirement", 
         },
       );
       return {
-        total: out.decumBrokerageContribution,
+        total: sumOf(out.byKind.specs) + sumOf(out.byKind.ramp),
         ira: out.byKind.specs.get(indKey(ira)) ?? 0,
         balance: state.indBalance.get(indKey(brokerage)) ?? 0,
       };
@@ -645,7 +433,7 @@ describe("decumulationPortfolioContributions — a fixed row after retirement", 
     cents(reportedAt(0, 0.75), { total: 4_500, ira: 4_500, balance: 1_000 });
     // The specs' own step reports the same, its ramp left out.
     type Specs = typeof decumulationSpecContributions;
-    const { total, byPart } = decumulationSpecContributions(
+    const byPart = decumulationSpecContributions(
       // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
       context as unknown as Parameters<Specs>[0],
       // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
@@ -656,7 +444,7 @@ describe("decumulationPortfolioContributions — a fixed row after retirement", 
       },
     );
     cents(
-      { total, ira: byPart.get(indKey(ira)) ?? 0 },
+      { total: sumOf(byPart), ira: byPart.get(indKey(ira)) ?? 0 },
       { total: 7_000, ira: 7_000 },
     );
   });

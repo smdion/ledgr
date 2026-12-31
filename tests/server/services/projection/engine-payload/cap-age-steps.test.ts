@@ -44,7 +44,6 @@ const row = (id: number, jobId: number, percent: string) => ({
   employerMaxMatchPct: null,
   isPayrollDeducted: true,
   fromBonus: false,
-  allocationPriority: 0,
   ownership: "individual" as const,
 });
 type Held = { job: ReturnType<typeof job>; salary: number };
@@ -65,10 +64,8 @@ function steps(rows: ReturnType<typeof row>[], held: Held[], through: number) {
     },
     {
       asOfDate: new Date(2030, 0, 1),
-      retirementYear: 2060,
-      currentSalary: held[0]!.salary,
-      salaryPersonId: 1,
-      salaryOverrides: [],
+      withdrawalsStartYear: 2060,
+      salaryByPerson: { 1: held[0]!.salary },
       jobs: planJobs({
         1: held.map((h) => ({
           pay: h.salary,
@@ -79,9 +76,9 @@ function steps(rows: ReturnType<typeof row>[], held: Held[], through: number) {
     },
     { from: 2030, through },
     {
-      perfCategoryMap: new Map<number, string>(),
-      perfRetirementBehaviorMap: new Map<number, string>(),
-      perfContributionScalingMap: new Map<number, string>(),
+      categoryByAccountId: new Map<number, string>(),
+      retirementBehaviorByAccountId: new Map<number, string>(),
+      contributionScalingByAccountId: new Map<number, string>(),
       personNameById: new Map([[1, "Alex"]]),
       limits,
     },

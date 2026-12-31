@@ -23,10 +23,8 @@ import {
 } from "./setup";
 import { eq } from "drizzle-orm";
 import { SK_ACTIVE_RETIREMENT_PROFILE_ID } from "@/lib/constants/settings-keys";
-import {
-  computeJobNetPayPerCheck,
-  requireJobNetPay,
-} from "@/server/services/paycheck/job-net-pay";
+import { requireJobNetPay } from "../helpers/require-job-net-pay";
+import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import * as schema from "@/lib/db/schema-sqlite";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
@@ -232,7 +230,7 @@ describe("a snapshot row of an account type this version doesn't know", () => {
     const payload = await buildEnginePayload(ctx.rawDb, data, {
       asOf: new Date(),
     });
-    expect(payload!.portfolioTotal).toBe(100000);
+    expect(payload!.accounts.portfolioTotal).toBe(100000);
     const { balances } = openingTotals(
       payload!.baseEngineInput.individualAccounts,
     );
@@ -321,7 +319,8 @@ describe("a contribution account of an account type this version doesn't know", 
     const payload = await buildEnginePayload(ctx.rawDb, data, {
       asOf: new Date(),
     });
-    expect(payload!.contributionSpecs.map((s) => s.category)).toEqual(["401k"]);
+    const specs = payload!.baseEngineInput.contributionSpecs;
+    expect(specs.map((s) => s.category)).toEqual(["401k"]);
     const response = await ctx.caller.projection.computeProjection({
       selection: { contribution: contributionProfileId },
     });
@@ -398,19 +397,10 @@ describe("a contribution account of an account type this version doesn't know", 
 });
 
 describe("a job's net pay with an account of a type this version doesn't know", () => {
-  /** The active Salary Profile's routing for the job, as stored. */
-  function storedRouting(ctx: Ctx, jobId: number) {
-    const [profile] = ctx.db.select().from(schema.salaryProfiles).all();
-    const salaries = profile!.salaries as Record<
-      string,
-      { extraPaycheckRouting?: { baseNetPayPerCheck?: number } | null }
-    >;
-    return salaries[String(jobId)]?.extraPaycheckRouting ?? null;
-  }
   const REFUSAL =
-    "Future Plan is saved as account type \"future_type\", which this version doesn't know, so its paycheck deduction can't be counted and the net pay per check isn't saved. Update Ledgr to a version that knows this type.";
+    "Future Plan is saved as account type \"future_type\", which this version doesn't know, so its paycheck deduction can't be counted and the net pay per check isn't shown. Update Ledgr to a version that knows this type.";
 
-  it("names it, the routing saves refuse, and a salary save keeps the stored net pay", async () => {
+  it("names it, and the job's extra paychecks have no amount, never $0", async () => {
     const ctx = await createTestCaller(adminSession);
     try {
       const personId = await seedPerson(ctx.db, "Routing Person");
@@ -424,8 +414,9 @@ describe("a job's net pay with an account of a type this version doesn't know", 
         { from: "2026-01", to: null, splits: [{ goalId, pct: 100 }] },
       ];
       await ctx.caller.savings.extraPaycheckRouting.save({ jobId, rules });
-      const stored = storedRouting(ctx, jobId)!.baseNetPayPerCheck;
-      expect(stored).toBeGreaterThan(0);
+      const planned = async () =>
+        (await ctx.caller.savings.computeSummary()).plannedTransactions.length;
+      expect(await planned()).toBeGreaterThan(0);
 
       seedContributionAccount(ctx.db, {
         accountType: "future_type",
@@ -436,25 +427,13 @@ describe("a job's net pay with an account of a type this version doesn't know", 
       const pay = requireJobNetPay(
         await computeJobNetPayPerCheck(ctx.rawDb, jobId, new Date()),
       );
-      expect(pay.unstorableNotes).toEqual([REFUSAL]);
-      await expect(
-        ctx.caller.savings.extraPaycheckRouting.save({ jobId, rules }),
-      ).rejects.toThrow(REFUSAL);
-      await expect(
-        ctx.caller.savings.extraPaycheckRouting.saveGrowth({
-          jobId,
-          yearlyGrowth: {},
-        }),
-      ).rejects.toThrow(REFUSAL);
-
-      const [profile] = ctx.db.select().from(schema.salaryProfiles).all();
-      await expect(
-        ctx.caller.salaryProfile.update({
-          id: profile!.id,
-          salaries: profile!.salaries as never,
-        }),
-      ).resolves.toBeTruthy();
-      expect(storedRouting(ctx, jobId)!.baseNetPayPerCheck).toBe(stored);
+      expect(pay.leftOut).toEqual([REFUSAL]);
+      const jobs = await ctx.caller.savings.extraPaycheckRouting.list();
+      expect(jobs.find((j) => j.id === jobId)?.netPay).toEqual({
+        perCheck: null,
+        missing: REFUSAL,
+      });
+      expect(await planned()).toBe(0);
     } finally {
       ctx.cleanup();
     }

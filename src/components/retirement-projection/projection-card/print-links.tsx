@@ -1,4 +1,4 @@
-/** The two print links under the Profile panel. They show disabled while the engine loads, so
+/** The two print links under the chart and the Simulation bar. They show disabled while the engine loads, so
  *  the page below stays put. */
 import { Button } from "@/components/ui/button";
 import type { ProjectionState } from "../projection-table-types";

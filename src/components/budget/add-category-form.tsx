@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
+import { TextAction } from "@/components/ui/text-action";
 
 type AddCategoryFormProps = {
   onCreateCategory: (categoryName: string) => void;
@@ -15,12 +17,9 @@ export function AddCategoryForm({ onCreateCategory }: AddCategoryFormProps) {
   if (!showForm) {
     return (
       <div className="mt-3">
-        <button
-          onClick={() => setShowForm(true)}
-          className="text-xs font-medium text-blue-600 hover:text-blue-800"
-        >
+        <TextAction tone="link" onClick={() => setShowForm(true)}>
           + New Category
-        </button>
+        </TextAction>
       </div>
     );
   }
@@ -60,22 +59,20 @@ export function AddCategoryForm({ onCreateCategory }: AddCategoryFormProps) {
             }
           }}
         />
-        <button
-          onClick={handleSubmit}
-          className="rounded bg-blue-600 px-2 py-1 text-xs text-white hover:bg-blue-700"
-        >
+        <Button size="xs" onClick={handleSubmit}>
           Create
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="secondary"
+          size="xs"
           onClick={() => {
             setShowForm(false);
             setName("");
             setValidationError(null);
           }}
-          className="text-faint hover:text-secondary text-xs"
         >
           Cancel
-        </button>
+        </Button>
         <span className="text-caption text-faint">
           Creates the category — you&apos;ll then add items to it
         </span>

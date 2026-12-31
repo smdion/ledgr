@@ -6,10 +6,7 @@
  * catch-up 1,000 at 55, into the owner's own HSA only (223(b)(3), (b)(5)). Invented households.
  */
 import { describe, expect, it } from "vitest";
-import {
-  accountGroupLimits,
-  capContributionsByLimitGroup,
-} from "@/lib/pure/contributions/contribution-caps";
+import { capContributionsByLimitGroup } from "@/lib/pure/contributions/contribution-caps";
 import type { CapRow } from "@/lib/pure/contributions/contribution-caps.types";
 import { limitHolder } from "@/lib/pure/contributions/joint-caps";
 import { taxDataLimitMap } from "../../helpers/tax-data";
@@ -184,15 +181,12 @@ describe("limits: a joint account holds one owner's limit", () => {
 
   it("limits/JNT-GROUP [LIM-06] the same limits from who holds which account", () => {
     const of = (...accounts: (number | null)[]) =>
-      accountGroupLimits(
-        accounts.map((account) => ({
-          personId: null,
-          account,
-          accountType: "ira",
-          hsaCoverageType: null,
-        })),
-        couple([40, 40]),
-      ).get("ira")!;
+      run(
+        [40, 40],
+        accounts.map((account) =>
+          ira({ personId: null, account, employeeAnnual: 0 }),
+        ),
+      ).groups.get("ira")!;
     cents(of(7, 7), 7_500);
     cents(of(7, 8), 15_000);
   });

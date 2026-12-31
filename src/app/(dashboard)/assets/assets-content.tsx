@@ -20,6 +20,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { EMPTY_PAGE_LINKS } from "@/lib/config/display-labels/empty-pages";
 import { HelpTip } from "@/components/ui/help-tip";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { SyncBadge } from "@/components/net-worth/sync-badge";
 import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
 import Link from "next/link";
@@ -196,9 +197,7 @@ export function AssetsContent() {
         <div className="space-y-4 text-sm">
           {/* Cash section */}
           <div>
-            <h4 className="text-faint mb-1 text-xs font-semibold tracking-wide uppercase">
-              Cash
-            </h4>
+            <SectionHeading className="mb-1">Cash</SectionHeading>
             <div className="border-subtle flex items-center justify-between border-b py-1.5">
               <span className="text-muted">
                 Liquid Cash
@@ -228,10 +227,10 @@ export function AssetsContent() {
           {/* Property section — only if house exists */}
           {current.hasHouse && (
             <div>
-              <h4 className="text-faint mb-1 text-xs font-semibold tracking-wide uppercase">
+              <SectionHeading className="mb-1">
                 Property
                 <ExternalLink href="/house" label="Manage on House page" />
-              </h4>
+              </SectionHeading>
               <div className="border-subtle flex items-center justify-between border-b py-1.5">
                 <span className="text-muted">
                   Home Value
@@ -294,9 +293,7 @@ export function AssetsContent() {
           {/* Other Assets section */}
           <div>
             <div className="mb-1 flex items-center justify-between">
-              <h4 className="text-faint text-xs font-semibold tracking-wide uppercase">
-                Other Assets
-              </h4>
+              <SectionHeading>Other Assets</SectionHeading>
               {canEdit && (
                 <AddToggle adding={addingAsset} setAdding={setAddingAsset} />
               )}

@@ -30,6 +30,7 @@ import {
   getFullRetirementAge,
 } from "./social-security";
 import { ACCOUNT_TYPE_CONFIG } from "./account-types";
+import type { AccountTypeConfig, CatchUp } from "./account-types.types";
 import type { FilingStatusKey } from "./filing-status";
 
 type FixedByLawItem = {
@@ -52,16 +53,14 @@ const fra = (y: number) => {
   return f.months ? `${f.years} and ${f.months} months` : `${f.years}`;
 };
 
-type AccountConfig =
-  (typeof ACCOUNT_TYPE_CONFIG)[keyof typeof ACCOUNT_TYPE_CONFIG];
-
 /** One entry per IRS limit group (401k and 403b share one), e.g.
- *  "401k 50 · IRA 50 · HSA 55" — read from the account config. */
-function catchupAges(age: (c: AccountConfig) => string | null): string {
+ *  "401k 50 · IRA 50 · HSA 55" — read from the account config: the first
+ *  of a type's catch-ups that `ages` words. */
+function catchUpAges(ages: (c: CatchUp) => string | null): string {
   const seen = new Set<string>();
   const parts: string[] = [];
-  for (const c of Object.values(ACCOUNT_TYPE_CONFIG)) {
-    const a = age(c);
+  for (const c of Object.values<AccountTypeConfig>(ACCOUNT_TYPE_CONFIG)) {
+    const a = c.irsLimitKeys?.catchUps.map(ages).find((text) => text !== null);
     if (!a || !c.irsLimitGroup || seen.has(c.irsLimitGroup)) continue;
     seen.add(c.irsLimitGroup);
     parts.push(`${c.displayLabel} ${a}`);
@@ -121,16 +120,14 @@ export function fixedByLawGroups(): FixedByLawGroup[] {
       items: [
         {
           label: "Catch-up contributions from",
-          value: catchupAges((c) => (c.catchupAge ? `${c.catchupAge}` : null)),
+          value: catchUpAges((c) => (c.toAge === null ? `${c.fromAge}` : null)),
           citation:
             "IRC §414(v) (workplace plans), §219(b)(5)(B) (IRAs), §223(b)(3) (HSAs)",
         },
         {
           label: "Super catch-up contributions",
-          value: catchupAges((c) =>
-            c.superCatchupAgeRange
-              ? `${c.superCatchupAgeRange[0]}–${c.superCatchupAgeRange[1]}`
-              : null,
+          value: catchUpAges((c) =>
+            c.toAge === null ? null : `${c.fromAge}–${c.toAge}`,
           ),
           citation: "IRC §414(v)(2)(E) (SECURE 2.0 §109)",
         },

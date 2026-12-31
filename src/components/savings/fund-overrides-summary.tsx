@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { TextAction } from "@/components/ui/text-action";
 import { formatCurrency, MONTH_NAMES_SHORT } from "@/lib/utils/format";
 import { monthKey } from "@/lib/utils/date-keys";
 import { useToday } from "@/lib/hooks/use-today";
@@ -163,12 +164,12 @@ function OverrideRangeRow({
   return (
     <div className="bg-surface-elevated flex items-center justify-between rounded px-2 py-1 text-xs">
       <div className="flex items-center gap-3">
-        <button
+        <TextAction
+          tone="link"
           onClick={() => onEditMonth(new Date(range.startMonth + "T00:00:00"))}
-          className="font-medium text-blue-600 underline underline-offset-2 hover:text-blue-700"
         >
           {formatRangeLabel(range)}
-        </button>
+        </TextAction>
         <span className="text-secondary">
           {formatCurrency(range.amount)}/mo
         </span>
@@ -180,13 +181,9 @@ function OverrideRangeRow({
         </span>
       </div>
       {canEdit !== false && (
-        <button
-          onClick={onClear}
-          className="text-muted text-caption hover:text-red-600"
-          title="Reset to default"
-        >
+        <TextAction tone="danger" onClick={onClear} title="Reset to default">
           clear
-        </button>
+        </TextAction>
       )}
     </div>
   );
@@ -255,15 +252,15 @@ export function FundOverridesSummary({
           Month changes ({currentRanges.length})
         </button>
         {canEdit !== false && (
-          <button
+          <TextAction
+            tone="link"
             onClick={() => {
               // Open the month editor modal for the next upcoming month
               onEditMonth(today);
             }}
-            className="text-caption text-blue-600 hover:text-blue-700"
           >
             + Add
-          </button>
+          </TextAction>
         )}
       </div>
 
@@ -294,14 +291,15 @@ export function FundOverridesSummary({
 
           {pastRanges.length > 0 && (
             <>
-              <button
+              <TextAction
+                tone="muted"
                 onClick={() => setShowHistory(!showHistory)}
-                className="text-caption text-muted hover:text-primary mt-1"
+                className="mt-1"
               >
                 {showHistory
                   ? "Hide history"
                   : `Show history (${pastRanges.length})`}
-              </button>
+              </TextAction>
               {showHistory && (
                 <div className="opacity-50">
                   {pastRanges.map((range) => (

@@ -14,6 +14,7 @@ import {
   SK_SETTINGS_DEBUG_SECTION,
 } from "@/lib/constants/settings-keys";
 import { Button } from "@/components/ui/button";
+import { CARD_TITLE } from "@/components/ui/card-title";
 import { Tabs } from "@/components/ui/tabs";
 import { Toggle } from "@/components/ui/toggle";
 import { FormError } from "@/components/ui/form-error";
@@ -91,7 +92,7 @@ function DiagnosticsSection() {
 
   return (
     <div>
-      <h3 className="text-primary mb-3 text-sm font-medium">Diagnostics</h3>
+      <h3 className={`${CARD_TITLE} mb-3`}>Diagnostics</h3>
       <div className="flex items-center justify-between gap-3">
         <div>
           <div className="text-secondary text-sm font-medium">
@@ -153,9 +154,7 @@ function DataFreshnessSection() {
 
   return (
     <div>
-      <h3 className="text-primary mb-3 text-sm font-medium">
-        Data Freshness Dates
-      </h3>
+      <h3 className={`${CARD_TITLE} mb-3`}>Data Freshness Dates</h3>
       <p className="text-muted mb-4 text-xs">
         Change the dates the sidebar&apos;s Data indicator and the Performance
         page show. Balance moves your latest portfolio snapshot&apos;s date.

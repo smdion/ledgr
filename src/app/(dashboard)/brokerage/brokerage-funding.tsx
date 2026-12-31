@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { HelpTip } from "@/components/ui/help-tip";
 import {
   currencyOrDash,
@@ -10,7 +11,16 @@ import {
   accountDisplayName,
 } from "@/lib/utils/format";
 import { enteredCostBasis } from "@/lib/pure/accounts/basis-consistency";
-import { budgetApiServiceLabel } from "@/lib/config/display-labels";
+import {
+  budgetApiServiceLabel,
+  YEAR_AMOUNT_SUFFIX,
+} from "@/lib/config/display-labels";
+import type { SoFarMarks } from "@/lib/pure/contributions/money-so-far";
+import type { ViewMode } from "@/lib/pure/contributions/view-mode";
+import {
+  isNotRecorded,
+  SoFarMoney,
+} from "@/components/contributions/so-far-money";
 import { sumBy } from "@/lib/utils/math";
 
 // --- Sub-components ---
@@ -64,12 +74,12 @@ export function CostBasisEditor({
                   setValues((prev) => ({ ...prev, [a.id]: e.target.value }))
                 }
               />
-              <button
-                className="bg-primary dark:text-surface-primary rounded px-3 py-1 text-sm text-white"
+              <Button
+                size="sm"
                 onClick={() => onSave(a.id, values[a.id] || "0")}
               >
                 Save
-              </button>
+              </Button>
             </div>
           ) : (
             <span className="text-sm tabular-nums">
@@ -82,52 +92,36 @@ export function CostBasisEditor({
   );
 }
 
+/** The accounts' contributions in the view, added up, and what is known of the money so far. */
+export type DirectContribution = { amount: number; soFar: SoFarMarks };
+
 export function FundingSources({
   directContribution,
-  overflow,
+  viewMode,
   ramp,
   canEdit,
   onRampChange,
 }: {
-  directContribution: number;
-  overflow: number;
+  directContribution: DirectContribution;
+  viewMode: ViewMode;
   ramp: number;
   canEdit: boolean;
   onRampChange: (value: number) => void;
 }) {
-  const total = directContribution + overflow; // the increase starts next year
-  const rows = [
-    {
-      label: "Direct contributions",
-      amount: directContribution,
-      help: "Employee + employer contributions to Portfolio-category accounts",
-    },
-    // Contributions over an account's cap go to a brokerage of their own kind; Retirement's
-    // reach a Portfolio account only when there's no retirement brokerage.
-    ...(overflow > 0
-      ? [
-          {
-            label: "Retirement overflow",
-            amount: overflow,
-            help: "Retirement saving that doesn't fit its accounts. It normally goes to a Retirement brokerage; it lands here because you have none.",
-          },
-        ]
-      : []),
-  ];
-
+  const direct = (
+    <SoFarMoney card={directContribution} viewMode={viewMode}>
+      {`${formatCurrency(directContribution.amount)}${YEAR_AMOUNT_SUFFIX[viewMode]}`}
+    </SoFarMoney>
+  );
   return (
     <div className="space-y-2 text-sm">
-      {rows.map((r) => (
-        <div key={r.label} className="flex justify-between">
-          <span className="text-muted">
-            {r.label}
-            {r.help && <HelpTip text={r.help} />}
-          </span>
-          <span className="text-primary font-medium">
-            {formatCurrency(r.amount)}/yr
-          </span>
-        </div>
-      ))}
+      <div className="flex justify-between">
+        <span className="text-muted">
+          Direct contributions
+          <HelpTip text="Employee + employer contributions to Portfolio-category accounts" />
+        </span>
+        <span className="text-primary font-medium">{direct}</span>
+      </div>
       <div className="flex items-center justify-between">
         <span className="text-muted">
           Annual increase
@@ -156,9 +150,10 @@ export function FundingSources({
           </span>
         )}
       </div>
+      {/* The increase starts next year. */}
       <div className="flex justify-between border-t pt-2 font-semibold">
         <span className="text-secondary">Total inflow</span>
-        <span className="text-primary">{formatCurrency(total)}/yr</span>
+        <span className="text-primary">{direct}</span>
       </div>
     </div>
   );
@@ -174,29 +169,20 @@ type ApiBalanceInfo = {
 
 export function ByAccountSummary({
   accounts,
+  viewMode,
   apiBalances,
   budgetLinks,
 }: {
   accounts: {
     accountType: string;
-    categoryKey: string;
     /** The tracked accounts this row adds up. */
     performanceAccountIds: number[];
-    employeeContrib: number;
-    employerMatch: number;
-    totalContrib: number;
     targetAnnual: number | null;
-    views: Record<
-      string,
-      {
-        fundingPct: number;
-        fundingMissing: number;
-        pctOfSalaryToMax: number | null;
-      }
-    >;
-    hasDiscountBar: boolean;
+    views: Record<ViewMode, { employerMatch: number; totalContrib: number }>;
+    soFar: SoFarMarks;
     employerMatchLabel: string;
   }[];
+  viewMode: ViewMode;
   apiBalances: ApiBalanceInfo[];
   budgetLinks: Array<{
     performanceAccountId: number | null;
@@ -217,6 +203,8 @@ export function ByAccountSummary({
   return (
     <div className="space-y-3">
       {accounts.map((at) => {
+        const { totalContrib, employerMatch } = at.views[viewMode];
+        const suffix = YEAR_AMOUNT_SUFFIX[viewMode];
         // This row's own tracked accounts — never every account of its type.
         const mine = (id: number | null) =>
           id !== null && at.performanceAccountIds.includes(id);
@@ -245,9 +233,13 @@ export function ByAccountSummary({
                 )}
               </span>
               <span className="text-primary font-semibold">
-                {apiInfo
-                  ? formatCurrency(apiInfo.resolvedBalance)
-                  : `${formatCurrency(at.totalContrib)}/yr`}
+                {apiInfo ? (
+                  formatCurrency(apiInfo.resolvedBalance)
+                ) : (
+                  <SoFarMoney card={at} viewMode={viewMode}>
+                    {`${formatCurrency(totalContrib)}${suffix}`}
+                  </SoFarMoney>
+                )}
               </span>
             </div>
             {linkNames.length > 0 && (
@@ -261,29 +253,31 @@ export function ByAccountSummary({
                 {formatCurrency(apiInfo.snapshotBalance)})
               </p>
             )}
-            {at.targetAnnual != null && at.targetAnnual > 0 && (
-              <div className="mt-1">
-                <div className="bg-surface-strong h-2 w-full rounded-full">
-                  <div
-                    className="h-2 rounded-full bg-emerald-500 transition-all"
-                    style={{
-                      width: `${Math.min(100, (at.totalContrib / at.targetAnnual) * 100)}%`,
-                    }}
-                  />
+            {at.targetAnnual != null &&
+              at.targetAnnual > 0 &&
+              !isNotRecorded(at, viewMode) && (
+                <div className="mt-1">
+                  <div className="bg-surface-strong h-2 w-full rounded-full">
+                    <div
+                      className="h-2 rounded-full bg-emerald-500 transition-all"
+                      style={{
+                        width: `${Math.min(100, (totalContrib / at.targetAnnual) * 100)}%`,
+                      }}
+                    />
+                  </div>
+                  <p className="text-caption text-faint mt-0.5">
+                    {/* lint-violation-ok: guarded by at.targetAnnual > 0 above */}
+                    {formatPercent(totalContrib / at.targetAnnual)} of{" "}
+                    {formatCurrency(at.targetAnnual)} target
+                  </p>
                 </div>
-                <p className="text-caption text-faint mt-0.5">
-                  {/* lint-violation-ok: guarded by at.targetAnnual > 0 above */}
-                  {formatPercent(at.totalContrib / at.targetAnnual)} of{" "}
-                  {formatCurrency(at.targetAnnual)} target
-                </p>
-              </div>
-            )}
+              )}
             {at.targetAnnual == null && (
               <p className="text-caption text-faint mt-0.5">No target set</p>
             )}
-            {at.employerMatch > 0 && (
+            {employerMatch > 0 && (
               <p className="text-caption text-muted mt-0.5">
-                +{formatCurrency(at.employerMatch)}/yr {at.employerMatchLabel}
+                {`+${formatCurrency(employerMatch)}${viewMode === "ytd" ? "" : suffix} ${at.employerMatchLabel}`}
               </p>
             )}
           </div>

@@ -1,7 +1,8 @@
 "use client";
 
 import { trpc } from "@/lib/trpc";
-import { useUser, hasPermission, isAdmin } from "@/lib/context/user-context";
+import { useUser, isAdmin } from "@/lib/context/user-context";
+import { Callout } from "@/components/ui/callout";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GROWTH_SETTINGS_HREF } from "@/lib/config/growth-links";
@@ -39,8 +40,7 @@ export function ProfileGrowth({
       <ProfileGrowthCard
         model={model}
         settingsHref={GROWTH_SETTINGS_HREF}
-        editable={hasPermission(user, "scenario") && !locked}
-        ratesEditable={isAdmin(user) && !locked}
+        editable={isAdmin(user) && !locked}
         pending={writes.pending}
         onPick={writes.pick}
         onPickReturns={writes.pickReturns}
@@ -55,13 +55,9 @@ export function ProfileGrowth({
         </p>
       )}
       {model.notes.map((text) => (
-        <p
-          key={text}
-          role="note"
-          className="mt-2 rounded bg-amber-50 px-2 py-1.5 text-xs text-amber-700"
-        >
+        <Callout key={text} tone="warn" role="note" className="mt-2">
           {text}
-        </p>
+        </Callout>
       ))}
     </div>
   );

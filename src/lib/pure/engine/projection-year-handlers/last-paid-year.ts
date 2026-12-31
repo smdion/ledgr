@@ -8,14 +8,8 @@ import type {
   ProjectionLoopState,
 } from "./types";
 
-type PayContext = Pick<ProjectionContext, "input" | "hasPerPersonSalary">;
+type PayContext = Pick<ProjectionContext, "input">;
 type PaidYears = Pick<ProjectionLoopState, "lastPaidYears">;
-
-/** A person's pay today, when pay is tracked per person. */
-const ownBasePay = (ctx: PayContext, personId: number | null | undefined) =>
-  ctx.hasPerPersonSalary && personId != null
-    ? ctx.input.salaryByPerson?.[personId]
-    : undefined;
 
 /** Records a paid year (a working year, or a retirement year's work months) for each person paid
  *  in it, and for the household (null). */
@@ -52,7 +46,7 @@ export function recordPaidYear(
 }
 
 /** A pay-following row's growth in a retirement year over its base-year money: its owner's pay
- *  growth to their last paid year (the household's, with no pay of their own tracked), then its
+ *  growth to their last paid year (the household's, with no pay of their own), then its
  *  limit's growth since. With no paid year in the plan, its limit's growth (`lgf`). */
 export function carriedPayGrowth(
   ctx: PayContext,
@@ -60,7 +54,9 @@ export function carriedPayGrowth(
   spec: Pick<ContributionSpec, "personId" | "category" | "hsaCoverageType">,
   lgf: LimitGrowth,
 ): number {
-  const owner = ownBasePay(ctx, spec.personId) ? spec.personId! : null;
+  const { personId } = spec;
+  const hasOwnPay = personId != null && ctx.input.salaryByPerson[personId];
+  const owner = hasOwnPay ? personId : null;
   const last = state.lastPaidYears.get(owner);
   if (!last) return lgf(spec);
   const growthThen = rowLimitGrowth(ctx.input, last.year)(spec);

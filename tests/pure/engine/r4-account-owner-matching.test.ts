@@ -86,7 +86,6 @@ function makeInput(samAccount?: ContributionSpec["account"]): ProjectionInput {
       salaryFraction: 1,
       baseAnnual: 6000,
       taxTreatment: "after_tax",
-      allocationPriority: 0,
       personId: 1,
       ownerName: "Alex",
       contributionAccountId: 1,
@@ -102,7 +101,6 @@ function makeInput(samAccount?: ContributionSpec["account"]): ProjectionInput {
       salaryFraction: 1,
       baseAnnual: 3600,
       taxTreatment: "after_tax",
-      allocationPriority: 0,
       personId: 2,
       ownerName: "Sam",
       contributionAccountId: 2,
@@ -153,7 +151,7 @@ function makeInput(samAccount?: ContributionSpec["account"]): ProjectionInput {
         ...onePerson(AS_OF.getFullYear() - 65),
         ...onePerson(AS_OF.getFullYear() - 65, 2),
       ],
-      retirementYear: AS_OF.getFullYear(), // retire immediately -> decumulation from year 0
+      withdrawalsStartYear: AS_OF.getFullYear(), // retire immediately -> decumulation from year 0
       projectionEndYear: AS_OF.getFullYear() + 5,
       currentSalary: 0,
       salaryGrowthRate: 0.03,

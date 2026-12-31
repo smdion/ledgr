@@ -35,7 +35,6 @@ const iraRow = (over: Partial<ContributionSpec> = {}): ContributionSpec => ({
   baseAnnual: 7_000,
   taxTreatment: "pre_tax",
   personId: 1,
-  allocationPriority: 0,
   contributionScaling: "fixed_amount",
   parentCategory: "Retirement",
   contributionAccountId: 9,
@@ -56,14 +55,13 @@ function storedCaps(
     earlierLimits: [{ year: 2026, limits: keys(ira2026) }],
     held: HELD_LIMIT_KEYS,
     people: [{ id: 1, birthYear: 1948 }],
-    accounts: [{ personId: 1, accountType: "ira", hsaCoverageType: null }],
   };
 }
 
 function years(overrides: Parameters<typeof household>[1]) {
   return calculateProjection(
     household([annIra], {
-      retirementYear: 2035,
+      withdrawalsStartYear: 2035,
       currentSalary: 100_000,
       projectionEndYear: 2030,
       contributionSpecs: [iraRow()],

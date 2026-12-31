@@ -176,7 +176,6 @@ describe("estimateWithdrawalTaxCost", () => {
     // for v0.11 Engine "Tests: NIIT in the gross-up and the 10% penalty
     // survive mutation".
     expect(result.grossUpFactor).toBeGreaterThanOrEqual(1);
-    expect(result.grossedUpNeed).toBeGreaterThanOrEqual(60000);
     expect(result.targetWithdrawal).toBeGreaterThanOrEqual(60000);
     expect(result.status).toBe("met");
   });
@@ -601,16 +600,6 @@ describe("estimateWithdrawalTaxCost — a fixed gross withdrawal (Social Securit
     });
     expect(r.targetWithdrawal).toBe(1050000);
     expect(r.status).toBe("capped");
-  });
-
-  it("short of the amount, the uncapped amount is the need; met, it is the draw", () => {
-    const short = estimate({ ...base, fixedGrossWithdrawal: 5_000_000 });
-    expect(short.status).toBe("capped");
-    expect(short.grossedUpNeed).toBe(5_000_000);
-    expect(short.targetWithdrawal).toBe(1050000);
-    const met = estimate({ ...base, fixedGrossWithdrawal: 60000 });
-    expect(met.status).toBe("met");
-    expect(met.grossedUpNeed).toBe(met.targetWithdrawal);
   });
 
   it("the normal path is unchanged without it", () => {

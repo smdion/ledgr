@@ -8,7 +8,7 @@
  *
  * Seam: `usePaycheckPersonViews` (a whole paycheck.computeSummary and
  * contribution.computeSummary per person) is stood in by two invented
- * people's views, and the paycheck summary table (own file) is a stub.
+ * people's views.
  * budget.computeActiveSummary answers with one column, and the budget table
  * (own file) is a stub that reads and writes one item's draft through the
  * row handlers. The tab's pickers, sandbox state, reset and save actions run
@@ -17,6 +17,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, fireEvent, waitFor, within } from "@testing-library/react";
 import type { PaycheckPersonView } from "@/lib/hooks/use-paycheck-person-views";
+import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 import {
   SK_ACTIVE_CONTRIB_PROFILE_ID,
   SK_ACTIVE_RETIREMENT_PROFILE_ID,
@@ -37,30 +38,97 @@ vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
 
+let viewMode: ViewMode = "projected";
+vi.mock("@/lib/context/scenario-context", () => ({
+  useScenario: () => ({ viewMode }),
+}));
+
 const view = (
   id: number,
   name: string,
   salary: number,
-  contrib: { annual: number; match: number },
+  [projected, blended, ytd]: [number, number, number],
 ) =>
   ({
     person: { id, name },
     job: { id: id * 10 },
     salary,
+    years: {
+      projected: { net: projected, checks: [{ salary, count: 24 }] },
+      blended: {
+        net: blended,
+        checks: [
+          { salary, count: 12 },
+          { salary, count: 11 },
+        ],
+      },
+      ytd: { net: ytd, checks: [{ salary, count: 1 }] },
+    },
     resolvedBonusTerms: { bonusPercent: 0.05, bonusMultiplier: 1 },
-    perContribData: [
-      { annualAmount: contrib.annual, employerMatchAnnual: contrib.match },
-    ],
+    perContribData: [],
     rawDeductions: [],
     rawContribs: [],
   }) as unknown as PaycheckPersonView;
 
+/** Take-home in each view: the What-If's, and the real pay with no edits. */
 const views = [
-  view(1, "Priya", 118000, { annual: 14160, match: 3540 }),
-  view(2, "Tomas", 76000, { annual: 4560, match: 2280 }),
+  view(1, "Priya", 118000, [80_000, 84_000, 1]),
+  view(2, "Tomas", 76000, [55_000, 55_000, 1]),
 ];
-const paycheckViews = vi.fn((_opts: unknown) => ({
-  views,
+const realViews = [
+  view(1, "Priya", 118000, [2, 2, 70_000]),
+  view(2, "Tomas", 76000, [2, 2, 46_000]),
+];
+/** The What-If asks with its edits, even when there are none; the real pay without the field. */
+const isWhatIf = (opts: unknown) =>
+  "sandboxSalaryEntries" in (opts as Record<string, unknown>);
+
+/** A person's own money and match in each view, all of it Retirement. */
+const savedBy = (byView: Record<ViewMode, { own: number; match: number }>) => ({
+  result: {},
+  accountTypes: [],
+  totals: {
+    views: Object.fromEntries(
+      Object.entries(byView).map(([mode, { own, match }]) => [
+        mode,
+        {
+          compensation: 0,
+          retirementWithoutMatch: own,
+          retirementWithMatch: own + match,
+          portfolioWithoutMatch: 0,
+          portfolioWithMatch: 0,
+        },
+      ]),
+    ),
+  },
+});
+/** What Contributions reads: Priya raised her rate late in the year; Tomas kept his. A joint
+ *  brokerage account brings $1,200 a year. */
+const joint = (own: number) => ({ employeeContrib: own, totalContrib: own });
+const contributions = {
+  people: [
+    savedBy({
+      projected: { own: 14_160, match: 3540 },
+      blended: { own: 8000, match: 3000 },
+      ytd: { own: 6000, match: 2500 },
+    }),
+    savedBy({
+      projected: { own: 4560, match: 2280 },
+      blended: { own: 4560, match: 2280 },
+      ytd: { own: 3800, match: 1900 },
+    }),
+  ],
+  jointAccountTypes: [
+    {
+      parentCategory: "Portfolio",
+      taxSides: { projected: {}, blended: {}, ytd: {} },
+      soFar: { isEstimated: false, notRecorded: "none" },
+      views: { projected: joint(1200), blended: joint(1200), ytd: joint(1000) },
+    },
+  ],
+};
+const paycheckViews = vi.fn((opts: unknown) => ({
+  views: isWhatIf(opts) ? views : realViews,
   isLoading: false,
 }));
 /** The paycheck inputs of renders React committed (a render it threw away,
@@ -73,13 +141,10 @@ vi.mock("@/lib/hooks/use-paycheck-person-views", async () => {
       useEffect(() => {
         committedPaycheckInputs.push(opts);
       });
-      return paycheckViews(opts);
+      return { contributions, ...paycheckViews(opts) };
     },
   };
 });
-vi.mock("@/components/profiles/what-if/what-if-paycheck-summary", () => ({
-  WhatIfPaycheckSummary: () => <div data-testid="paycheck-summary" />,
-}));
 type StubRowHandlers = {
   getDraft: (id: number, colIndex: number, original: number) => number;
   setDraft: (id: number, colIndex: number, amount: number) => void;
@@ -104,6 +169,7 @@ import { renderWithApp, type AppUser } from "../helpers/render-with-app";
 import { WhatIfTab } from "@/components/profiles/what-if/what-if-tab";
 
 beforeEach(() => {
+  viewMode = "projected";
   resetTrpcMock();
   localStorage.clear();
   paycheckViews.mockClear();
@@ -135,12 +201,10 @@ beforeEach(() => {
   });
 });
 
-const renderTab = (
-  user: AppUser = { role: "viewer", permissions: ["budget"] },
-) =>
+const renderTab = (user: AppUser = { role: "admin" }) =>
   renderWithApp(
     <TooltipProvider>
-      <WhatIfTab canDuplicateProfile canCreatePlan />
+      <WhatIfTab />
     </TooltipProvider>,
     user,
   );
@@ -158,13 +222,46 @@ describe("WhatIfTab smoke", () => {
     // Step 1: each person's live salary.
     expect(salaryInput("Priya")).toHaveValue(118000);
     expect(salaryInput("Tomas")).toHaveValue(76000);
-    expect(screen.getByTestId("paycheck-summary")).toBeInTheDocument();
-    // Step 2: the picked contribution profile's totals.
-    expect(document.body).toHaveTextContent(`${formatCurrency(18720)}/yr`);
-    expect(document.body).toHaveTextContent(`${formatCurrency(5820)}/yr`);
     // Nothing edited yet: no reset offered.
     expect(screen.queryByRole("button", { name: /reset sandbox/i })).toBeNull();
   });
+
+  it.each([
+    [
+      "projected",
+      "Priya net: $80,000.00 on 24 checksTomas net: $55,000.00 on 24 checksHousehold net: $135,000.00",
+    ],
+    [
+      "blended",
+      "Priya net: $84,000.00 on 23 checksTomas net: $55,000.00 on 23 checksHousehold net: $139,000.00",
+    ],
+    [
+      "ytd",
+      "So far this year:Priya net: $70,000.00 on 1 checkTomas net: $46,000.00 on 1 checkHousehold net: $116,000.00A What-If can't change what is already paid.",
+    ],
+  ] as const)(
+    "step 1's take-home follows the %s view, and year to date is the real pay",
+    (mode, line) => {
+      viewMode = mode;
+      renderTab();
+      expect(document.body).toHaveTextContent(line);
+    },
+  );
+
+  // Own: 14,160 + 4,560 + 1,200 joint; 8,000 + 4,560 + 1,200; 6,000 + 3,800 + 1,000.
+  // Match: 3,540 + 2,280; 3,000 + 2,280; 2,500 + 1,900.
+  it.each([
+    ["projected", "$19,920.00/yr you · $5,820.00/yr employer match"],
+    ["blended", "$13,760.00/yr you · $5,280.00/yr employer match"],
+    ["ytd", "So far this year: $10,800.00 you · $4,400.00 employer match"],
+  ] as const)(
+    "step 2 totals the household's contributions in the %s view",
+    (mode, line) => {
+      viewMode = mode;
+      renderTab();
+      expect(document.body).toHaveTextContent(line);
+    },
+  );
 
   describe("a budget with two columns", () => {
     // Take-home $5,000: $1,000 is left on Standard, $2,200 on Tight.
@@ -194,6 +291,38 @@ describe("WhatIfTab smoke", () => {
       expect(document.body).toHaveTextContent(
         `${formatCurrency(2200)}/mo left over`,
       );
+    });
+
+    it("names an extra paycheck the budget keeps this month, outside Net and left over", () => {
+      // Paid every 14 days from Jan 2, 2026: July holds a third check.
+      vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 6, 10, 12) });
+      try {
+        twoColumns(1);
+        setQuery("savings.extraPaycheckRouting.list", [
+          {
+            id: 10,
+            startDate: "2020-01-01",
+            endDate: null,
+            firstCheckEarlyYear: null,
+            payPeriod: "biweekly",
+            anchorPayDate: "2026-01-02",
+            extraPaycheckRouting: {
+              rules: [{ from: "2026-01", to: null, splits: [] }],
+              enabled: false,
+            },
+            netPay: { perCheck: 3100, missing: null },
+          },
+        ]);
+        renderTab();
+        expect(document.body).toHaveTextContent(
+          `+${formatCurrency(3100)} extra paycheck already included in this month’s income`,
+        );
+        expect(document.body).toHaveTextContent(
+          `${formatCurrency(2200)}/mo left over`,
+        );
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it("opens on the last column when the saved one is past it", () => {
@@ -403,18 +532,12 @@ describe("WhatIfTab smoke", () => {
       expect(addAccount().queryByText("Make real")).toBeNull();
     });
 
-    it.each<[string, AppUser]>([
-      [
-        "Contribution Profile access",
-        { role: "viewer", permissions: ["contributionProfile"] },
-      ],
-      ["an admin", { role: "admin" }],
-    ])("%s: a deduction and its amount are saved", async (_who, user) => {
+    it("an admin: a deduction and its amount are saved", async () => {
       setMutationResult("paycheck.deductions.create", {
         id: 31,
         deductionName: "New deduction",
       });
-      renderTab(user);
+      renderTab({ role: "admin" });
       const row = addDeduction();
       fireEvent.change(row.getByRole("spinbutton"), {
         target: { value: "25" },
@@ -437,13 +560,7 @@ describe("WhatIfTab smoke", () => {
       ]);
     });
 
-    it("a contribution account: an admin only", () => {
-      const { unmount } = renderTab({
-        role: "viewer",
-        permissions: ["contributionProfile"],
-      });
-      expect(addAccount().queryByText("Make real")).toBeNull();
-      unmount();
+    it("an admin: a contribution account too", () => {
       renderTab({ role: "admin" });
       expect(addAccount().getByText("Make real")).toBeInTheDocument();
     });
@@ -527,7 +644,7 @@ describe("WhatIfTab smoke", () => {
     committedPaycheckInputs.length = 0;
     pick("Salary", 8);
 
-    const calls = committedPaycheckInputs as {
+    const calls = committedPaycheckInputs.filter(isWhatIf) as {
       salaryProfileId: number;
       sandboxSalaryEntries: unknown;
     }[];
@@ -555,7 +672,7 @@ describe("WhatIfTab smoke", () => {
       const first = committedPaycheckInputs[0] as { taxYearOverride?: number };
       expect(first.taxYearOverride).toBeUndefined();
       expect(chip("2026")).toHaveAttribute("aria-checked", "true");
-      expect(screen.queryByText(/Comparing/)).toBeNull();
+      expect(screen.queryByText(/Showing 20/)).toBeNull();
 
       fireEvent.click(chip("2027"));
       expect(paycheckViews.mock.lastCall![0]).toMatchObject({
@@ -563,7 +680,20 @@ describe("WhatIfTab smoke", () => {
       });
       expect(chip("2027")).toHaveAttribute("aria-checked", "true");
       expect(chip("2026")).toHaveAttribute("aria-checked", "false");
-      expect(screen.getByText("Comparing 2027 tables")).toBeTruthy();
+      expect(
+        screen.getByText(
+          "Showing 2027: its own paychecks, limits and tax tables",
+        ),
+      ).toBeTruthy();
+      // Year to date's real pay is the picked year's too, and says so.
+      viewMode = "ytd";
+      fireEvent.click(chip("2026"));
+      expect(document.body).toHaveTextContent("So far this year:Priya");
+      fireEvent.click(chip("2027"));
+      expect(document.body).toHaveTextContent("So far in 2027:Priya");
+      expect(
+        paycheckViews.mock.calls.slice(-2).map(([opts]) => opts),
+      ).toMatchObject([{ taxYearOverride: 2027 }, { taxYearOverride: 2027 }]);
 
       // Picking the default year picks none.
       fireEvent.click(chip("2026"));

@@ -43,8 +43,8 @@ async function savedPlanToChange(ctx: Ctx) {
       ? null
       : whatIfPlanOf({
           firstYear: first.year,
-          earnerIds: payload.activeJobs.map((job) => job.personId),
-          people: payload.perPersonSettings,
+          earnerIds: payload.household.activeJobs.map((job) => job.personId),
+          people: payload.household.perPersonSettings,
           retirementBudget: payload.baseEngineInput.decumulationAnnualExpenses,
         });
   return { input, saved, plan };

@@ -14,9 +14,8 @@
 export interface JsonbShape {
   /** The zod schema that describes the column: `file#export` under src/. */
   shape?: string;
-  /** Where code parses through `shape`: on a write, on a read, both, or
-   *  nowhere (the schema documents the column only). */
-  parsed?: "write" | "read" | "read and write" | "nowhere";
+  /** Where code parses through `shape`: on a write, on a read, or both. */
+  parsed?: "write" | "read" | "read and write";
   /** The stored reader that server reads go through: `file#export`. */
   reader?: string;
   /** The site of the FALLBACKS § Old stored shapes row that still reads
@@ -39,19 +38,11 @@ export const JSONB_SHAPES: Record<string, JsonbShape> = {
       "lib/pure/investments/performance-annotations.ts#parseEstimatedFields",
   },
   "api_connections.account_mappings": {
-    shape: `${SCHEMAS}#accountMappingsSchema`,
-    parsed: "nowhere",
     note: "typed ids, since the credentials migration; a mapping without one is skipped with a warning",
   },
   "api_connections.config": {
-    shape: `${SCHEMAS}#apiConfigSchema`,
-    parsed: "nowhere",
     reader: "lib/db/stored-credentials.ts#readStoredCredentials",
     note: "an encrypted envelope, since the credentials migration",
-  },
-  "api_connections.skipped_category_ids": {
-    shape: `${SCHEMAS}#skippedCategoryIdsSchema`,
-    parsed: "nowhere",
   },
   "app_settings.value": {
     shape: `${SCHEMAS}#settingValueSchema`,
@@ -60,8 +51,6 @@ export const JSONB_SHAPES: Record<string, JsonbShape> = {
     note: "the reader checks a key against that key's own shape",
   },
   "budget_api_cache.data": {
-    shape: `${SCHEMAS}#budgetApiCacheDataSchema`,
-    parsed: "nowhere",
     reader: "lib/budget-api/cached-month.ts#readCachedMonthBalances",
     note: "cache, loose by design",
   },
@@ -77,16 +66,8 @@ export const JSONB_SHAPES: Record<string, JsonbShape> = {
     shape: `${SCHEMAS}#columnMonthsSchema`,
     parsed: "write",
   },
-  "change_log.new_value": {
-    shape: `${SCHEMAS}#changeLogValueSchema`,
-    parsed: "nowhere",
-    note: "audit, loose by design",
-  },
-  "change_log.old_value": {
-    shape: `${SCHEMAS}#changeLogValueSchema`,
-    parsed: "nowhere",
-    note: "audit, loose by design",
-  },
+  "change_log.new_value": { note: "audit, loose by design" },
+  "change_log.old_value": { note: "audit, loose by design" },
   "contribution_profiles.contribution_active_fields": {
     shape: `${SCHEMAS}#contributionActiveFieldsSchema`,
     parsed: "read and write",
@@ -130,11 +111,7 @@ export const JSONB_SHAPES: Record<string, JsonbShape> = {
     parsed: "read and write",
     reader: "lib/db/stored-salary-entries.ts#checkSalaryEntries",
   },
-  "state_version_tables.data": {
-    shape: `${SCHEMAS}#stateVersionDataSchema`,
-    parsed: "nowhere",
-    note: "backup blob, loose by design",
-  },
+  "state_version_tables.data": { note: "backup blob, loose by design" },
   "tax_brackets.brackets": {
     shape: `${SCHEMAS}#taxBracketsSchema`,
     parsed: "write",

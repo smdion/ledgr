@@ -15,8 +15,9 @@ import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
-import { formatCurrency } from "@/lib/utils/format";
 import { PageHeader } from "@/components/ui/page-header";
+import { ViewNote } from "@/components/ui/view-note";
+import { VIEW_NOTES } from "@/lib/config/display-labels/view-notes";
 import { NoRetirementData } from "@/components/retirement/no-retirement-data";
 import { Disclaimer } from "@/components/ui/disclaimer";
 import { Callout } from "@/components/ui/callout";
@@ -28,8 +29,14 @@ import { usePlanEngineInput } from "@/lib/hooks/use-plan-engine-input";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { ProjectionCard } from "@/components/retirement-projection";
 import { ProfileSettingsBand } from "@/components/retirement/profile-settings-band";
+import { shownProfileName } from "@/components/retirement/profile-picker";
+import {
+  bandPeople,
+  retirementAgesText,
+} from "@/components/retirement/sections/helpers";
 import { RETIREMENT_PAGE_PARENT } from "@/lib/config/retirement-page-view";
 import { RetirementPageTabs } from "./retirement-page-tabs";
+import { SnapshotPicker } from "./snapshot-picker";
 
 // Code-split the recharts-heavy withdrawal comparison card. Loads on
 // retirement page mount; ssr:false because
@@ -49,6 +56,7 @@ import { PlanExclusions } from "@/components/retirement/plan-exclusions";
 import { ProfileGrowthChips } from "@/components/growth/profile-growth-chips";
 import { SK_RETIREMENT_COMPARISON_EXPANDED } from "@/lib/constants/settings-keys";
 import { UNREADABLE_SNAPSHOT_NOTE } from "@/lib/config/display-labels/retirement-projection";
+import { STRATEGY_COMPARISON_RUNNING } from "@/lib/config/display-labels/strategy-comparison";
 
 /** The note for a saved snapshot pick that isn't an id: the run reads the latest. */
 function UnreadableSnapshotNote({ shown }: { shown: boolean }) {
@@ -96,8 +104,9 @@ function useProfileBandGrowth(
   );
 }
 
-/** The projection, with the Profile panel under its cards. When the projection fails to render,
- *  the panel still shows under the error card; a change to its inputs (`resetKeys`) tries again. */
+/** The projection, with the page's saved settings in its Adjust panel. When the projection fails
+ *  to render, they still show under the error card; a change to its inputs (`resetKeys`) tries
+ *  again. */
 function ProjectionWithProfile({
   resetKeys,
   ...props
@@ -105,7 +114,7 @@ function ProjectionWithProfile({
   return (
     <CardBoundary
       title="Retirement Projection"
-      afterFallback={props.profile}
+      afterFallback={props.savedSettings}
       resetKeys={resetKeys}
     >
       <ProjectionCard {...props} />
@@ -152,7 +161,7 @@ export function RetirementContent() {
     null,
   );
   const snapshotTotalsQuery = trpc.netWorth.listSnapshotTotals.useQuery();
-  const snapshotOptions = snapshotTotalsQuery.data ?? [];
+  const snapshots = snapshotTotalsQuery.data ?? [];
   const baseInput = plan.input;
   const debouncedEngineInput = useDebouncedValue(baseInput, 600);
   const queryEnabled = plan.ready && debouncedEngineInput === baseInput;
@@ -207,7 +216,12 @@ export function RetirementContent() {
   }
 
   if (!data || !("settings" in data)) {
-    return <NoRetirementData />;
+    return (
+      <div>
+        <PageHeader title="Retirement Projection" />
+        <NoRetirementData />
+      </div>
+    );
   }
 
   const { settings, people: peopleLookup, perPersonSettings } = data;
@@ -219,6 +233,14 @@ export function RetirementContent() {
   );
   const accColumnLabel =
     accProfileSummary?.columnLabels?.[data.accumulationBudgetColumn]; // columnLabels is stored jsonb, typed by $type only: kept guarded.
+  const snapshotPicker = (
+    <SnapshotPicker
+      snapshots={snapshots}
+      snapshotId={snapshotId}
+      setSnapshotId={setSnapshotId}
+      admin={admin}
+    />
+  );
 
   return (
     <div>
@@ -229,6 +251,7 @@ export function RetirementContent() {
             accColumnLabel ? `Budget scenario: ${accColumnLabel}` : undefined
           }
         />
+        <ViewNote text={VIEW_NOTES.plan} />
       </div>
 
       <RetirementPageTabs
@@ -238,33 +261,8 @@ export function RetirementContent() {
       />
 
       <UnreadableSnapshotNote shown={plan.snapshotUnreadable} />
-      {snapshotOptions.length > 1 && (
-        <div className="mb-3 flex items-center gap-2 print:hidden">
-          <label className="text-muted text-xs">Portfolio Snapshot:</label>
-          <select
-            aria-label="Portfolio Snapshot"
-            className="bg-surface-elevated text-primary rounded border px-2 py-1 text-xs"
-            value={snapshotId ?? ""}
-            onChange={(e) =>
-              setSnapshotId(e.target.value ? Number(e.target.value) : null)
-            }
-          >
-            <option value="">Latest</option>
-            {[...snapshotOptions].reverse().map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.date} — {formatCurrency(s.total)}
-              </option>
-            ))}
-          </select>
-          {snapshotId != null && (
-            <button
-              onClick={() => setSnapshotId(null)}
-              className="text-caption text-blue-400 hover:text-blue-300"
-            >
-              Reset to latest
-            </button>
-          )}
-        </div>
+      {!showsProfileBand(pageTab) && (
+        <div className="mb-3 empty:hidden">{snapshotPicker}</div>
       )}
 
       {isFetching && (
@@ -305,6 +303,9 @@ export function RetirementContent() {
               what="the strategy comparison"
               fallback={
                 <div className="space-y-2">
+                  <p role="status" className="text-muted text-sm">
+                    {STRATEGY_COMPARISON_RUNNING}
+                  </p>
                   <Skeleton className="h-4 w-2/3" />
                   <Skeleton className="h-4 w-1/2" />
                   <Skeleton className="h-4 w-3/4" />
@@ -317,20 +318,31 @@ export function RetirementContent() {
         <>
           <ProjectionWithProfile
             resetKeys={[data, snapshotId, dollarMode]}
-            profile={
-              <ProfileBand
-                settings={settings}
-                perPersonSettings={perPersonSettings}
-                profiles={retirementProfiles}
-                activeProfileId={effectiveRetirementProfileId}
-                onActivate={(id) => {
-                  setActiveRetirementId(id);
-                  utils.projection.invalidate();
-                }}
-                admin={admin}
-                growth={bandGrowth}
-              />
+            savedSettings={
+              <div className="space-y-4">
+                {snapshotPicker}
+                <ProfileBand
+                  settings={settings}
+                  perPersonSettings={perPersonSettings}
+                  profiles={retirementProfiles}
+                  activeProfileId={effectiveRetirementProfileId}
+                  onActivate={(id) => {
+                    setActiveRetirementId(id);
+                    utils.projection.invalidate();
+                  }}
+                  admin={admin}
+                  growth={bandGrowth}
+                />
+              </div>
             }
+            savedPicks={{
+              profile: shownProfileName(retirementProfiles, settings.profileId),
+              retire: retirementAgesText(
+                bandPeople(settings, perPersonSettings),
+              ),
+              snapshot:
+                snapshots.find((s) => s.id === snapshotId)?.date ?? null,
+            }}
             people={peopleLookup}
             parentCategoryFilter={RETIREMENT_PAGE_PARENT}
             contributionProfileId={effectiveContributionProfileId ?? undefined}

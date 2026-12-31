@@ -4,11 +4,7 @@
 import { runInflationPath, type InflationPath } from "../inflation-path";
 import type { ProjectionInput } from "../types/projection-result";
 import type { AccountCategory } from "../../../config/account-types";
-import {
-  getAllCategories,
-  categoriesWithIrsLimit,
-  overflowTargetCategory,
-} from "../../../config/account-types";
+import { getAllCategories } from "../../../config/account-types";
 import { MONTHS_PER_YEAR } from "../../../constants";
 import type { WithdrawalStrategyType } from "@/lib/config/withdrawal-strategies";
 import { runningStrategyParams } from "@/lib/config/strategy-params";
@@ -32,14 +28,11 @@ import type { EnginePart } from "../../accounts/account-balances.types";
 export function buildProjectionContext(
   input: ProjectionInput,
   validated: {
-    salaryGrowthRate: number | null;
     inflationRate: number;
     postRetirementRaise: number | undefined;
   },
 ): Omit<ProjectionContext, "lumpSumTargets" | "lumpSumsByYear"> {
   const ACCOUNT_CATEGORIES: AccountCategory[] = getAllCategories();
-  const OVERFLOW_CATEGORY = overflowTargetCategory();
-  const TAX_ADVANTAGED = new Set<AccountCategory>(categoriesWithIrsLimit());
 
   // Pre-sort profile switches
   const sortedProfileSwitches = [...(input.profileSwitches ?? [])].sort(
@@ -104,7 +97,6 @@ export function buildProjectionContext(
 
   return {
     input,
-    salaryGrowthRate: validated.salaryGrowthRate,
     validatedPostRetirementRaise: validated.postRetirementRaise,
     inflation,
     ...payRulesOf(input),
@@ -127,8 +119,6 @@ export function buildProjectionContext(
     primaryPersonId: input.primaryPersonId ?? input.people[0]?.personId ?? null,
     yearsToProject,
     ACCOUNT_CATEGORIES,
-    OVERFLOW_CATEGORY,
-    TAX_ADVANTAGED,
   };
 }
 
@@ -153,7 +143,7 @@ function personNameLookup(
   parts: EnginePart[],
 ): ProjectionContext["personNameOf"] {
   return (personId) =>
-    input.socialSecurityEntries?.find((e) => e.personId === personId)
+    input.socialSecurityEntries.find((e) => e.personId === personId)
       ?.personName ??
     parts.find((a) => a.ownerPersonId === personId)?.ownerName;
 }

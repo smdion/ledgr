@@ -17,7 +17,6 @@
 import { setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import type { SignedInBy } from "@/lib/config/permissions";
 
 const ORIGINAL_ENV = { ...process.env };
 
@@ -41,27 +40,8 @@ vi.mock("@/server/trpc", () => ({
   getSessionUserLabel: (session: { user: { name: string } }) =>
     session.user.name,
 }));
-vi.mock("@/server/data/first-run", () => ({
-  settleFirstRunGate: vi.fn().mockResolvedValue(undefined),
-}));
 vi.mock("@/server/data/household-timezone", () => ({
   loadHouseholdTimeZone: vi.fn().mockResolvedValue(undefined),
-}));
-// The import renews the saved extra-paycheck net pay on the real database (net-pay-renewal-rare).
-vi.mock("@/server/services/paycheck/net-pay-renewal", () => ({
-  renewAfterRestore: vi.fn().mockResolvedValue(undefined),
-}));
-// The browser's demo cookie (none unless a case sets one).
-const demoCookie = vi.hoisted(() => ({
-  value: undefined as string | undefined,
-}));
-vi.mock("next/headers", () => ({
-  cookies: async () => ({
-    get: (name: string) =>
-      name === "demo_active_profile" && demoCookie.value !== undefined
-        ? { name, value: demoCookie.value }
-        : undefined,
-  }),
 }));
 
 beforeEach(() => {
@@ -71,7 +51,6 @@ beforeEach(() => {
   // non-demo test cases are hermetic regardless of ORIGINAL_ENV's contents,
   // rather than relying on it having been unset when this file loaded.
   delete process.env.DEMO_ONLY;
-  demoCookie.value = undefined;
   vi.resetModules();
 });
 
@@ -178,36 +157,6 @@ describe("T3 — DEMO_ONLY guard", () => {
   });
 });
 
-describe("/api/versions/import settles the first-admin gate", () => {
-  it("runs settleFirstRunGate after the import", async () => {
-    process.env.ALLOW_DEV_MODE = "true";
-    vi.stubEnv("NODE_ENV", "development");
-
-    const { POST } = await import("@/app/api/versions/import/route");
-    const { importBackup } = await import("@/lib/db/backup/version-logic");
-    const { settleFirstRunGate } = await import("@/server/data/first-run");
-    const body = new FormData();
-    const backup = {
-      schemaVersion: "0001",
-      exportedAt: "2026-01-01T00:00:00.000Z",
-      tables: {},
-    };
-    body.append("file", new File([JSON.stringify(backup)], "backup.json"));
-    const res = await POST(
-      new Request("http://localhost/api/versions/import", {
-        method: "POST",
-        body,
-      }),
-    );
-    expect(res.status).toBe(200);
-    expect(importBackup).toHaveBeenCalled();
-    expect(settleFirstRunGate).toHaveBeenCalledWith(
-      expect.anything(),
-      "import",
-    );
-  });
-});
-
 describe("/api/versions/import and the shared builds", () => {
   it.each(["finishes", "fails part-way"])(
     "an import that %s drops what was built before it",
@@ -245,9 +194,19 @@ describe("/api/versions/import and the shared builds", () => {
   );
 });
 
-// Who may import (an admin, or a viewer with the version permission) and
-// how far: anyone but an admin keeps each integration's credentials.
-describe("/api/versions/import: who imports, and the connections fence", () => {
+/** Signed in for real, as a production server sees it, with the ALLOW_DEV_MODE flag left on. */
+async function signedInAs(role: "admin" | "viewer") {
+  vi.stubEnv("NODE_ENV", "production");
+  process.env.ALLOW_DEV_MODE = "true";
+  const { auth } = await import("@/server/auth");
+  vi.mocked(auth).mockResolvedValueOnce({
+    // A cookie signed before the upgrade still carries permissions: they count for nothing.
+    user: { id: "u", name: "U", role, permissions: ["version"] },
+    expires: "2099-12-31T23:59:59.999Z",
+  } as never);
+}
+
+describe("/api/versions/import: who imports", () => {
   const backupFile = () => {
     const body = new FormData();
     const backup = {
@@ -258,28 +217,9 @@ describe("/api/versions/import: who imports, and the connections fence", () => {
     body.append("file", new File([JSON.stringify(backup)], "backup.json"));
     return body;
   };
-  const user = (
-    role: "admin" | "viewer",
-    permissions: string[],
-    signedInBy?: SignedInBy,
-  ) => ({
-    user: {
-      id: "u",
-      name: "U",
-      email: "u@test.local",
-      role,
-      permissions,
-      signedInBy,
-    },
-    expires: "2099-12-31T23:59:59.999Z",
-  });
 
-  async function importAs(session: ReturnType<typeof user>, devFlag = false) {
-    vi.stubEnv("NODE_ENV", "production");
-    if (devFlag) process.env.ALLOW_DEV_MODE = "true";
-    else delete process.env.ALLOW_DEV_MODE;
-    const { auth } = await import("@/server/auth");
-    vi.mocked(auth).mockResolvedValueOnce(session as never);
+  async function importAs(role: "admin" | "viewer") {
+    await signedInAs(role);
     const { POST } = await import("@/app/api/versions/import/route");
     const { importBackup } = await import("@/lib/db/backup/version-logic");
     vi.mocked(importBackup).mockClear();
@@ -292,69 +232,31 @@ describe("/api/versions/import: who imports, and the connections fence", () => {
     return { res, importBackup: vi.mocked(importBackup) };
   }
 
-  it("a viewer with the version permission imports, keeping the credentials", async () => {
-    const { res, importBackup } = await importAs(user("viewer", ["version"]));
+  it("an admin does", async () => {
+    const { res, importBackup } = await importAs("admin");
     expect(res.status).toBe(200);
     expect(importBackup).toHaveBeenCalledWith(
       expect.anything(),
       expect.anything(),
-      expect.objectContaining({ asAdmin: false, user: "U" }),
+      "U",
     );
   });
 
-  it("an admin imports the whole backup, connections included", async () => {
-    const { res, importBackup } = await importAs(user("admin", []));
-    expect(res.status).toBe(200);
-    expect(importBackup).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.anything(),
-      expect.objectContaining({ asAdmin: true, user: "U" }),
-    );
-  });
-
-  it("an admin can name the Admin group only as their sign-in allows", async () => {
-    const mayName = async (signedInBy?: SignedInBy) => {
-      const { importBackup } = await importAs(user("admin", [], signedInBy));
-      const by = importBackup.mock.calls[0]![2];
-      return by.mayNameAdminGroup("owners");
-    };
-    expect(await mayName("local")).toBe(true);
-    expect(await mayName({ authentikGroups: ["owners"] })).toBe(true);
-    expect(await mayName({ authentikGroups: ["ledgr-admin"] })).toBe(false);
-    expect(await mayName({ authentikGroups: null })).toBe(false);
-    expect(await mayName()).toBe(false);
-  });
-
-  it("in production ALLOW_DEV_MODE doesn't make a version viewer's import an admin's", async () => {
-    const { res, importBackup } = await importAs(
-      user("viewer", ["version"]),
-      true,
-    );
-    expect(res.status).toBe(200);
-    expect(importBackup).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.anything(),
-      expect.objectContaining({ asAdmin: false, user: "U" }),
-    );
-  });
-
-  it("a viewer with only the sync permission can't import", async () => {
-    const { res, importBackup } = await importAs(user("viewer", ["sync"]));
+  it("a viewer can't, in production with ALLOW_DEV_MODE set too", async () => {
+    const { res, importBackup } = await importAs("viewer");
     expect(res.status).toBe(403);
     expect(importBackup).not.toHaveBeenCalled();
   });
 });
 
 describe("/api/versions/import: a backup refused over its closed-set values", () => {
-  it("answers 400 with the refusal's message, and settles nothing", async () => {
+  it("answers 400 with the refusal's message", async () => {
     process.env.ALLOW_DEV_MODE = "true";
     vi.stubEnv("NODE_ENV", "development");
     const { POST } = await import("@/app/api/versions/import/route");
     const { importBackup } = await import("@/lib/db/backup/version-logic");
-    const { settleFirstRunGate } = await import("@/server/data/first-run");
     const { ClosedSetRefusal } =
       await import("@/lib/db/backup/closed-set-columns");
-    vi.mocked(settleFirstRunGate).mockClear();
     vi.mocked(importBackup).mockRejectedValueOnce(
       new ClosedSetRefusal(
         [
@@ -386,98 +288,12 @@ describe("/api/versions/import: a backup refused over its closed-set values", ()
     expect(json.error).toContain(
       'performance_accounts.account_type = "solo401k" (1 row)',
     );
-    expect(settleFirstRunGate).not.toHaveBeenCalled();
   });
 });
 
-// SE2: with a demo profile active, every page shows the demo's schema, but
-// these routes read and write the household's own data: both refuse.
-describe("/api/versions/import and export while a demo profile is active", () => {
-  const admin = {
-    user: {
-      id: "u",
-      name: "U",
-      email: "u@test.local",
-      role: "admin",
-      permissions: [],
-    },
-    expires: "2099-12-31T23:59:59.999Z",
-  };
-
-  async function signedInAsAdmin() {
-    vi.stubEnv("NODE_ENV", "production");
-    // Only a PostgreSQL install has demo profiles; nothing connects to it.
-    vi.stubEnv("DATABASE_URL", "postgresql://localhost/unused");
-    const { auth } = await import("@/server/auth");
-    vi.mocked(auth).mockResolvedValueOnce(admin as never);
-  }
-
-  it("import answers 409 and imports nothing", async () => {
-    demoCookie.value = "single-income";
-    await signedInAsAdmin();
-    const { POST } = await import("@/app/api/versions/import/route");
-    const { importBackup } = await import("@/lib/db/backup/version-logic");
-    vi.mocked(importBackup).mockClear();
-    const body = new FormData();
-    body.append(
-      "file",
-      new File(
-        [JSON.stringify({ schemaVersion: "1", exportedAt: "x", tables: {} })],
-        "backup.json",
-      ),
-    );
-    const res = await POST(
-      new Request("http://localhost/api/versions/import", {
-        method: "POST",
-        body,
-      }),
-    );
-    expect(res.status).toBe(409);
-    expect(((await res.json()) as { error: string }).error).toBe(
-      "A demo profile is active. Leave the demo to import a backup.",
-    );
-    expect(importBackup).not.toHaveBeenCalled();
-  });
-
-  it("export answers 409 and reads nothing", async () => {
-    demoCookie.value = "single-income";
-    await signedInAsAdmin();
-    const { GET } = await import("@/app/api/versions/export/route");
-    const { exportBackup } = await import("@/lib/db/backup/version-logic");
-    vi.mocked(exportBackup).mockClear();
-    const res = await GET();
-    expect(res.status).toBe(409);
-    expect(exportBackup).not.toHaveBeenCalled();
-  });
-
-  it("a cookie naming no demo profile doesn't refuse (tRPC reads the household's data then too)", async () => {
-    demoCookie.value = "not-a-profile";
-    await signedInAsAdmin();
-    const { GET } = await import("@/app/api/versions/export/route");
-    const res = await GET();
-    expect(res.status).toBe(200);
-  });
-
-  it("an unsigned request still answers 401 first", async () => {
-    demoCookie.value = "single-income";
-    vi.stubEnv("NODE_ENV", "production");
-    const { GET } = await import("@/app/api/versions/export/route");
-    const res = await GET();
-    expect(res.status).toBe(401);
-  });
-});
-
-// SE1: the version permission manages the household's data, not access.
-describe("/api/versions/export: who exports how much", () => {
-  const as = (role: "admin" | "viewer", permissions: string[]) => ({
-    user: { id: "u", name: "U", email: "u@test.local", role, permissions },
-    expires: "2099-12-31T23:59:59.999Z",
-  });
-
-  async function exportAs(session: ReturnType<typeof as>) {
-    vi.stubEnv("NODE_ENV", "production");
-    const { auth } = await import("@/server/auth");
-    vi.mocked(auth).mockResolvedValueOnce(session as never);
+describe("/api/versions/export: who exports", () => {
+  async function exportAs(role: "admin" | "viewer") {
+    await signedInAs(role);
     const { GET } = await import("@/app/api/versions/export/route");
     const { exportBackup } = await import("@/lib/db/backup/version-logic");
     vi.mocked(exportBackup).mockClear();
@@ -485,20 +301,16 @@ describe("/api/versions/export: who exports how much", () => {
     return { res, exportBackup: vi.mocked(exportBackup) };
   }
 
-  it("a viewer with the version permission exports the household's data only", async () => {
-    const { res, exportBackup } = await exportAs(as("viewer", ["version"]));
-    expect(res.status).toBe(200);
-    expect(exportBackup).toHaveBeenCalledWith(expect.anything(), {
-      asAdmin: false,
-    });
+  it("a viewer can't", async () => {
+    const { res, exportBackup } = await exportAs("viewer");
+    expect(res.status).toBe(403);
+    expect(exportBackup).not.toHaveBeenCalled();
   });
 
-  it("an admin exports the full backup", async () => {
-    const { res, exportBackup } = await exportAs(as("admin", []));
+  it("an admin does", async () => {
+    const { res, exportBackup } = await exportAs("admin");
     expect(res.status).toBe(200);
-    expect(exportBackup).toHaveBeenCalledWith(expect.anything(), {
-      asAdmin: true,
-    });
+    expect(exportBackup).toHaveBeenCalledOnce();
   });
 });
 

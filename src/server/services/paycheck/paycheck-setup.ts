@@ -1,7 +1,7 @@
 /** The Paycheck page's paycheck inputs: the household's data under a profile pair, tax year and
  *  What-If, loaded and capped, and each job's input built from it. */
 import { z } from "zod/v4";
-import { summaryProfileIdFields } from "@/lib/pure/household/profile-selection.schema";
+import { summarySelectionFields } from "@/server/services/profile-selection";
 import {
   zSandboxSalaryEntries,
   zSandboxDeductionEdits,
@@ -44,9 +44,14 @@ import {
 import {
   buildContribAccounts,
   withBankLines,
+  withMoneyIn,
 } from "@/lib/pure/contributions/paycheck-accounts";
+import type { ViewMode } from "@/lib/pure/contributions/view-mode";
+import { fullYearJobs } from "@/lib/pure/paycheck/full-year-jobs";
+import { yearReadOn } from "@/lib/pure/paycheck/year-read-on";
+import { jobChecksThrough } from "@/lib/pure/paycheck/ended-job-pay";
 import { toNumber } from "@/lib/utils/numbers";
-import { payCalendarDay } from "@/lib/utils/date";
+import { type PayCalendarDay, payCalendarDay } from "@/lib/utils/date";
 import { getPeriodsPerYear } from "@/lib/config/pay-periods";
 import type { DeductionLine } from "@/lib/pure/paycheck/paycheck.types";
 import {
@@ -55,6 +60,9 @@ import {
 } from "@/lib/pure/paycheck/paycheck-lines";
 import { ficaCapContext } from "@/lib/pure/contributions/irs-limits";
 import { buildBracketInput } from "@/lib/pure/paycheck/withholding";
+import type { FilingStatusKey } from "@/lib/config/filing-status";
+import { rateTableFor } from "@/lib/pure/tax/rate-tables";
+import { incomeTaxRateTables } from "@/server/services/tax/installed-tax-files";
 import {
   candidateYears,
   readWithholdingTables,
@@ -63,8 +71,7 @@ import {
 
 export const zPaycheckSummaryInput = z
   .object({
-    taxYearOverride: z.number().int().min(2000).max(2100).optional(),
-    ...summaryProfileIdFields,
+    ...summarySelectionFields,
     /** The What-If tab's hand-edited salary/bonus entries — highest
      *  precedence tier, above the Salary Profile. See applySandboxSalaryEntries. */
     sandboxSalaryEntries: zSandboxSalaryEntries,
@@ -90,7 +97,7 @@ function withholdingStandInNote(taxYear: number, withholdingYear: number) {
 /** The household's people, jobs, capped contributions and withholding tables under a profile
  *  pair, tax year and What-If: what each job's paycheck input is built from. */
 export async function loadPaycheckData(
-  ctx: { db: Db; scope: Pick<RequestScope, "asOf"> & Reads },
+  ctx: { db: Db; scope: Pick<RequestScope, "asOf" | "hasYearEnded"> & Reads },
   input: z.output<typeof zPaycheckSummaryInput>,
 ) {
   const deductionEditMap = new Map(
@@ -103,6 +110,7 @@ export async function loadPaycheckData(
     { known: allContributions, notes: accountNotes },
     taxRows,
     allEarnings,
+    rateTables,
   ] = await Promise.all([
     ctx.scope.load(getAllPeople),
     ctx.scope.load(listJobs),
@@ -110,11 +118,12 @@ export async function loadPaycheckData(
     loadPageContributionAccounts(ctx.db, ctx.scope),
     ctx.scope.load(loadPaycheckTaxRows),
     ctx.scope.load(listPaycheckEarnings),
+    incomeTaxRateTables(ctx.db),
   ]);
 
-  // The request's local day on the pay calendar: its year and every check count below.
-  const asOfDate = payCalendarDay(ctx.scope.asOf);
-  const asOfYear = asOfDate.getFullYear();
+  // The request's local day on the pay calendar.
+  const today = payCalendarDay(ctx.scope.asOf);
+  const asOfYear = today.getFullYear();
   const pickedYear = input?.taxYearOverride;
   // The tables' year: a picked year (empty with none stored), else as of or a stand-in. The
   // year being priced, which ages and the law's dates read, is never a stand-in.
@@ -128,6 +137,9 @@ export async function loadPaycheckData(
   const defaultTaxYear = defaultTax.resolvedYear;
   const taxYear = pickedYear ?? defaultTaxYear;
   const pricedYear = pickedYear ?? asOfYear;
+  // The day the priced year is read on: its jobs and every check count below.
+  const readOn = yearReadOn(today, pricedYear);
+  const asOfDate = readOn.day;
   const withholdingYear = resolvedTax?.sectionYears.withholding;
   const { tables: allBrackets, rateNotesOf } = readWithholdingTables(
     taxRows.withholdingBrackets.filter((b) => b.taxYear === withholdingYear),
@@ -140,6 +152,12 @@ export async function loadPaycheckData(
     ...rateNotesOf(used),
   ];
   const priced = new Set<(typeof allBrackets)[number]>(); // the tables read
+  /** A filing status's income tax rate table, for the year's return; undefined for a year with
+   *  no tax tables. */
+  const rateTableOf = (status: FilingStatusKey) =>
+    withholdingYear == null
+      ? undefined
+      : rateTableFor(rateTables, withholdingYear, status);
 
   const limitsRecord: Record<string, number> = resolvedTax?.limits ?? {};
   const limitsMap = new Map<string, number>(Object.entries(limitsRecord));
@@ -178,7 +196,9 @@ export async function loadPaycheckData(
   ).entries()) {
     sandboxed.push(buildSandboxContribRow(addition, -(i + 1)));
   }
-  const effectiveJobs = profileResult.jobs;
+  const effectiveJobs = input?.isFullYear
+    ? fullYearJobs(profileResult.jobs, asOfDate)
+    : profileResult.jobs;
   const contributionAccounts = {
     known: allContributions,
     notes: [
@@ -197,18 +217,22 @@ export async function loadPaycheckData(
     pricedYear,
     ctx.scope,
   );
-  const { rows: effectiveContributions, yearMoney: contributionYearMoney } =
-    capForRequestWithYearMoney(
-      sandboxed,
-      capHousehold,
-      effectiveJobs,
-      salaryProfileActiveMap,
-      effectiveSalaryMap,
-      // A picked tax year is a whole one: none of its money is in.
-      pickedYear == null
-        ? await loadKnownYear(ctx.db, ctx.scope.asOf, ctx.scope)
-        : undefined,
-    );
+  const contributionsThisYear = capForRequestWithYearMoney(
+    sandboxed,
+    capHousehold,
+    effectiveJobs,
+    salaryProfileActiveMap,
+    effectiveSalaryMap,
+    // None is in for a year that hasn't begun, and a full year at today's rate counts none.
+    readOn.isAhead || input?.isFullYear
+      ? undefined
+      : await loadKnownYear(
+          ctx.db,
+          asOfDate,
+          ctx.scope,
+          readOn.hasEnded || ctx.scope.hasYearEnded,
+        ),
+  );
   return {
     input,
     deductionEditMap,
@@ -224,6 +248,7 @@ export async function loadPaycheckData(
     allBrackets,
     tableNotesOf,
     priced,
+    rateTableOf,
     limitsRecord,
     limitsMap,
     effectiveSalaryMap,
@@ -231,11 +256,15 @@ export async function loadPaycheckData(
     profileResult,
     accountActiveFields,
     effectiveJobs,
+    asOfYear,
     asOfDate,
+    readOn,
     capHousehold,
-    effectiveContributions,
+    effectiveContributions: contributionsThisYear.rows,
     /** Each row's money this tax year, by row id, when asked (rowYearMoney). */
-    contributionYearMoney,
+    contributionYearMoney: contributionsThisYear.yearMoney,
+    /** The Projected view's rows and their year's money. */
+    projectedContributions: contributionsThisYear.projected(),
   };
 }
 
@@ -244,15 +273,15 @@ export type PaycheckData = Awaited<ReturnType<typeof loadPaycheckData>>;
 /**
  * One job's paycheck inputs (W-4, Salary Profile salary/bonus, deductions, other pay,
  * contributions), held or ended this year. `sandbox`: apply the What-If (the shown job only).
- * `endedOn`: an ended job's last day, which prices it. `year`: contributions at the value that brings
- * the year's money (atYearValue), as a year's income and tax read them; an ended job's always are.
- * Null when the Salary Profile entry is incomplete.
+ * `endedOn`: an ended job's last day, which prices it. `view`: the contributions a view's year reads,
+ * today's plan (Projected), what the year puts in (Year-end) or what the paid checks have (Year to
+ * date); without one, the next check's. Null when the Salary Profile entry is incomplete.
  */
 export function jobPaycheckSetup(
   data: PaycheckData,
   job: PaycheckData["effectiveJobs"][number],
   person: PaycheckData["people"][number],
-  opts: { sandbox: boolean; endedOn?: Date; year?: true },
+  opts: { sandbox: boolean; endedOn?: PayCalendarDay; view?: ViewMode },
 ) {
   const { input, allBrackets, salaryProfileActiveMap, limitsMap } = data;
   const { effectiveSalaryMap, limitsRecord, pricedYear, asOfDate } = data;
@@ -315,10 +344,12 @@ export function jobPaycheckSetup(
   // A held job: its active contributions, plus the person's own for the shown job. An ended
   // job: every contribution it carried (it can't tell when one was switched off), never the
   // person's own.
-  const isYear = opts.year || opts.endedOn !== undefined;
-  const contributions = isYear
-    ? data.effectiveContributions.map(atYearValue)
-    : data.effectiveContributions;
+  const contributionsOf = (view: ViewMode | undefined) => {
+    if (view === undefined) return data.effectiveContributions;
+    if (view === "projected") return data.projectedContributions.rows;
+    return data.effectiveContributions.map(atYearValue);
+  };
+  const contributions = contributionsOf(opts.view);
   const jobContributions = contributions.filter(
     (c) => c.jobId === job.id && (opts.endedOn ? true : c.isActive),
   );
@@ -334,17 +365,35 @@ export function jobPaycheckSetup(
   const bonusTerms = opts.sandbox
     ? applyActiveBonusTerms(effectiveSalaryMap.get(person.id), comp.terms)
     : comp.terms;
+  const { bonusGross } = contributionPay(
+    salary,
+    bonusTerms,
+    comp.bonusOverride,
+  );
   const checkLines = buildContribAccounts(
     jobContributions,
     personalContributions,
     salary,
     jobCheckBasis(job, pricedOn),
     ficaCapContext(limitsRecord, person.dateOfBirth, pricedYear),
-    contributionPay(salary, bonusTerms, comp.bonusOverride).bonusGross,
+    bonusGross,
   );
-  const contributionInputs = isYear
-    ? withBankLines(checkLines, contributions)
-    : checkLines;
+  // The checks paid by today, or by an ended job's last day when that is earlier.
+  const paidLines = () => {
+    const through = pricedOn < asOfDate ? pricedOn : asOfDate;
+    const { checks, bonusPaid } = jobChecksThrough(
+      { ...job, payPeriod: job.payPeriod! },
+      bonusGross,
+      through,
+    );
+    const paid = { checks, bonusGross: bonusPaid ? bonusGross : 0 };
+    return withMoneyIn(checkLines, contributions, paid);
+  };
+  // The Projected plan puts no money in from the bank: it leaves out what is in so far.
+  const contributionInputs = withBankLines(
+    opts.view === "ytd" ? paidLines() : checkLines,
+    opts.view === undefined ? [] : contributions,
+  );
   // This year's actual paid-out bonus, if pinned on the Salary
   // Profile entry (SalaryEntry.bonusOverride).
   const paycheckInput = buildPaycheckInputForJob(job, {

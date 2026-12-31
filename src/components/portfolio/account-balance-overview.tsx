@@ -12,7 +12,6 @@ import {
   accountDisplayName,
 } from "@/lib/utils/format";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
-import { hasPermission, useUser } from "@/lib/context/user-context";
 import {
   COMPOSITION_BUCKET_LABELS,
   TAX_BUCKET_DESCRIPTIONS,
@@ -22,6 +21,8 @@ import { accountColor } from "@/lib/utils/colors";
 import { portfolioBreakdowns } from "@/lib/pure/net-worth/portfolio-breakdowns";
 import { SummaryTable } from "./summary-table";
 import { SettingsLink } from "@/components/ui/settings-link";
+import { CARD_TITLE } from "@/components/ui/card-title";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 
 export function AccountBalanceOverview() {
@@ -30,11 +31,9 @@ export function AccountBalanceOverview() {
   const { data: perfAccounts } =
     trpc.performance.performanceAccounts.list.useQuery();
   const { data: people } = trpc.people.list.useQuery();
-  // Asked only with the portfolio permission its procedure checks.
-  const user = useUser();
   const { data: holdings } = trpc.investments.getHoldingsOverview.useQuery(
     undefined,
-    { enabled: hasPermission(user, "portfolio"), retry: false },
+    { retry: false },
   );
 
   // Memoize all derived breakdowns from snapshot data. Hooks must be called
@@ -62,9 +61,7 @@ export function AccountBalanceOverview() {
   return (
     <Card className="mt-6" reading="portfolio">
       <div className="mb-4 flex items-baseline justify-between">
-        <h3 className="text-secondary text-sm font-semibold">
-          Account Balances
-        </h3>
+        <h3 className={CARD_TITLE}>Account Balances</h3>
         <span className="text-primary text-sm font-bold">
           {formatCurrency(portfolioTotal)}
         </span>
@@ -112,9 +109,7 @@ export function AccountBalanceOverview() {
         </div>
 
         <div className="lg:col-span-3">
-          <h4 className="text-muted mb-2 text-xs font-semibold tracking-wide uppercase">
-            By Account
-          </h4>
+          <SectionHeading className="mb-2">By Account</SectionHeading>
           <div className="space-y-2">
             {activeAccounts.map((pa) => {
               const balance = balanceByPerformanceId.get(pa.id) ?? 0;
@@ -177,9 +172,7 @@ function MixAndCost({
         />
       </div>
       <div className="lg:col-span-2">
-        <h4 className="text-muted mb-2 text-xs font-semibold tracking-wide uppercase">
-          What the Funds Cost
-        </h4>
+        <SectionHeading className="mb-2">What the Funds Cost</SectionHeading>
         {cost.expenseRatio === null ? (
           <p className="text-faint text-xs">
             No fund fees known yet — set up SEC fund facts in{" "}

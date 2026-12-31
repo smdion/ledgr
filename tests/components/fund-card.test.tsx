@@ -27,14 +27,6 @@ vi.mock("@/components/ui/confirm-dialog", () => ({
   confirm: () => Promise.resolve(true),
 }));
 
-vi.mock("@/lib/utils/format", () => ({
-  formatCurrency: (n: number) => `$${Math.round(n).toLocaleString()}`,
-  currencyOrDash: (n: number | null) =>
-    n === null ? "—" : `$${Math.round(n).toLocaleString()}`,
-  formatDate: (d: Date | string) => String(d),
-  formatNumber: (n: number) => String(n),
-}));
-
 // The household's day: Apr 10, 2025, the first of the projection's months.
 vi.mock("@/lib/hooks/use-today", () => ({
   useToday: () => new Date(2025, 3, 10),
@@ -158,7 +150,7 @@ describe("FundCard", () => {
   it("notes the shortfall by the target date when the projection falls short", () => {
     render(<FundCard {...defaultProps} />);
     expect(screen.queryByText("On track")).not.toBeInTheDocument();
-    expect(screen.getByText("$5,500 short by 2025-06-15")).toBeInTheDocument();
+    expect(screen.getByText("$5,500.00 short by Jun 2025")).toBeInTheDocument();
   });
 
   it("shows 'Funded' status when current >= target", () => {
@@ -288,7 +280,7 @@ describe("FundCard", () => {
     expect(screen.getByText("—")).toBeInTheDocument();
     rerender(card("0"));
     expect(screen.queryByText("—")).toBeNull();
-    expect(screen.getByText("$0")).toBeInTheDocument();
+    expect(screen.getByText("$0.00")).toBeInTheDocument();
   });
 
   it("renders mini chart", () => {

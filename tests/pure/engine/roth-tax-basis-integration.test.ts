@@ -69,7 +69,7 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
       decumulationOverrides: [],
       currentAge: 45,
       people: onePerson(AS_OF.getFullYear() - 45),
-      retirementYear: AS_OF.getFullYear() + 5,
+      withdrawalsStartYear: AS_OF.getFullYear() + 5,
       projectionEndYear: AS_OF.getFullYear() + 13,
       currentSalary: 150000,
       salaryGrowthRate: 0.03,
@@ -185,7 +185,7 @@ function makeRothOnlyHousehold(ownerBirthYear: number): Partial<FixtureInput> {
   return {
     ...makeRothHousehold(ownerBirthYear),
     individualAccounts: [rothIra()],
-    retirementYear: AS_OF.getFullYear(),
+    withdrawalsStartYear: AS_OF.getFullYear(),
     currentSalary: 0,
     startingBalances: {
       preTax: 0,

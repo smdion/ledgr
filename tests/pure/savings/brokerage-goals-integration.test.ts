@@ -27,13 +27,14 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
   return engineInput(
     withCapsAge({
       budgetContributionLines: 0,
+      // Nothing is saved to the brokerage: the goals draw what it opened with, and the ramp.
       accumulationDefaults: makeAccumulationDefaults({
         accountSplits: {
-          "401k": 0.4,
+          "401k": 0.75,
           "403b": 0,
           hsa: 0.1,
           ira: 0.15,
-          brokerage: 0.35,
+          brokerage: 0,
         },
       }),
       decumulationDefaults: {
@@ -59,7 +60,7 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
       decumulationOverrides: [],
       currentAge: 35,
       people: onePerson(AS_OF.getFullYear() - 35),
-      retirementYear: AS_OF.getFullYear() + 30,
+      withdrawalsStartYear: AS_OF.getFullYear() + 30,
       projectionEndYear: AS_OF.getFullYear() + 55,
       currentSalary: 150000,
       salaryGrowthRate: 0.03,
@@ -153,7 +154,6 @@ function headline(result: unknown): any {
   const year = (y: any) => ({
     year: y.year,
     contribution: y.contribution,
-    overflow: y.overflow,
     growth: y.growth,
     endBalance: y.endBalance,
     endBasis: y.endBasis,
@@ -219,7 +219,7 @@ describe("brokerage goals integration", () => {
     // Explicit value assertions — this fixture previously relied on
     // toMatchSnapshot() alone for its financial content, matching the T13
     // convention engine-snapshot.test.ts uses. Goals draw only the Portfolio
-    // brokerage; overflow saving lands in the Retirement brokerage.
+    // brokerage.
     const downPayment = bgResult.goals.find((g) => g.id === 1)!;
     // A goal's target is after tax: the car fund draws 25,000 plus its gain's
     // tax (26,964.22 − 1,964.22 = 25,000), so the down payment gets
@@ -258,7 +258,6 @@ describe("brokerage goals integration", () => {
         {
           year: 2028,
           contribution: 0,
-          overflow: 0,
           growth: 2543.74,
           endBalance: 11918.71,
           endBasis: 6130.56,
@@ -277,7 +276,6 @@ describe("brokerage goals integration", () => {
         {
           year: 2030,
           contribution: 0,
-          overflow: 0,
           growth: 892.71,
           endBalance: 0,
           endBasis: 0,
@@ -297,7 +295,6 @@ describe("brokerage goals integration", () => {
       first: {
         year: 2025,
         contribution: 0,
-        overflow: 0,
         growth: 1740.06,
         endBalance: 31740.06,
         endBasis: 20000,
@@ -305,111 +302,6 @@ describe("brokerage goals integration", () => {
       last: {
         year: 2080,
         contribution: 0,
-        overflow: 0,
-        growth: 0,
-        endBalance: 0,
-        endBasis: 0,
-      },
-    });
-  });
-
-  it("fixture 2: goals with overflow — high contributions forcing brokerage overflow", () => {
-    const goals: BrokerageGoalInput[] = [
-      {
-        id: 1,
-        name: "Down payment",
-        targetAmount: 50000,
-        targetYear: 2030,
-        priority: 1,
-      },
-    ];
-
-    const input = makeInput({
-      accumulationDefaults: makeAccumulationDefaults({
-        contributionRate: 0.5,
-        accountSplits: {
-          "401k": 0.4,
-          "403b": 0,
-          hsa: 0.1,
-          ira: 0.15,
-          brokerage: 0.35,
-        },
-      }),
-      currentSalary: 300000,
-      syntheticParents: { brokerage: "Portfolio" },
-      brokerageGoals: goals.map((g) => ({
-        id: g.id,
-        name: g.name,
-        targetAmount: g.targetAmount,
-        targetYear: g.targetYear,
-        priority: g.priority,
-      })),
-    });
-    const engineResult = calculateProjection(input);
-
-    const bgResult = calculateBrokerageGoals({
-      goals,
-      engineYears: engineResult.projectionByYear,
-    });
-
-    // With 50% contribution rate at $300k, the engine overflows; that
-    // overflow is Retirement saving, so the Brokerage view (Portfolio money,
-    // what goals draw) shows none of it.
-    expect(
-      engineResult.projectionByYear.some(
-        (y) => y.phase === "accumulation" && y.overflowToBrokerage > 0,
-      ),
-    ).toBe(true);
-    expect(bgResult.projectionByYear.every((y) => y.overflow === 0)).toBe(true);
-    expect(headline(bgResult)).toEqual({
-      goals: [
-        {
-          actualWithdrawal: 44517.07,
-          funded: false,
-          id: 1,
-          name: "Down payment",
-          projectedBalance: 44517.07,
-          shortfall: 9160.49,
-          targetAmount: 50000,
-          targetYear: 2030,
-          taxCost: 3677.56,
-        },
-      ],
-      warnings: [],
-      years: 56,
-      goalYears: [
-        {
-          year: 2030,
-          contribution: 0,
-          overflow: 0,
-          growth: 2912.33,
-          endBalance: 0,
-          endBasis: 0,
-          goalWithdrawals: [
-            {
-              amount: 44517.07,
-              basisPortion: 20000,
-              gainsPortion: 24517.07,
-              goalId: 1,
-              name: "Down payment",
-              taxCost: 3677.56,
-            },
-          ],
-          individualAccounts: [],
-        },
-      ],
-      first: {
-        year: 2025,
-        contribution: 0,
-        overflow: 0,
-        growth: 1740.06,
-        endBalance: 31740.06,
-        endBasis: 20000,
-      },
-      last: {
-        year: 2080,
-        contribution: 0,
-        overflow: 0,
         growth: 0,
         endBalance: 0,
         endBasis: 0,
@@ -474,7 +366,6 @@ describe("brokerage goals integration", () => {
           year: 2035,
           // The annual increase: $2,000 × 10 years.
           contribution: 20000,
-          overflow: 0,
           growth: 13651.89,
           endBalance: 102684.43,
           endBasis: 63968.96,
@@ -494,7 +385,6 @@ describe("brokerage goals integration", () => {
       first: {
         year: 2025,
         contribution: 0,
-        overflow: 0,
         growth: 1740.06,
         endBalance: 31740.06,
         endBasis: 20000,
@@ -502,7 +392,6 @@ describe("brokerage goals integration", () => {
       last: {
         year: 2080,
         contribution: 80000,
-        overflow: 0,
         growth: 688846.04,
         endBalance: 10529503.82,
         endBasis: 823968.96,
@@ -628,7 +517,6 @@ describe("brokerage goals integration", () => {
         {
           year: 2030,
           contribution: 0,
-          overflow: 0,
           growth: 2621.1,
           endBalance: 0,
           endBasis: 0,
@@ -651,7 +539,6 @@ describe("brokerage goals integration", () => {
               growth: 1747.4,
               intentionalContribution: 0,
               name: "Taxable Brokerage",
-              overflowContribution: 0,
             },
             {
               balance: 0,
@@ -661,7 +548,6 @@ describe("brokerage goals integration", () => {
               growth: 873.7,
               intentionalContribution: 0,
               name: "ESPP",
-              overflowContribution: 0,
             },
           ],
         },
@@ -669,7 +555,6 @@ describe("brokerage goals integration", () => {
       first: {
         year: 2025,
         contribution: 0,
-        overflow: 0,
         growth: 1566.06,
         endBalance: 28566.06,
         endBasis: 18000,
@@ -677,7 +562,6 @@ describe("brokerage goals integration", () => {
       last: {
         year: 2080,
         contribution: 0,
-        overflow: 0,
         growth: 0,
         endBalance: 0,
         endBasis: 0,
@@ -771,7 +655,7 @@ describe("brokerage goals integration", () => {
 
   it("a plan with no accounts entered counts only its Portfolio money, and says when it has none", () => {
     // The synthetic brokerage is Retirement's (no syntheticParents): its
-    // money and its overflow saving are retirement money, which no goal draws.
+    // money and its saving are retirement money, which no goal draws.
     const engineYears = calculateProjection(makeInput()).projectionByYear;
     const result = calculateBrokerageGoals({
       goals: [],
@@ -781,7 +665,6 @@ describe("brokerage goals integration", () => {
     for (const year of result.projectionByYear) {
       expect(year.endBalance, String(year.year)).toBe(0);
       expect(year.contribution, String(year.year)).toBe(0);
-      expect(year.overflow, String(year.year)).toBe(0);
       expect(year.growth, String(year.year)).toBe(0);
     }
     expect(result.warnings).toContain(

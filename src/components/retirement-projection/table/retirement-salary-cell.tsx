@@ -36,7 +36,7 @@ export function RetirementSalaryCell({
   if (shown.kind !== "pay")
     return (
       <Tooltip content={RETIREMENT_SALARY_TOOLTIP[shown.kind]} side="top">
-        <td className="text-faint px-2 py-1.5 text-right">---</td>
+        <td className="text-faint px-2 py-1.5 text-right">—</td>
       </Tooltip>
     );
   return (

@@ -5,16 +5,12 @@
  */
 import { describe, expect, it } from "vitest";
 import { computeLtcgTax, scheduleDGainsTax } from "@/lib/pure/tax/ltcg";
-import {
-  estimateEffectiveTaxRate,
-  type WithholdingBracket,
-} from "@/lib/pure/engine/tax-estimation";
+import { estimateEffectiveTaxRate } from "@/lib/pure/engine/tax-estimation";
 import type { LtcgBracketTable } from "@/lib/config/tax-tables";
-import { readTaxData } from "../../helpers/tax-data";
+import { readTaxData, shippedRateTable } from "../../helpers/tax-data";
 
-const y2026 = readTaxData().years["2026"]!;
-const mfj = y2026.withholding.tables.MFJ!.standard as WithholdingBracket[];
-const ltcg = y2026.ltcg!.brackets as LtcgBracketTable;
+const mfj = shippedRateTable("MFJ");
+const ltcg = readTaxData().years["2026"]!.ltcg!.brackets as LtcgBracketTable;
 const DEDUCTION = 32_200;
 
 /** Ordinary income and gains across the 0%, 15% and line-25 cases. */

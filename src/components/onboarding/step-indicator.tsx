@@ -10,9 +10,13 @@ export function StepIndicator({
   steps: readonly string[];
 }) {
   return (
-    <div className="mb-8 flex items-center justify-center gap-2">
+    <div className="mb-8 flex items-center gap-1 sm:gap-2">
       {steps.map((label, i) => (
-        <div key={label} className="flex items-center gap-2">
+        // The lines between the dots share the room left, so seven steps fit a phone 360 px wide.
+        <div
+          key={label}
+          className="flex items-center gap-1 not-last:flex-auto sm:gap-2"
+        >
           <div className="flex flex-col items-center">
             <div
               className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-medium transition-colors ${
@@ -31,7 +35,7 @@ export function StepIndicator({
           </div>
           {i < steps.length - 1 && (
             <div
-              className={`h-0.5 w-8 sm:w-12 ${
+              className={`h-0.5 flex-1 ${
                 i < currentStep ? "bg-blue-600" : "bg-surface-strong"
               }`}
             />

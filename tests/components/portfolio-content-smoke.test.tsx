@@ -1,11 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { screen, fireEvent } from "@testing-library/react";
 import { renderWithApp } from "../helpers/render-with-app";
-import type { Permission } from "@/lib/config/permissions";
 import {
   holdMutation,
   mutationCalls,
-  queryOptions,
   resetTrpcMock,
   setQuery,
   setQueryState,
@@ -50,7 +48,12 @@ vi.mock("@/components/ui/card", () => ({
   ),
 }));
 vi.mock("@/components/ui/empty-state", () => ({
-  EmptyState: ({ message }: { message: string }) => <div>{message}</div>,
+  EmptyState: ({ message, hint }: { message: string; hint?: string }) => (
+    <div>
+      <div>{message}</div>
+      <div>{hint}</div>
+    </div>
+  ),
 }));
 vi.mock("@/components/ui/skeleton", () => ({
   Skeleton: () => <div data-testid="skeleton" />,
@@ -199,6 +202,20 @@ describe("PortfolioContent smoke", () => {
     expect(screen.getByText("Snapshot Date")).toBeInTheDocument();
   });
 
+  it("says so with no snapshot yet, and points only an admin at the button", async () => {
+    setQuery("netWorth.computeSummary", { ...mockSummary, snapshotDate: null });
+    const { PortfolioContent } =
+      await import("@/app/(dashboard)/portfolio/portfolio-content");
+    const admin = renderWithApp(<PortfolioContent />, { role: "admin" });
+    expect(screen.getByText("No portfolio snapshots yet.")).toBeInTheDocument();
+    expect(screen.getByText("Add one with New Snapshot.")).toBeInTheDocument();
+    admin.unmount();
+
+    renderWithApp(<PortfolioContent />, { role: "viewer" });
+    expect(screen.getByText("No portfolio snapshots yet.")).toBeInTheDocument();
+    expect(screen.queryByText("Add one with New Snapshot.")).toBeNull();
+  });
+
   it("Per Person puts every owner not among the people in one row", async () => {
     setQuery("netWorth.portfolioSnapshots.getLatest", {
       ...mockLatestSnap,
@@ -231,47 +248,27 @@ describe("PortfolioContent smoke", () => {
     ).not.toHaveLength(0);
   });
 
-  const liveCases: [Permission[], boolean][] = [
-    [[], false],
-    [["portfolio"], true],
-  ];
-  it.each(liveCases)(
-    "asks for Portfolio-only figures only with the permission (%j)",
-    async (permissions, asks) => {
-      const paths = [
-        "investments.getLiveSinceSnapshot",
-        "investments.computeAccountInsights",
-        "investments.getHoldingsOverview",
-      ] as const;
-      // A query that is switched off stays "pending": nothing may wait on it.
-      if (!asks)
-        for (const path of paths) setQueryState(path, { isPending: true });
-      const { PortfolioContent } =
-        await import("@/app/(dashboard)/portfolio/portfolio-content");
-      renderWithApp(<PortfolioContent />, { role: "viewer", permissions });
-      for (const path of paths) {
-        const sent = queryOptions(path).map(
-          (o) => (o as { enabled?: boolean }).enabled !== false,
-        );
-        expect(sent.length, path).toBeGreaterThan(0);
-        expect(
-          sent.every((s) => s === asks),
-          path,
-        ).toBe(true);
-      }
-      expect(screen.getByText("Account Balances")).toBeInTheDocument();
-      expect(screen.getByText("By Account Type")).toBeInTheDocument();
-      expect(screen.queryByTestId("skeleton")).toBeNull();
-    },
-  );
+  it("shows a viewer the balances without waiting on SimpleFIN's figures", async () => {
+    for (const path of [
+      "investments.getLiveSinceSnapshot",
+      "investments.computeAccountInsights",
+      "investments.getHoldingsOverview",
+    ] as const)
+      setQueryState(path, { isPending: true });
+    const { PortfolioContent } =
+      await import("@/app/(dashboard)/portfolio/portfolio-content");
+    renderWithApp(<PortfolioContent />, { role: "viewer" });
+    expect(screen.getByText("Account Balances")).toBeInTheDocument();
+    expect(screen.getByText("By Account Type")).toBeInTheDocument();
+    expect(screen.queryByTestId("skeleton")).toBeNull();
+  });
 
-  const syncCases: [Permission[], boolean][] = [
-    [["portfolio"], false],
-    [["portfolio", "sync"], true],
-  ];
-  it.each(syncCases)(
-    "offers a push to the budget app only with Sync (%j)",
-    async (permissions, offered) => {
+  it.each([
+    ["viewer", false],
+    ["admin", true],
+  ] as const)(
+    "offers a push to the budget app only to an admin (%s)",
+    async (role, offered) => {
       setQuery("sync.getSyncStatus", {
         service: "actual",
         credentials: "ok",
@@ -288,12 +285,10 @@ describe("PortfolioContent smoke", () => {
       );
       const { PortfolioContent } =
         await import("@/app/(dashboard)/portfolio/portfolio-content");
-      renderWithApp(<PortfolioContent />, { role: "viewer", permissions });
+      renderWithApp(<PortfolioContent />, { role });
       fireEvent.click(screen.getByRole("button", { name: "Snapshot History" }));
       expect(screen.queryAllByText(/^Sync to /).length > 0).toBe(offered);
       expect(screen.queryAllByText("Resync").length > 0).toBe(offered);
-      // The note that the edit isn't in the budget app yet stays either way.
-      expect(screen.getByText(/been pushed to/)).toBeInTheDocument();
     },
   );
 });

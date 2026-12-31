@@ -329,10 +329,9 @@ export function carRule(
     return result("carRule", { status: "reached", headline: "No car loan" });
   }
   const checks = loans.map(checkCarLoan);
-  const pay = input.savings?.compensation || now.grossIncome; // no pay: as recorded
   const share = carPaymentShare(
     loans.map((l) => l.monthlyPayment),
-    pay,
+    now.grossIncome,
   );
   const paymentOk =
     share === null ? null : share <= CAR_RULE.maxPaymentShare + 1e-9;
@@ -351,9 +350,9 @@ export function carRule(
     misses.push(
       `car payments are ${formatPercent(share!, 1)} of gross pay (${formatPercent(CAR_RULE.maxPaymentShare, 0)} or less)`,
     );
-  const unknown =
+  const needsDetails =
     checks.some((c) => c.downOk === null || c.termOk === null) ||
-    paymentOk === null;
+    loans.some((l) => l.monthlyPayment === null);
   const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
   if (misses.length > 0) {
     return result("carRule", {
@@ -368,7 +367,7 @@ export function carRule(
       nextStepFocus: { topic: "debts" },
     });
   }
-  if (unknown) {
+  if (needsDetails) {
     return result("carRule", {
       status: "unknown",
       headline:
@@ -378,9 +377,11 @@ export function carRule(
       nextStepFocus: { topic: "debts" },
     });
   }
+  if (share === null)
+    return result("carRule", { status: "unknown", headline: "Needs income" });
   return result("carRule", {
     status: "reached",
-    headline: `Within 20/3/8 — car payments ${formatPercent(share!, 1)} of gross pay`,
+    headline: `Within 20/3/8 — car payments ${formatPercent(share, 1)} of gross pay`,
     short: "Within 20/3/8",
   });
 }

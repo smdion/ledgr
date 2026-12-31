@@ -1,7 +1,6 @@
 import type { usePortfolioSnapshotMutations } from "@/components/portfolio/use-portfolio-snapshot-mutations";
 import { useCallback } from "react";
 import { trpc } from "@/lib/trpc";
-import { useUser, hasPermission } from "@/lib/context/user-context";
 import { errorText } from "@/lib/utils/mutation-error";
 import { budgetApiServiceLabel } from "@/lib/config/display-labels";
 import { snapshotResyncedToast } from "@/lib/config/snapshot-sync-labels";
@@ -17,7 +16,6 @@ export function usePortfolioSync(
   const { data: syncStatus } = trpc.sync.getSyncStatus.useQuery();
   // Without a live connection, a balance edit just saves.
   const budgetApiConnected = syncStatus?.credentials === "ok";
-  const canResync = hasPermission(useUser(), "sync");
   const syncServiceLabel = budgetApiServiceLabel(syncStatus?.service ?? "none");
 
   const {
@@ -94,6 +92,6 @@ export function usePortfolioSync(
     clearSyncPending,
     syncPending,
     handleBalanceEdit,
-    syncPendingSnapshot: canResync ? syncPendingSnapshot : undefined, // the note stays without Sync
+    syncPendingSnapshot,
   };
 }

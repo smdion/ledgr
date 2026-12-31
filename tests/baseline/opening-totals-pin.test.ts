@@ -57,9 +57,11 @@ describe("the opening parts' totals are the payload's tax buckets and per-catego
         const { balances, accountBalance } = openingTotals(
           payload!.baseEngineInput.individualAccounts,
         );
-        expect(cents(balances)).toEqual(cents(payload!.portfolioByTaxType));
+        expect(cents(balances)).toEqual(
+          cents(payload!.accounts.portfolioByTaxType),
+        );
         expect(cents(accountBalance)).toEqual(
-          cents(payload!.portfolioByAccount),
+          cents(payload!.accounts.portfolioByAccount),
         );
       } finally {
         await cleanup();

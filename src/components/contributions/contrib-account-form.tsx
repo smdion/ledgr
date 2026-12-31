@@ -31,7 +31,6 @@ import {
   MATCH_TAX_LABELS,
   HSA_COVERAGE_LABELS,
 } from "@/lib/config/display-labels";
-import { OVERFLOW_PRIORITY_TIP } from "@/lib/config/display-labels/overflow-tip";
 import { InstitutionPicker } from "./institution-picker";
 import { resolveContributionFieldDisplayState } from "@/lib/pure/household/profiles";
 import {
@@ -41,7 +40,10 @@ import {
   withMatchClear,
 } from "@/lib/pure/contributions/match-display";
 import { capForForm, capToStore } from "@/lib/utils/match-rate";
+import { Button } from "@/components/ui/button";
+import { Callout } from "@/components/ui/callout";
 import { LabelOptions } from "@/components/ui/label-options";
+import { TextAction } from "@/components/ui/text-action";
 import { renderProfilesNote } from "./contrib-account-profiles-note";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
@@ -71,7 +73,6 @@ export type ContribAccountFormValues = {
   isActive: boolean;
   ownership: "individual" | "joint";
   targetAnnual: string | null;
-  allocationPriority: number;
   notes: string | null;
   isPayrollDeducted: boolean | null;
 };
@@ -98,7 +99,6 @@ function defaultsFor(
     isActive: true,
     ownership: "individual",
     targetAnnual: null,
-    allocationPriority: 0,
     notes: null,
     isPayrollDeducted: null,
     ...overrides,
@@ -194,7 +194,6 @@ export function ContributionAccountForm({
       isActive: true,
       ownership: match.ownership as "individual" | "joint",
       targetAnnual: match.targetAnnual,
-      allocationPriority: match.allocationPriority,
       notes: match.notes,
       isPayrollDeducted: match.isPayrollDeducted,
     }));
@@ -277,13 +276,13 @@ export function ContributionAccountForm({
           )}
         </span>
         {linkedExistingId != null && (
-          <button
-            type="button"
+          <TextAction
+            tone="link"
             onClick={() => setLinkedExistingId(null)}
-            className="text-caption shrink-0 text-blue-700 underline hover:no-underline"
+            className="shrink-0"
           >
             Create new instead
-          </button>
+          </TextAction>
         )}
       </div>
 
@@ -516,18 +515,6 @@ export function ContributionAccountForm({
           </FormField>
         )}
 
-        {cfg.isOverflowTarget && (
-          <FormField label="Overflow Priority" tooltip={OVERFLOW_PRIORITY_TIP}>
-            <FormInput
-              type="number"
-              value={v.allocationPriority}
-              onChange={(e) =>
-                set("allocationPriority", parseInt(e.target.value, 10) || 0)
-              }
-            />
-          </FormField>
-        )}
-
         <div className="flex items-center gap-2 pt-5">
           <input
             type="checkbox"
@@ -571,20 +558,24 @@ export function ContributionAccountForm({
       </div>
 
       {matchingExisting.length > 0 && (
-        <div className="space-y-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
-          <p className="font-medium text-amber-800">
-            {matchingExisting.length} existing {cfg.displayLabel} account
-            {matchingExisting.length > 1 ? "s" : ""} already{" "}
-            {matchingExisting.length > 1 ? "exist" : "exists"} at this
-            institution
-          </p>
-          <div className="space-y-1.5">
+        <Callout
+          tone="warn"
+          title={
+            <>
+              {matchingExisting.length} existing {cfg.displayLabel} account
+              {matchingExisting.length > 1 ? "s" : ""} already{" "}
+              {matchingExisting.length > 1 ? "exist" : "exists"} at this
+              institution
+            </>
+          }
+        >
+          <div className="mt-2 space-y-1.5">
             {matchingExisting.map((m) => {
               const profileNames = profileNamesFor(m.id);
               return (
                 <div
                   key={m.id}
-                  className="flex items-center justify-between gap-2 text-xs text-amber-800"
+                  className="flex items-center justify-between gap-2"
                 >
                   <span>
                     {TAX_LABELS[m.taxTreatment] ?? m.taxTreatment}
@@ -599,40 +590,35 @@ export function ContributionAccountForm({
                       </span>
                     )}
                   </span>
-                  <button
-                    type="button"
+                  <TextAction
+                    tone="link"
                     onClick={() => linkToExisting(m)}
-                    className="shrink-0 font-medium text-blue-600 hover:text-blue-700"
+                    className="shrink-0"
                   >
                     Use this account
-                  </button>
+                  </TextAction>
                 </div>
               );
             })}
           </div>
-        </div>
+        </Callout>
       )}
 
       <div className="flex gap-2 pt-1">
-        <button
+        <Button
           type="button"
           onClick={handleSubmit}
           disabled={!canSubmit || isPending}
-          className="rounded-md bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700 disabled:opacity-50"
         >
           {isPending
             ? "Saving..."
             : linkedExistingId != null
               ? "Use Existing Account"
               : "Create Account"}
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="text-muted hover:text-primary px-3 py-1.5 text-sm"
-        >
+        </Button>
+        <Button type="button" variant="secondary" onClick={onCancel}>
           Cancel
-        </button>
+        </Button>
       </div>
     </div>
   );

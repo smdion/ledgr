@@ -24,7 +24,7 @@ export const takeHomeUnreadableSays = (year: number) =>
 
 /** Where the year in progress's estimate is: this card has closed years' only. */
 export const takeHomeNowSays = (year: number) =>
-  `${year}'s take-home pay is on the Dashboard's Household Income card, in the Projected view.`;
+  `${year}'s take-home pay is on the Dashboard's Household Income card, in the Year-end view.`;
 
 /** A note the Paycheck page showed on the day the year was closed. */
 export const notedAtClose = (year: number, note: string) =>

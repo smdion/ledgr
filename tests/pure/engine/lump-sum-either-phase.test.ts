@@ -20,7 +20,7 @@ const brokerage = {
 function brokerageByYear(changes: Partial<ProjectionInput>) {
   const input = household(
     [acct("Roth IRA", "ira", 1_000_000, 1, "taxFree"), brokerage],
-    { retirementYear: 2028, ...changes },
+    { withdrawalsStartYear: 2028, ...changes },
   );
   return new Map(
     calculateProjection(input).projectionByYear.map((y) => [

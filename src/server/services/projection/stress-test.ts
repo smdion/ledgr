@@ -50,7 +50,7 @@ export async function stressTestRun(
     output: {
       plan,
       scenarios,
-      retirementAge: payload.planWithdrawalsStartAge,
+      retirementAge: payload.household.planWithdrawalsStartAge,
       // The input's setup notes (inputWarnings), each once: it runs the
       // saved withdrawal settings and Changes by year, never the page's
       // edits.
@@ -58,9 +58,8 @@ export async function stressTestRun(
     },
     // The schedule the Retirement page's projection response carries.
     schedule: returnRateSummary(
-      payload.relevantReturnRates,
-      payload.age,
-      payload.planWithdrawalsStartAge,
+      payload.plan.relevantReturnRates,
+      payload.household,
     ).schedule,
   };
 }

@@ -57,7 +57,8 @@ interface ProjectSpecAmountParams {
   };
 }
 
-/** A spec's part of `year` by its job's checks (its `partYear` entry for that year), if any. */
+/** A spec's part of `year` on its own job (its `partYear` entry for that year): year 0's by the job's
+ *  checks, a split retirement year's by its months. None: it runs on the household's months. */
 export const partYearOf = (
   spec: Pick<ContributionSpec, "partYear">,
   year: number,
@@ -113,8 +114,8 @@ export const heldThisPart = (capped: number, proRate: number, cut: number) =>
   roundToCents(Math.max(0, capped * proRate - cut));
 
 /** What the limits took off each spec's money in the year's part: its configured full-year money
- *  over the part (its checks' share, else the months') less what the part holds (`held`). A whole
- *  year's is the configured money less the capped. */
+ *  over the part (its own share, else the household's months) less what the part holds (`held`). A
+ *  whole year's is the configured money less the capped. */
 export function partOverLimit(
   specs: readonly Pick<ContributionSpec, "partYear">[],
   { year, proRate }: { year: number; proRate: number },
@@ -152,7 +153,8 @@ export function yearCuts(
 }
 
 /** A later part year's cuts in its own money: each spec's part holds its configured money over the
- *  part (its checks' share, else the months'), at most the year's capped money (`capped`, capSpecs). */
+ *  part (its job's months, else the household's), at most the year's capped money (`capped`,
+ *  capSpecs). */
 export const cutsInYearMoney = (
   specs: readonly Pick<ContributionSpec, "partYear">[],
   { year, proRate }: { year: number; proRate: number },
@@ -193,9 +195,9 @@ type MatchSpec = Pick<
   "category" | "employerShare" | "partYear"
 >;
 
-/** A year's employer match. A spec's share: in a part year its checks (as its contribution's, but
- *  for a `matchShare`), else the months'. A category's factor: its months' share less each spec's employer share ×
- *  (months' share − its share). A spec's weight in it: employer share × share ÷ factor. */
+/** A year's employer match. A spec's share: in a part year its own (as its contribution's, but for a
+ *  `matchShare`), else the months'. A category's factor: its months' share less each spec's employer
+ *  share × (months' share − its share). A spec's weight in it: employer share × share ÷ factor. */
 export function partYearMatchShares(
   specs: readonly MatchSpec[],
   proRate: number,
@@ -267,17 +269,6 @@ export function contributionGrowth(
 export const asConfigured = <S extends Pick<ContributionSpec, "configured">>(
   spec: S,
 ): S => (spec.configured ? { ...spec, ...spec.configured } : spec);
-
-/** Whether a stretch's own saving is its specs' (a set rate is then only a ceiling). With no spec
- *  bringing in the people's own money (none at all, or employer money alone) it is the plan's
- *  rate, routed. Read off the stretch's specs, not a year's: those are $0 for someone away. */
-export const specsSizeSaving = (
-  specs: readonly ContributionSpec[] | undefined,
-): boolean =>
-  (specs ?? []).some((spec) => {
-    const { value, baseAnnual } = asConfigured(spec);
-    return value > 0 || baseAnnual > 0 || spec.maximize !== undefined;
-  });
 
 /**
  * A contribution spec's full-year dollar amount, unrounded (spec-routing.ts's capSpecs rounds

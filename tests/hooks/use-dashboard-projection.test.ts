@@ -60,4 +60,17 @@ describe("useProjectedFiYear", () => {
     const { result } = renderHook(() => useProjectedFiYear(100_000, 0, asOf));
     expect(result.current.fi).toEqual({ year: 2028, age: 38 });
   });
+
+  it("names what the projection waits for when it can't run", () => {
+    setQuery("projection.computeProjection", {
+      result: null,
+      notConfigured: "no_growth_choice",
+    });
+    const asOf = { year: 2026, yearShareLeft: 0 };
+    const { result } = renderHook(() => useProjectedFiYear(100_000, 0, asOf));
+    expect(result.current).toMatchObject({
+      hasProjection: false,
+      notConfigured: "no_growth_choice",
+    });
+  });
 });

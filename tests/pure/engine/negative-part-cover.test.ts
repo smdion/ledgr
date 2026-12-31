@@ -32,7 +32,7 @@ const cover = (parts: IndividualAccountInput[]) =>
 function run(accounts: IndividualAccountInput[]) {
   const result = calculateProjection(
     household(accounts, {
-      retirementYear: AS_OF_YEAR + 3,
+      withdrawalsStartYear: AS_OF_YEAR + 3,
       annualExpenses: 0,
     }),
   );

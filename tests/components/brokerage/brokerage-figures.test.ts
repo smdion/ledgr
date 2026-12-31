@@ -29,6 +29,7 @@ describe("brokerageFigures", () => {
       "real",
       null,
       undefined,
+      "projected",
     );
     expect(deflate(10_609, asOfYear + 2)).toBeCloseTo(10_000, 6);
   });

@@ -1,9 +1,11 @@
-/** Where an extra paycheck sent to savings goes: a month's fund splits, and a year's money. */
+/** Where an extra paycheck sent to savings goes: a month's fund splits, each fund's deposits ahead,
+ *  and a year's money. */
 import {
   getExtraPaycheckMonthKeys,
   isExtraPaycheckBudgetMode,
   type JobDays,
 } from "./extra-paycheck-months";
+import { extraPaycheckIn } from "./extra-paycheck-pay";
 import { type FirstCheckEarly, payCalendarFrom } from "./pay-periods-in-year";
 
 type Splits = readonly { goalId: number; pct: number }[];
@@ -21,12 +23,9 @@ type RoutedJob = JobDays &
     payPeriod: string | null;
     anchorPayDate: string | null;
     extraPaycheckRouting:
-      | (ExtraPaycheckSplitRules & {
-          enabled?: boolean;
-          baseNetPayPerCheck?: number;
-        })
-      | null
-      | undefined;
+      (ExtraPaycheckSplitRules & { enabled?: boolean }) | null | undefined;
+    /** Its net pay per check today; null when Ledgr can't work it out. */
+    netPay?: { perCheck: number | null };
   };
 
 /** The fund splits of `month`'s (`YYYY-MM…`) extra paycheck: the month's own, else those of the
@@ -42,18 +41,72 @@ export function extraPaycheckSplits<S extends Splits>(
   return covering?.splits ?? null;
 }
 
+/** One job's extra paychecks ahead: `monthDates` are the months (`YYYY-MM-01`) they land in, and
+ *  `netPay` its net pay per check today, null when Ledgr can't work it out. */
+type JobAhead = {
+  personName: string;
+  routing: ExtraPaycheckSplitRules & {
+    yearlyGrowth?: Parameters<typeof extraPaycheckIn>[2];
+  };
+  netPay: number | null;
+  monthDates: readonly string[];
+};
+
+/** What one fund gets from a month's extra paychecks. */
+export type ExtraPaycheckDeposit = {
+  goalId: number;
+  /** The month, `YYYY-MM-01`. */
+  transactionDate: string;
+  amount: number;
+  /** Whose paycheck it is. */
+  description: string;
+};
+
+/** Each active fund's deposits from Savings-mode `jobs`, one a month in whole cents. A job with no
+ *  net pay plans none, never $0 ones. */
+export function extraPaycheckDeposits(
+  jobs: readonly JobAhead[],
+  activeFunds: ReadonlySet<number>,
+  thisYear: number,
+): ExtraPaycheckDeposit[] {
+  const deposits = new Map<string, ExtraPaycheckDeposit>();
+  for (const { routing, netPay, monthDates, personName } of jobs) {
+    if (netPay === null) continue;
+    for (const transactionDate of monthDates) {
+      const check = extraPaycheckIn(
+        transactionDate,
+        { netPay, thisYear },
+        routing.yearlyGrowth,
+      );
+      for (const split of extraPaycheckSplits(routing, transactionDate) ?? []) {
+        if (!activeFunds.has(split.goalId)) continue;
+        const key = `${split.goalId}:${transactionDate}`;
+        const others = deposits.get(key);
+        const share = (check * split.pct) / 100;
+        const amount = others ? others.amount + share : share;
+        deposits.set(key, {
+          goalId: split.goalId,
+          transactionDate,
+          amount: Math.round(amount * 100) / 100,
+          description: personName,
+        });
+      }
+    }
+  }
+  return [...deposits.values()];
+}
+
 /**
  * A year's extra-paycheck money routed to savings: each Savings-mode job's 3-payday months inside
- * its own days that a rule or their own splits cover, times its saved base net pay per check. A job
- * with such months and no saved base adds nothing and is named in `noBasePay`, never counted as $0
- * unnamed.
+ * its own days that a rule or their own splits cover, times its net pay per check today. A job with
+ * such months and no net pay adds nothing and is named in `noNetPay`, never counted as $0 unnamed.
  */
 export function extraPaycheckSavingsForYear(
   jobs: readonly RoutedJob[],
   year: number,
-): { total: number; noBasePay: string[] } {
+): { total: number; noNetPay: string[] } {
   let total = 0;
-  const noBasePay: string[] = [];
+  const noNetPay: string[] = [];
   for (const job of jobs) {
     const routing = job.extraPaycheckRouting;
     if (!routing || !job.payPeriod || !job.anchorPayDate) continue;
@@ -66,9 +119,9 @@ export function extraPaycheckSavingsForYear(
       job,
     ).filter((month) => extraPaycheckSplits(routing, month) !== null).length;
     if (months === 0) continue;
-    const base = routing.baseNetPayPerCheck;
-    if (base === undefined) noBasePay.push(job.employerName);
-    else total += months * Math.max(base, 0);
+    const netPay = job.netPay?.perCheck ?? null;
+    if (netPay === null) noNetPay.push(job.employerName);
+    else total += months * Math.max(netPay, 0);
   }
-  return { total, noBasePay };
+  return { total, noNetPay };
 }

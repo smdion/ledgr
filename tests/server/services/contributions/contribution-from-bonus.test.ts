@@ -118,9 +118,9 @@ describe("contribution lines (buildContributionDisplaySpecs)", () => {
 
 describe("projection specs (buildProfileContribData — profile switches use it too)", () => {
   const ctx = {
-    perfCategoryMap: new Map<number, string>(),
-    perfRetirementBehaviorMap: new Map<number, string>(),
-    perfContributionScalingMap: new Map<number, string>(),
+    categoryByAccountId: new Map<number, string>(),
+    retirementBehaviorByAccountId: new Map<number, string>(),
+    contributionScalingByAccountId: new Map<number, string>(),
     personNameById: new Map([[1, "Alex"]]),
     accountBreakdownByCategory: {},
     limits: LIMITS,
@@ -131,8 +131,6 @@ describe("projection specs (buildProfileContribData — profile switches use it 
         {
           ...k401({ fromBonus }),
           performanceAccountId: null,
-          targetAnnual: null,
-          allocationPriority: 0,
           ownership: "individual",
         },
       ],
@@ -168,8 +166,6 @@ describe("projection specs (buildProfileContribData — profile switches use it 
             accountType,
             employerMatchType: "none" as const,
             performanceAccountId: null,
-            targetAnnual: null,
-            allocationPriority: 0,
           },
         ],
         jobs,
@@ -191,8 +187,6 @@ describe("projection specs (buildProfileContribData — profile switches use it 
           ...k401(),
           employerMatchType: "none" as const,
           performanceAccountId: null,
-          targetAnnual: null,
-          allocationPriority: 0,
           ownership: "individual",
         },
       ],
@@ -221,8 +215,6 @@ describe("projection specs (buildProfileContribData — profile switches use it 
       taxTreatment: "after_tax",
       employerMatchType: "none" as const,
       performanceAccountId: null,
-      targetAnnual: null,
-      allocationPriority: 0,
       ownership: "joint" as const,
     };
     const run = (activeJobs: typeof jobs) =>

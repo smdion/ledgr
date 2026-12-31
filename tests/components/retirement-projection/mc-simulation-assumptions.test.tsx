@@ -88,6 +88,22 @@ function baseInputs(
   };
 }
 
+describe("SimulationAssumptions — today's growth", () => {
+  it("gives the yearly average, and the rate the page's Growth today shows", () => {
+    const { container } = render(
+      <SimulationAssumptions
+        firstBand={FIRST_BAND}
+        inputs={baseInputs({})}
+        numTrials={200}
+        people={PEOPLE}
+      />,
+    );
+    expect(container).toHaveTextContent(
+      "the yearly average growth today is 8.0% with 15.0% yearly swings, so a typical run grows 7.50% a year: the page's “Growth today”.",
+    );
+  });
+});
+
 describe("SimulationAssumptions — the budgets", () => {
   it("shows the Retirement budget beside the working years' one, set as an amount or not", () => {
     for (const decumulationExpenseOverride of [undefined, 48000]) {

@@ -14,6 +14,7 @@ import { capsFromBaseLimits } from "../../helpers/irs-limit-caps";
 import {
   bands,
   IRA,
+  putIn,
   retiredRow,
   WORKING,
   years,
@@ -55,7 +56,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
         {
           ...WORKING,
           currentSalary: 1_000_000,
-          retirementYear: 2027,
+          withdrawalsStartYear: 2027,
           decumulationAnnualExpenses: 40_000,
           socialSecurityEntries: ssAnn(12_000),
           irmaaOnTopOfBudget: true,
@@ -91,7 +92,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
       years(
         {
           ...WORKING,
-          retirementYear: 2027,
+          withdrawalsStartYear: 2027,
           returnRates: [{ label: "5%", rate: 0.05 }],
           retirementYearWorkMonths: { 1: 6 },
         },
@@ -117,7 +118,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
       years(
         {
           ...WORKING,
-          retirementYear: 2027,
+          withdrawalsStartYear: 2027,
           decumulationAnnualExpenses: 40_000,
           retirementYearWorkMonths: { 1: 6 },
         },
@@ -152,7 +153,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
       years(
         {
           ...WORKING,
-          retirementYear: 2027,
+          withdrawalsStartYear: 2027,
           decumulationAnnualExpenses: 40_000,
           retirementYearWorkMonths: { 1: 6 },
         },
@@ -181,14 +182,14 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
   // band, here 120,000. The draw is 20,000 ÷ 0.9 = 22,222.22 (all within
   // the band on top of the 50,000 of wages). The year's income before the
   // conversion is 50,000 + 22,222.22 = 72,222.22, so the room is
-  // 120,000 − 72,222.22 = 47,777.78, its tax 10%: 4,777.78 from the
-  // brokerage (a room without the wages would be 97,777.78).
-  it("engine/D3-work-pay-conversion [ENG-05] the conversion's room counts the wages: 47,777.78", () => {
+  // 120,000 − 72,222.22 = 47,777.78: 47,777 in whole dollars, its tax
+  // 10%: 4,777.70 from the brokerage (a room without the wages would be 97,777.78).
+  it("engine/D3-work-pay-conversion [ENG-05] the conversion's room counts the wages: 47,777", () => {
     const y = retiredRow(
       years(
         {
           ...WORKING,
-          retirementYear: 2027,
+          withdrawalsStartYear: 2027,
           decumulationAnnualExpenses: 40_000,
           retirementYearWorkMonths: { 1: 6 },
         },
@@ -209,7 +210,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
         converted: y.rothConversionAmount,
         conversionTax: y.rothConversionTaxCost,
       },
-      { draw: 22_222.22, converted: 47_777.78, conversionTax: 4_777.78 },
+      { draw: 22_222.22, converted: 47_777, conversionTax: 4_777.7 },
     );
   });
 
@@ -226,7 +227,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
           {
             ...WORKING,
             currentSalary: 1_000_000,
-            retirementYear: 2027,
+            withdrawalsStartYear: 2027,
             decumulationAnnualExpenses: 40_000,
             ...(workMonths === undefined
               ? {}
@@ -267,7 +268,6 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
     baseAnnual: 20_000,
     taxTreatment: "pre_tax",
     personId: 2,
-    allocationPriority: 0,
     contributionScaling: "fixed_amount",
     contributionAccountId: 7,
     account: paysInto(bo401k),
@@ -288,7 +288,8 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
       years(
         {
           ...WORKING,
-          retirementYear: 2027,
+          salaryPersonId: 2,
+          withdrawalsStartYear: 2027,
           decumulationAnnualExpenses: 40_000,
           retirementYearWorkMonths: { 2: 6 },
           contributionSpecs: [boSaving()],
@@ -300,13 +301,11 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
       ),
       2027,
     );
-  const saved = (y: ReturnType<typeof workMonths>) =>
-    y.workContributions ?? { employee: 0, employer: 0 };
 
   it("engine/D3-work-contributions [ENG-05] six work months put in 10,000, matched 5,000; their 40,000 of wages take the draw to 22,857.14, its tax 2,857.14", () => {
     const y = workMonths({});
     cents(
-      { ...saved(y), draw: y.totalTraditionalWithdrawal, tax: y.taxCost },
+      { ...putIn(y), draw: y.totalTraditionalWithdrawal, tax: y.taxCost },
       { employee: 10_000, employer: 5_000, draw: 22_857.14, tax: 2_857.14 },
       SOLVER_CENT,
     );
@@ -337,23 +336,23 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
         currentAge: 78,
       }),
     });
-    cents(saved(y).employee, 23_500);
+    cents(putIn(y).employee, 23_500);
   });
 
   // The match follows year 0's rule: two 401(k) rows of 13,000 a year, each
-  // holding half the employer's 8% of pay (8,000 a year). One is on its
-  // job's schedule, 14 of its 26 checks by June 30; the other has none, so
-  // its months, 6/12. Employee money 13,000 × 14/26 + 13,000 × 6/12 =
-  // 7,000 + 6,500 = 13,500; the match 8,000 × (6/12 + ½ × (14/26 − 6/12)) =
-  // 8,000 × 27/52 = 4,153.85.
-  it("engine/D3-work-contributions-match [ENG-05] one row by its checks (14/26), one by months (6/12): 13,500 put in, matched 4,153.85", () => {
+  // holding half the employer's 8% of pay (8,000 a year). One is on a job
+  // that ends March 31, 3 of 12 months; the other is on no job, so it takes
+  // the year's work months, 6/12. Employee money 13,000 × 3/12 + 13,000 ×
+  // 6/12 = 3,250 + 6,500 = 9,750; the match 4,000 × 3/12 + 4,000 × 6/12 =
+  // 1,000 + 2,000 = 3,000.
+  it("engine/D3-work-contributions-match [ENG-05] one row by its job's months (3/12), one by the work months (6/12): 9,750 put in, matched 3,000", () => {
     const y = workMonths({
       contributionSpecs: [
         boSaving({
           value: 13_000,
           baseAnnual: 13_000,
           employerShare: 0.5,
-          partYear: { 2027: { share: 14 / 26 } },
+          partYear: { 2027: { share: 3 / 12 } },
         }),
         boSaving({
           name: "Bo 401k (second row)",
@@ -365,7 +364,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
       ],
       employerMatchRateByCategory: match401k(0.08),
     });
-    cents(saved(y), { employee: 13_500, employer: 4_153.85 });
+    cents(putIn(y), { employee: 9_750, employer: 3_000 });
   });
 
   // A split year runs only the contribution steps of a working year. Its
@@ -400,13 +399,12 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
   // only (no gap draw): Bo's 100,000 of pay, the draw and tax as above.
   it("engine/D3-work-no-gap-draw [ENG-05] a gap year's split year takes no gap draw: the draw 22,857.14, its tax 2,857.14", () => {
     const y = workMonths({
-      currentSalary: 150_000,
       salaryByPerson: { 1: 50_000, 2: 100_000 },
       jobs: planJobs({ 1: { pay: 50_000, end: 2026 } }),
     });
     cents(
       {
-        employee: saved(y).employee,
+        employee: putIn(y).employee,
         draw: y.totalTraditionalWithdrawal,
         tax: y.taxCost,
       },
@@ -439,7 +437,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
       [acct("Bo IRA", "ira", 5_000, 2), portfolio401k],
     );
     cents(
-      { employee: saved(y).employee, draw: y.totalTraditionalWithdrawal },
+      { employee: putIn(y).employee, draw: y.totalTraditionalWithdrawal },
       { employee: 10_000, draw: 5_000 },
     );
   });
@@ -457,7 +455,7 @@ describe("answer key: each earner's own work months in a split year (D3)", () =>
         ...WORKING,
         currentSalary: 180_000,
         salaryByPerson: { 1: 60_000, 2: 120_000 },
-        retirementYear: 2027,
+        withdrawalsStartYear: 2027,
         decumulationAnnualExpenses: 40_000,
         retirementYearWorkMonths: { 1: 6, 2: 3 },
         ...extra,
@@ -509,7 +507,7 @@ describe("answer key: each earner's own work months in a split year (D3)", () =>
   // pay (`salaryByPerson`) to pay each their own.
   it("engine/D3-work-months-checked [ENG-05] 13, −1 and NaN months, or two earners with no pay of their own, stop the run", () => {
     const run = (extra: Parameters<typeof household>[1]) => () =>
-      years({ ...WORKING, retirementYear: 2027, ...extra });
+      years({ ...WORKING, withdrawalsStartYear: 2027, ...extra });
     for (const months of [13, -1, Number.NaN])
       expect(run({ retirementYearWorkMonths: { 1: months } })).toThrow(
         /work months/,
@@ -523,7 +521,7 @@ describe("answer key: each earner's own work months in a split year (D3)", () =>
     const year0 = (months: number) => () =>
       years({
         ...WORKING,
-        retirementYear: 2026,
+        withdrawalsStartYear: 2026,
         retirementYearWorkMonths: { 1: months },
       });
     expect(year0(11)).toThrow(/work months must each be 0 to 10/);

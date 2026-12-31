@@ -34,7 +34,7 @@ export function TaxYearChips({
       />
       {taxYear !== defaultTaxYear && (
         <span className="text-xs font-medium text-amber-600">
-          Comparing {taxYear} tables
+          Showing {taxYear}: its own paychecks, limits and tax tables
         </span>
       )}
     </div>

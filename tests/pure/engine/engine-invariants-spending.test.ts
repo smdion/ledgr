@@ -142,7 +142,7 @@ describe("engine invariants", () => {
     const retiredFixture = (portfolio: number): FixtureInput => {
       const base = makeFixture({
         currentAge: 66,
-        retirementYear: AS_OF.getFullYear(),
+        withdrawalsStartYear: AS_OF.getFullYear(),
       });
       const individualAccounts = [
         {
@@ -316,7 +316,8 @@ describe("engine invariants", () => {
       // money, both locked until 59½; the brokerage is open.
       const base = makeInput({
         currentAge: 55,
-        retirementYear: AS_OF.getFullYear(),
+        withdrawalsStartYear: AS_OF.getFullYear(),
+        contributionSpecs: [],
       });
       const k401 = {
         name: "401k",
@@ -440,7 +441,7 @@ describe("Social Security switch on portfolio-sized strategies", () => {
       const base = makeInput();
       return makeInput({
         currentAge: 76,
-        retirementYear: AS_OF.getFullYear() - 1,
+        withdrawalsStartYear: AS_OF.getFullYear() - 1,
         projectionEndYear: AS_OF.getFullYear() + 9,
         currentSalary: 0,
         birthYear: AS_OF.getFullYear() - 76,

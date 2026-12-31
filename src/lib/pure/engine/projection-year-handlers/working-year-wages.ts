@@ -12,7 +12,7 @@ import type { IraDeductionOn } from "@/lib/pure/tax/ira-deduction";
 import type { IncomeBesideWages, YearIncome } from "@/lib/pure/tax/year-income";
 import type { AccumulationSlot } from "../types/routing";
 import { monthsBeforePlan, yearZeroPayShare } from "./at-work";
-import { salaryByPersonOf, wagesByPersonOf } from "./salary-by-person";
+import { salaryByPersonOf } from "./salary-by-person";
 import { otherWagesOn } from "./other-wages";
 import type { PreYearSetup, ProjectionContext } from "./types";
 
@@ -76,19 +76,12 @@ const fullYearSkippedIn =
     return safeDivide(skipped + lateYearCut[category] * share, proRate);
   };
 
-/** A full year's skipped payroll money by kind: the HSA's, which FICA wages leave out
- *  too, and the rest, pre-tax (as `fullYearWages`). */
-export function fullYearSkipped(saved: SavedPart): {
-  preTax: number;
-  hsa: number;
-} {
-  const { slots } = saved;
-  const of = fullYearSkippedIn(saved);
-  const hsaSlots = slots.filter((s) =>
+/** A full year's HSA payroll money, which leaves Social Security and Medicare wages too. */
+export function fullYearHsaPayroll(saved: SavedPart): number {
+  const hsaSlots = saved.slots.filter((s) =>
     isHsaTaxType(getAccountTypeConfig(s.category).taxBucketKey),
   );
-  const hsa = sumBy(hsaSlots, of);
-  return { preTax: sumBy(slots, of) - hsa, hsa };
+  return sumBy(hsaSlots, fullYearSkippedIn(saved));
 }
 
 /** An earner's part of a year's wages: their `pay` in it, the `months` that pay covers, and the
@@ -118,36 +111,37 @@ export const lessIraDeduction = (
 
 /** A working year's wages as its whole tax year, from its salary and its jobs' other pay
  *  (`otherWagesOn`), what its slots save (`fullYearWages`) and its `wagesBeforePlan` (`before`), less
- *  its IRA deduction: what its record writes and its draw's tax stacks on. Year 0's pay is a rate
- *  over its months left, so each earner's counts for the months of the calendar year their jobs are
- *  held. */
+ *  its IRA deduction: what its record writes, and what its tax is worked out on once the paychecks'
+ *  pre-tax deductions are off (`gapYearNeed`). Year 0's pay is a rate over its months left, so each
+ *  earner's counts for the months of the calendar year their jobs are held. `inPlan`: the part of
+ *  those wages paid in the plan (year 0's months left), else all. */
 export function workingYearWages(
   ctx: YearZeroContext,
   setup: YearZeroSetup,
   saved: YearSaving,
   before: number,
-): number {
-  const salary = setup.effectiveSalary;
-  const salaries = salaryByPersonOf(ctx, salary, setup.effectiveSalaryByPerson);
+): { wages: number; inPlan: number } {
+  const salaries = salaryByPersonOf(setup.effectiveSalaryByPerson);
   const other = otherWagesOn(setup.jobsPay, salaries);
-  const wages = fullYearWages(salary + other.total, saved);
+  const wages = fullYearWages(setup.effectiveSalary + other.total, saved);
   if (setup.year !== ctx.input.asOfDate.getFullYear())
-    return lessIraDeduction(wages + before, saved.iraDeductionOn);
-  const earners = Object.entries(other.withOther ?? {}).map(([id, pay]) => ({
+    return {
+      wages: lessIraDeduction(wages + before, saved.iraDeductionOn),
+      inPlan: 1,
+    };
+  const earners = Object.entries(other.withOther).map(([id, pay]) => ({
     pay,
     months: 1,
     worked: yearZeroPayShare(ctx, Number(id), setup.jobsPay),
   }));
-  return lessIraDeduction(
-    taxYearWages(wages, earners) + before,
-    saved.iraDeductionOn,
-  );
+  const wholeYear = taxYearWages(wages, earners) + before;
+  return {
+    wages: lessIraDeduction(wholeYear, saved.iraDeductionOn),
+    inPlan: safeDivide(wages * saved.proRate, wholeYear, 0),
+  };
 }
 
-type YearZeroContext = Pick<
-  ProjectionContext,
-  "input" | "jobs" | "hasPerPersonSalary"
->;
+type YearZeroContext = Pick<ProjectionContext, "input" | "jobs">;
 
 export type YearZeroSetup = Pick<
   PreYearSetup,
@@ -161,11 +155,11 @@ export type YearZeroSetup = Pick<
 
 /** Each person's pay in a retirement year as an IRA's limit reads it (IRC § 219(b)(1)(B)), by person
  *  id: their salary (as a working year's limit) for their work months and year 0's worked before
- *  the plan, plus ended jobs' wages. $0 with none; null when work months name no one's pay. */
+ *  the plan, plus ended jobs' wages. $0 with none. */
 export function retirementYearWages(
   ctx: YearZeroContext,
   setup: YearZeroSetup,
-): ReadonlyMap<number, number> | null {
+): ReadonlyMap<number, number> {
   const { input } = ctx;
   const wages = new Map(input.irsLimitCaps.people.map(({ id }) => [id, 0]));
   const add = (id: number, pay: number) => {
@@ -178,13 +172,7 @@ export function retirementYearWages(
       add(Number(id), pay);
   const { workMonths } = setup;
   if (!workMonths) return wages;
-  const salaries = wagesByPersonOf(
-    ctx,
-    setup.effectiveSalary,
-    setup.effectiveSalaryByPerson,
-  );
-  if (!salaries) return null;
-  for (const [id, salary] of salaries) {
+  for (const [id, salary] of setup.effectiveSalaryByPerson) {
     const months = workMonths[id];
     if (months === undefined) continue;
     const worked = months + (isYear0 ? monthsBeforePlan(ctx, id) : 0);
@@ -208,9 +196,9 @@ export function wagesBeforePlan(
   );
   const salaries = otherWagesOn(
     setup.jobsPay,
-    salaryByPersonOf(ctx, setup.effectiveSalary, setup.effectiveSalaryByPerson),
+    salaryByPersonOf(setup.effectiveSalaryByPerson),
   ).withOther;
-  const unpaid = sumBy(Object.entries(salaries ?? {}), ([id, salary]) =>
+  const unpaid = sumBy(Object.entries(salaries), ([id, salary]) =>
     setup.workMonths?.[Number(id)] === 0
       ? (salary * monthsBeforePlan(ctx, Number(id))) / MONTHS_PER_YEAR
       : 0,

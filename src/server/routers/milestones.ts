@@ -34,10 +34,9 @@ export const milestonesRouter = createTRPCRouter({
 
   /**
    * Record newly reached milestones, judged on the active profiles (never a page's What-If
-   * or browser-sent ids). Any signed-in visit can record; not change-logged; never in a demo.
+   * or browser-sent ids). Any signed-in visit can record; not change-logged.
    */
   recordReached: protectedProcedure.mutation(async ({ ctx }) => {
-    if (ctx.source.kind !== "household") return null;
     const results = evaluateMilestones(await activeMilestoneInput(ctx));
     const today = ctx.scope.today;
     const reachedNow = results

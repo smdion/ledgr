@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { payCalendarDayOf } from "@/lib/utils/date";
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
-import { withheldThroughPeriod } from "@/lib/pure/paycheck/year-schedule";
+import { yearTotals } from "@/lib/pure/paycheck/year-totals";
 import {
   payCalendarOf,
   countPeriodsElapsed,
@@ -18,7 +18,7 @@ import {
   lastCheckThisYear,
   rowYearLeft,
 } from "@/lib/pure/paycheck/job-last-check";
-import { yearEarnings } from "@/lib/pure/paycheck/person-paycheck";
+import { jobYearEarnings } from "@/lib/pure/paycheck/job-year-earnings";
 import { getExtraPaycheckMonthKeys } from "@/lib/pure/paycheck/extra-paycheck-months";
 import { calendarFrom } from "../../helpers/pay-calendar";
 import type { ContributionAccountInput } from "@/lib/pure/paycheck/paycheck.types";
@@ -329,7 +329,7 @@ describe("calculatePaycheck", () => {
     it("YTD withheld comes from the year schedule — full SS until the base, not the average", () => {
       const wageBase = base.taxBrackets.socialSecurityWageBase;
       const r = calculatePaycheck({ ...base, annualSalary: wageBase * 1.5 });
-      const first10 = withheldThroughPeriod(r.yearSchedule, 10);
+      const first10 = yearTotals(r.yearSchedule, 1, 10);
       // Ten full-rate checks, well before the base is reached.
       expect(first10.fica).toBeCloseTo(
         10 * r.ficaWages * (ssRate + medRate),
@@ -774,7 +774,7 @@ describe("a job started this year", () => {
 
   it("withheld so far is the checks this job paid", () => {
     const r = calculatePaycheck(input);
-    const sofar = withheldThroughPeriod(r.yearSchedule, r.periodsElapsedYtd);
+    const sofar = yearTotals(r.yearSchedule, 1, r.periodsElapsedYtd);
     expect(sofar.federal).toBeCloseTo(5 * r.federalWithholding, 0);
   });
 });
@@ -879,26 +879,17 @@ describe("a job ending this year", () => {
         bonusMonth,
         bonusDayOfMonth: 15,
       });
-      return yearEarnings(
-        { id: 1, employerName: "Acme", startDate: "2020-01-01" },
+      return jobYearEarnings({
+        salary: input.annualSalary,
+        divisor: 26,
         paycheck,
-        26,
-        input.annualSalary,
-        [],
-        [],
-        () => ({
-          endedJobs: [],
-          years: [],
-          undatedBonusEmployers: [],
-          withheld: { federal: 0, fica: 0 },
-        }),
-        {},
-      );
+        contributionAccounts: [],
+        deductions: [],
+      });
     };
     const after = yearOf(12);
-    expect(after.blendedAnnual.segments[0]!.periods).toBe(12);
+    expect(after.paid.checks[0]!.count).toBe(12);
     expect(after.earnings.bonus).toBe(0);
-    expect(after.bonusNotCounted).toEqual([]);
     expect(yearOf(3).earnings.bonus).toBe(10_000);
   });
 });

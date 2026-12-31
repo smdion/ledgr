@@ -38,7 +38,6 @@ const row = (
   isActive: true,
   performanceAccountId: 10 + id,
   targetAnnual: "9000",
-  allocationPriority: 0,
   priorYearContribAmount: "0",
   priorYearContribYear: null,
   ...extra,
@@ -71,13 +70,14 @@ function cards(
     limitMoney: money(year, 0),
     ytd: money(inSoFar, 0),
     blendedEmployee: year,
+    jobIds: new Set([1]),
   });
   addPastMoneyLines(categoryMap, past, new Set([2]), moneySoFar, new Map());
   return accountTypeSnapshots(
     [current],
     () => limit,
     categoryMap,
-    100_000,
+    new Map([[1, 100_000]]),
     false,
     () => 0,
     {
@@ -206,7 +206,7 @@ describe("addPastMoneyLines", () => {
       [],
       () => 8750,
       categoryMap,
-      0,
+      new Map(),
       false,
       () => 0,
       {

@@ -8,7 +8,6 @@ import type { BudgetApiService, GoalShape } from "@/lib/config/budget-apps";
 import {
   credentialsRefusedSentence,
   orphanedLinkRefusal,
-  type CanTake,
   type LinkedItem,
 } from "@/lib/config/display-labels";
 import { otherTargetWhy } from "@/lib/config/push-skip-labels";
@@ -147,7 +146,7 @@ export function retold(from: BudgetApiError, message: string): BudgetApiError {
 export function namingLinkedItem(
   err: unknown,
   item: LinkedItem,
-  canTake: CanTake,
+  canTake: boolean,
 ): unknown {
   if (!(err instanceof BudgetApiError) || err.code !== "orphaned-link")
     return err;

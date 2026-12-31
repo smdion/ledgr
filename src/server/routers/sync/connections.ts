@@ -130,7 +130,11 @@ export const syncConnectionsRouter = createTRPCRouter({
       if (saved.status !== "ok")
         throw new TRPCError({
           code: saved.status === "none" ? "NOT_FOUND" : "PRECONDITION_FAILED",
-          message: credentialsRefusal("actual", saved.status, ctx.scope.can),
+          message: credentialsRefusal(
+            "actual",
+            saved.status,
+            ctx.scope.isAdmin,
+          ),
         });
       const next: ActualConfig = { ...saved.config };
       if (input.externalUrl) next.externalUrl = input.externalUrl;
@@ -184,7 +188,11 @@ export const syncConnectionsRouter = createTRPCRouter({
         if (!client) {
           return {
             ok: false,
-            error: await noClientRefusal(ctx.db, input.service, ctx.scope.can),
+            error: await noClientRefusal(
+              ctx.db,
+              input.service,
+              ctx.scope.isAdmin,
+            ),
           };
         }
 

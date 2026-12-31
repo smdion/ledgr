@@ -16,14 +16,7 @@
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import {
-  createTestCallerFor,
-  createViewerSessionWithPermissions,
-  seedAppSetting,
-  viewerSession,
-} from "./setup";
-import { createCallerFactory } from "@/server/trpc";
-import { appRouter } from "@/server/routers";
+import { createTestCallerFor, seedAppSetting, viewerSession } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { versionRouter } from "@/server/routers/version";
 import { withCaller } from "../helpers/with-caller";
@@ -209,7 +202,6 @@ describe("version router", () => {
 describe("version router — seeded data", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
   let db: Awaited<ReturnType<typeof createTestCaller>>["db"];
-  let rawDb: Awaited<ReturnType<typeof createTestCaller>>["rawDb"];
   let cleanup: () => void;
   let versionId: number;
 
@@ -217,7 +209,6 @@ describe("version router — seeded data", () => {
     const ctx = await createTestCaller();
     caller = ctx.caller;
     db = ctx.db;
-    rawDb = ctx.rawDb;
     cleanup = ctx.cleanup;
 
     // Seed a version with table data
@@ -332,42 +323,28 @@ describe("version router — seeded data", () => {
       ).rejects.toThrow(/Unknown table/);
     });
 
-    it("withholds credential tables — count only, no rows", async () => {
-      seedStateVersionTable(db, versionId, "local_admins", [
-        { id: 1, email: "a@example.com", passwordHash: "hash" },
+    it("withholds the credentials table — count only, no rows", async () => {
+      seedStateVersionTable(db, versionId, "api_connections", [
+        { id: 1, service: "ynab", config: "encrypted" },
       ]);
       const result = await caller.version.getPreview({
         versionId,
-        tableName: "local_admins",
+        tableName: "api_connections",
       });
       expect(result).toEqual({ rows: [], rowCount: 1, withheld: true });
     });
 
-    it("shows a non-admin no access or chat setting (as their export holds none), and an admin every setting", async () => {
-      seedStateVersionTable(db, versionId, "app_settings", [
-        { id: 1, key: "rbac_admin_group", value: "admins" },
-        { id: 2, key: "rbac_group_budget", value: "budgeters" },
-        { id: 3, key: "budget_active_column", value: 0 },
-        { id: 4, key: "chat_enabled", value: true },
+    it("shows no sign-in an older version still holds", async () => {
+      seedStateVersionTable(db, versionId, "local_admins", [
+        { id: 1, email: "a@example.com", passwordHash: "hash" },
       ]);
-      const holder = createCallerFactory(appRouter)({
-        db: rawDb,
-        session: createViewerSessionWithPermissions(["version"]),
-        source: { kind: "household" },
-      });
-      const shown = await holder.version.getPreview({
-        versionId,
-        tableName: "app_settings",
-      });
-      expect(shown).toEqual({
-        rows: [{ id: 3, key: "budget_active_column", value: 0 }],
-        rowCount: 1,
-      });
-      const all = await caller.version.getPreview({
-        versionId,
-        tableName: "app_settings",
-      });
-      expect(all.rowCount).toBe(4);
+      await expect(
+        caller.version.getPreview({ versionId, tableName: "local_admins" }),
+      ).rejects.toThrow(/Unknown table/);
+      const version = await caller.version.getById({ id: versionId });
+      expect(version!.tables.map((t) => t.tableName)).not.toContain(
+        "local_admins",
+      );
     });
 
     it("returns empty for non-existent version", async () => {
@@ -639,11 +616,11 @@ describe("version router — auth", () => {
   it("a viewer can't read a version's contents (getById, getPreview)", async () => {
     await withCaller(asViewer, async (ctx) => {
       await expect(ctx.caller.version.getById({ id: 1 })).rejects.toThrow(
-        /FORBIDDEN|permission/i,
+        "Admin access required",
       );
       await expect(
         ctx.caller.version.getPreview({ versionId: 1, tableName: "people" }),
-      ).rejects.toThrow(/FORBIDDEN|permission/i);
+      ).rejects.toThrow("Admin access required");
     });
   });
 
@@ -686,7 +663,7 @@ describe("resetAllData", () => {
           name: "Admin",
         })
         .run();
-      seedAppSetting(ctx.db, "onboarding_completed", "true");
+      seedAppSetting(ctx.db, "household_timezone", "America/Chicago");
       const versionId = seedStateVersion(ctx.db);
 
       const result = await ctx.caller.version.resetAllData({
@@ -713,13 +690,13 @@ describe("resetAllData", () => {
           .all()
           .some((v) => v.id === versionId),
       ).toBe(true);
-      const onboardingSetting = ctx.db
-        .select()
-        .from(sqliteSchema.appSettings)
-        .all()
-        .find((s) => s.key === "onboarding_completed");
-      // The local admin survives, so the first-admin gate stays closed.
-      expect(onboardingSetting?.value).toBe(true);
+      expect(
+        ctx.db
+          .select()
+          .from(sqliteSchema.appSettings)
+          .all()
+          .map((s) => s.key),
+      ).toContain("household_timezone");
     });
   });
 

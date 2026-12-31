@@ -96,9 +96,6 @@ function makeAccumYear(
     totalRoth: 0,
     totalTraditional: 1000,
     rateCeilingScale: null,
-    overflowToBrokerage: 0,
-    brokerageRampContribution: 0,
-    totalTaxAdvSpace: 23000,
     brokerageGoalWithdrawals: [],
     allAccountsBalance: 10000,
     balanceByTaxType: buckets,
@@ -127,8 +124,6 @@ function makeDecumYear(
     phase: "decumulation",
     projectedExpenses: 40000,
     spendingSource: "budget",
-    brokerageContribution: 0,
-    brokerageRampContribution: 0,
     targetWithdrawal: 4000,
     allAccountsBalance: 5000,
     balanceByTaxType: buckets,
@@ -349,7 +344,7 @@ describe("useProjectionDerived", () => {
     expect(Object.keys(result.current.filteredBreakdown)).toEqual(["401k"]);
   });
 
-  describe("the overflow column on a parent's view", () => {
+  describe("the brokerage column on a parent's view", () => {
     const brokerageSlot = (employeeContrib: number) =>
       ({
         category: "brokerage",

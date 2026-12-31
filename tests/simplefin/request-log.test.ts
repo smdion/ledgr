@@ -49,7 +49,6 @@ const emptyResponse = {
   providerErrors: [],
   accountIdsWithErrors: [],
   accountIdsWithUntrustedBalance: [],
-  errorScope: [],
 };
 
 describe("SimpleFIN request ledger", () => {

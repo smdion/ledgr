@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import type { RouterOutputs } from "@/lib/trpc";
 import { FormField, FormInput } from "@/components/forms";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { ProfileCreateRow } from "@/components/profiles/profile-create-row";
 import type {
   ContributionDraft,
@@ -74,9 +75,7 @@ export function NewProfileAccounts({
     <>
       {baseData?.accountDetails && baseData.accountDetails.length > 0 && (
         <div>
-          <h4 className="text-label text-muted mb-2 font-semibold tracking-wide uppercase">
-            Contributions
-          </h4>
+          <SectionHeading className="mb-2">Contributions</SectionHeading>
           <p className="text-caption text-faint mb-2">
             Leave Value blank to start this account with no value, same as every
             account&apos;s own value — set it afterward once the profile is
@@ -150,9 +149,7 @@ export function NewProfileDeductions({
     <>
       {deductionRows && deductionRows.length > 0 && (
         <div>
-          <h4 className="text-label text-muted mb-2 font-semibold tracking-wide uppercase">
-            Deductions
-          </h4>
+          <SectionHeading className="mb-2">Deductions</SectionHeading>
           <table className="w-full border-collapse text-xs">
             <thead>
               <tr className="border-strong border-b-2">

@@ -20,7 +20,7 @@ vi.mock("@/lib/trpc", async () => ({
 }));
 
 const user = vi.hoisted(() => ({
-  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+  current: { name: "Alex", role: "admin" },
 }));
 vi.mock("@/lib/context/user-context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
@@ -28,7 +28,7 @@ vi.mock("@/lib/context/user-context", async (importOriginal) => ({
 }));
 beforeEach(() => {
   resetTrpcMock();
-  user.current = { name: "Alex", role: "admin", permissions: [] };
+  user.current = { name: "Alex", role: "admin" };
 });
 
 vi.mock("@/components/ui/help-tip", () => ({
@@ -177,11 +177,10 @@ describe("OverridesPanel", () => {
     expect(screen.queryByText(/Withdrawal Rate/)).not.toBeInTheDocument();
   });
 
-  it("always shows phase-agnostic options (Lump Sum, Account Routing, Reset)", () => {
+  it("always shows phase-agnostic options (Lump Sum, Reset)", () => {
     render(<OverridesPanel state={baseMockState()} />);
     openWizardToTypeStep(String(RET_YEAR - 5));
     expect(screen.getByText(/Lump Sum/)).toBeInTheDocument();
-    expect(screen.getByText(/Account Routing/)).toBeInTheDocument();
     expect(screen.getByText(/Back to profile settings/)).toBeInTheDocument();
   });
 
@@ -326,19 +325,41 @@ describe("OverridesPanel", () => {
     ]);
   });
 
-  it("completes the routing flow for a pre-retirement year (waterfall/percentage only)", () => {
-    const setAccumOverrides = vi.fn();
-    const s = baseMockState({ setAccumOverrides });
-    render(<OverridesPanel state={s} />);
+  it("offers no account routing for a pre-retirement year", () => {
+    render(<OverridesPanel state={baseMockState()} />);
     openWizardToTypeStep(String(RET_YEAR - 5));
-    fireEvent.click(screen.getByText(/Account Routing/));
+    expect(screen.getByText(/Retirement Contribution Cap/)).toBeInTheDocument();
+    expect(screen.queryByText(/Account Routing/)).not.toBeInTheDocument();
+  });
 
-    // Pre-retirement routing has no bracket_filling option.
-    expect(screen.queryByText(/Bracket Filling/)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByText("Save"));
+  it("a working-year routing row an older version saved says it does nothing, and can only be deleted", () => {
+    const setAccumOverrides = vi.fn();
+    const saved = [
+      { year: RET_YEAR - 5, routingMode: "waterfall" as const, notes: "Old" },
+    ];
+    const s = baseMockState({ setAccumOverrides, accumOverrides: saved });
+    render(<OverridesPanel state={s} />);
+    expect(screen.getByText("Account Routing")).toBeInTheDocument();
+    expect(
+      screen.getByText("No longer does anything. It can be deleted. · (Old)"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/active/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Edit")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("Delete"));
+    expect(setAccumOverrides.mock.calls[0]![0](saved)).toEqual([]);
+  });
 
-    const result = setAccumOverrides.mock.calls[0]![0]([]);
-    expect(result).toEqual([{ year: RET_YEAR - 5, routingMode: "waterfall" }]);
+  it("a cap saved in one row with old routing shows and edits as the cap", () => {
+    const s = baseMockState({
+      accumOverrides: [
+        { year: 2030, contributionRate: 0.2, routingMode: "waterfall" },
+      ],
+    });
+    render(<OverridesPanel state={s} />);
+    expect(screen.getByText("Contribution cap: 20.0%")).toBeInTheDocument();
+    expect(screen.getByText("1 active")).toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText("Edit"));
+    expect(screen.getByPlaceholderText("15")).toHaveValue(20);
   });
 
   it("completes the reset flow for a pre-retirement year", () => {
@@ -468,20 +489,8 @@ describe("OverridesPanel", () => {
     expect(rateInput.value).toBe("15");
   });
 
-  it.each([
-    ["pre-retirement", RET_YEAR - 5],
-    ["post-retirement", RET_YEAR + 5],
-  ])("offers a viewer no salary or budget change for a %s year", (_, year) => {
-    user.current = { name: "Alex", role: "viewer", permissions: ["brokerage"] };
-    render(<OverridesPanel state={baseMockState()} />);
-    openWizardToTypeStep(String(year));
-    expect(screen.getByText(/Lump Sum/)).toBeInTheDocument();
-    expect(screen.queryByText(/Contribution \/ Salary/)).toBeNull();
-    expect(screen.queryByText(/Budget Change/)).toBeNull();
-  });
-
   it("gives a viewer no Delete on a saved salary or budget change", () => {
-    user.current = { name: "Alex", role: "viewer", permissions: [] };
+    user.current = { name: "Alex", role: "viewer" };
     render(
       <OverridesPanel
         state={baseMockState({
@@ -500,12 +509,12 @@ describe("OverridesPanel", () => {
   });
 
   it.each([
-    [[], false],
-    [["brokerage"], true],
+    ["viewer", false],
+    ["admin", true],
   ])(
-    "lets a viewer add, edit and delete contribution changes only with Brokerage (%j)",
-    (permissions, editable) => {
-      user.current = { name: "Alex", role: "viewer", permissions };
+    "lets only an admin add, edit and delete contribution changes (%s)",
+    (role, editable) => {
+      user.current = { name: "Alex", role };
       const state = baseMockState({
         accumOverrides: [{ year: 2030, contributionRate: 0.2 }],
         decumOverrides: [{ year: 2060, rothConversionTarget: 0.22 }],

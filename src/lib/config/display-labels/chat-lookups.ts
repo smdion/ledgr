@@ -92,7 +92,7 @@ export const CHAT_LOOKUPS_SEND = [
     lookup: "Holdings and linked investment accounts",
     tools: ["query"],
     sends:
-      "for a person with the Portfolio permission only: the funds and stocks held, their shares and values, the buys, sells and dividends as the bank describes them, and bank-linked accounts with their balances.",
+      "the funds and stocks held, their shares and values, the buys, sells and dividends as the bank describes them, and bank-linked accounts with their balances.",
   },
   {
     lookup: "Spending by category",
@@ -146,7 +146,7 @@ export const CHAT_LOOKUPS_SEND = [
     lookup: "Projection Health notes",
     tools: ["projection_health"],
     sends:
-      "each note the Projection Health card shows, under its heading: the contribution order, the glide path, and the growth, inflation and salary growth assumptions. A salary growth note names its person.",
+      "each note the Projection Health card shows, under its heading: the glide path, and the growth, inflation and salary growth assumptions. A salary growth note names its person.",
   },
   {
     lookup: "Strategy comparison",

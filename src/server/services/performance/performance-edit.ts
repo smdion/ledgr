@@ -18,7 +18,6 @@ import type { PerfCheck } from "@/lib/pure/investments/performance-checks";
 import { parseAcceptedChecks } from "@/lib/pure/investments/performance-annotations";
 import {
   captureYearRollups,
-  lockPerformanceYear,
   syncYearRollups,
 } from "@/server/services/performance/performance-rollups";
 import { loadPerformanceChecks } from "@/server/services/performance/performance-checks";
@@ -108,14 +107,6 @@ export async function editAccountRow(
   edit: AccountEdit,
   opts: { chainNextYear?: boolean; today: string },
 ): Promise<EditPreview> {
-  const [located] = await tx
-    .select({ year: schema.accountPerformance.year })
-    .from(schema.accountPerformance)
-    .where(eq(schema.accountPerformance.id, id));
-  if (!located) throw rowGone();
-  // Its year's and the next year's locks before any read the edit merges into.
-  for (const year of [located.year, located.year + 1])
-    await lockPerformanceYear(tx, year);
   const [row] = await tx
     .select()
     .from(schema.accountPerformance)
@@ -175,7 +166,7 @@ export async function editAccountRow(
     .where(eq(schema.accountPerformance.id, row.id));
 
   // Next year begins where this one now ends.
-  if (chain && next) {
+  if (chain) {
     const nextUpdates = beginningMovedTo(next, toNumber(edit.endingBalance));
     await tx
       .update(schema.accountPerformance)
@@ -187,7 +178,7 @@ export async function editAccountRow(
   if (beforeNext) await syncYearRollups(tx, beforeNext);
 
   // What moved.
-  const changedIds = chain && next ? [row.id, next.id] : [row.id];
+  const changedIds = chain ? [row.id, next.id] : [row.id];
   const accountsAfter = await tx
     .select()
     .from(schema.accountPerformance)

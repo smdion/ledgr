@@ -68,7 +68,7 @@ function candidateRates(input: ProjectionInput): number[] {
 /** First year the plan is in decumulation — the input's own year, not a
  *  scan of `projectionByYear` (this runs BEFORE any projection exists). */
 function firstDecumulationYear(input: ProjectionInput): number {
-  return input.retirementYear;
+  return input.withdrawalsStartYear;
 }
 
 /**

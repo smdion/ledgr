@@ -31,7 +31,7 @@ export function useDashboardProjection() {
 /**
  * When the live plan reaches the FI number (in `asOf`'s dollars), with
  * today's cash held flat. `fi` is null when it never does; `hasProjection` is
- * false until a projection exists.
+ * false until a projection exists, with `notConfigured` naming what it waits for.
  */
 export function useProjectedFiYear(
   fiTargetToday: number | null,
@@ -43,6 +43,8 @@ export function useProjectedFiYear(
     return {
       isLoading,
       hasProjection: false,
+      notConfigured:
+        data && "notConfigured" in data ? data.notConfigured : null,
       fi: null,
     } as const;
   const years = milestoneProjectionYears(
@@ -54,6 +56,7 @@ export function useProjectedFiYear(
   return {
     isLoading,
     hasProjection: true,
+    notConfigured: null,
     fi: projectedFiYear({ years, prices }, fiTargetToday),
   } as const;
 }

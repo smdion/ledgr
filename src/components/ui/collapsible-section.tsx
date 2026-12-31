@@ -1,10 +1,11 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { CARD_TITLE } from "./card-title";
 
 /**
- * A page section opened from a full-width header bar ("▶ Title (count)  Click to expand"), body
- * in a card joined to the bar. The caller owns the open state, so a deep link can open it.
+ * A page section in a card that opens from its title row ("> Title (count)  Click to expand"),
+ * looking like a collapsible Card. The caller owns the open state, so a deep link can open it.
  */
 export function CollapsibleSection({
   title,
@@ -26,15 +27,19 @@ export function CollapsibleSection({
   className?: string;
 }) {
   return (
-    <div className={className}>
+    <div
+      className={`bg-surface-primary border-default rounded-lg border shadow-sm ${className}`}
+    >
       {/* The whole bar toggles; the title is the keyboard/screen-reader
           button, and the help icon (its own button) sits outside it. */}
       <div
         role="presentation"
         onClick={onToggle}
-        className={`bg-surface-primary hover:bg-surface-sunken flex w-full cursor-pointer items-center justify-between border px-5 py-3 shadow-sm transition-colors ${open ? "rounded-t-lg" : "rounded-lg"}`}
+        className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 p-3 sm:p-4"
       >
-        <span className="flex items-center gap-2">
+        {/* On a phone each piece is the bar's own, so a long title keeps its line and the rest
+            wraps under it. */}
+        <span className="flex items-center gap-2 max-sm:contents">
           <button
             type="button"
             onClick={(e) => {
@@ -42,17 +47,23 @@ export function CollapsibleSection({
               onToggle();
             }}
             aria-expanded={open}
-            className="flex items-center gap-2"
+            className="flex items-center gap-2 text-left"
           >
             <svg
               aria-hidden="true"
-              viewBox="0 0 16 16"
-              fill="currentColor"
-              className={`text-faint h-3 w-3 transition-transform ${open ? "rotate-90" : ""}`}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              className={`text-faint h-4 w-4 transition-transform ${open ? "rotate-90" : ""}`}
             >
-              <path d="M5 3l7 5-7 5z" />
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M9 5l7 7-7 7"
+              />
             </svg>
-            <span className="text-primary font-semibold">{title}</span>
+            <span className={CARD_TITLE}>{title}</span>
           </button>
           {help && (
             <span role="presentation" onClick={(e) => e.stopPropagation()}>
@@ -61,15 +72,11 @@ export function CollapsibleSection({
           )}
           {meta && <span className="text-faint text-xs">{meta}</span>}
         </span>
-        <span className="text-faint text-xs" aria-hidden="true">
+        <span className="text-faint ml-auto text-xs" aria-hidden="true">
           {open ? "Click to collapse" : "Click to expand"}
         </span>
       </div>
-      {open && (
-        <div className="bg-surface-primary border-default rounded-b-lg border border-t-0 p-3 shadow-sm sm:p-4">
-          {children}
-        </div>
-      )}
+      {open && <div className="px-3 pb-3 sm:px-4 sm:pb-4">{children}</div>}
     </div>
   );
 }

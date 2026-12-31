@@ -180,7 +180,6 @@ describe("engine input snapshot guard", () => {
         "budgetOverrides",
         "contributionSpecs",
         "currentAge",
-        "currentSalary",
         "decumulationAnnualExpenses",
         "employerMatchRateByCategory",
         "enableIrmaaAwareness",
@@ -201,19 +200,14 @@ describe("engine input snapshot guard", () => {
         "primaryPersonId",
         "profileSwitches",
         "projectionEndYear",
-        "retirementYear",
         "retirementYearByPerson",
         "returnRates",
         "salaryByPerson",
         "salaryCap",
-        "salaryGrowthRate",
         "salaryGrowthRateByPerson",
-        "salaryOverrides",
-        "salaryPersonId",
-        "socialSecurityAnnual",
         "socialSecurityEntries",
-        "ssStartAge",
         "stockShareByAge",
+        "withdrawalsStartYear",
       ]
     `);
 
@@ -221,9 +215,6 @@ describe("engine input snapshot guard", () => {
     expect(bei.people.map((p) => [p.birthYear, p.birthMonth])).toEqual([
       [1990, 6],
     ]);
-    // One earner: the household salary is that person's.
-    expect(bei.salaryByPerson).toBeUndefined();
-    expect(bei.salaryPersonId).toBe(bei.people[0]!.personId);
 
     // Shape-only invariants — field types, not values. The `currentAge`
     // field was originally in this snapshot but it's not a good drift
@@ -232,14 +223,15 @@ describe("engine input snapshot guard", () => {
     // signal is the top-level `Object.keys(bei).sort()` snapshot above,
     // which catches added/removed fields without wall-clock coupling.
     expect({
-      retirementYearIsNumber: typeof bei.retirementYear === "number",
+      withdrawalsStartYearIsNumber:
+        typeof bei.withdrawalsStartYear === "number",
       hasContributionSpecs:
         Array.isArray(bei.contributionSpecs) &&
         bei.contributionSpecs.length >= 0,
     }).toMatchInlineSnapshot(`
       {
         "hasContributionSpecs": true,
-        "retirementYearIsNumber": true,
+        "withdrawalsStartYearIsNumber": true,
       }
     `);
   });
@@ -268,8 +260,8 @@ describe("engine input snapshot guard", () => {
     // `undefined` (accessed at wrong path) — removed to avoid locking
     // a meaningless shape.
     expect({
-      planWithdrawalsStartAge: payload.planWithdrawalsStartAge,
-      planEndAge: payload.planEndAge,
+      planWithdrawalsStartAge: payload.household.planWithdrawalsStartAge,
+      planEndAge: payload.household.planEndAge,
     }).toEqual({ planWithdrawalsStartAge: 65, planEndAge: 95 });
   });
 
@@ -289,14 +281,14 @@ describe("engine input snapshot guard", () => {
     // Settings-derived scalars
     // annualInflation: "0.03" → inflationRate
     expect(bei.inflationRate).toBe(0.03);
-    // salaryAnnualIncrease: "0.03" → salaryGrowthRate
-    expect(bei.salaryGrowthRate).toBe(0.03);
+    // salaryAnnualIncrease: "0.03" → the one earner's raise
+    expect(bei.salaryGrowthRateByPerson).toEqual({ 1: 0.03 });
     // retirementAge: 65
-    expect(payload.planWithdrawalsStartAge).toBe(65);
+    expect(payload.household.planWithdrawalsStartAge).toBe(65);
     // endAge: 95
-    expect(payload.planEndAge).toBe(95);
-    // annualSalary: "120000", no salary-change rows → currentSalary = 120000
-    expect(bei.currentSalary).toBe(120000);
+    expect(payload.household.planEndAge).toBe(95);
+    // annualSalary: "120000", no salary-change rows → that person's pay
+    expect(bei.salaryByPerson).toEqual({ 1: 120000 });
 
     // IRS contribution limits (seed: tax-data/us-federal/). irsLimitCaps
     // carries the newest stored year's whole limit table (2027) and each

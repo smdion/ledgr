@@ -8,6 +8,7 @@ import { useId } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { INCOME_TIPS } from "@/lib/config/display-labels/retirement-help";
 import { InlineEdit } from "@/components/ui/inline-edit";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { Tooltip } from "@/components/ui/tooltip";
 import { formatCurrency } from "@/lib/utils/format";
 import type {
@@ -46,8 +47,6 @@ type Props = {
   salaryProfiles: { id: number; name: string }[];
   salaryProfileId: number | null;
   setSalaryProfileId: (id: number | null) => void;
-  /** The two profile picks: their own permission (`contributionProfile`), behind the padlock. */
-  canPickProfiles: boolean;
   isEditable: IsEditable;
 };
 
@@ -65,16 +64,13 @@ export function IncomeSection({
   salaryProfiles,
   salaryProfileId,
   setSalaryProfileId,
-  canPickProfiles,
   isEditable,
 }: Props) {
   const id = useId();
   return (
     <div>
       <div className="mb-2 flex items-center gap-2">
-        <h4 className="text-label text-muted font-semibold tracking-wider uppercase">
-          Income
-        </h4>
+        <SectionHeading>Income</SectionHeading>
         <div className="flex-1 border-t" />
       </div>
       <div className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm @lg:grid-cols-2">
@@ -147,7 +143,7 @@ export function IncomeSection({
           profiles={salaryProfiles}
           value={salaryProfileId}
           onPick={setSalaryProfileId}
-          enabled={canPickProfiles}
+          enabled={isEditable}
         />
         <ProfilePick
           id={`${id}-contrib`}
@@ -156,7 +152,7 @@ export function IncomeSection({
           profiles={contributionProfiles}
           value={contributionProfileId}
           onPick={setContributionProfileId}
-          enabled={canPickProfiles}
+          enabled={isEditable}
         />
       </div>
     </div>

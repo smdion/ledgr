@@ -1,17 +1,12 @@
-import { eq, max } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
-import * as schema from "@/lib/db/schema";
 import {
   sameReferenceValue,
   shippedReferenceRows,
 } from "@/lib/db/migrate/reference-reconcile-core";
-import {
-  approvedCommunityFile,
-  readTaxDataFile,
-} from "@/lib/db/migrate/reference-data";
 import { citationsOf } from "@/lib/tax-data/validate";
 import type { Db } from "@/lib/db";
 import { writeStamp } from "@/lib/utils/clock";
+import { installedTaxFiles } from "./installed-tax-files";
 
 // --- Where a figure came from (lib/db/migrate/reference-reconcile-core.ts) ---
 
@@ -64,24 +59,18 @@ const linked = (
   links: Record<string, string> | undefined,
 ): Citation[] =>
   citationsOf(source).map((name) => ({ name, url: links?.[name] ?? null }));
-let shippedCache: { version: number; shipped: Shipped } | undefined;
+let shippedCache:
+  | {
+      files: Awaited<ReturnType<typeof installedTaxFiles>>["files"];
+      shipped: Shipped;
+    }
+  | undefined;
 export async function shippedData(db: Db): Promise<Shipped> {
-  const [row] = (await db
-    .select({ v: max(schema.taxDataUpdates.dataVersion) })
-    .from(schema.taxDataUpdates)
-    .where(eq(schema.taxDataUpdates.status, "applied"))) as {
-    v: number | null;
-  }[];
-  const version = row?.v ?? 0;
-  if (shippedCache?.version !== version) {
-    const shippedFile = readTaxDataFile();
-    const community = await approvedCommunityFile(db, shippedFile.dataVersion);
-    const rows = [
-      ...shippedReferenceRows(shippedFile),
-      ...(community ? shippedReferenceRows(community) : []),
-    ];
+  const { files } = await installedTaxFiles(db);
+  if (shippedCache?.files !== files) {
+    const rows = files.flatMap(shippedReferenceRows);
     shippedCache = {
-      version,
+      files,
       shipped: {
         keys: new Set(rows.map((r) => `${r.table}|${keyText(r.keyVals)}`)),
         years: new Set(rows.map((r) => Number(r.keyVals[0]))),
@@ -92,7 +81,7 @@ export async function shippedData(db: Db): Promise<Shipped> {
             .map((r) => [keyText(r.keyVals), Number(r.value)]),
         ),
         limitCitations: new Map(
-          [shippedFile, ...(community ? [community] : [])].flatMap((f) =>
+          files.flatMap((f) =>
             Object.entries(f.years).flatMap(([y, d]) =>
               Object.entries(d.limits).map(
                 ([k, l]) =>
@@ -107,7 +96,7 @@ export async function shippedData(db: Db): Promise<Shipped> {
         // Later files (the community one) win, year by year.
         sectionCitations: Object.assign(
           {},
-          ...[shippedFile, ...(community ? [community] : [])].map((f) =>
+          ...files.map((f) =>
             Object.fromEntries(
               Object.entries(f.years).map(([y, d]) => [
                 y,

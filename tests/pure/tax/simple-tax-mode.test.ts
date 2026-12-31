@@ -27,7 +27,6 @@ const parts: SimpleTaxModeParts = {
     baseYearContributions: zero,
     baseYearEmployerMatch: zero,
     employerMatchRateByCategory: zero,
-    accountSplits: { ...zero, "401k": 1 },
     taxSplits: {},
   },
 };
@@ -77,13 +76,13 @@ describe("Simple mode's setup notes", () => {
 describe("Simple mode and each year's own tax year", () => {
   const brackets = (scale: number) =>
     [
-      { threshold: 0, baseWithholding: 0, rate: 0.1 },
-      { threshold: 20000, baseWithholding: 2000, rate: 0.22 },
-      { threshold: 80000, baseWithholding: 15200, rate: 0.32 },
+      { threshold: 0, baseTax: 0, rate: 0.1 },
+      { threshold: 20000, baseTax: 2000, rate: 0.22 },
+      { threshold: 80000, baseTax: 15200, rate: 0.32 },
     ].map((b) => ({
       ...b,
       threshold: b.threshold * scale,
-      baseWithholding: b.baseWithholding * scale,
+      baseTax: b.baseTax * scale,
     }));
   // The newest stored year is 2027; the 2026 year has half its brackets
   // and a smaller deduction, read by the plan's 2026 row only.

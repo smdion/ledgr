@@ -42,9 +42,8 @@ export const SAVINGS_RATE_DECIMALS = 0;
 // Contribution Defaults
 // ---------------------------------------------------------------------------
 
-/** Fallback contribution rate when a contribution profile has a spec without a
- *  matching account or when income data is missing. Prevents the engine from
- *  silently contributing 0% for users who haven't fully configured their profile. */
+/** The rate of a contribution profile with contributions and no pay to divide them by, so a
+ *  change to 0% can still pause them. It sizes no saving: the contributions do. */
 export const FALLBACK_CONTRIBUTION_RATE = 0.25;
 
 /** Fallback pay periods per year (biweekly) when a job's schedule can't be resolved. */
@@ -127,16 +126,8 @@ export const HSA_NON_MEDICAL_PENALTY_RATE = 0.2;
 // Withdrawal Strategy Defaults
 // ---------------------------------------------------------------------------
 
-/** Default withdrawal percentage shared by constant-percentage, Vanguard
- *  dynamic, and endowment withdrawal strategies. */
-export const DEFAULT_STRATEGY_WITHDRAWAL_PERCENT = 0.05;
-
-/** Default spending floor (as a fraction of the initial withdrawal amount)
- *  shared by the constant-percentage and endowment withdrawal strategies. */
-export const DEFAULT_STRATEGY_FLOOR_PERCENT = 0.9;
-
 /** Default rolling-average window (years) for the endowment withdrawal
- *  strategy: the engine, the server fallback and the UI all read it. */
+ *  strategy, read by its config entry. */
 export const DEFAULT_ENDOWMENT_ROLLING_YEARS = 10;
 
 // ---------------------------------------------------------------------------
@@ -318,6 +309,3 @@ export const PAYSTUB_TOLERANCE = 1;
 /** Pay-stub check, federal withholding: the IRS tables round and employers
  *  round differently. */
 export const PAYSTUB_WITHHOLDING_TOLERANCE = 3;
-/** Pay-stub check: most deduction lines a gap is matched against (2^n
- *  subsets). */
-export const PAYSTUB_MAX_LINES = 15;

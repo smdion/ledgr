@@ -31,18 +31,15 @@ function limitKeysAtAge(
 ): string[] {
   if (!categoriesWithIrsLimit().includes(accountType as AccountCategory))
     return [];
-  const cfg = getAccountTypeConfig(accountType as AccountCategory);
-  const keys = cfg.irsLimitKeys;
+  const keys = getAccountTypeConfig(
+    accountType as AccountCategory,
+  ).irsLimitKeys;
   if (!keys) return [];
-  const range = cfg.superCatchupAgeRange;
-  const catchup =
-    range && age >= range[0] && age <= range[1]
-      ? keys.superCatchup
-      : cfg.catchupAge !== null && age >= cfg.catchupAge
-        ? keys.catchup
-        : undefined;
+  const catchUp = keys.catchUps.findLast(
+    ({ fromAge, toAge }) => age >= fromAge && (toAge === null || age <= toAge),
+  );
   const base = irsLimitBaseKey(keys, hsaCoverageType);
-  return catchup ? [base, catchup] : [base];
+  return catchUp ? [base, catchUp.key] : [base];
 }
 
 /** The IRS limit for an account type with its coverage variant and the age's catch-up; 0 for a type

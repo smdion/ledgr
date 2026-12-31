@@ -48,7 +48,10 @@ export function projectionWarnings(
     activeContribs,
     noContribData,
     portfolioTotal,
-  }: Pick<Payload, "activeContribs" | "noContribData" | "portfolioTotal">,
+  }: Pick<
+    Payload["accounts"],
+    "activeContribs" | "noContribData" | "portfolioTotal"
+  >,
   engineWarnings: readonly string[],
 ): string[] {
   const unset = activeContribs.filter(
@@ -109,7 +112,7 @@ export async function computeProjection({
   const ran = await projectionResultFor(ctx, engineInput, input.forceRefresh);
   const result = {
     ...ran,
-    warnings: projectionWarnings(payload, ran.warnings),
+    warnings: projectionWarnings(payload.accounts, ran.warnings),
   };
 
   return { result, ...projectionMetadata(data, payload) };

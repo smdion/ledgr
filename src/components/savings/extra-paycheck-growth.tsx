@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { formatCurrency, MONTH_NAMES_SHORT } from "@/lib/utils/format";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { TextAction } from "@/components/ui/text-action";
 import { projectedNetPay } from "@/lib/pure/paycheck/net-pay-growth";
 
 type YearlyGrowthEntry = { type: "pct" | "dollar"; value: number };
@@ -49,12 +50,12 @@ function PaycheckGrowthEditor({
           Net Pay Annual Growth
         </span>
         {Object.keys(yearlyGrowth).length === 0 && (
-          <button
+          <TextAction
+            tone="link"
             onClick={() => applyToAll({ type: "pct", value: 3 })}
-            className="text-caption text-blue-600 hover:text-blue-700"
           >
             Set 3% for all
-          </button>
+          </TextAction>
         )}
       </div>
       {years.map((year) => {
@@ -105,34 +106,31 @@ function PaycheckGrowthEditor({
               &rarr; {formatCurrency(projected)}/check
             </span>
             {hasEntry && (
-              <button
+              <TextAction
+                tone="danger"
                 onClick={() => removeEntry(year)}
-                className="text-caption text-muted hover:text-faint"
                 title="Remove growth for this year"
               >
                 &times;
-              </button>
+              </TextAction>
             )}
           </div>
         );
       })}
       {years.length > 1 && Object.keys(yearlyGrowth).length > 0 && (
         <div className="flex gap-2 pt-0.5">
-          <button
+          <TextAction
+            tone="muted"
             onClick={() => {
               const first = yearlyGrowth[years[0]!];
               if (first) applyToAll(first);
             }}
-            className="text-caption text-muted hover:text-faint"
           >
             Apply first to all
-          </button>
-          <button
-            onClick={() => setYearlyGrowth({})}
-            className="text-caption text-muted hover:text-red-600"
-          >
+          </TextAction>
+          <TextAction tone="danger" onClick={() => setYearlyGrowth({})}>
             Clear all
-          </button>
+          </TextAction>
         </div>
       )}
     </div>
@@ -205,12 +203,9 @@ export function SimpleGrowthEditor({
             <span className="text-caption text-muted">% / yr</span>
           </div>
         )}
-        <button
-          onClick={() => setShowDetail((v) => !v)}
-          className="text-caption text-blue-600 hover:text-blue-700"
-        >
+        <TextAction tone="link" onClick={() => setShowDetail((v) => !v)}>
           {showDetail ? "hide detail" : isUniform ? "set by year" : "edit"}
-        </button>
+        </TextAction>
       </div>
       {showDetail && (
         <PaycheckGrowthEditor

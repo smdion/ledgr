@@ -45,10 +45,8 @@ import { PaystubCheck } from "./paystub-check";
 import { useToday } from "@/lib/hooks/use-today";
 import type { FicaRates } from "@/lib/pure/paycheck/paystub-check";
 import type { PerContribView } from "@/lib/hooks/use-paycheck-person-views";
-import type {
-  BlendedAnnualTotals,
-  BonusEstimate,
-} from "@/lib/pure/paycheck/paycheck.types";
+import type { PaidChecks } from "@/lib/pure/household/income-by-view";
+import type { BonusEstimate } from "@/lib/pure/paycheck/paycheck.types";
 
 /**
  * Everything in this card that writes, as one discriminated prop so a read-only caller says so
@@ -104,7 +102,7 @@ export function PersonPaycheck({
   paystubPaycheck,
   fullFormulaBonusEstimate,
   mode,
-  blendedAnnual,
+  years,
   salaryReadOnly,
   contribValueReadOnly,
   rawDeductions,
@@ -166,7 +164,8 @@ export function PersonPaycheck({
    *  resolvedBonusTerms.bonusOverride is set. */
   fullFormulaBonusEstimate: BonusEstimate;
   mode: ViewMode;
-  blendedAnnual?: BlendedAnnualTotals;
+  /** The person's checks this year in each view, over all of their jobs. */
+  years: Record<ViewMode, PaidChecks>;
   /** Salary Profile fields aren't editable (see resolvePaycheckEditTarget). */
   salaryReadOnly?: boolean;
   /** Contribution Profile fields (amounts) aren't editable. */
@@ -351,11 +350,7 @@ export function PersonPaycheck({
           )}
         </div>
         <div className="space-y-4">
-          <AnnualSummary
-            paycheck={paycheck}
-            mode={mode}
-            blendedAnnual={blendedAnnual}
-          />
+          <AnnualSummary years={years} mode={mode} />
           <BonusSection
             paycheck={paycheck}
             fullFormulaBonusEstimate={fullFormulaBonusEstimate}
@@ -409,6 +404,7 @@ export function PersonPaycheck({
           <ContributionsSection
             rawContribs={rawContribs}
             perContribData={perContribData}
+            viewMode={mode}
             onUpdateContrib={onUpdateContrib}
             onToggleAutoMax={handlers?.onToggleAutoMax}
             onDeleteContrib={handlers?.onDeleteContrib}

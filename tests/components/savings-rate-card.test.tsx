@@ -6,9 +6,13 @@ import {
   SavingsRateCard,
 } from "@/app/(dashboard)/contributions/savings-rate-card";
 
+const recorded = { isEstimated: false, notRecorded: "none" } as const;
+
 const card = (noPayYet: boolean) =>
   render(
     <SavingsRateCard
+      soFar={recorded}
+      viewMode="ytd"
       label="Total Savings"
       rate={noPayYet ? 0 : 0.13}
       rateAlt={noPayYet ? 0 : 0.1}
@@ -34,6 +38,33 @@ describe("SavingsRateCard", () => {
     expect(screen.getByText(/\$3,000/)).toBeTruthy();
     expect(screen.queryByText(/%/)).toBeNull();
   });
+
+  // The money so far of these accounts: one has no record, then none has.
+  it.each([
+    ["ytd", "part", "13%", "$3,000.00/yr part not recorded"],
+    ["ytd", "all", "Not recorded", "Not recorded"],
+    // The marks are about the money so far, so no other view shows them.
+    ["projected", "all", "13%", "$3,000.00/yr"],
+  ] as const)(
+    "%s, %s of it not recorded",
+    (viewMode, notRecorded, rate, amount) => {
+      const { container } = render(
+        <SavingsRateCard
+          soFar={{ isEstimated: false, notRecorded }}
+          viewMode={viewMode}
+          label="Total Savings"
+          rate={0.13}
+          rateAlt={0.13}
+          altLabel="w/o match"
+          noPayYet={false}
+          amount={3000}
+          pl="/yr"
+          color="bg-blue-500"
+        />,
+      );
+      expect(container.textContent).toBe(`Total Savings${rate}${amount}`);
+    },
+  );
 });
 
 describe("PersonSavingsRate", () => {
@@ -50,8 +81,25 @@ describe("PersonSavingsRate", () => {
     ["a dash until the rate loads", undefined, 1, "Savings rate: — (w/ match)"],
   ])("shows %s", (_, own, pay, text) => {
     const { container } = render(
-      <PersonSavingsRate own={own} pay={pay} excludeMatch={false} />,
+      <PersonSavingsRate
+        own={own}
+        pay={pay}
+        excludeMatch={false}
+        isUnknown={false}
+      />,
     );
     expect(container.textContent).toBe(text);
+  });
+
+  it("says none of their money so far is recorded, never 0%", () => {
+    const { container } = render(
+      <PersonSavingsRate
+        own={{ rate: 0, noPayYet: false }}
+        pay={50_000}
+        excludeMatch={false}
+        isUnknown
+      />,
+    );
+    expect(container.textContent).toBe("Savings rate: Not recorded");
   });
 });

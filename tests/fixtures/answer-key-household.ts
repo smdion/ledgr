@@ -25,7 +25,11 @@ import type {
   ProjectionInput,
 } from "@/lib/pure/engine/types";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
-import { readTaxData, shippedTaxTables } from "../helpers/tax-data";
+import {
+  readTaxData,
+  shippedRateTable,
+  shippedTaxTables,
+} from "../helpers/tax-data";
 import { runOneYear } from "./answer-key";
 import { makeAccumulationDefaults } from "../pure/fixtures/engine-fixtures";
 import { engineInput, type FixtureInput } from "../pure/fixtures/engine-input";
@@ -89,8 +93,6 @@ function limits2026(): Record<string, number> {
 function taxRates(h: KeyHousehold, limits: Record<string, number>) {
   const d = readTaxData().years[String(YEAR)]!;
   const tables = shippedTaxTables(YEAR);
-  const bracketData = d.withholding.tables[h.status]?.standard;
-  if (!bracketData) throw new Error(`no ${YEAR} ${h.status} table`);
   const rates = buildDistributionTaxRates({
     settings: {
       distributionTaxRateTraditional: "0",
@@ -103,11 +105,7 @@ function taxRates(h: KeyHousehold, limits: Record<string, number>) {
     },
     filingStatus: h.status,
     limitsMap: limits,
-    bracketData: bracketData as {
-      threshold: number;
-      baseWithholding: number;
-      rate: number;
-    }[],
+    bracketData: shippedRateTable(h.status, YEAR),
     ltcgBracketData: tables.ltcgBrackets as never,
     irmaaBracketData: tables.irmaaBrackets as never,
     latestTaxYear: YEAR,
@@ -147,11 +145,9 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
   const people = h.people.map((p, i) => ({ ...p, id: i + 1 }));
   const primary = people[0]!;
   const earners = people.filter((p) => p.job);
-  const multi = earners.length > 1;
-  const retirementYear = earners.length
+  const withdrawalsStartYear = earners.length
     ? Math.max(...earners.map((p) => p.job!.lastYear + 1))
     : YEAR;
-  const totalPay = earners.reduce((s, p) => s + p.job!.salary, 0);
   const ownerRetirementYear = primary.job
     ? primary.job.lastYear + 1
     : undefined;
@@ -245,8 +241,8 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
       startingBasis: brokerage.basis,
       ...owned,
     } as IndividualAccountInput);
-  // Production adds a projected-only brokerage for overflow and reinvested
-  // RMDs when the plan holds none.
+  // Production adds a projected-only brokerage for reinvested RMDs when the
+  // plan holds none.
   else
     accounts.push({
       name: "projection-brokerage",
@@ -286,7 +282,6 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
   return {
     accumulationDefaults: makeAccumulationDefaults({
       contributionRate: 0,
-      accountSplits: zero(),
       taxSplits: { "401k": 0, "403b": 0, ira: 0 },
     }),
     decumulationDefaults: {
@@ -312,24 +307,18 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
       birthMonth: 1,
       medicarePartD: true,
     })),
-    retirementYear,
-    retirementYearByPerson: multi
-      ? Object.fromEntries(earners.map((p) => [p.id, p.job!.lastYear + 1]))
-      : undefined,
+    withdrawalsStartYear,
+    retirementYearByPerson: Object.fromEntries(
+      earners.map((p) => [p.id, p.job!.lastYear + 1]),
+    ),
     budgetContributionLines: 0,
     projectionEndYear: h.endYear,
-    currentSalary: totalPay,
-    salaryPersonId: multi ? undefined : earners[0]?.id,
-    salaryGrowthRate: 0,
-    salaryGrowthRateByPerson: multi
-      ? Object.fromEntries(earners.map((p) => [p.id, 0]))
-      : undefined,
-    salaryCap: null,
-    salaryOverrides: [],
-    salaryByPerson: multi
+    salaryByPerson: earners.length
       ? Object.fromEntries(earners.map((p) => [p.id, p.job!.salary]))
-      : undefined,
-    perPersonSalaryOverrides: multi ? [] : undefined,
+      : { [primary.id]: 0 },
+    salaryGrowthRateByPerson: Object.fromEntries(people.map((p) => [p.id, 0])),
+    salaryCap: null,
+    perPersonSalaryOverrides: [],
     jobs: planJobs(
       Object.fromEntries(
         earners.map((p) => [
@@ -348,7 +337,6 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
       limitsYear: YEAR,
       held: HELD_LIMIT_KEYS,
       people: people.map((p) => ({ id: p.id, birthYear: p.birthYear })),
-      accounts: [],
     },
     limitGrowthRate: 0,
     employerMatchRateByCategory: zero(),

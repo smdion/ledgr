@@ -10,41 +10,34 @@ const BRACKETS = [
 
 describe("sumBracketTax", () => {
   it("zero income yields zero tax", () => {
-    const { total, marginalRate } = sumBracketTax(0, BRACKETS);
-    expect(total).toBe(0);
-    expect(marginalRate).toBe(0);
+    expect(sumBracketTax(0, BRACKETS)).toBe(0);
   });
 
   it("income within the first bracket", () => {
-    const { total, marginalRate } = sumBracketTax(5000, BRACKETS);
-    expect(total).toBe(500); // 5000 * 0.10
-    expect(marginalRate).toBe(0.1);
+    expect(sumBracketTax(5000, BRACKETS)).toBe(500); // 5000 * 0.10
   });
 
-  it("income exactly at a bracket boundary uses the lower bracket's rate", () => {
-    const { total, marginalRate } = sumBracketTax(100000, BRACKETS);
-    expect(total).toBe(1000 + 30000 * 0.12 + 60000 * 0.22);
-    expect(marginalRate).toBe(0.22);
+  it("income exactly at a bracket boundary", () => {
+    expect(sumBracketTax(100000, BRACKETS)).toBe(
+      1000 + 30000 * 0.12 + 60000 * 0.22,
+    );
   });
 
   it("income $1 past a bracket boundary crosses into the next bracket", () => {
-    const { total, marginalRate } = sumBracketTax(100001, BRACKETS);
-    expect(total).toBeCloseTo(1000 + 30000 * 0.12 + 60000 * 0.22 + 1 * 0.24, 6);
-    expect(marginalRate).toBe(0.24);
+    expect(sumBracketTax(100001, BRACKETS)).toBeCloseTo(
+      1000 + 30000 * 0.12 + 60000 * 0.22 + 1 * 0.24,
+      6,
+    );
   });
 
   it("income in the open-ended top bracket", () => {
-    const { total, marginalRate } = sumBracketTax(500000, BRACKETS);
-    expect(total).toBeCloseTo(
+    expect(sumBracketTax(500000, BRACKETS)).toBeCloseTo(
       1000 + 30000 * 0.12 + 60000 * 0.22 + 400000 * 0.24,
       6,
     );
-    expect(marginalRate).toBe(0.24);
   });
 
   it("empty bracket list yields zero", () => {
-    const { total, marginalRate } = sumBracketTax(50000, []);
-    expect(total).toBe(0);
-    expect(marginalRate).toBe(0);
+    expect(sumBracketTax(50000, [])).toBe(0);
   });
 });

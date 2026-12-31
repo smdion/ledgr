@@ -1,4 +1,6 @@
 import type { useSandboxState } from "./use-what-if-sandbox";
+import { soFarLabel } from "@/lib/config/display-labels/view-notes";
+import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 import { formatCurrency } from "@/lib/utils/format";
 import { Skeleton } from "@/components/ui/skeleton";
 import type {
@@ -14,7 +16,11 @@ import type { PaycheckPersonView } from "@/lib/hooks/use-paycheck-person-views";
 
 export type WhatIfContributionsStepProps = {
   contributionProfileName: string | null;
-  contribTotals: { annual: number; match: number };
+  /** The household's own money and the employer's in the view; null while loading. */
+  contributionTotals: { own: number; match: number } | null;
+  viewMode: ViewMode;
+  /** The Tax Year picked, when it isn't this year. */
+  pickedYear: number | undefined;
   makeRealPendingId: number | null;
   /** Absent when the user can't save a contribution account. */
   onMakeAccountReal?: (addition: ContributionAddition) => void;
@@ -27,7 +33,9 @@ export type WhatIfContributionsStepProps = {
 
 export function WhatIfContributionsStep({
   contributionProfileName,
-  contribTotals,
+  contributionTotals,
+  viewMode,
+  pickedYear,
   makeRealPendingId,
   onMakeAccountReal,
   onMakeDeductionReal,
@@ -35,17 +43,25 @@ export function WhatIfContributionsStep({
   sandbox,
   views,
 }: WhatIfContributionsStepProps) {
+  const isSoFar = viewMode === "ytd";
+  const unit = isSoFar ? "" : "/yr";
   return (
     <WhatIfStep
       number={2}
       title={`Contributions${contributionProfileName ? ` — ${contributionProfileName}` : ""}`}
       description="What you and your employer put toward retirement/savings accounts, and what's deducted from your paycheck."
       headerExtra={
-        views.length > 0 && contributionProfileName ? (
+        views.length > 0 && contributionProfileName && contributionTotals ? (
           <span className="text-xs font-semibold text-indigo-700">
-            {formatCurrency(contribTotals.annual)}/yr you
-            {contribTotals.match > 0 && (
-              <> · {formatCurrency(contribTotals.match)}/yr employer match</>
+            {isSoFar && `${soFarLabel(pickedYear)} `}
+            {formatCurrency(contributionTotals.own)}
+            {unit} you
+            {contributionTotals.match > 0 && (
+              <>
+                {" "}
+                · {formatCurrency(contributionTotals.match)}
+                {unit} employer match
+              </>
             )}
           </span>
         ) : undefined

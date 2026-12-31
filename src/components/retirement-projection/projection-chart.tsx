@@ -254,6 +254,8 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
       year: y.year,
       style: STRATEGY_EVENT_STYLE[y.strategyAction as string]!,
     }));
+  // The legend says what each mark on the chart means, once.
+  const guardrailStyles = [...new Set(guardrailEvents.map((ev) => ev.style))];
 
   // Years the plan couldn't fund (the engine's unmetNeedMaterial), apart from guardrailEvents:
   // a cut year can also be a shortfall year.
@@ -537,7 +539,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                     strokeDasharray="2 2"
                     strokeWidth={1}
                     label={{
-                      value: ev.style.label,
+                      value: ev.style.symbol,
                       position: "insideTopRight",
                       fontSize: CHART_FONT.tiny,
                       fill: ev.style.color,
@@ -558,7 +560,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                     strokeDasharray="2 2"
                     strokeWidth={1.5}
                     label={{
-                      value: "⚠ unmet",
+                      value: "⚠",
                       position: "insideBottomRight",
                       fontSize: CHART_FONT.tiny,
                       fill: c.shortfallMarker,
@@ -658,12 +660,15 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
               Required withdrawals (RMD) start
             </span>
           )}
+        {guardrailStyles.map((style) => (
+          <span key={style.label} className="flex items-center gap-1">
+            <span style={{ color: style.color }}>{style.symbol}</span>
+            <span>{style.label}</span>
+          </span>
+        ))}
         {shortfallEvents.length > 0 && (
           <span className="flex items-center gap-1">
-            <span
-              className="h-0.5 w-3 rounded"
-              style={{ backgroundColor: c.shortfallMarker }}
-            />
+            <span style={{ color: c.shortfallMarker }}>⚠</span>
             Unmet Need
           </span>
         )}

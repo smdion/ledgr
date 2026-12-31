@@ -66,9 +66,7 @@ function years(
   const result = calculateProjection(
     twoEarners(
       {
-        currentSalary: 165_000,
         salaryByPerson: PAY,
-        salaryGrowthRate: 0,
         salaryGrowthRateByPerson: { [CASEY]: 0, [DREW]: 0 },
         returnRates: [{ label: "0%", rate: 0 }],
         baseYearEmployerMatch: match,

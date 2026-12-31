@@ -42,7 +42,10 @@ import { GoalProjection, PlannedTxForm, NewFundForm, RawGoal } from "./types";
 import type { EfundCardFigures, SavingsGoalSummary } from "./types";
 import type { SyncedFund } from "./goal-target-preview";
 import { useGoalStatus } from "./use-goal-status";
-import type { PlannedTransaction } from "@/lib/pure/savings/savings-projection";
+import type {
+  PlannedTransaction,
+  PlannedTxId,
+} from "@/lib/pure/savings/savings-projection";
 import type { SavingsPool } from "@/lib/pure/savings/savings-capacity";
 
 interface AllocationOverride {
@@ -122,7 +125,7 @@ export function FundCard({
   onDeleteTx: (params: { id: number }) => void;
   onDeleteTransfer?: (params: { transferPairId: string }) => void;
   onSettleTx?: (params: {
-    plannedTxId: number;
+    plannedTxId: PlannedTxId;
     occurrenceMonth: string;
   }) => void;
   settledOccurrences?: Set<string>;

@@ -10,9 +10,11 @@ import Link from "next/link";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
-import { useUser, hasPermission } from "@/lib/context/user-context";
+import { useUser, isAdmin } from "@/lib/context/user-context";
 import { PageHeader } from "@/components/ui/page-header";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
+import { ViewNote } from "@/components/ui/view-note";
+import { VIEW_NOTES } from "@/lib/config/display-labels/view-notes";
 import { BudgetRetirementNote } from "@/components/budget/budget-retirement-note";
 import { useIntegerViewChoice } from "@/lib/hooks/use-view-choice";
 import { SK_BUDGET_NAME_COL_WIDTH } from "@/lib/constants/settings-keys";
@@ -52,7 +54,7 @@ import { BudgetDetailPanel } from "./budget-detail-panel";
 
 export function BudgetContent() {
   const user = useUser();
-  const canEdit = hasPermission(user, "budget");
+  const canEdit = isAdmin(user);
   const [activeColumn, setActiveColumn] = useActiveBudgetColumn();
   const [nameColWidth, setNameColWidth] = useIntegerViewChoice(
     SK_BUDGET_NAME_COL_WIDTH,
@@ -258,7 +260,7 @@ export function BudgetContent() {
     onSetCountsAs: (items: CountsAsChoice[]) =>
       updateItemsCountsAs.mutate({ items }),
     onDeleteItem: (id: number) => deleteItem.mutate({ id }),
-    onConvertToGoal: hasPermission(user, "savings") ? convertToFund : undefined,
+    onConvertToGoal: canEdit ? convertToFund : undefined,
     onAddItem: (category: string, subcategory: string, isEssential: boolean) =>
       createItem.mutate({
         category,
@@ -299,6 +301,7 @@ export function BudgetContent() {
             disabled={!canEdit || updateBatch.isPending}
           />
         </PageHeader>
+        <ViewNote text={VIEW_NOTES.monthly} />
         <StoredDataNotes notes={payNotes} />
         <BudgetRetirementNote />
 

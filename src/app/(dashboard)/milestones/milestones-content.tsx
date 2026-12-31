@@ -8,8 +8,12 @@ import { AlwaysBuyingDetail } from "@/components/milestones/always-buying-detail
 import { useState } from "react";
 import Link from "next/link";
 import { PageHeader } from "@/components/ui/page-header";
+import { ViewNote } from "@/components/ui/view-note";
+import { VIEW_NOTES } from "@/lib/config/display-labels/view-notes";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { TextAction } from "@/components/ui/text-action";
 import { EMPTY_PAGE_LINKS } from "@/lib/config/display-labels/empty-pages";
 import { Disclaimer } from "@/components/ui/disclaimer";
 import { CardQueryBoundary, queryPending } from "@/components/dashboard/utils";
@@ -108,6 +112,7 @@ export function MilestonesContent() {
   return (
     <div className="space-y-3">
       {header}
+      <ViewNote text={VIEW_NOTES.milestones} className="" />
       {projectionLoading && (
         <p className="text-muted text-xs">Working out expected dates…</p>
       )}
@@ -121,20 +126,15 @@ export function MilestonesContent() {
 
       <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-caption text-muted mr-1">Source</span>
-        {[null, ...SOURCES].map((s) => (
-          <button
-            key={s ?? "all"}
-            type="button"
-            onClick={() => setSource(s === null || source === s ? null : s)}
-            className={`text-caption rounded-full border px-2 py-0.5 whitespace-nowrap transition-colors ${
-              source === s
-                ? "border-blue-600 bg-blue-600 text-white"
-                : "border-default text-muted hover:text-secondary"
-            }`}
-          >
-            {s === null ? "All" : MILESTONE_SOURCE_LABELS[s]}
-          </button>
-        ))}
+        <SegmentedControl
+          ariaLabel="Source"
+          value={source ?? "all"}
+          onChange={(s) => setSource(s === "all" ? null : s)}
+          options={(["all", ...SOURCES] as const).map((s) => ({
+            value: s,
+            label: s === "all" ? "All" : MILESTONE_SOURCE_LABELS[s],
+          }))}
+        />
         <span className="ml-auto">
           <ChipToggle
             isChecked={hideUnknown}
@@ -182,7 +182,6 @@ export function MilestonesContent() {
                   input.savings ? (
                     <SavingsRateBreakdown
                       savings={input.savings.breakdown}
-                      viewMode="projected"
                       excludeMatch={!input.savings.matchCounted}
                       includePortfolio
                       highIncome={input.savings.highIncome}
@@ -199,16 +198,15 @@ export function MilestonesContent() {
                 }
                 extra={
                   isGoals && canEdit ? (
-                    <button
-                      type="button"
-                      className="text-red-600 hover:underline"
+                    <TextAction
+                      tone="danger"
                       disabled={goalActions.isPending}
                       onClick={() =>
                         goalActions.remove(r.id.replace(/^custom:/, ""))
                       }
                     >
                       Remove goal
-                    </button>
+                    </TextAction>
                   ) : undefined
                 }
               />

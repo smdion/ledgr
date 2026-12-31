@@ -28,7 +28,6 @@ const row = (
   baseAnnual: dollars,
   taxTreatment: "pre_tax",
   personId: 1,
-  allocationPriority: 0,
   contributionAccountId: id,
   account: paysInto(ira),
   maximize: { weight: dollars, part: 1 },

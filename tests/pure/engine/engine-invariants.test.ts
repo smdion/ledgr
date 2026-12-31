@@ -226,32 +226,6 @@ describe("engine invariants", () => {
       );
     });
 
-    it("21 — year-0 with baseYearContributions: overflowToBrokerage is 0", () => {
-      // When actual paycheck amounts are provided for year 0, the engine uses
-      // them as-is — no overflow routing occurs since contributions are exact.
-      const input = makeInput({
-        baseYearContributions: {
-          "401k": 23500,
-          "403b": 0,
-          hsa: 4300,
-          ira: 7000,
-          brokerage: 6000,
-        },
-        baseYearEmployerMatch: {
-          "401k": 4500,
-          "403b": 0,
-          hsa: 0,
-          ira: 0,
-          brokerage: 0,
-        },
-      });
-      const result = calculateProjection(input);
-      const year0 = result.projectionByYear[0]!;
-      if (year0.phase === "accumulation") {
-        expect(year0.overflowToBrokerage).toBe(0);
-      }
-    });
-
     it("29 — per-person salary shrinks correctly with negative salaryGrowthRate", () => {
       fc.assert(
         fc.property(
@@ -265,7 +239,7 @@ describe("engine invariants", () => {
           (r) => {
             const input = makeInput({
               currentAge: r.currentAge,
-              retirementYear:
+              withdrawalsStartYear:
                 AS_OF.getFullYear() + (r.currentAge + 10) - r.currentAge,
               projectionEndYear:
                 AS_OF.getFullYear() + (r.currentAge + 30) - r.currentAge,

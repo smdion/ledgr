@@ -15,7 +15,7 @@ export function RaiseHistoryTable({ raises }: { raises: RaiseYear[] }) {
   return (
     <table className="mt-1 mb-1 ml-6 text-xs">
       <thead>
-        <tr className="text-faint">
+        <tr className="text-muted">
           <th className="pr-4 text-left font-normal">Year</th>
           <th className="pr-4 text-right font-normal">Raise</th>
           <th className="pr-4 text-right font-normal">Saving change</th>

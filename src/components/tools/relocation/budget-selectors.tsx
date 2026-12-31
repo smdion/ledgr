@@ -8,6 +8,7 @@ import { useId, type ChangeEvent } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
+import { TextAction } from "@/components/ui/text-action";
 import { formatCurrency, currencyOrDash } from "@/lib/utils/format";
 import {
   INCOMPLETE_CONTRIBUTIONS_TIP,
@@ -43,6 +44,13 @@ type Props = {
   effectiveTargetContributionProfileId: number | null;
   setRelocTargetContributionProfileId: (id: number) => void;
 };
+
+/** Today's choice and the move's, side by side; on a phone the move's sits below. */
+const PAIR_GRID =
+  "grid items-start gap-4 text-sm max-sm:gap-2 sm:grid-cols-[1fr_auto_1fr]";
+/** The arrow between the two; on a phone it points down. */
+const PAIR_ARROW =
+  "text-faint self-center max-sm:rotate-90 max-sm:justify-self-center sm:pt-6";
 
 /** A Custom monthly amount's change handler: it refuses a negative amount, as the save does. */
 function customAmountChange(setValue: (value: string) => void) {
@@ -86,7 +94,7 @@ export function RelocationBudgetSelectors({
   return (
     <>
       {/* Profile + Column selectors */}
-      <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-4 text-sm">
+      <div className={PAIR_GRID}>
         {/* Current Budget */}
         <div>
           <label htmlFor={`${id}-current`} className="text-muted mb-1 block">
@@ -151,18 +159,18 @@ export function RelocationBudgetSelectors({
                 onChange={customAmountChange(setRelocCurrentOverride)}
               />
               {relocCurrentOverride && (
-                <button
-                  className="text-caption text-red-400 hover:text-red-600"
+                <TextAction
+                  tone="danger"
                   onClick={() => setRelocCurrentOverride("")}
                 >
                   clear
-                </button>
+                </TextAction>
               )}
             </div>
           </div>
         </div>
 
-        <div className="text-faint self-center pt-6">→</div>
+        <div className={PAIR_ARROW}>→</div>
 
         {/* Relocation Budget */}
         <div>
@@ -228,12 +236,12 @@ export function RelocationBudgetSelectors({
                 onChange={customAmountChange(setRelocTargetOverride)}
               />
               {relocTargetOverride && (
-                <button
-                  className="text-caption text-red-400 hover:text-red-600"
+                <TextAction
+                  tone="danger"
                   onClick={() => setRelocTargetOverride("")}
                 >
                   clear
-                </button>
+                </TextAction>
               )}
             </div>
           </div>
@@ -242,7 +250,7 @@ export function RelocationBudgetSelectors({
 
       {/* Contribution profile selectors */}
       {contributionProfiles.length > 0 && (
-        <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-4 text-sm">
+        <div className={PAIR_GRID}>
           <div>
             <label
               htmlFor={`${id}-current-contrib`}
@@ -265,7 +273,7 @@ export function RelocationBudgetSelectors({
                 </option>
               ))}
             </select>
-            <div className="text-caption text-faint mt-1 flex gap-3">
+            <div className="text-caption text-faint mt-1 flex flex-wrap gap-x-3">
               <span>
                 Salary: {currencyOrDash(current.contributions.combinedSalary)}
               </span>
@@ -286,10 +294,13 @@ export function RelocationBudgetSelectors({
                   Incomplete
                 </span>
               )}
-              <StoredDataNotes notes={current.contributions.notes} />
+              <StoredDataNotes
+                notes={current.contributions.notes}
+                className="mt-1 basis-full"
+              />
             </div>
           </div>
-          <div className="text-faint self-center pt-6">→</div>
+          <div className={PAIR_ARROW}>→</div>
           <div>
             <label
               htmlFor={`${id}-relocation-contrib`}
@@ -312,7 +323,7 @@ export function RelocationBudgetSelectors({
                 </option>
               ))}
             </select>
-            <div className="text-caption text-faint mt-1 flex gap-3">
+            <div className="text-caption text-faint mt-1 flex flex-wrap gap-x-3">
               <span>
                 Salary:{" "}
                 {currencyOrDash(relocation.contributions.combinedSalary)}
@@ -334,7 +345,10 @@ export function RelocationBudgetSelectors({
                   Incomplete
                 </span>
               )}
-              <StoredDataNotes notes={relocation.contributions.notes} />
+              <StoredDataNotes
+                notes={relocation.contributions.notes}
+                className="mt-1 basis-full"
+              />
             </div>
           </div>
         </div>

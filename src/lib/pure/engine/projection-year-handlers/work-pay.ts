@@ -11,6 +11,7 @@ import {
   wagesBeforePlan,
 } from "./working-year-wages";
 import { otherWagesOn } from "./other-wages";
+import { hasSeveralEarners } from "./salary-by-person";
 import type { GainsYear } from "../year-gains-tax";
 import type { IraDeductionOn } from "@/lib/pure/tax/ira-deduction";
 import type { YearIncome } from "@/lib/pure/tax/year-income";
@@ -41,23 +42,8 @@ export type WorkMonthsSaving = {
  *  months. */
 export type WorkPay = IncomeBeside & {
   gross: number;
-  onRow: Pick<
-    EngineDecumulationYear,
-    "workShare" | "workPay" | "workContributions" | "payLeftOut"
-  >;
+  onRow: Pick<EngineDecumulationYear, "workShare" | "workPay" | "payLeftOut">;
 };
-
-/** The employee's and employer's totals of what the parts were credited. */
-function creditedTotals(
-  credits: NonNullable<WorkMonthsSaving["credits"]>,
-): NonNullable<EngineDecumulationYear["workContributions"]> {
-  const total = (map: Map<string, number>) =>
-    roundToCents(sumBy([...map.values()], (amount) => amount));
-  return {
-    employee: total(credits.indContributions),
-    employer: total(credits.indMatch),
-  };
-}
 
 /** A retirement year's work months (UD-02) are paid each earner's share of their salary; wages are
  *  that pay and its other pay (`otherWagesOn`) less the pre-tax and HSA payroll money they save
@@ -67,7 +53,7 @@ function workMonthsWages(
   setup: PreYearSetup,
   { slots, iraDeductionOn }: Pick<WorkMonthsSaving, "slots" | "iraDeductionOn">,
 ) {
-  const pay = workMonthsPay(ctx, setup);
+  const pay = workMonthsPay(setup);
   const gross = roundToCents(pay.total);
   const before = wagesBeforePlan(ctx, setup);
   const taxed = (wages: number) =>
@@ -76,7 +62,7 @@ function workMonthsWages(
       : roundToCents(wages);
   if (gross <= 0) return { pay, gross, wages: taxed(before) };
   const skipped = payrollTaxSkipped(slots);
-  const other = otherWagesOn(setup.jobsPay, payByPerson(ctx.input, pay));
+  const other = otherWagesOn(setup.jobsPay, payByPerson(setup, pay));
   const monthsWages = roundToCents(gross + other.total - skipped);
   const earned = {
     total: gross + other.total,
@@ -106,37 +92,35 @@ export function yearWorkPay(
     return { gross: 0, wages, taxAlone, onRow };
   }
   const taxAlone = taxAloneOn(ctx, state.balances, thisYear, wages);
-  const saved = saving.credits && creditedTotals(saving.credits);
   const onRow = {
     ...share,
     workPay: { total: gross, ...(pay.byPerson && { byPerson: pay.byPerson }) },
-    ...(saved && saved.employee + saved.employer > 0
-      ? { workContributions: saved }
-      : {}),
   };
   return { gross, wages, taxAlone, onRow };
 }
 
-/** The work months' pay by person: each earner's own, else the household's as `salaryPersonId`'s
- *  (as `salaryByPersonOf` reads a working year's). */
+/** The work months' pay by person: each earner's own part, or all of it as the sole earner's. */
 const payByPerson = (
-  input: Pick<ProjectionInput, "salaryPersonId">,
+  { effectiveSalaryByPerson }: Pick<PreYearSetup, "effectiveSalaryByPerson">,
   pay: { total: number; byPerson?: Record<number, number> },
-) => {
-  if (pay.byPerson) return pay.byPerson;
-  const id = input.salaryPersonId;
-  return id === undefined ? undefined : { [id]: pay.total };
-};
+): Record<number, number> =>
+  pay.byPerson ??
+  Object.fromEntries(
+    Array.from(effectiveSalaryByPerson.keys(), (id) => [id, pay.total]),
+  );
 
 /** Whether year 0 is retired all year though the household is paid in it: the typed retirement year
  *  is this one or an earlier one, and no job ends in it (no work months). Its pay is left out. */
 const payLeftOut = (
-  input: Pick<ProjectionInput, "asOfDate" | "retirementYear" | "currentSalary">,
+  input: Pick<
+    ProjectionInput,
+    "asOfDate" | "withdrawalsStartYear" | "salaryByPerson"
+  >,
   setup: Pick<DecumulationYear["setup"], "year" | "workMonths">,
 ) =>
-  input.currentSalary > 0 &&
+  Object.values(input.salaryByPerson).some((pay) => pay > 0) &&
   Object.keys(setup.workMonths ?? {}).length === 0 &&
-  setup.year >= input.retirementYear &&
+  setup.year >= input.withdrawalsStartYear &&
   setup.year === input.asOfDate.getFullYear();
 
 /** The work months' `wages` as their tax year reads them (`taxYearWages`). In a split year 0,
@@ -203,15 +187,14 @@ export function taxAloneOn(
   }).unroundedTaxCost;
 }
 
-/** The work months' pay: each earner's own salary for their own months (`workMonths`), each
- *  part kept, when the household tracks each one's pay, else the household's salary for the
- *  year's `workShare`. */
-function workMonthsPay(
-  { hasPerPersonSalary }: Pick<ProjectionContext, "hasPerPersonSalary">,
-  setup: PreYearSetup,
-): { total: number; byPerson?: Record<number, number> } {
+/** The work months' pay: with several earners, each one's own salary for their own months
+ *  (`workMonths`), each part kept; a sole earner's for the year's `workShare`. */
+function workMonthsPay(setup: PreYearSetup): {
+  total: number;
+  byPerson?: Record<number, number>;
+} {
   const { workMonths, effectiveSalaryByPerson } = setup;
-  if (!hasPerPersonSalary || !workMonths)
+  if (!hasSeveralEarners(effectiveSalaryByPerson) || !workMonths)
     return { total: setup.effectiveSalary * setup.workShare };
   const parts = Object.entries(workMonths).map(([id, months]) => {
     const salary = effectiveSalaryByPerson.get(Number(id));

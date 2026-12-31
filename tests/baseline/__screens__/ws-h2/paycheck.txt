@@ -43,16 +43,16 @@ Projected year
 Gross pay
 $72,000.00
 Before-tax deductions
-$10,452.96
+$6,480.00
 Federal withholding
-$4,133.76
+$4,610.40
 Social Security + Medicare?
 $5,287.68
 After-tax deductions
 $0.00
 Net pay
-$52,125.60
-24 of 24 checks
+$55,621.92
+24 checks at $72,000.00
 Bonus
 Bonus %
 0.0%

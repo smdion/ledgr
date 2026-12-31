@@ -7,12 +7,13 @@ import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
 import { useToday } from "@/lib/hooks/use-today";
-import { useUser, hasPermission } from "@/lib/context/user-context";
+import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useViewChoice } from "@/lib/hooks/use-view-choice";
 import { useInlineNumberEdit } from "@/lib/hooks/use-inline-number-edit";
 import { useInvalidateYearEnd } from "@/lib/hooks/use-invalidate-year-end";
 import { parseBasisEditField } from "@/components/performance/basis-cell";
 import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { SlidePanel } from "@/components/ui/slide-panel";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -51,7 +52,7 @@ import { PerformanceWarnings } from "./performance-warnings";
 export function PerformanceContent() {
   const nowYear = useToday().getFullYear();
   const user = useUser();
-  const canEdit = hasPermission(user, "performance");
+  const canEdit = isAdmin(user);
   const performance = trpc.performance.computeSummary.useQuery();
   const { data } = performance;
   const { data: freshness } = trpc.settings.getDataFreshness.useQuery();
@@ -180,10 +181,13 @@ export function PerformanceContent() {
     (data.accountRows.length === 0 && data.annualRows.length === 0)
   ) {
     return (
-      <EmptyState
-        message="No performance data yet."
-        link={EMPTY_PAGE_LINKS.snapshot}
-      />
+      <div>
+        <PageHeader title="Annual Performance" />
+        <EmptyState
+          message="No performance data yet."
+          link={EMPTY_PAGE_LINKS.snapshot}
+        />
+      </div>
     );
   }
 
@@ -224,25 +228,22 @@ export function PerformanceContent() {
       >
         {canEdit && currentYear && (
           <span className="inline-flex items-center gap-2">
-            <button
-              onClick={() => setShowUpdatePerformance(true)}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-indigo-700"
-            >
+            <Button onClick={() => setShowUpdatePerformance(true)}>
               Update Performance
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="secondary"
               onClick={() => setShowUpdateBasis(true)}
-              className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-indigo-700"
             >
               Update Basis
-            </button>
+            </Button>
             <span className="inline-flex items-center gap-1">
-              <button
+              <Button
+                variant="secondary"
                 onClick={() => setClosing(currentYear)}
-                className="rounded-md bg-amber-600 px-3 py-1.5 text-sm text-white transition-colors hover:bg-amber-700"
               >
                 Close {currentYear}
-              </button>
+              </Button>
               <HelpTip text={closeYearHelp(currentYear)} />
             </span>
           </span>
@@ -322,13 +323,15 @@ export function PerformanceContent() {
                 className="mt-0.5 ml-auto"
               />
             )}
-            <button
+            <Button
+              variant="secondary"
+              size="xs"
               onClick={() => setUseCustomFilter(true)}
-              className="text-label border-surface-strong bg-surface-elevated text-faint hover:text-primary hover:bg-surface-strong rounded border px-2.5 py-1 whitespace-nowrap transition-colors"
+              className="whitespace-nowrap"
               title="Switch to picking specific accounts and a custom year range, instead of a preset category"
             >
               Filter by Account &amp; Year →
-            </button>
+            </Button>
           </div>
 
           <PerformanceTable

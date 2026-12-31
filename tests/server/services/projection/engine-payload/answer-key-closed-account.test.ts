@@ -3,7 +3,7 @@
  * account (its tracked account's `is_active` off, the only close Ledgr
  * stores) stops every contribution that pays into it, from the as-of day on
  * (owner decision Q-CLOSED-CONTRIB-1225). The money it would have received
- * goes nowhere else: no other account, no overflow, no budget line.
+ * goes nowhere else: no other account, no budget line.
  *
  * One invented household, run through the real reads on a seeded test
  * database: the payload build and the Projection, the Budget's linked
@@ -15,7 +15,7 @@
  * on, set to a fixed 6,000 a year. The new one is open, 50,000, set to a
  * fixed 10,000 a year. The clock and the snapshot are 2026-01-01, so 2026 is
  * a whole year. 10,000 is under the 2026 401(k) employee limit, 24,500 (IRS
- * Notice 2025-67), so nothing is capped and nothing overflows.
+ * Notice 2025-67), so nothing is capped.
  *
  * Worked by hand:
  * - 2026: the new 401(k) takes 10,000; the closed one takes 0. Every
@@ -37,6 +37,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import type { Db } from "@/lib/db";
+import { householdWithheldSoFar } from "@/lib/pure/paycheck/year-schedule";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { calculateProjection } from "@/lib/pure/engine";
@@ -220,15 +221,15 @@ async function project() {
   return calculateProjection({
     ...payload.baseEngineInput,
     decumulationDefaults: buildDecumulationDefaults(
-      { ...payload.settings, fiRate: payload.fiRate },
-      payload.distributionTaxRates,
+      { ...payload.plan.settings, fiRate: payload.plan.fiRate },
+      payload.plan.distributionTaxRates,
     ),
     accumulationOverrides: [],
     decumulationOverrides: [],
   }).projectionByYear;
 }
 
-/** A year's contributions: the closed 401(k)'s, the open one's, every account's, and the overflow. */
+/** A year's contributions: the closed 401(k)'s, the open one's and every account's. */
 async function yearContributions(year: number) {
   const y = (await project()).find((r) => r.year === year)!;
   if (y.phase !== "accumulation") throw new Error(`${year} isn't working`);
@@ -243,7 +244,6 @@ async function yearContributions(year: number) {
       (s, a) => s + a.contribution + a.employerMatch,
       0,
     ),
-    overflow: y.overflowToBrokerage,
   };
 }
 
@@ -253,7 +253,6 @@ describe("answer key: a closed account takes no contributions (ENG-34, Q-CLOSED-
       closed: 0,
       open: 10_000,
       everyAccount: 10_000,
-      overflow: 0,
     });
   });
 
@@ -262,7 +261,6 @@ describe("answer key: a closed account takes no contributions (ENG-34, Q-CLOSED-
       closed: 0,
       open: 10_408.16,
       everyAccount: 10_408.16,
-      overflow: 0,
     });
   });
 
@@ -436,14 +434,14 @@ describe("answer key: a closed account part way through a year (ENG-34, Q-CLOSED
     });
     const of = (id: number) => summary.people.find((p) => p.person.id === id)!;
     const [drew, evan] = [of(who.drew), of(who.evan)];
+    const withheld = (p: typeof drew) => householdWithheldSoFar([p]);
     cents(
       {
         salary: drew.earnings!.salary,
         preTax: drew.earnings!.preTaxFederal,
         federalWages: drew.earnings!.federalWages,
-        federalWithheldVsOpen:
-          drew.otherJobsWithheld.federal - evan.otherJobsWithheld.federal,
-        ficaWithheld: drew.otherJobsWithheld.fica,
+        federalWithheldVsOpen: withheld(drew).federal - withheld(evan).federal,
+        ficaWithheld: withheld(drew).fica,
       },
       {
         salary: 12_000,

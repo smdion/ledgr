@@ -58,11 +58,7 @@ afterAll(() => {
   else process.env.ENCRYPTION_KEY = originalKey;
 });
 
-import {
-  createTestCallerFor,
-  createViewerSessionWithPermissions,
-  viewerSession,
-} from "./setup";
+import { createTestCallerFor, viewerSession } from "./setup";
 import { secRouter } from "@/server/routers/sec";
 
 const createTestCaller = createTestCallerFor({
@@ -143,7 +139,7 @@ describe("sec router", () => {
       expect(await getSecContact(ctx.rawDb)).toBeNull();
       expect(await ctx.caller.sec.testConnection()).toEqual({
         ok: false,
-        error: unreadableCredentialsNote("sec", () => true),
+        error: unreadableCredentialsNote("sec", true),
       });
       const status = await ctx.caller.sec.getStatus();
       expect(status.credentials).toBe("unreadable");
@@ -158,20 +154,17 @@ describe("sec router", () => {
     await expect(ctx.caller.sec.refreshNow()).rejects.toThrow(/moments ago/);
   });
 
-  it("needs the sync permission to change anything", async () => {
-    for (const session of [
-      viewerSession,
-      createViewerSessionWithPermissions(["portfolio"]),
-    ]) {
-      const other = await createTestCaller(session);
-      try {
-        await expect(
-          other.caller.sec.saveContact({ contactEmail: "a@b.co" }),
-        ).rejects.toThrow();
-        await expect(other.caller.sec.removeConnection()).rejects.toThrow();
-      } finally {
-        other.cleanup();
-      }
+  it("needs an admin to change anything", async () => {
+    const other = await createTestCaller(viewerSession);
+    try {
+      await expect(
+        other.caller.sec.saveContact({ contactEmail: "a@b.co" }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      await expect(other.caller.sec.removeConnection()).rejects.toMatchObject({
+        code: "FORBIDDEN",
+      });
+    } finally {
+      other.cleanup();
     }
   });
 });

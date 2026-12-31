@@ -206,7 +206,6 @@ describe("distributeContributions", () => {
       specCuts: partYearCuts(specs, 1, { year: 2026, before: 0 }),
       proRate: 1,
       useRealContributions: false,
-      overflow: 0,
       rampAmount: 0,
       ...overrides,
     };
@@ -321,66 +320,12 @@ describe("distributeContributions", () => {
       specCuts: partYearCuts(specs, 1, { year: 2026, before: 0 }),
       proRate: 1,
       useRealContributions: false,
-      overflow: 0,
       rampAmount: 0,
     });
 
     // 2:1 ratio (12000:6000) → 12000 to A, 6000 to B
     expect(result.indContributions.get(indKey(brokA))).toBe(12000);
     expect(result.indContributions.get(indKey(brokB))).toBe(6000);
-  });
-
-  it("distributes overflow to brokerage accounts respecting targetAnnual", () => {
-    const brokA = makeIndividualAccount({
-      name: "Brok A",
-      category: "brokerage",
-      taxType: "afterTax",
-      startingBalance: 0,
-    });
-    const accounts = [brokA];
-    const indBalance = new Map<string, number>();
-    indBalance.set(indKey(brokA), 0);
-
-    const specs: ContributionSpec[] = [
-      makeContributionSpec({
-        category: "brokerage",
-        name: "Brok A",
-        contributionAccountId: 1,
-        account: paysInto(brokA),
-        method: "fixed_per_period",
-        value: 500,
-        salaryFraction: 1,
-        baseAnnual: 6000,
-        taxTreatment: "after_tax",
-        targetAnnual: 10000,
-        allocationPriority: 0,
-      }),
-    ];
-
-    const specToAccount = new Map<string, readonly string[]>();
-    specToAccount.set(specKeyOf(specs[0]!), [indKey(brokA)]);
-
-    const result = distributeContributions({
-      // The brokerage slot carries the year's overflow.
-      slots: [makeAccumulationSlot("brokerage", { employeeContrib: 5000 })],
-      contributionSpecs: specs,
-      cappedAmounts: uncappedAmounts(specs, PAY_120K),
-      matchBySpec: specs.map(() => 0),
-      indAccounts: accounts,
-      indKey,
-      indBalance,
-      indParentCat: new Map(),
-      specToAccount,
-      accountsWithSpecs: new Set([...specToAccount.values()].flat()),
-      specCuts: partYearCuts(specs, 1, { year: 2026, before: 0 }),
-      proRate: 1,
-      useRealContributions: false,
-      overflow: 5000,
-      rampAmount: 0,
-    });
-
-    // Overflow of 5000 should go to brokA (room = targetAnnual 10000 - 0 current = 10000, so 5000 fits)
-    expect(result.indOverflow.get(indKey(brokA))).toBe(5000);
   });
 
   it("distributes ramp to brokerage accounts", () => {
@@ -423,7 +368,6 @@ describe("distributeContributions", () => {
       specCuts: partYearCuts(specs, 1, null),
       proRate: 1,
       useRealContributions: false,
-      overflow: 0,
       rampAmount: 3000,
     });
 
@@ -459,7 +403,6 @@ describe("distributeContributions", () => {
       specCuts: [],
       proRate: 1,
       useRealContributions: false,
-      overflow: 0,
       rampAmount: 3000,
     });
 
@@ -508,7 +451,6 @@ describe("distributeContributions", () => {
       specCuts: partYearCuts(specs, 1, { year: 2026, before: 0 }),
       proRate: 1,
       useRealContributions: false,
-      overflow: 0,
       rampAmount: 0,
     });
 
@@ -564,7 +506,6 @@ describe("distributeContributions", () => {
       specCuts: partYearCuts(specs, 0.5, { year: 2026, before: 0.5 }),
       proRate: 0.5,
       useRealContributions: false,
-      overflow: 0,
       rampAmount: 0,
     });
 
@@ -620,7 +561,6 @@ describe("distributeContributions", () => {
       specCuts: partYearCuts(specs, 0.5, null),
       proRate: 0.5,
       useRealContributions: false,
-      overflow: 0,
       rampAmount: 0,
     });
 
@@ -670,7 +610,6 @@ describe("distributeContributions", () => {
       specCuts: partYearCuts(specs, 0.5, { year: 2026, before: 0.5 }),
       proRate: 0.5,
       useRealContributions: false,
-      overflow: 0,
       rampAmount: 0,
     });
 
@@ -722,7 +661,6 @@ describe("distributeContributions", () => {
       specCuts: partYearCuts(specs, 1, { year: 2026, before: 0 }),
       proRate: 1,
       useRealContributions: false,
-      overflow: 0,
       rampAmount: 0,
     });
 
@@ -745,13 +683,11 @@ describe("distributeContributions", () => {
       specCuts: [],
       proRate: 1,
       useRealContributions: false,
-      overflow: 0,
       rampAmount: 0,
     });
 
     expect(result.indContributions.size).toBe(0);
     expect(result.indMatch.size).toBe(0);
-    expect(result.indOverflow.size).toBe(0);
     expect(result.indRamp.size).toBe(0);
     expect(result.indIntentional.size).toBe(0);
   });

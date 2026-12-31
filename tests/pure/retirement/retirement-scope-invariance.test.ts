@@ -15,7 +15,6 @@ import { calculateProjection } from "@/lib/pure/engine";
 import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import { findCoastFireAge } from "@/lib/pure/retirement/coast-fire";
-import { sweepClaimingAges } from "@/lib/pure/retirement/social-security";
 import { optimizeRothBracketTarget } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
 import type {
   ContributionSpec,
@@ -32,6 +31,7 @@ import {
   AS_OF,
 } from "../../benchmarks/benchmark-helpers";
 import { shippedTaxTables } from "../../helpers/tax-data";
+import { sweepOnePerson } from "../fixtures/claiming-sweep";
 import { withAccountId } from "../fixtures/engine-input";
 import { MFJ_2025_SCHEDULE, paysInto } from "../fixtures/engine-fixtures";
 
@@ -68,7 +68,6 @@ const spec = (
   salaryFraction: 1,
   baseAnnual: annual,
   taxTreatment,
-  allocationPriority: 0,
   parentCategory,
   personId: 1,
   ownerName: "Alex",
@@ -86,7 +85,7 @@ const spec = (
 function household(): ProjectionInput {
   const base = makeStandardInput({
     currentAge: 35,
-    retirementYear: AS_OF.getFullYear() + 25,
+    withdrawalsStartYear: AS_OF.getFullYear() + 25,
   });
   return {
     ...base,
@@ -229,9 +228,7 @@ describe.each(variants)("retirement answers ignore %s", (_, addPortfolio) => {
     expect(coastB.status).toBe(coastA.status);
 
     const claim = (input: ProjectionInput) =>
-      sweepClaimingAges({
-        input: { ...input, socialSecurityEntries: undefined },
-        personId: 1,
+      sweepOnePerson(input, {
         pia: 30000,
         dateOfBirth: "1991-06-15",
         ages: [62, 67, 70],

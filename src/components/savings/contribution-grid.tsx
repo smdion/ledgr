@@ -2,6 +2,7 @@
 
 import { isGoalMet } from "@/lib/pure/savings/savings-goal-met";
 import React, { useId, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import {
   formatCurrency,
@@ -161,18 +162,16 @@ function DefaultContributionCell({
             </div>
           </div>
           <div className="flex gap-2">
-            <button
+            <Button
+              variant="secondary"
               onClick={() => setEditing(null)}
-              className="border-default text-muted hover:text-primary flex-1 rounded-lg border px-3 py-1.5 text-sm transition-colors"
+              className="flex-1"
             >
               Cancel
-            </button>
-            <button
-              onClick={commit}
-              className="flex-1 rounded-lg bg-blue-600 px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-blue-700"
-            >
+            </Button>
+            <Button onClick={commit} className="flex-1">
               Save
-            </button>
+            </Button>
           </div>
         </Modal>
       </>
@@ -354,7 +353,8 @@ export function ContributionGrid({
                 (s, gp) => s + (gp.monthlyAllocations[rowIndex] ?? 0),
                 0,
               );
-              const isOverAllocated = Math.abs(monthTotal - monthPool) >= 1;
+              const isMismatched = Math.abs(monthTotal - monthPool) >= 1;
+              const isOverAllocated = isMismatched && monthTotal > monthPool;
               const isYearStart = date.getMonth() === 0;
 
               return (
@@ -448,7 +448,7 @@ export function ContributionGrid({
                           : ""
                       } ${isOverAllocated ? "font-semibold text-red-600" : "text-faint"}`}
                       title={
-                        isOverAllocated
+                        isMismatched
                           ? `Allocations don't match pool (${formatCurrency(monthTotal)} vs ${formatCurrency(monthPool)}) — Click to edit month`
                           : canEdit !== false
                             ? "Click to edit month"

@@ -1,10 +1,6 @@
 /** The engine payload's contributions, capped at this year's limits. */
-import {
-  getAccountTypeConfig,
-  type AccountCategory,
-} from "@/lib/config/account-types";
+import type { AccountCategory } from "@/lib/config/account-types";
 import { aggregateContributionsByCategory } from "@/lib/pure/contributions/category-totals";
-import { accountGroupLimits } from "@/lib/pure/contributions/contribution-caps";
 import {
   capEffectiveContribs,
   type CapPassHousehold,
@@ -50,8 +46,7 @@ export const capPeopleOf = (people: readonly StoredPerson[]) => {
 };
 
 /**
- * This year's active contribution rows, capped at the IRS limits, with
- * each limit group's household limit and the totals by category.
+ * This year's active contribution rows, capped at the IRS limits, with the totals by category.
  */
 export function capContributions<
   Row extends CapPassRow & Omit<ContributionRow, "accountType">,
@@ -112,25 +107,6 @@ export function capContributions<
       known,
     },
   );
-  // Who holds which limited account, and each limit group's household
-  // limit (every shared limit counted once): what the pages show, and what
-  // the engine sizes limits from without specs.
-  const irsLimitAccounts = activeContribs
-    .filter((c) => getAccountTypeConfig(c.accountType).hasIrsLimit)
-    .map((c) => ({
-      personId: c.personId,
-      ...(c.personId === null && { account: c.performanceAccountId }),
-      accountType: c.accountType,
-      hsaCoverageType: c.hsaCoverageType ?? null,
-    }));
-  const irsGroupLimits = Object.fromEntries(
-    accountGroupLimits(irsLimitAccounts, {
-      taxYear: currentYear,
-      filingStatus: capFilingStatus,
-      limits: limitsMap,
-      people: irsLimitPeople.map((p) => ({ ...p, wages: null })),
-    }),
-  );
   // Aggregate contributions and employer match by category (shared helper — single pass)
   const {
     contribByCategory,
@@ -148,8 +124,6 @@ export function capContributions<
     irsLimitPeople,
     capHousehold,
     activeContribs,
-    irsLimitAccounts,
-    irsGroupLimits,
     contribByCategory,
     employerMatchByCategory,
     retirementContributionTotals,

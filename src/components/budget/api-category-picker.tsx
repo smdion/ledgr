@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { trpc } from "@/lib/trpc";
+import { TextAction } from "@/components/ui/text-action";
 
 type ApiCategoryPickerProps = {
   budgetItemId: number;
@@ -68,12 +69,9 @@ export function ApiCategoryPicker({
         <span className="text-muted text-xs font-medium">
           Link to API Category
         </span>
-        <button
-          onClick={onClose}
-          className="text-faint hover:text-secondary text-xs"
-        >
+        <TextAction tone="muted" onClick={onClose}>
           Close
-        </button>
+        </TextAction>
       </div>
 
       {currentApiCategoryId && (
@@ -82,21 +80,20 @@ export function ApiCategoryPicker({
             <span className="text-blue-700">
               Linked: {currentApiCategoryName}
             </span>
-            <button
-              onClick={() =>
-                activeService &&
-                activeService !== "none" &&
-                unlinkMut.mutate({ budgetItemId, service: activeService })
-              }
+            <TextAction
+              tone="danger"
+              onClick={() => {
+                if (activeService && activeService !== "none")
+                  unlinkMut.mutate({ budgetItemId, service: activeService });
+              }}
               disabled={
                 unlinkMut.isPending ||
                 !activeService ||
                 activeService === "none"
               }
-              className="text-caption text-red-500 hover:text-red-700"
             >
               Unlink
-            </button>
+            </TextAction>
           </div>
         </div>
       )}

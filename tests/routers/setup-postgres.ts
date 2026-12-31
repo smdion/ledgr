@@ -47,10 +47,15 @@ vi.mock("@/lib/db", async () => {
   const { drizzle } = await import("drizzle-orm/node-postgres");
   const schema = await import("@/lib/db/schema-pg");
   const { isPostgres } = await import("@/lib/db/dialect");
+  const { withHouseholdLock } = await import("@/lib/db/household-lock");
   const pool = new pgDriver.Pool({
     connectionString: process.env.TEST_DATABASE_URL,
   });
-  return { db: drizzle(pool, { schema }), pool, isPostgres };
+  return {
+    db: withHouseholdLock(drizzle(pool, { schema })),
+    pool,
+    isPostgres,
+  };
 });
 vi.mock("@/lib/rate-limit", () => ({
   rateLimit: vi.fn(() => ({

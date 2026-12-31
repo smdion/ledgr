@@ -33,22 +33,6 @@ function contributionTooltip(yearRow: BrokerageGoalYear): TooltipData {
   };
 }
 
-function overflowTooltip(yearRow: BrokerageGoalYear): TooltipData {
-  const items = yearRow.individualAccounts
-    .filter((ia) => (ia.overflowContribution ?? 0) > 0)
-    .map((ia) => ({
-      label: ia.name,
-      amount: ia.overflowContribution ?? 0,
-      color: "amber" as const,
-    }));
-  return {
-    kind: "money",
-    header: "Overflow",
-    meta: "Saving that doesn't fit its own account",
-    items: items.length > 0 ? items : undefined,
-  };
-}
-
 function growthTooltip(yearRow: BrokerageGoalYear): TooltipData {
   const items = yearRow.individualAccounts.map((ia) => ({
     label: ia.name,
@@ -111,7 +95,7 @@ const balanceChange = (
     prev: previous
       ? { balance: previous.endBalance, year: previous.year }
       : null,
-    splitContribution: row.contribution + row.overflow,
+    splitContribution: row.contribution,
     splitGrowth: row.growth,
     splitWithdrawal: row.totalWithdrawal,
   }).displayChange;
@@ -190,24 +174,6 @@ export function YearByYearTable({
                       </Tooltip>
                     ) : (
                       formatCurrency(yearRow.contribution)
-                    )
-                  ) : (
-                    "\u2014"
-                  )}
-                </td>
-                <td className="py-1.5 pr-3 text-right text-amber-600">
-                  {yearRow.overflow > 0 ? (
-                    hasAccounts ? (
-                      <Tooltip
-                        content={renderTooltip(overflowTooltip(yearRow))}
-                        side="top"
-                      >
-                        <span className="cursor-help border-b border-dotted border-current">
-                          {formatCurrency(yearRow.overflow)}
-                        </span>
-                      </Tooltip>
-                    ) : (
-                      formatCurrency(yearRow.overflow)
                     )
                   ) : (
                     "\u2014"

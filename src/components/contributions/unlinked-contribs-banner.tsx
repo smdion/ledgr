@@ -6,6 +6,7 @@
  */
 
 import React from "react";
+import { Callout } from "@/components/ui/callout";
 import { getDisplayConfig } from "@/lib/config/account-types";
 import {
   EMPLOYER_MONEY_TEXT,
@@ -65,13 +66,18 @@ export function UnlinkedContributionsBanner({
   if (unlinkedContributions.length === 0) return null;
 
   return (
-    <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm">
-      <p className="font-medium text-amber-800">
-        {unlinkedContributions.length} contribution
-        {unlinkedContributions.length > 1 ? "s" : ""} not linked to an
-        investment account
-      </p>
-      <p className="mt-1 text-xs text-amber-700">
+    <Callout
+      tone="warn"
+      title={
+        <>
+          {unlinkedContributions.length} contribution
+          {unlinkedContributions.length > 1 ? "s" : ""} not linked to an
+          investment account
+        </>
+      }
+      className="mt-3"
+    >
+      <p className="mt-1">
         Unlinked contributions are projected as accounts of their own.{" "}
         {admin ? "Link each" : "An admin can link each"} to its account to keep
         its balance and contributions together.
@@ -126,7 +132,7 @@ export function UnlinkedContributionsBanner({
                   </option>
                 ))}
               </select>
-              <span className="text-xs text-amber-800">
+              <span>
                 {taxLabel} {accountType}
                 {matchDetail} ({employer})
               </span>
@@ -156,6 +162,6 @@ export function UnlinkedContributionsBanner({
           );
         })}
       </div>
-    </div>
+    </Callout>
   );
 }

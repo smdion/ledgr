@@ -48,7 +48,6 @@ export type AccountTypeSnapshot = {
   employerMatchLabel: string; // config-driven: 'match' or 'disc.' etc.
   targetAnnual: number | null; // user's self-imposed annual target (null = no target)
   performanceAccountIds: number[]; // the tracked accounts this row's contributions feed: joins it to live status
-  allocationPriority: number; // overflow routing priority (lower = higher priority)
   /** Only on the line of an ended job, or of a contribution switched off (addPastMoneyLines),
    *  which plans $0. */
   endedJob?: true;
@@ -63,7 +62,11 @@ export type AccountTypeSnapshot = {
 /** Per-raw-contrib computed data: consumers (the Paycheck page) read it, not re-deriving it. */
 export type PerContributionData = {
   contribId: number;
-  annualAmount: number; // employee money, the bonus check's included
+  /** The row's employer match in each view, as its card on Contributions counts it. */
+  employerMatch: Record<ViewMode, number>;
+  /** The money its yearly limit counts, the bonus check's included, and that money's match: the
+   *  same in every view. With no limit on the row, a full year at its rate. */
+  annualAmount: number;
   employerMatchAnnual: number;
   limit: number; // resolved IRS limit (with coverage variant + catchup); 0 as on the card
   siblingAnnualTotal: number; // the person's other rows in the limit group, plus others' money on a shared limit
@@ -77,13 +80,17 @@ export type PerContributionData = {
 
 export type PersonSnapshot = {
   person: { id: number; name: string };
-  salary: number | null; // null, as totalCompensation: the person's job has no pay recorded
-  /** This tax year's pay: the job's salary, bonus and cash other pay on its checks this year (the cap pass's `totalComp`). */
+  /** The pay fields count every job held today (paidJobsToday). Null, as totalCompensation: the
+   *  person's job has no pay recorded. */
+  salary: number | null;
+  /** This tax year's pay: each job's salary, bonus and cash other pay on its checks this year (the cap pass's `totalComp`). */
   totalCompensation: number | null;
   bonusGross: number;
-  periodsPerYear: number;
-  checksThisYear: number; // the job's checks this tax year: the per-paycheck divisor
+  /** The checks are those of the job Paycheck shows. */
+  checksThisYear: number; // its checks this tax year: the per-paycheck divisor
   checksLeft: number;
+  /** What each of its checks has left for more payroll money (roomPerCheck). */
+  checkRoom: number | null;
   accountTypes: AccountTypeSnapshot[];
   perContribData: PerContributionData[];
   totals: {

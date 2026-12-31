@@ -6,7 +6,9 @@
  * here: chart, hero and toolbar each show their own in-place skeleton.
  */
 
+import { Button } from "@/components/ui/button";
 import { SettingsLink } from "@/components/ui/settings-link";
+import { TextAction } from "@/components/ui/text-action";
 import { STATUS_COLORS } from "@/lib/utils/colors";
 
 type Phase = "pending" | "active" | "done" | "disabled";
@@ -89,12 +91,7 @@ export function ProjectionLoader({
               The projection is set not to run by itself. Run it when ready.
             </p>
             <div className="mt-1 flex items-center gap-3">
-              <button
-                onClick={onRunSimulation}
-                className="rounded bg-blue-600 px-4 py-1.5 text-sm font-medium text-white transition-colors hover:bg-blue-700"
-              >
-                Run the projection
-              </button>
+              <Button onClick={onRunSimulation}>Run the projection</Button>
             </div>
           </div>
         </div>
@@ -112,12 +109,9 @@ export function ProjectionLoader({
                 activeColor="text-purple-600"
               />
             ) : (
-              <button
-                onClick={onRunMonteCarlo}
-                className="text-xs font-medium text-purple-600 hover:text-purple-500"
-              >
+              <TextAction tone="link" onClick={onRunMonteCarlo}>
                 + Run the Simulation
-              </button>
+              </TextAction>
             )}
             {coastFireSimulationPhase !== "disabled" ? (
               <PhaseChip
@@ -126,12 +120,9 @@ export function ProjectionLoader({
                 activeColor={STATUS_COLORS.amber.text}
               />
             ) : (
-              <button
-                onClick={onRunCoastFireSimulation}
-                className={`text-xs font-medium hover:text-amber-700 ${STATUS_COLORS.amber.text}`}
-              >
+              <TextAction tone="link" onClick={onRunCoastFireSimulation}>
                 + Run the Coast FIRE Simulation
-              </button>
+              </TextAction>
             )}
           </div>
           <SettingsTip />

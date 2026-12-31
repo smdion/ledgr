@@ -1,6 +1,6 @@
 /** The paycheck calculator's input and result: pay periods, deductions,
  *  earnings, the withholding tables, the contribution accounts a check
- *  pays into, and the per-check, bonus and blended-year results. */
+ *  pays into, and the per-check and bonus results. */
 
 import type { SalaryDivisor, TaxTreatment } from "@/lib/config/enum-values";
 import type { FilingStatusKey } from "@/lib/config/filing-status";
@@ -28,22 +28,25 @@ export type EarningLine = {
   ficaTaxable: boolean;
 };
 
-export type TaxBracketInput = {
-  /** The table's status: the W-4 box for withholding, the return's for
-   *  the year's liability. */
-  filingStatus: FilingStatusKey;
-  w4Checkbox: boolean; // whether this bracket set is the 2(c) checked version
-  brackets: { min: number; max: number | null; rate: number }[];
-  standardDeduction: number;
-  /** Pub 15-T Worksheet 1A line 1g: subtracted from annualized wages before
-   *  the bracket lookup when the W-4 2(c) box is unchecked; 0 when checked.
-   *  Withholding only: calculateHouseholdTax doesn't use it. */
-  w4Adjustment: number;
+/** A year's Social Security and Medicare rates, wage base and withholding threshold. */
+export type PayrollTaxTerms = {
   socialSecurityWageBase: number;
   socialSecurityRate: number;
   medicareRate: number;
   medicareAdditionalRate: number;
   medicareAdditionalThreshold: number;
+};
+
+/** What a check's withholding reads. The year's tax reads `ReturnTaxTables` instead. */
+export type TaxBracketInput = PayrollTaxTerms & {
+  /** The table's status: the W-4 box. */
+  filingStatus: FilingStatusKey;
+  w4Checkbox: boolean; // whether this bracket set is the 2(c) checked version
+  brackets: { min: number; max: number | null; rate: number }[];
+  standardDeduction: number;
+  /** Pub 15-T Worksheet 1A line 1g: subtracted from annualized wages before
+   *  the bracket lookup when the W-4 2(c) box is unchecked; 0 when checked. */
+  w4Adjustment: number;
 };
 
 export type ContributionAccountInput = {
@@ -190,25 +193,6 @@ export type PaycheckResult = {
   warnings: string[];
 };
 
-/** The Year-end estimate: the job's checks this year, summed from the year schedule. */
-export type BlendedAnnualTotals = {
-  gross: number;
-  federalWithholding: number;
-  ficaSS: number;
-  ficaMedicare: number;
-  preTaxDeductions: number;
-  postTaxDeductions: number;
-  netPay: number;
-  /** The job's salary (one salary a year). */
-  blendedSalary: number;
-  /** The checks at that salary, for the panel's footnote. */
-  segments: {
-    salary: number;
-    periods: number;
-    effectiveDate: string | null;
-  }[];
-};
-
 /** The bonus terms computeBonusGross takes, in its own argument types. */
 export type BonusTerms = {
   bonusPercent: string | null;
@@ -217,12 +201,10 @@ export type BonusTerms = {
 };
 
 /** Each earner's paycheck input by person id (their first job today, `todaysJobs`, at all their pay), its
- *  limits' year (none: no growth) and its withholding tables' year (earlier while a year's tables
- *  aren't all stored; none: the limits'), and the children's birth years, which say how much of
- *  today's Step 3 a later year's checks still claim (`stillUnder17Share`; null: not entered). */
+ *  limits' year (none: no growth), and the children's birth years, which the year's child tax
+ *  credit reads (`childTaxCreditOf`; null: not entered, so none). */
 export type EarnerPaychecks = {
   childBirthYears: readonly number[] | null;
   taxYear?: number;
-  withholdingYear?: number;
   byPerson: Record<number, PaycheckInput>;
 };

@@ -13,7 +13,7 @@ import type {
 } from "@/lib/pure/engine/types";
 import { acct, household } from "../fixtures/two-person-household";
 
-const WORKING = { retirementYear: 2035, currentSalary: 100_000 };
+const WORKING = { withdrawalsStartYear: 2035, currentSalary: 100_000 };
 
 function portfolioBrokerage(balance: number, basis: number) {
   return {

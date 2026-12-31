@@ -71,7 +71,7 @@ export function buildHousehold(r: Shape): ProjectionInput {
       currentAge: r.annAge,
       birthYear: annBirth,
       perPersonBirthYears: r.twoPeople ? [annBirth, boBirth] : [annBirth],
-      retirementYear: year - 1,
+      withdrawalsStartYear: year - 1,
       projectionEndYear: year + 20,
       filingStatus: r.twoPeople ? "MFJ" : r.singleFiling,
       annualExpenses: r.expenses,

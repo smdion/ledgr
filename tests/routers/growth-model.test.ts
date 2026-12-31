@@ -19,7 +19,7 @@ const createTestCaller = createTestCallerFor({});
 const plan = {
   asOfDate: new Date("2026-06-01T12:00:00"),
   currentAge: 40,
-  retirementYear: 2046,
+  withdrawalsStartYear: 2046,
   projectionEndYear: 2056,
 };
 const INFLATION = 0.03;
@@ -282,9 +282,9 @@ describe("growth model", () => {
       { label: "Age 65", rate: expect.closeTo(0.0564079, 6) },
     ]);
     expect(planGrowth(m, plan, 0.05).rates).toEqual(rates);
-    for (const retirementYear of [2020, 2051])
+    for (const withdrawalsStartYear of [2020, 2051])
       expect(
-        planGrowth(m, { ...plan, retirementYear }, INFLATION).rates,
+        planGrowth(m, { ...plan, withdrawalsStartYear }, INFLATION).rates,
       ).toEqual(rates);
     // A year older: 7.9%.
     expect(

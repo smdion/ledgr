@@ -52,7 +52,6 @@ describe("per-owner RMDs through the engine", () => {
       0,
     );
     expect(first!.rmdOverrodeRouting).toBe(false);
-    expect(first!.rmdReassignedAmount ?? 0).toBe(0);
     expect(first!.rmdShortfallAmount).toBe(0);
     // The household total is what the need took, not need + RMD.
     expect(first!.totalTraditionalWithdrawal).toBe(first!.targetWithdrawal);
@@ -295,7 +294,6 @@ describe("enforceOwnerRmds", () => {
     );
     expect(result.totalTraditionalWithdrawal).toBe(40000);
     expect(result.rmdAdded).toBe(0);
-    expect(result.rmdReassignedAmount).toBe(22727.27);
     expect(slots.find((s) => s.category === "ira")?.traditionalWithdrawal).toBe(
       22727.27,
     );

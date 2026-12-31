@@ -70,10 +70,12 @@ function soFarOn(
     everyRow = rows,
     job = JOB,
     day = "2026-07-01",
+    hasEnded = false,
   }: {
     everyRow?: KnownYear["everyRow"];
     job?: typeof JOB;
     day?: string;
+    hasEnded?: boolean;
   } = {},
 ) {
   return yearSoFar(
@@ -83,6 +85,7 @@ function soFarOn(
     payCalendarDayOf(day),
     {
       accounts,
+      hasEnded,
       unlinked: new Map(),
       contributedThrough: new Map(),
       everyRow,
@@ -135,14 +138,15 @@ describe("yearSoFar", () => {
     expect(onceAYear).toBe(true);
   });
 
-  it("a once-a-year IRA brings nothing more once the year has ended", () => {
-    const { byRow } = soFarOn([ira()], new Map([[20, recorded(5_000)]]), {
-      day: "2026-12-31",
-    });
-    expect(byRow.get(2)).toMatchObject({
-      moneyIn: { contributions: 5_000 },
-      left: { contributions: 0 },
-    });
+  it("a once-a-year IRA still brings the rest on December 31, and nothing once the year has ended", () => {
+    const leftOn = (day: string, hasEnded: boolean) =>
+      soFarOn([ira()], new Map([[20, recorded(5_000)]]), {
+        day,
+        hasEnded,
+      }).byRow.get(2)!.left.contributions;
+    expect(leftOn("2026-12-30", false)).toBeCloseTo(1_000 / 6_000, 10);
+    expect(leftOn("2026-12-31", false)).toBeCloseTo(1_000 / 6_000, 10);
+    expect(leftOn("2026-12-31", true)).toBe(0);
   });
 
   it("a once-a-year HSA keeps its amount after the year when only the employer's estimate is in", () => {
@@ -155,7 +159,7 @@ describe("yearSoFar", () => {
     const onlyEstimated = new Map([
       [40, { money: employer, estimated: employer }],
     ]);
-    const yearEnd = { day: "2026-12-31" };
+    const yearEnd = { day: "2026-12-31", hasEnded: true };
     expect(soFarOn([hsa], onlyEstimated, yearEnd).byRow.get(4)).toMatchObject({
       moneyIn: { contributions: 0 },
       left: { contributions: 1 },

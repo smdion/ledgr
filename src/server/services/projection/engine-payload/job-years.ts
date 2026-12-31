@@ -8,9 +8,10 @@ import { jobOtherWages } from "@/lib/pure/household/job-other-wages";
 import { jobEarningLines } from "@/lib/pure/paycheck/paycheck-lines";
 import { salaryUnreadable } from "@/lib/db/stored-salary-entries";
 import { endedJobPay } from "@/lib/pure/paycheck/ended-job-pay";
+import type { JobForPaycheckInput } from "@/lib/pure/paycheck/paycheck-input";
 import type { PaycheckData } from "@/server/services/paycheck/paycheck-setup";
 import {
-  endedJobYear,
+  jobPayYear,
   unpricedJobNote,
   type EndedJobUnpriced,
 } from "@/server/services/paycheck/ended-job-year";
@@ -22,7 +23,9 @@ type Job = JobLike & { id: number; employerName: string };
  *  Salary Profile, and a note per ended or planned job with no entry there: the Projection counts
  *  its pay as $0. An unreadable entry has its own note (`unreadableSalaryNotes`). */
 export function payloadJobYears<
-  J extends Job & Parameters<typeof jobYears>[0][number],
+  J extends Job &
+    Parameters<typeof jobYears>[0][number] &
+    Pick<JobForPaycheckInput, "firstCheckEarlyYear">,
 >(
   planned: readonly J[],
   jobs: readonly J[],
@@ -44,8 +47,8 @@ export function payloadJobYears<
     const earnings = jobEarningLines(data.allEarnings, id, entry);
     return { salary, bonusGross, earnings, calendar: entry };
   };
-  // An ended job's year-0 wages: Paycheck's federal wages for it (`endedJobYear`, its pre-tax
-  // money taken off). One Paycheck can't price counts its pay before pre-tax money
+  // An ended job's year-0 wages: Paycheck's federal wages for its real year (`jobPayYear`, its
+  // pre-tax money taken off). One Paycheck can't price counts its pay before pre-tax money
   // (`endedJobPay`), named in a note with the reason (`unpricedWhy`).
   const { paycheckData } = data;
   const unpricedWhy = new Map<number, EndedJobUnpriced>();
@@ -58,11 +61,15 @@ export function payloadJobYears<
     );
     const priced =
       paycheckJob && person
-        ? endedJobYear(paycheckData, paycheckJob, person)
+        ? jobPayYear(paycheckData, paycheckJob, person, {
+            sandbox: false,
+            ended: true,
+          })
         : { unpriced: "no-job" as const };
     if (priced.unpriced === null) {
-      const { year, bonusUndated } = priced;
-      return { wages: year.federalWages, bonusUndated, grossOnly: false };
+      const { pay, bonusUndated } = priced;
+      const wages = pay.yearEnd.earnings.federalWages;
+      return { wages, bonusUndated, grossOnly: false };
     }
     unpricedWhy.set(job.id, priced.unpriced);
     const { startDate, endDate, firstCheckEarlyYear } = job;

@@ -67,7 +67,6 @@ const engineData = {
     planStart: { year: 2026, yearShareLeft: 1 },
     withdrawalStrategy: "fixed",
   },
-  irsGroupLimits: {},
   realDefaults: { annualByCategory: {}, employerMatchByCategory: {} },
   portfolioByTaxTypeByParentCat: {},
   decumulationExpenses: 40000,
@@ -83,7 +82,11 @@ vi.mock("@/lib/hooks/use-year-end-targeting", () => ({
 
 const milestoneInputsAre = (
   data: MockOutput<"milestones.computeInputs"> | undefined,
-) => setQuery("milestones.computeInputs", data);
+) =>
+  setQuery(
+    "milestones.computeInputs",
+    data && { asOf: { year: 2026, yearShareLeft: 0.5 }, ...data },
+  );
 /** The nest egg reading at 65 (2051): $500,000 at fixed returns, and once a run is cached
  *  (`ranAt`), its today's `range`. */
 const nestEggIs = (
@@ -140,6 +143,8 @@ vi.mock("@/lib/trpc", async () => ({
 
 import { RetirementCard } from "@/components/dashboard/retirement-card";
 
+const noContributions = { people: [], jointAccountTypes: [], spouses: [] };
+
 beforeEach(() => {
   resetTrpcMock();
   milestoneInputsAre(undefined);
@@ -151,7 +156,7 @@ beforeEach(() => {
     engineData as MockOutput<"projection.computeProjection">,
   );
   // The household's pay for the match switch's high-income default.
-  setQuery("contribution.computeSummary", { people: [] });
+  setQuery("contribution.computeSummary", noContributions);
 });
 
 describe("RetirementCard dashboard cache-peek features", () => {
@@ -319,6 +324,36 @@ describe("RetirementCard nest egg: simulated or baseline", () => {
   });
 });
 
+it("the room left counts the money in: $24,500 less $8,250, and none on a full limit", () => {
+  const card = (categoryKey: string, contributions: number, limit: number) => ({
+    categoryKey,
+    accountType: categoryKey,
+    parentCategory: "Retirement",
+    limit,
+    // Today's rate all year.
+    employeeContrib: 24_000,
+    limitMoney: { contributions, employerMatch: 0 },
+    payrollDeductedContrib: 24_000,
+    nonPayrollContrib: 0,
+    bonusContrib: 0,
+  });
+  const show = (accountTypes: ReturnType<typeof card>[]) => {
+    setQuery("contribution.computeSummary", {
+      ...noContributions,
+      people: [
+        { person: { id: 1, name: "Cara" }, salary: 120_000, accountTypes },
+      ],
+    });
+    return renderWithApp(<RetirementCard />, { role: "viewer" });
+  };
+  const roomRow = () => screen.queryByText(/^Tax-advantaged room/);
+  const { unmount } = show([card("401k", 8_250, 24_500)]);
+  expect(roomRow()?.parentElement).toHaveTextContent("$16,250.00");
+  unmount();
+  show([card("401k", 24_500, 24_500)]);
+  expect(roomRow()).toBeNull();
+});
+
 describe("RetirementCard scope", () => {
   it("counts Retirement accounts only, like the Retirement page", () => {
     nestEggIs();
@@ -450,6 +485,45 @@ describe("RetirementCard readiness follows the household's checkpoint table", ()
     otherLiabilities: 0,
   };
 
+  /** A full year at today's rate: `pay`, or no job today. */
+  const fullYearPays = (pay: number | null) => {
+    const inAView = {
+      retirementWithoutMatch: 0,
+      retirementWithMatch: 0,
+      portfolioWithoutMatch: 0,
+      portfolioWithMatch: 0,
+      compensation: pay ?? 0,
+    };
+    const views = { projected: inAView, blended: inAView, ytd: inAView };
+    const person = { id: 1, name: "Alex" };
+    setQuery(
+      "contribution.computeSummary",
+      (input: { isFullYear?: boolean }) => ({
+        ...noContributions,
+        people:
+          input.isFullYear && pay !== null
+            ? [
+                {
+                  person,
+                  totalCompensation: pay,
+                  result: {},
+                  accountTypes: [],
+                  totals: { views },
+                },
+              ]
+            : [],
+      }),
+    );
+  };
+  beforeEach(() => fullYearPays(200_000));
+
+  it("measures against a full year's pay, not what this year has paid", () => {
+    fullYearPays(100_000);
+    milestoneInputsAre({ checkpointSource: "moneyGuy", years: [now] });
+    renderWithApp(<RetirementCard />, { role: "viewer" });
+    expect(screen.getByText("6.0x")).toBeInTheDocument();
+  });
+
   it("uses Money Guy's liquid investments by default", () => {
     nestEggIs();
     coastFireReadingIs();
@@ -472,9 +546,10 @@ describe("RetirementCard readiness follows the household's checkpoint table", ()
   // 6.5× at 50, so 41 is 3 + 3.5 ÷ 10 = 3.35×, $368,500. At the primary person's 42 it would be
   // 3.7×, $407,000.
   it("sets the target at the household's average age, as Milestones does", () => {
+    fullYearPays(110_000);
     milestoneInputsAre({
       checkpointSource: "moneyGuy",
-      years: [{ ...now, age: 41, liquid: 268_500, grossIncome: 110_000 }],
+      years: [{ ...now, age: 41, liquid: 268_500 }],
     });
     renderWithApp(<RetirementCard />, { role: "viewer" });
     expect(
@@ -501,9 +576,10 @@ describe("RetirementCard readiness follows the household's checkpoint table", ()
         ],
       },
     } as MockOutput<"projection.computeProjection">);
+    fullYearPays(110_000);
     milestoneInputsAre({
       checkpointSource: "moneyGuy",
-      years: [{ ...now, age: 41, grossIncome: 110_000 }],
+      years: [{ ...now, age: 41 }],
     });
     renderWithApp(<RetirementCard />, { role: "viewer" });
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "51" } });
@@ -514,11 +590,9 @@ describe("RetirementCard readiness follows the household's checkpoint table", ()
     ).toBeInTheDocument();
   });
 
-  it("needs income when the year's isn't known", () => {
-    milestoneInputsAre({
-      checkpointSource: "moneyGuy",
-      years: [{ ...now, grossIncome: null, wealthScore: null }],
-    });
+  it("needs income with no job today, whatever an ended job paid this year", () => {
+    fullYearPays(null);
+    milestoneInputsAre({ checkpointSource: "moneyGuy", years: [now] });
     renderWithApp(<RetirementCard />, { role: "viewer" });
     expect(screen.getByText("Needs income")).toBeInTheDocument();
     expect(screen.queryByText(/pay · Money Guy/)).toBeNull();

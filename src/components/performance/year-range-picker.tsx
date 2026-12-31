@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createPortal } from "react-dom";
+import { Button } from "@/components/ui/button";
 import { Popover } from "@/components/ui/popover";
 
 export type YearRange = { start: number; end: number };
@@ -81,16 +82,17 @@ export function YearRangePicker({
 
   return (
     <>
-      <button
+      <Button
+        variant="secondary"
+        size="xs"
         onClick={(e) => {
           setAnchorRect(e.currentTarget.getBoundingClientRect());
           setOpen(!open);
         }}
-        className="text-label border-surface-strong bg-surface-elevated text-faint hover:text-primary hover:bg-surface-strong rounded border px-2.5 py-1 transition-colors"
         title="Choose the years to include"
       >
         {summaryLabel}
-      </button>
+      </Button>
 
       {open &&
         anchorRect &&
@@ -151,17 +153,18 @@ export function YearRangePicker({
                   ))}
                 </select>
               </div>
-              <button
+              <Button
+                size="sm"
                 onClick={() => {
                   const start = Math.min(customStart, customEnd);
                   const end = Math.max(customStart, customEnd);
                   onChange({ start, end });
                   setOpen(false);
                 }}
-                className="mt-1 w-full rounded bg-blue-600 px-2 py-1 text-center text-xs text-white transition-colors hover:bg-blue-700"
+                className="mt-1 w-full"
               >
                 Apply
-              </button>
+              </Button>
             </div>
           </Popover>,
           document.body,

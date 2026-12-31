@@ -87,7 +87,7 @@ function makeInput(overrides: {
           AS_OF.getFullYear() - (overrides.currentAge ?? 63),
         ]
       ).flatMap((birthYear, i) => onePerson(birthYear, i + 1)),
-      retirementYear:
+      withdrawalsStartYear:
         AS_OF.getFullYear() +
         (overrides.retirementAge ?? 63) -
         (overrides.currentAge ?? 63),

@@ -6,7 +6,6 @@ import {
   accountIdKeyOf,
   type IndKeyFn,
 } from "@/lib/pure/accounts/account-part";
-import { sumBy } from "../../../utils/math";
 import { credit, specKeyOf } from "./ledger";
 import { creditByWeight } from "./part-weights";
 
@@ -110,11 +109,6 @@ export function creditSpecParts(
     amount,
     into,
   );
-}
-
-/** The amount the maps hold for a spec's parts, together. */
-export function onSpecParts(map: Map<string, number>, parts: SpecParts) {
-  return sumBy(parts, (key) => map.get(key) ?? 0);
 }
 
 /** Each spec of a stretch is its own contribution account: two with one id

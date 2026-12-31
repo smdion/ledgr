@@ -20,7 +20,8 @@ import {
   seedRetirementProfilePerson,
 } from "./setup";
 import { eq, sql } from "drizzle-orm";
-import { buildLiabilityBracketInput } from "@/lib/pure/paycheck/liability-brackets";
+import { returnTaxTables } from "@/lib/pure/tax/return-tax-tables";
+import { shippedRateTable } from "../helpers/tax-data";
 import { buildBracketInput } from "@/lib/pure/paycheck/withholding";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
@@ -1030,7 +1031,6 @@ describe("contribution.accounts CRUD", () => {
       isActive: true,
       ownership: "individual",
       targetAnnual: "8000",
-      allocationPriority: 2,
       notes: "Full-field creation smoke test",
       isPayrollDeducted: true,
     });
@@ -1043,7 +1043,6 @@ describe("contribution.accounts CRUD", () => {
     expect(acct!.employerMaxMatchPct).toBe("0.05");
     expect(acct!.autoMaximize).toBe(true);
     expect(acct!.targetAnnual).toBe("8000");
-    expect(acct!.allocationPriority).toBe(2);
     expect(acct!.notes).toBe("Full-field creation smoke test");
     expect(acct!.isPayrollDeducted).toBe(true);
 
@@ -1066,7 +1065,6 @@ describe("contribution.accounts CRUD", () => {
       isActive: true,
       ownership: "individual",
       targetAnnual: "8000",
-      allocationPriority: 2,
       notes: "Full-field creation smoke test",
       isPayrollDeducted: true,
     });
@@ -1924,7 +1922,8 @@ describe("buildBracketInput — withholding vs tax-return standard deduction", (
       const withholding = buildBracketInput(standard, limits);
       expect(withholding.w4Adjustment).toBe(12900);
       expect(
-        buildLiabilityBracketInput(standard, limits).standardDeduction,
+        returnTaxTables(shippedRateTable("MFJ", 2025), "MFJ", limits)
+          .standardDeduction,
       ).toBe(31500);
     } finally {
       cleanup();

@@ -5,7 +5,9 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import { HelpTip } from "@/components/ui/help-tip";
+import { TextAction } from "@/components/ui/text-action";
 import { WITHDRAWAL_SPLITS_TIP } from "@/lib/config/display-labels/retirement-help";
 import { formatPercent } from "@/lib/utils/format";
 import { STATUS_COLORS, accountTextColor } from "@/lib/utils/colors";
@@ -83,8 +85,9 @@ export function WithdrawalSplitsEditor({
         )}
         {splitsDraft != null && isEditable && (
           <>
-            <button
+            <Button
               type="button"
+              size="xs"
               onClick={() => {
                 upsertSettings.mutate(
                   buildSettingsPatch(settings, {
@@ -93,31 +96,25 @@ export function WithdrawalSplitsEditor({
                 );
                 setSplitsDraft(null);
               }}
-              className="text-caption bg-accent/10 text-accent hover:bg-accent/20 rounded px-1.5 py-0.5"
             >
               Save splits
-            </button>
-            <button
-              type="button"
-              onClick={() => setSplitsDraft(null)}
-              className="text-caption text-faint hover:text-secondary underline"
-            >
+            </Button>
+            <TextAction tone="muted" onClick={() => setSplitsDraft(null)}>
               Cancel
-            </button>
+            </TextAction>
           </>
         )}
         {splitsDraft == null && settings.withdrawalSplits != null && (
-          <button
-            type="button"
+          <TextAction
+            tone="muted"
             onClick={() =>
               upsertSettings.mutate(
                 buildSettingsPatch(settings, { withdrawalSplits: null }),
               )
             }
-            className="text-caption text-faint hover:text-secondary underline"
           >
             Reset to default splits
-          </button>
+          </TextAction>
         )}
       </div>
     </div>

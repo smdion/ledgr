@@ -62,7 +62,7 @@ After-tax deductions
 $0.00
 Net pay
 $137,613.45
-26 of 26 checks
+26 checks at $200,000.00
 Bonus
 Bonus %
 15.0%
@@ -144,7 +144,7 @@ After-tax deductions
 $0.00
 Net pay
 $56,523.60
-24 of 24 checks
+24 checks at $70,000.00
 Bonus
 Bonus %
 0.0%

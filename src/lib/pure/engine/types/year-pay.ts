@@ -10,16 +10,16 @@ export type JobsPay = {
 };
 
 /** The run's yearly pay so far: each job's, in `ctx.jobs` order, and each earner's salary change,
- *  grown since it was set (by person id; null: the household's one salary). */
+ *  grown since it was set (by person id). */
 export type PayTrack = {
   byJob: readonly number[];
-  typed: ReadonlyMap<number | null, number>;
+  typed: ReadonlyMap<number, number>;
 };
 
 /** A year's pay. In year 0 it is the yearly rate of the months left in the plan. */
 export type YearPay = {
   salary: number;
-  /** Each one's own; empty with one salary for the household. */
+  /** Each earner's own. */
   byPerson: Map<number, number>;
   jobsPay: JobsPay;
   /** `jobsPay.total` less the people with no job held and no salary change this year: the pay the

@@ -22,7 +22,6 @@ export function yearInDollars(
     ...row,
     contribution: flow(row.contribution),
     employerMatch: flow(row.employerMatch),
-    overflow: flow(row.overflow),
     ramp: flow(row.ramp),
     growth: flow(row.growth),
     goalWithdrawals: row.goalWithdrawals.map(draw),
@@ -40,8 +39,6 @@ export function yearInDollars(
       growth: flow(ia.growth),
       intentionalContribution:
         ia.intentionalContribution && flow(ia.intentionalContribution),
-      overflowContribution:
-        ia.overflowContribution && flow(ia.overflowContribution),
     })),
   };
 }

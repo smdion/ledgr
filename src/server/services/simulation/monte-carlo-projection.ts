@@ -51,7 +51,7 @@ export async function computeMonteCarloProjection(
     snapshotId: input.snapshotId,
   });
   const saved =
-    payload?.growthModel ?? (await loadHouseholdAssumptions(ctx.db));
+    payload?.plan.growthModel ?? (await loadHouseholdAssumptions(ctx.db));
   const savedOverrides = {
     assetClassOverrides: saved.savedAssetOverrides,
     inflationOverrides: saved.savedInflationOverrides,
@@ -61,24 +61,18 @@ export async function computeMonteCarloProjection(
   if (!payload || payload.notConfigured)
     return { result: null, savedOverrides };
 
-  const {
-    settings,
-    age,
-    planWithdrawalsStartAge,
-    planEndAge,
-    totalCompensation,
-    accumulationExpenses,
-  } = payload;
+  const { household, plan, accounts } = payload;
+  const { age, planWithdrawalsStartAge, planEndAge } = household;
 
   // The full engine input, as getProjection builds it. Coast FIRE's chart reads
   // computeCoastFireSimulation's final probe, never this procedure.
   const engineInput = await prepareEngineInput(ctx, payload, input);
 
-  const retirementBuckets = payload.simpleTaxMode.retirementBuckets;
-  const run = simulationRun(data, payload, engineInput, input);
+  const { retirementBuckets, defaults } = accounts.simpleTaxMode;
+  const run = simulationRun(data, accounts, engineInput, input);
 
   // ----- The profile's glide path and growth (services/simulation/growth-model.ts) -----
-  const { growthModel: model } = payload;
+  const { growthModel: model } = plan;
   assertActiveAssetClasses(model.dbAssetClasses, input.assetClassOverrides);
 
   const mcAssetClasses = applyAssetClassOverrides(
@@ -138,22 +132,16 @@ export async function computeMonteCarloProjection(
         retirementBuckets.hsa +
         retirementBuckets.afterTax,
       annualContributions:
-        sumBy(
-          Object.values(payload.simpleTaxMode.defaults.baseYearContributions),
-          (v) => v,
-        ) +
-        sumBy(
-          Object.values(payload.simpleTaxMode.defaults.baseYearEmployerMatch),
-          (v) => v,
-        ),
-      annualExpenses: accumulationExpenses,
+        sumBy(Object.values(defaults.baseYearContributions), (v) => v) +
+        sumBy(Object.values(defaults.baseYearEmployerMatch), (v) => v),
+      annualExpenses: plan.accumulationExpenses,
       /** The Retirement budget for a year: the amount set, else its Budget Profile's total. */
-      retirementBudget: payload.decumulationExpenses,
+      retirementBudget: plan.decumulationExpenses,
       // The rates, as the engine runs them, that trials vary around (inflation risk is the spread).
       inflationRate: mcEngineInput.inflationRate,
       spendingRaiseRate: retirementSpendingGrowth(mcEngineInput),
       spendingRaiseSet: mcEngineInput.postRetirementRaise !== undefined,
-      salary: totalCompensation,
+      salary: household.totalCompensation,
       glidePathAges: mcGlidePath.map((gp) => gp.age),
       glidePath: mcGlidePath,
       preset: growthChoiceOf(model),
@@ -161,9 +149,9 @@ export async function computeMonteCarloProjection(
       presetDescription: glidePathDescription(growthChoiceOf(model)),
       inflationRisk: effectiveInflationRisk,
       gkAnchorRange: gkAnchorRangeOf(result?.percentileBands),
-      withdrawalStrategy: settings.withdrawalStrategy,
+      withdrawalStrategy: plan.settings.withdrawalStrategy,
       guardrails: gkBandOf(mcEngineInput.decumulationDefaults),
-      decumulationExpenseOverride: payload.retirementBudget.annualExpenses,
+      decumulationExpenseOverride: plan.retirementBudget.annualExpenses,
       accumulationExpenseOverride: profiles.accumulationExpenseOverride,
       taxMode: run.taxMode,
       ...growthToday(model, {

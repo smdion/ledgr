@@ -40,7 +40,7 @@ import type { computeWithdrawalEligibility } from "@/lib/pure/accounts/eligibili
 import type {
   growIrmaaBrackets,
   growLtcgBrackets,
-  growWithholdingBrackets,
+  growRateTable,
 } from "../bracket-growth";
 import type { socialSecurityForYear } from "../social-security-income";
 import type { IncomeBeside } from "../draw-cost";
@@ -134,9 +134,6 @@ export type ProjectionLoopState = {
   firstDecumulationYearStatedNeed: number | null;
 
   // Milestone tracking
-  firstOverflowYear: number | null;
-  firstOverflowAge: number | null;
-  firstOverflowAmount: number | null;
   retirementDepletionYear: number | null;
   retirementDepletionAge: number | null;
 
@@ -158,13 +155,11 @@ export type ProjectionContext = {
   lumpSumsByYear: LumpSumsByYear;
 
   // Validated rates
-  /** Null: pay follows `inflation`. */
-  salaryGrowthRate: number | null;
   validatedPostRetirementRaise: number | undefined;
   inflation: InflationPath;
 
   // Pre-built maps
-  salaryOverrideMap: Map<number, number>;
+  /** Each year's salary changes, by person id. */
   perPersonSalaryOverrides: Map<number, Map<number, number>>;
   budgetOverrideMap: Map<number, number>;
   returnRateMap: Map<number, number>;
@@ -182,7 +177,6 @@ export type ProjectionContext = {
   indParentCat: Map<string, string>;
   /** A person's name, for a warning: their Social Security entry's, else an account's owner's. */
   personNameOf: (personId: number) => string | undefined;
-  hasPerPersonSalary: boolean;
   /** The household's jobs, each paid in the months between its dates (`planJobsOf`). */
   jobs: readonly PlanJob[];
 
@@ -203,8 +197,6 @@ export type ProjectionContext = {
 
   // Constants
   ACCOUNT_CATEGORIES: AccountCategory[];
-  OVERFLOW_CATEGORY: AccountCategory;
-  TAX_ADVANTAGED: Set<AccountCategory>;
 };
 
 /** A year's phase. A decumulation year carries its Portfolio-parented balances, computed once
@@ -241,8 +233,7 @@ export type PreYearSetup = YearPhase & {
   /** The year's pay from the jobs held in it (`payInYear`), the base of its contribution, tax and
    *  cashflow math. In year 0 and a split retirement year, a yearly rate over its months. */
   effectiveSalary: number;
-  /** Per-person equivalent of effectiveSalary, only populated when
-   *  hasPerPersonSalary is true. */
+  /** Each earner's own part of `effectiveSalary`, by person id. */
   effectiveSalaryByPerson: Map<number, number>;
   /** The same jobs' pay today: what the year's pay has grown from. */
   jobsPay: JobsPay;
@@ -262,7 +253,7 @@ export type DecumulationSetup = Extract<
 
 /** The year's tax tables, each grown to the year (year-tax-tables.ts). */
 export type YearTaxTables = {
-  grownTaxBrackets: ReturnType<typeof growWithholdingBrackets> | undefined;
+  grownTaxBrackets: ReturnType<typeof growRateTable> | undefined;
   grownStandardDeduction: number | undefined;
   grownLtcgBrackets: ReturnType<typeof growLtcgBrackets>;
   grownIrmaaBracketsForCheck: ReturnType<typeof growIrmaaBrackets>;

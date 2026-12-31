@@ -12,6 +12,7 @@ import { resolveReturnRateForAge } from "../growth-application";
 import { scopedBalances } from "../balance-utils";
 import { yearPhase } from "./year-phase";
 import { payInYear } from "./at-work";
+import { hasSeveralEarners } from "./salary-by-person";
 import { projectPay } from "./year-salary";
 import { spendingSourceOf } from "./spending-source";
 import { sizeStrategyYear, strategyYearSpending } from "./strategy-year";
@@ -53,7 +54,6 @@ export function runPreYearSetup(
     sortedProfileSwitches,
     indAccounts,
     indKey,
-    hasPerPersonSalary,
     activeStrategy,
     activeStrategyParams,
   } = ctx;
@@ -103,8 +103,8 @@ export function runPreYearSetup(
   // A retired year has nobody left to be away.
   const away = paid ? pay.away : [];
   const nobodyAtWork = paid && pay.nobodyAtWork;
-  // Each per-person spec's salaryFraction follows the year's proportions.
-  if (paid && hasPerPersonSalary && effectiveSalary > 0)
+  // Each per-person spec's salaryFraction follows the year's proportions; a sole earner's stay.
+  if (paid && hasSeveralEarners(effectiveSalaryByPerson) && effectiveSalary > 0)
     for (const spec of state.contributionSpecs ?? [])
       if (spec.method === "percent_of_salary" && spec.personId != null)
         spec.salaryFraction =

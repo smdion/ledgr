@@ -41,6 +41,7 @@ import {
   SK_ACTIVE_SALARY_PROFILE_ID,
 } from "@/lib/constants/settings-keys";
 import { cents } from "../../../../fixtures/answer-key";
+import { putIn } from "../../../../pure/engine/answer-key-behaviors-helpers";
 import {
   createTestCallerFor,
   seedAppSetting,
@@ -72,8 +73,8 @@ async function projectFromPayload(appDb: Db, contributionProfileId: number) {
   return calculateProjection({
     ...payload.baseEngineInput,
     decumulationDefaults: buildDecumulationDefaults(
-      { ...payload.settings, fiRate: payload.fiRate },
-      payload.distributionTaxRates,
+      { ...payload.plan.settings, fiRate: payload.plan.fiRate },
+      payload.plan.distributionTaxRates,
     ),
     accumulationOverrides: [],
     decumulationOverrides: [],
@@ -394,15 +395,15 @@ describe("answer key: money over a limit stops at the limit", () => {
         (r) => r.year === year,
       )!;
       if (y.phase !== "accumulation") throw new Error(`${year} isn't working`);
-      return { saved: y.totalEmployee, overflow: y.overflowToBrokerage };
+      return { saved: y.totalEmployee };
     });
   }
   describe("engine/E8", () => {
     it("engine/E8 [ENG-12]: year 0 saves 24,500 in all", async () => {
-      cents(await e8Year(2026), { saved: 24_500, overflow: 0 });
+      cents(await e8Year(2026), { saved: 24_500 });
     });
     it("engine/E8b [ENG-12]: a later year saves its own year's limit", async () => {
-      cents(await e8Year(2027), { saved: 25_500, overflow: 0 });
+      cents(await e8Year(2027), { saved: 25_500 });
     });
   });
 });
@@ -496,15 +497,16 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
   });
 
   // The same job paid every other Thursday from 2027-01-14, with a 401(k)
-  // of 13,000 a year (500 a check): Jan 14, 28 … Jun 3, 17 are paid by
-  // June 30, 12 of the schedule's 26 checks, so 2027's 401(k) entry is
-  // 12/26 of its year, 13,000 × 12/26 = 6,000 in year-0 money.
-  it("payload/D3-work-checks [ENG-05] biweekly checks to 2027-06-30: 12 of 26, 6,000 of the 401(k)", async () => {
+  // of 13,000 a year. Its pay counts January–June, 6 of 12 months, and so
+  // do its contributions, whichever paydays fall by June 30
+  // (DECISIONS: "A part year counts in months"): 13,000 × 6/12 = 6,500
+  // saved in 2027, in year-0 money.
+  it("payload/D3-work-months [ENG-05] biweekly checks to 2027-06-30: 6 of 12 months, 6,500 of the 401(k)", async () => {
     await withCaller(freshDb, async ({ db, appDb }) => {
-      const { share, left } = await midYearRetirementPay(db, appDb, {
+      const { share, saves } = await midYearRetirementPay(db, appDb, {
         biweekly401k: 13_000,
       });
-      cents({ share, left }, { share: 12 / 26, left: 6_000 });
+      cents({ share, saves }, { share: 6 / 12, saves: 6_500 });
     });
   });
 
@@ -538,7 +540,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
 });
 
 /** engine/D3's household, run through the payload: 2027's pay, the work months the payload sends
- *  and, with a biweekly 401(k), its 2027 entry. */
+ *  and, with a biweekly 401(k), its share of 2027 and what 2027 saves. */
 async function midYearRetirementPay(
   db: SqliteDb,
   appDb: Db,
@@ -601,8 +603,8 @@ async function midYearRetirementPay(
   const y = calculateProjection({
     ...input,
     decumulationDefaults: buildDecumulationDefaults(
-      { ...payload.settings, fiRate: payload.fiRate },
-      payload.distributionTaxRates,
+      { ...payload.plan.settings, fiRate: payload.plan.fiRate },
+      payload.plan.distributionTaxRates,
     ),
     accumulationOverrides: [],
     decumulationOverrides: [],
@@ -615,7 +617,7 @@ async function midYearRetirementPay(
     workPay: "workPay" in y ? (y.workPay?.total ?? 0) : 0,
     workMonths: input.retirementYearWorkMonths?.[id] ?? 0,
     share: entry?.share ?? Number.NaN,
-    left: entry?.left ?? Number.NaN,
+    saves: (specs?.[0]?.baseAnnual ?? 0) * (entry?.share ?? Number.NaN),
   };
 }
 
@@ -910,7 +912,7 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
     expect(input.jobs.map((j) => [j.personId, j.otherWages])).toEqual([
       [id, 6_500],
     ]);
-    expect(input.currentSalary).toBe(100_000);
+    expect(input.salaryByPerson).toEqual({ [id]: 100_000 });
   });
 
   // A job with other pay and no salary: other pay is held as a share of salary, so it counts
@@ -1036,8 +1038,8 @@ describe("answer key: LM3Y, year 0 by the job's checks, through the payload", ()
       const y = calculateProjection({
         ...payload.baseEngineInput,
         decumulationDefaults: buildDecumulationDefaults(
-          { ...payload.settings, fiRate: payload.fiRate },
-          payload.distributionTaxRates,
+          { ...payload.plan.settings, fiRate: payload.plan.fiRate },
+          payload.plan.distributionTaxRates,
         ),
         accumulationOverrides: [],
         decumulationOverrides: [],
@@ -1127,8 +1129,8 @@ describe("answer key: LM3Y, a job ending in year 0 puts in its checks left", () 
       const y = calculateProjection({
         ...payload.baseEngineInput,
         decumulationDefaults: buildDecumulationDefaults(
-          { ...payload.settings, fiRate: payload.fiRate },
-          payload.distributionTaxRates,
+          { ...payload.plan.settings, fiRate: payload.plan.fiRate },
+          payload.plan.distributionTaxRates,
         ),
         accumulationOverrides: [],
         decumulationOverrides: [],
@@ -1156,9 +1158,6 @@ describe("answer key: LM3Y, a job ending in year 0 puts in its checks left", () 
   it("payload/LM3Y-job-ends-split [ENG-05] a split year 0: 3,000 + 1,200 put in, 1,500 matched", async () => {
     const y = await yearZeroOf("1961-08-15");
     if (y.phase !== "decumulation") throw new Error("year 0 is retired");
-    cents(y.workContributions ?? { employee: 0, employer: 0 }, {
-      employee: 4_200,
-      employer: 1_500,
-    });
+    cents(putIn(y), { employee: 4_200, employer: 1_500 });
   });
 });

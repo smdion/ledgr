@@ -14,7 +14,6 @@ import type {
   DecumulationSlot,
   ContributionSpec,
   ContributionSpecAccount,
-  AccumulationDefaults,
   DecumulationDefaults,
 } from "@/lib/pure/engine/types";
 import type { AccountCategory } from "@/lib/config/account-types";
@@ -23,8 +22,13 @@ import { buildCategoryRecord } from "@/lib/config/account-types";
 import { roundToCents } from "@/lib/utils/math";
 import { projectSpecAmount } from "@/lib/pure/engine/contribution-projection";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
-import { engineInput, withAccountId, type FixtureInput } from "./engine-input";
-import type { WithholdingBracket } from "@/lib/pure/engine/tax-estimation";
+import {
+  engineInput,
+  withAccountId,
+  type FixtureDefaults,
+  type FixtureInput,
+} from "./engine-input";
+import type { RateTableRow } from "@/lib/pure/tax/rate-tables";
 import { PUBLISHED_2025 } from "../../fixtures/irs-published/2025";
 
 // ---------------------------------------------------------------------------
@@ -64,17 +68,7 @@ export function makeAccumulationConfig(
   return {
     contributionRate: 0.25,
     contributionRateSet: true,
-    routingMode: "waterfall",
-    accountOrder: ["401k", "403b", "hsa", "ira", "brokerage"],
-    accountSplits: {
-      "401k": 0.4,
-      "403b": 0,
-      hsa: 0.15,
-      ira: 0.15,
-      brokerage: 0.3,
-    },
     taxSplits: { "401k": 0.5, ira: 1.0 },
-    taxTypeCaps: { traditional: null, roth: null },
     ...overrides,
   };
 }
@@ -128,7 +122,6 @@ export function makeAccumulationSlot(
     rothContrib: 0,
     traditionalContrib: 0,
     remainingSpace: 23500,
-    cappedByTaxType: false,
     ...overrides,
   };
 }
@@ -191,24 +184,23 @@ export function makeEmployerMatch(
 // stay as they are: every engine snapshot reads them. Published tables are
 // keyed in tests/fixtures/irs-published/.
 
-export const TEST_BRACKETS: WithholdingBracket[] = [
-  { threshold: 0, baseWithholding: 0, rate: 0 },
-  { threshold: 16550, baseWithholding: 0, rate: 0.1 },
-  { threshold: 33725, baseWithholding: 1717.5, rate: 0.12 },
-  { threshold: 96175, baseWithholding: 9211.5, rate: 0.22 },
-  { threshold: 201550, baseWithholding: 32394, rate: 0.24 },
-  { threshold: 383325, baseWithholding: 76020, rate: 0.32 },
-  { threshold: 457525, baseWithholding: 99764, rate: 0.35 },
-  { threshold: 719525, baseWithholding: 191464, rate: 0.37 },
+export const TEST_BRACKETS: RateTableRow[] = [
+  { threshold: 0, baseTax: 0, rate: 0 },
+  { threshold: 16550, baseTax: 0, rate: 0.1 },
+  { threshold: 33725, baseTax: 1717.5, rate: 0.12 },
+  { threshold: 96175, baseTax: 9211.5, rate: 0.22 },
+  { threshold: 201550, baseTax: 32394, rate: 0.24 },
+  { threshold: 383325, baseTax: 76020, rate: 0.32 },
+  { threshold: 457525, baseTax: 99764, rate: 0.35 },
+  { threshold: 719525, baseTax: 191464, rate: 0.37 },
 ];
 
 /** The 2025 rate schedule for married filing jointly (Rev. Proc. 2024-40
- *  § 2.01 Table 1) as `WithholdingBracket` rows. It has no 0% row, so the
- *  engine takes the whole standard deduction off before it. */
-export const MFJ_2025_SCHEDULE: WithholdingBracket[] =
+ *  § 2.01 Table 1). */
+export const MFJ_2025_SCHEDULE: RateTableRow[] =
   PUBLISHED_2025.rateSchedule.MFJ.value.map((row) => ({
     threshold: row.over,
-    baseWithholding: row.baseTax,
+    baseTax: row.baseTax,
     rate: row.rate,
   }));
 
@@ -217,12 +209,10 @@ export const MFJ_2025_SCHEDULE: WithholdingBracket[] =
 // ---------------------------------------------------------------------------
 
 export function makeAccumulationDefaults(
-  overrides: Partial<AccumulationDefaults> = {},
-): AccumulationDefaults {
+  overrides: Partial<FixtureDefaults> = {},
+): FixtureDefaults {
   return {
     contributionRate: 0.25,
-    routingMode: "waterfall",
-    accountOrder: ["401k", "403b", "hsa", "ira", "brokerage"],
     accountSplits: {
       "401k": 0.4,
       "403b": 0,
@@ -308,7 +298,6 @@ export function makeContributionSpec(
     salaryFraction: 1,
     baseAnnual: 16800,
     taxTreatment: "tax_free",
-    allocationPriority: 0,
     ...overrides,
   };
 }

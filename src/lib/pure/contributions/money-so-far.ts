@@ -42,6 +42,20 @@ export function soFarMarks(
   };
 }
 
+/** The marks of a total over these cards: "part" when any of them leaves money out. */
+export function marksOfTotal(
+  cards: readonly { soFar: SoFarMarks }[],
+): SoFarMarks {
+  const marks = cards.map((c) => c.soFar);
+  const all =
+    marks.length > 0 && marks.every(({ notRecorded }) => notRecorded === "all");
+  const some = marks.some(({ notRecorded }) => notRecorded !== "none");
+  return {
+    isEstimated: marks.some(({ isEstimated }) => isEstimated),
+    notRecorded: all ? "all" : some ? "part" : "none",
+  };
+}
+
 type RecordRow = { id: number; ownerPersonId: number | null };
 
 /**

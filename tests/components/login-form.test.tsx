@@ -247,6 +247,9 @@ describe("LoginForm (M18)", () => {
 
   describe("first run: no admin yet", () => {
     const fill = (password: string, confirm = password) => {
+      fireEvent.change(screen.getByLabelText("Setup code"), {
+        target: { value: "ABCD-2345-EFGH-6789" },
+      });
       fireEvent.change(screen.getByLabelText("Name"), {
         target: { value: "Robin" },
       });
@@ -298,6 +301,7 @@ describe("LoginForm (M18)", () => {
       });
       expect(mutationCalls(CREATE_ADMIN)).toEqual([
         {
+          setupCode: "ABCD-2345-EFGH-6789",
           name: "Robin",
           email: "robin@example.com",
           password: "First-admin-pass-1",

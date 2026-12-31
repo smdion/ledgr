@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { SimulationSettings } from "@/components/retirement-projection/projection-card/simulation-settings";
+import { UnreadableRunSettingsNote } from "@/components/retirement-projection/projection-card/trials-select";
 import type { ProjectionState } from "@/components/retirement-projection/projection-table-types";
 import { renderWithApp, type AppUser } from "../../helpers/render-with-app";
 
@@ -27,7 +28,7 @@ function renderWith(runSettings: Partial<ProjectionState["runSettings"]> = {}) {
 describe("SimulationSettings: Trials and Tax Mode, saved for the household", () => {
   beforeEach(() => {
     mutate.mockReset();
-    user = { role: "viewer", permissions: ["scenario"] };
+    user = { role: "admin" };
   });
 
   it("shows the saved pair and saves a pick, one field at a time", () => {
@@ -52,14 +53,14 @@ describe("SimulationSettings: Trials and Tax Mode, saved for the household", () 
     ]);
   });
 
-  it("a viewer without the Plan permission sees the values read-only", () => {
+  it("a viewer sees the values read-only", () => {
     user = { role: "viewer" };
     renderWith();
     const trials = screen.getByLabelText("Trials");
     expect(trials).toBeDisabled();
     expect(trials).toHaveAttribute(
       "title",
-      "Saved for the household. Changing it needs the Plan permission.",
+      "Saved for the household. Only an admin can change it.",
     );
     expect(screen.getByText("Simple").closest("button")).toBeDisabled();
     fireEvent.click(screen.getByText("Simple"));
@@ -67,7 +68,16 @@ describe("SimulationSettings: Trials and Tax Mode, saved for the household", () 
   });
 
   it("names a saved value this version can't read", () => {
-    renderWith({ unreadable: ["numTrials"] });
+    // Its own note, apart from the box, so it shows with Adjust closed.
+    render(
+      <UnreadableRunSettingsNote
+        runSettings={{
+          numTrials: 1000,
+          taxMode: "simple",
+          unreadable: ["numTrials"],
+        }}
+      />,
+    );
     expect(
       screen.getByText(
         "This version can't read the saved Trials, so every Simulation uses the default until you pick one.",

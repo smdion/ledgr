@@ -4,8 +4,14 @@
  * figures shaped as `calculatePaycheck` takes them, and a plain invented
  * job. Nothing here is an expected figure: the tests work those by hand.
  */
-import { taxDataLimitMap, taxDataWithholding } from "../../helpers/tax-data";
-import { toTaxableIncomeBrackets } from "@/lib/pure/tax/tax-brackets";
+import {
+  shippedLimits,
+  shippedRateTable,
+  taxDataLimitMap,
+  taxDataWithholding,
+} from "../../helpers/tax-data";
+import { returnTaxTables } from "@/lib/pure/tax/return-tax-tables";
+import type { ReturnTaxTables } from "@/lib/pure/tax/tax";
 import { payCalendarDayOf } from "@/lib/utils/date";
 import type {
   ContributionAccountInput,
@@ -80,15 +86,14 @@ export function withholdingInput(
   };
 }
 
-/** The Form 1040 rate schedule (the standard table shifted down by its
- *  first taxed threshold, spec BR-6) for the year's liability. */
-export function liabilityInput(status: FilingStatusKey): TaxBracketInput {
-  const w = withholdingInput(2026, status);
-  return {
-    ...w,
-    brackets: toTaxableIncomeBrackets(w.brackets),
-    w4Adjustment: 0,
-  };
+/** The 2026 tables the year's return reads: the status's rate table, standard
+ *  deduction and payroll tax terms. */
+export function liabilityInput(status: FilingStatusKey): ReturnTaxTables {
+  return returnTaxTables(
+    shippedRateTable(status),
+    status,
+    new Map(Object.entries(shippedLimits(2026))),
+  );
 }
 
 /** A 2026 job paying from Friday January 2 (26 biweekly paydays, the last

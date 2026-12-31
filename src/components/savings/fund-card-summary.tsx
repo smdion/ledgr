@@ -78,7 +78,8 @@ export function FundSummaryRow({
     <>
       {/* ── Compact summary row (always visible) ── */}
       <div
-        className="flex w-full cursor-pointer items-center gap-3 px-3 py-2.5 select-none"
+        // On a phone the figures take a second line, so the name has the first.
+        className="flex w-full cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2.5 select-none sm:flex-nowrap"
         onClick={() => setCollapsed(!collapsed)}
         role="button"
         tabIndex={0}
@@ -104,15 +105,17 @@ export function FundSummaryRow({
           {projection.name}
         </span>
 
+        <span aria-hidden="true" className="order-2 w-full sm:hidden" />
+
         {/* Status — fixed width column, colored text only */}
         <span
-          className={`text-label w-[110px] shrink-0 text-right font-medium ${status.color}`}
+          className={`text-label order-2 flex-1 font-medium sm:order-none sm:w-[110px] sm:flex-none sm:text-right ${status.color}`}
         >
           {status.label}
         </span>
 
         {/* Balance — fixed width column; e-fund shows still-needed instead of raw balance */}
-        <span className="text-primary w-[108px] shrink-0 text-right text-sm font-bold tabular-nums">
+        <span className="text-primary order-2 shrink-0 text-right text-sm font-bold tabular-nums sm:order-none sm:w-[108px]">
           {rawGoal.isEmergencyFund && efundResult
             ? efundNeededLabel(efundResult.neededAfterRepay)
             : formatCurrency(savingsGoal.current)}
@@ -120,7 +123,7 @@ export function FundSummaryRow({
 
         {/* Monthly — fixed width column, muted when $0 */}
         <span
-          className={`w-[80px] shrink-0 text-right text-xs font-semibold tabular-nums ${
+          className={`order-2 shrink-0 text-right text-xs font-semibold tabular-nums sm:order-none sm:w-[80px] ${
             projection.monthlyAllocation > 0 ? "text-green-600" : "text-muted"
           }`}
         >
@@ -128,7 +131,9 @@ export function FundSummaryRow({
         </span>
 
         {/* Menu — fixed-width slot so all rows have identical right padding */}
-        <div className="flex w-6 shrink-0 justify-center">{menuDropdown}</div>
+        <div className="order-1 flex w-6 shrink-0 justify-center sm:order-none">
+          {menuDropdown}
+        </div>
       </div>
     </>
   );

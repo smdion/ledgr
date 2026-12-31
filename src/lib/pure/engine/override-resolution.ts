@@ -21,7 +21,7 @@ import {
 } from "../../config/account-types";
 
 /**
- * Appends any engine category missing from `withdrawalOrder` (the schema allows partial arrays,
+ * Appends any category missing from `withdrawalOrder` (the schema allows partial arrays,
  * which would strand balances) in `getDefaultDecumulationOrder()` order. Only on this resolution
  * path: routing called directly with a partial order still draws only what's listed.
  */
@@ -41,11 +41,7 @@ function accumulationDefaultsFor(
   return {
     contributionRate: defaults.contributionRate,
     contributionRateSet: false,
-    routingMode: defaults.routingMode,
-    accountOrder: [...defaults.accountOrder],
-    accountSplits: { ...defaults.accountSplits },
     taxSplits: { ...defaults.taxSplits },
-    taxTypeCaps: { traditional: null, roth: null },
   };
 }
 
@@ -74,27 +70,11 @@ export function resolveAccumulationConfig(
       config.contributionRate = o.contributionRate;
       config.contributionRateSet = true;
     }
-    if (o.routingMode !== undefined) config.routingMode = o.routingMode;
-    if (o.accountOrder !== undefined) config.accountOrder = [...o.accountOrder];
-    if (o.accountSplits !== undefined) {
-      config.accountSplits = {
-        ...config.accountSplits,
-        ...o.accountSplits,
-      };
-    }
     if (o.taxSplits !== undefined) {
       config.taxSplits = {
         ...config.taxSplits,
         ...o.taxSplits,
       };
-    }
-    if (o.taxTypeCaps !== undefined) {
-      if ("traditional" in o.taxTypeCaps) {
-        config.taxTypeCaps.traditional = o.taxTypeCaps.traditional ?? null;
-      }
-      if ("roth" in o.taxTypeCaps) {
-        config.taxTypeCaps.roth = o.taxTypeCaps.roth ?? null;
-      }
     }
   }
 

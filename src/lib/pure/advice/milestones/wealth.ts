@@ -34,7 +34,8 @@ export function wealthFormula(
   now: MilestoneYear,
 ): MilestoneResult {
   const score = now.wealthScore;
-  if (score === null || !now.grossIncome || now.age <= 0) {
+  // Not `now.grossIncome`: the score averages the pay on record, which can hold without a job today.
+  if (score === null || now.age <= 0) {
     return result("wealthFormula", {
       status: "unknown",
       headline: "Needs income and birth dates",

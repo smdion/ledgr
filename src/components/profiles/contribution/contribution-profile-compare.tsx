@@ -105,7 +105,7 @@ export function ContributionProfileCompare() {
                 return (
                   <td
                     key={p.id}
-                    className={`px-3 py-1.5 text-right font-mono whitespace-nowrap ${
+                    className={`px-3 py-1.5 text-right whitespace-nowrap tabular-nums ${
                       hasValue && !isDisabled
                         ? "font-medium text-amber-600"
                         : "text-faint"

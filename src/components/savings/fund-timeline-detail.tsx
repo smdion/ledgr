@@ -3,6 +3,7 @@
 import React, { useId } from "react";
 import { Modal } from "@/components/ui/modal";
 import { IconButton } from "@/components/ui/button";
+import { TextAction } from "@/components/ui/text-action";
 import { formatCurrency, MONTH_NAMES_SHORT } from "@/lib/utils/format";
 import { gainLossTextColor } from "@/lib/utils/colors";
 import { GoalProjection } from "./types";
@@ -134,12 +135,9 @@ export function FundTimelineDetail({
                     {isOverride && " (this month)"}
                   </span>
                   {canEdit !== false && (
-                    <button
-                      onClick={() => onEditMonth(d)}
-                      className="text-caption text-blue-600 underline underline-offset-2 hover:text-blue-700"
-                    >
+                    <TextAction tone="link" onClick={() => onEditMonth(d)}>
                       Edit month
-                    </button>
+                    </TextAction>
                   )}
                 </div>
 

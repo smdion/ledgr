@@ -1,6 +1,5 @@
 /** Projection Health for a built run: the facts it judges and its callouts. The page's
  *  projection response and the projection health reading both read it. */
-import { buildAccumulationOrder } from "@/lib/pure/contributions/accumulation-order";
 import { growingPay } from "@/lib/pure/retirement/growing-pay";
 import { planHealthCallouts } from "@/lib/pure/retirement/plan-health-callouts";
 import { computeCurrentStockAllocationPercent } from "@/lib/pure/simulation/stock-share";
@@ -10,18 +9,17 @@ type Run = Awaited<ReturnType<typeof prepareProjectionRun>>;
 type Payload = NonNullable<Run["payload"]>;
 
 export function planHealthOf(data: Run["data"], payload: Payload) {
-  const { settings, growthModel, baseEngineInput } = payload;
+  const { household, plan, baseEngineInput } = payload;
   const facts = {
-    accumulationOrder: buildAccumulationOrder(payload.activeContribs),
-    currentAge: payload.age,
+    currentAge: household.age,
     currentStockAllocationPercent: computeCurrentStockAllocationPercent(
-      { mix: growthModel.mix, classBucketRows: data.classBucketRows },
-      payload.age,
+      { mix: plan.growthModel.mix, classBucketRows: data.classBucketRows },
+      household.age,
     ),
     growingPay: growingPay(
       baseEngineInput,
-      payload.salaryByPerson,
-      payload.perPersonSettings,
+      household.salaryByPerson,
+      household.perPersonSettings,
     ),
   };
   return {
@@ -29,7 +27,7 @@ export function planHealthOf(data: Run["data"], payload: Payload) {
     /** In the card's order. */
     callouts: planHealthCallouts({
       ...facts,
-      inflationRate: parseFloat(settings.annualInflation),
+      inflationRate: parseFloat(plan.settings.annualInflation),
     }),
   };
 }

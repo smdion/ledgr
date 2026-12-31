@@ -410,7 +410,11 @@ describe("projection router — computeSimulation", () => {
       const base = await run({});
       const response = await run({
         accumulationOverrides: [
-          { year: 2030, contributionRate: 0.2, notes: "Boost savings" },
+          {
+            year: 2030,
+            lumpSums: [{ amount: 50_000, targetAccount: "401k" }],
+            notes: "Bonus saved",
+          },
         ],
         decumulationOverrides: [
           { year: 2060, withdrawalRoutingMode: "waterfall" },

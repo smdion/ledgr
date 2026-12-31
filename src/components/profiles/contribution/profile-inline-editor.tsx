@@ -1,4 +1,5 @@
 import { FormError } from "@/components/ui/form-error";
+import { SectionHeading } from "@/components/ui/section-heading";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { FormField, FormInput } from "@/components/forms";
 import { InlineDeductions, renderInlineAccountRows } from "./inline-sections";
@@ -84,9 +85,9 @@ export function ProfileInlineEditor({
 
       {profile.accountDetails.length > 0 && (
         <div className="mb-5">
-          <h4 className="text-label text-muted mb-2 font-semibold tracking-wide uppercase">
+          <SectionHeading className="mb-2">
             Contribution Accounts
-          </h4>
+          </SectionHeading>
           <table className="w-full border-collapse text-xs">
             <thead>
               <tr className="border-strong border-b-2">

@@ -1,12 +1,23 @@
 /** The toolbar's Compute zone: what gets run. */
 import { ControlZone, ZoneSecondaryRow } from "@/components/ui/control-zone";
-import type { ProjectionState } from "../projection-table-types";
 import { coastFireScenario } from "@/lib/pure/retirement/coast-fire-headline";
+import type { ProjectionState } from "../projection-table-types";
 import { coastFireBaselineRetired } from "../simulation-line-view";
-import { ScenarioPills } from "./compute-zone";
+import { ScenarioPills, type StopSavingAnswers } from "./compute-zone";
 import { CoastFireCustomAge } from "./coast-fire-custom-age";
 import { PersonViewPills } from "./person-view-pills";
 import { SimulationSettings } from "./simulation-settings";
+
+export const stopSavingAnswers = (
+  state: Pick<
+    ProjectionState,
+    "coastFireQuery" | "coastFireSimulationQuery" | "ageLabel"
+  >,
+): StopSavingAnswers => ({
+  retired: coastFireBaselineRetired(state.coastFireQuery.data?.baselineAnswer),
+  ageLabel: state.ageLabel,
+  coastFireRun: coastFireScenario(state.coastFireSimulationQuery.data?.result),
+});
 
 export function ComputeControls({
   state,
@@ -19,22 +30,13 @@ export function ComputeControls({
   engineSettings: NonNullable<ProjectionState["engineSettings"]>;
   people: { id: number; name: string }[] | undefined;
 }) {
-  const {
-    projectionMode,
-    projectionView,
-    setProjectionView,
-    coastFireSimulationQuery,
-  } = state;
+  const { projectionMode, projectionView, setProjectionView } = state;
   const isSimulation = projectionMode === "monteCarlo";
   return (
     <ControlZone tone="compute" title="Compute" why="what gets run">
       <ScenarioPills
         coastFireAvailable={state.coastFireAge != null}
-        retired={coastFireBaselineRetired(
-          state.coastFireQuery.data?.baselineAnswer,
-        )}
-        ageLabel={state.ageLabel}
-        coastFireRun={coastFireScenario(coastFireSimulationQuery.data?.result)}
+        {...stopSavingAnswers(state)}
         projectionView={projectionView}
         setProjectionView={setProjectionView}
       />

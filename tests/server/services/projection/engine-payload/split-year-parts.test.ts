@@ -1,6 +1,6 @@
 /**
- * The split retirement year caps its rows' parts together, with or without a "Changes by year"
- * switch: a switch to the plan's own profile changes nothing there. Fictional household.
+ * In the split retirement year each row counts its own job's months, with or without a "Changes by
+ * year" switch: a switch to the plan's own profile changes nothing there. Fictional household.
  */
 import "../../../../routers/setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
@@ -27,9 +27,9 @@ const PLAN = {
   ssStartAge: 67,
 };
 
-// Sam and Alex, married filing jointly, each put $500 a month into an HSA on family coverage,
-// which shares one family limit. They retire in 2050: Sam on March 31, Alex on September 30.
-describe("the split retirement year's parts, capped together", () => {
+// Sam and Alex, married filing jointly, each put $500 a month into an HSA on family coverage.
+// They retire in 2050: Sam on March 31, Alex on September 30.
+describe("the split retirement year's parts", () => {
   const contexts: Awaited<ReturnType<typeof createTestCaller>>[] = [];
   beforeAll(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -124,23 +124,21 @@ describe("the split retirement year's parts, capped together", () => {
       .baseEngineInput;
   }
 
-  /** Each HSA's money in 2050, Sam's first: the part its split-year entry holds. */
+  /** Each HSA's part of 2050, Sam's first. */
   const in2050 = (plan: Awaited<ReturnType<typeof planOf>>) => {
     const step = (plan.profileSwitches ?? [])
       .filter((s) => s.year <= 2050)
       .at(-1);
     const specs = step?.contributionSpecs ?? plan.contributionSpecs!;
-    return specs.map((s) => s.partYear![2050]!.left);
+    return specs.map((s) => s.partYear![2050]);
   };
+  const PARTS = [{ share: 3 / 12 }, { share: 9 / 12 }];
 
-  // Whole years, $12,000 is over the family limit, and Sam's row takes its room first. Sam's 3
-  // checks and Alex's 9 are $1,500 and $4,500: $6,000 in all, under nine months of the limit and
-  // each one's catch-up ($8,062.50), so both hold.
-  it("holds Sam's 3 checks and Alex's 9, $1,500 and $4,500, without a switch", async () => {
-    expect(in2050(await planOf())).toEqual([1500, 4500]);
+  it("holds Sam's 3 months and Alex's 9, without a switch", async () => {
+    expect(in2050(await planOf())).toEqual(PARTS);
   });
 
   it("reads the same with a switch to the plan's own profile", async () => {
-    expect(in2050(await planOf(2030))).toEqual([1500, 4500]);
+    expect(in2050(await planOf(2030))).toEqual(PARTS);
   });
 });

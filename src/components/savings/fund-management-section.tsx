@@ -14,11 +14,16 @@ import type {
   NewFundForm,
   RawGoal,
 } from "./types";
-import type { PlannedTransaction } from "@/lib/pure/savings/savings-projection";
+import type {
+  PlannedTransaction,
+  PlannedTxId,
+} from "@/lib/pure/savings/savings-projection";
 import type { SavingsPool } from "@/lib/pure/savings/savings-capacity";
 import { poolShareText, type GoalUpdateMulti } from "./savings-pool-edit";
 import type { TargetMode } from "@/lib/config/enum-values";
+import { CARD_TITLE } from "@/components/ui/card-title";
 import type { PushPreviewItem } from "@/components/ui/push-preview-modal";
+import { TextAction } from "@/components/ui/text-action";
 import {
   syncedFund,
   syncedGoalTarget,
@@ -248,7 +253,7 @@ export function FundManagementSection({
     onSuccess: () => utils.savings.invalidate(),
   });
   const settleTx = useCallback(
-    (params: { plannedTxId: number; occurrenceMonth: string }) =>
+    (params: { plannedTxId: PlannedTxId; occurrenceMonth: string }) =>
       settleTxMut.mutate(params),
     [settleTxMut],
   );
@@ -445,17 +450,16 @@ export function FundManagementSection({
       {/* ── Fund Details ── */}
       <section className="space-y-4">
         <div className="flex items-center gap-3">
-          <h2 className="text-muted text-xs font-semibold tracking-wider uppercase">
-            Fund Details
-          </h2>
+          <h2 className={CARD_TITLE}>Fund Details</h2>
           <div className="border-subtle/50 flex-1 border-t" />
           {canEdit && (
-            <button
+            <TextAction
+              tone="link"
               onClick={() => _setShowNewFund(true)}
-              className="shrink-0 text-xs font-medium text-blue-600 hover:text-blue-700"
+              className="shrink-0"
             >
               + New Fund
-            </button>
+            </TextAction>
           )}
         </div>
 
@@ -464,7 +468,7 @@ export function FundManagementSection({
             efund={efund}
             budgetTierLabels={budgetTierLabels}
             efundTierIndex={efundTierIndex}
-            onTierChange={onEfundTierChange}
+            onTierChange={canEdit ? onEfundTierChange : undefined}
             reimbursements={reimbursementsData}
             onTargetMonthsChange={
               canEdit && efundGoal

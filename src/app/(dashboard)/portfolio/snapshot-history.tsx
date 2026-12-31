@@ -34,7 +34,7 @@ export type SnapshotTableProps = {
     >,
   ) => "none" | "ascending" | "descending";
   syncPending: ReturnType<typeof useSnapshotSyncPending>["pending"];
-  syncPendingSnapshot?: (snapshotId: number) => Promise<void>;
+  syncPendingSnapshot: (snapshotId: number) => Promise<void>;
   syncServiceLabel: string;
   toggleSnapshotEditLock: () => void;
   toggleSort: (

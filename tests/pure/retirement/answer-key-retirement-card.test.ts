@@ -7,8 +7,6 @@
  * $500 match). A second brokerage account is Portfolio money ($9,000), so the card leaves it out.
  *
  * - Own contributions: 20,000 + 6,000 + 3,000 + 4,000 = 33,000. Match: 5,000 + 500 = 5,500.
- * - Limits: 24,500 + 7,500 + 8,750 = 40,750. A brokerage account has no limit, so
- *   20,000 + 6,000 + 4,000 = 30,000 counts against them, and 10,750 of room is left.
  * - Retirement money today: 100,000 + 50,000 + 10,000 + 5,000 = 165,000.
  */
 import { describe, expect, it } from "vitest";
@@ -35,7 +33,6 @@ const firstYear = withSliceTotals({
 const alex: Parameters<typeof retirementFigures>[0] = {
   result: { projectionByYear: [firstYear], sustainableWithdrawal: 0 },
   settings: { retirementAge: 65, endAge: 90 },
-  irsGroupLimits: { "401k": 24_500, ira: 7_500, hsa: 8_750 },
   portfolioByTaxTypeByParentCat: {
     Retirement: {
       preTax: 100_000,
@@ -90,14 +87,13 @@ const at65: NestEggPoint = {
 };
 
 describe("retirementFigures", () => {
-  it("ret/CARD1 [HH-76]: contributions, limit room, money today and nest egg", () => {
+  it("ret/CARD1 [HH-76]: contributions, money today and nest egg", () => {
     const card = retirementFigures(alex, 40, at65);
     cents(
       {
         own: card.annualContributions,
         match: card.employerContributions,
         withMatch: card.totalWithMatch,
-        room: card.taxAdvSpace,
         today: card.portfolioTotal,
         nestEgg: card.nestEggDisplay.baseline,
         years: card.yearsToRetirement,
@@ -106,7 +102,6 @@ describe("retirementFigures", () => {
         own: 33_000,
         match: 5_500,
         withMatch: 38_500,
-        room: 10_750,
         today: 165_000,
         nestEgg: 900_000,
         years: 25,
@@ -128,13 +123,6 @@ describe("retirementFigures", () => {
     const card = retirementFigures({ ...alex, settings }, 40, at65);
     expect(card.yearsToRetirement).toBe(0);
     expect(card.nestEggAge).toBe(40);
-  });
-
-  it("over the limits: no room, never a negative one", () => {
-    const irsGroupLimits = { "401k": 24_500 };
-    expect(
-      retirementFigures({ ...alex, irsGroupLimits }, 40, at65).taxAdvSpace,
-    ).toBe(0);
   });
 
   it("with no projected year at the retirement age, shows today's money", () => {

@@ -24,7 +24,6 @@ export function ChoiceRowsEditor({
   choice,
   model,
   editable,
-  ratesEditable,
   pending,
   onCancel,
   onSaveCustom,
@@ -33,8 +32,6 @@ export function ChoiceRowsEditor({
   choice: EditedOnCard;
   model: ProfileGrowthModel;
   editable: boolean;
-  /** The typed rates are the whole household's, so they need an admin. */
-  ratesEditable: boolean;
   pending: boolean;
   onCancel?: () => void;
 }) {
@@ -58,7 +55,7 @@ export function ChoiceRowsEditor({
       ) : (
         <TypedRatesEditor
           rates={model.typedRates}
-          editable={ratesEditable}
+          editable={editable}
           pending={pending}
           onSave={onSaveRates}
           onCancel={onCancel}

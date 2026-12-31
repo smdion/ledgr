@@ -5,17 +5,14 @@ import {
 } from "@/lib/pure/retirement/plan-outcome";
 import React from "react";
 import { HelpTip } from "@/components/ui/help-tip";
+import { WarningBox } from "@/components/ui/warning-lines";
 import { METHODOLOGY_TIPS } from "@/lib/config/display-labels/projection-table-help";
 import {
   STATUS_COLORS,
   accountColor,
   taxTypeTextColor,
 } from "@/lib/utils/colors";
-import {
-  formatCurrency,
-  formatPercent,
-  maskAmountsInText,
-} from "@/lib/utils/format";
+import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import {
   type AccountCategory,
   getAccountTypeConfig,
@@ -78,7 +75,7 @@ export function ContributionMethodologySection({
         </button>
         {showModels && (
           <div className="grid grid-cols-1 gap-3 @4xl:grid-cols-2">
-            <ContributionsCard state={state} result={result} />
+            <ContributionsCard state={state} />
 
             {/* Methodology Links */}
             <div className="space-y-3">
@@ -88,10 +85,10 @@ export function ContributionMethodologySection({
                   <HelpTip text={METHODOLOGY_TIPS.accumulation} />
                 </h5>
                 <p className="text-muted mb-2">
-                  Routes contributions across 401k, IRA, HSA, and brokerage
-                  using waterfall, percentage, or per-account specs. Handles IRS
-                  limit growth, catch-up contributions (SECURE 2.0), employer
-                  matches, Roth/Traditional splits, and overflow to brokerage.
+                  Puts contributions into 401k, IRA, HSA, and brokerage accounts
+                  as you entered them. Handles IRS limit growth, catch-up
+                  contributions (SECURE 2.0), employer matches, and
+                  Roth/Traditional splits.
                 </p>
                 <button
                   type="button"
@@ -113,7 +110,7 @@ export function ContributionMethodologySection({
                   {routingMode === "bracket_filling"
                     ? "bracket filling (Traditional to bracket cap, then whichever of Roth or Brokerage is cheaper that year, HSA last)"
                     : routingMode === "waterfall"
-                      ? `waterfall (${waterfallOrder.map((c) => getAccountTypeConfig(c).displayLabel).join(" →")})`
+                      ? `waterfall (${waterfallOrder.map((c) => getAccountTypeConfig(c).displayLabel).join(" → ")})`
                       : "percentage split"}
                   . Enforces required withdrawals, optional Roth conversions, 8
                   dynamic spending strategies (Morningstar), and Medicare
@@ -151,32 +148,14 @@ export function ContributionMethodologySection({
         )}
       </div>
 
-      {/* Warnings */}
-      {result.warnings.length > 0 && (
-        <div className="space-y-1">
-          {result.warnings.map((w) => (
-            <div
-              key={w}
-              className={`rounded bg-amber-50 px-3 py-1.5 text-xs ${STATUS_COLORS.amber.text}`}
-            >
-              {maskAmountsInText(w)}
-            </div>
-          ))}
-        </div>
-      )}
+      <WarningBox warnings={result.warnings} className="mt-3" />
     </>
   );
 }
 
 /** "How contributions are projected": each contribution spec, then each
  *  active account no contribution pays, both under the person filter. */
-function ContributionsCard({
-  state,
-  result,
-}: {
-  state: ProjectionState;
-  result: NonNullable<ProjectionState["result"]>;
-}) {
+function ContributionsCard({ state }: { state: ProjectionState }) {
   const {
     personFilter,
     isPersonFiltered,
@@ -184,7 +163,6 @@ function ContributionsCard({
     realDefaults,
     contribSpecs: specs,
     accountsWithoutContributions: accounts,
-    deflate,
   } = state;
   if (!specs?.length && !accounts?.length) return null;
   return (
@@ -200,14 +178,14 @@ function ContributionsCard({
           }
         />
       </h5>
-      <table className="text-muted w-full">
+      <table className="text-muted w-full [&_td+td]:pl-3 [&_th+th]:pl-3">
         <thead>
           <tr className="text-caption text-faint uppercase">
             <th className="pb-1 text-left font-medium">Account</th>
             <th className="pb-1 text-left font-medium">Tax Type</th>
             <th className="pb-1 text-right font-medium">Amount</th>
             <th className="pb-1 text-right font-medium">Match</th>
-            <th className="pb-1 pl-2 text-left font-medium">Scaling</th>
+            <th className="pb-1 text-left font-medium">Scaling</th>
           </tr>
         </thead>
         <tbody>
@@ -240,7 +218,7 @@ function ContributionsCard({
                     <span className="text-faint">—</span>
                   )}
                 </td>
-                <td className="text-faint py-1 pl-2 whitespace-nowrap">
+                <td className="text-faint py-1 whitespace-nowrap">
                   {specScalingLabel(spec)}
                 </td>
               </tr>
@@ -270,18 +248,6 @@ function ContributionsCard({
         </tbody>
       </table>
       {realDefaults && renderMatchNote(realDefaults)}
-      {result.firstOverflowYear && (
-        <div
-          className={`mt-1.5 border-t border-blue-100 pt-1.5 font-medium ${STATUS_COLORS.amber.text}`}
-        >
-          Saving doesn&apos;t fit its own accounts from{" "}
-          {result.firstOverflowYear} —{" "}
-          {formatCurrency(
-            deflate(result.firstOverflowAmount ?? 0, result.firstOverflowYear),
-          )}
-          /yr overflows to brokerage
-        </div>
-      )}
     </div>
   );
 }
@@ -290,7 +256,7 @@ function ContributionsCard({
  *  and its name. */
 function AccountCell({ color, name }: { color: string; name: string }) {
   return (
-    <td className="py-1 pr-2">
+    <td className="py-1">
       <div className="flex items-center gap-1.5">
         <span className={`inline-block h-1.5 w-1.5 rounded-full ${color}`} />
         <span className="font-medium">{name}</span>

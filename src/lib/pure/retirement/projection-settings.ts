@@ -8,18 +8,11 @@ import {
   type WithdrawalStrategyType,
 } from "@/lib/config/withdrawal-strategies";
 
-/**
- * Baseline SS claiming age for the optimizer's ssStartAge lever: the earliest per-person
- * start age, since the household scalar `retirement_settings.ss_start_age` can be stale
- * for multi-person households (see build-engine-payload.ts); single-person uses the scalar.
- */
+/** Baseline claiming age for the optimizer's ssStartAge lever: the household's earliest. */
 export function resolveSsStartAgeBaseline(
-  perPersonSettings: ReadonlyArray<{ ssStartAge: number }> | undefined,
-  baseEngineInputSsStartAge: number,
+  perPersonSettings: ReadonlyArray<{ ssStartAge: number }>,
 ): number {
-  return perPersonSettings && perPersonSettings.length > 1
-    ? Math.min(...perPersonSettings.map((p) => p.ssStartAge))
-    : baseEngineInputSsStartAge;
+  return Math.min(...perPersonSettings.map((p) => p.ssStartAge));
 }
 
 /**

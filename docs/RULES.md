@@ -148,14 +148,14 @@ Clean, documented, shared code is the point of the project. These standards are 
 
 ## Security
 
-1. **Every write goes through a permission gate.** The gate on a button and the gate on its mutation are the same.
+1. **An admin edits, a viewer looks.** Every write asks for an admin, and so does the button that sends it.
    A read-only procedure never writes household data; it may fill the result cache. There are few exceptions. Any
-   signed-in visit can record a milestone the household has reached. Creating the first admin and applying a Plan do
-   their own check, and starting or leaving a demo needs only a session.
+   signed-in visit can record a milestone the household has reached. Creating the first admin does its own check,
+   and choosing a profile on a demo-only server needs none.
 2. **The pages that hold keys and connections open only for an admin.**
-3. **A demo-only server blocks every write path,** including the API routes that bypass the tRPC middleware. A demo
-   inside a household install never writes household data; its edits go to the demo's own schema.
-4. **The first admin is created once.** The gate that allows it can't reopen while someone can sign in.
+3. **A demo-only server blocks every write path,** including the API routes that bypass the tRPC middleware. A
+   household install never opens a demo.
+4. **The first admin is created once,** with the one-time setup code that only the server's log shows.
 5. **Nobody can lock every admin out.** The admin sign-in group has one save, and a person can change it only to
    a group they are in.
 6. **Only an admin exports or restores a backup,** and a restore never changes who can sign in.
@@ -189,11 +189,9 @@ Plain words, short sentences, active voice. Say what the user sees. Use the prod
 
 These rules state where Ledgr is going. The code doesn't follow them yet. Don't build on the old behaviour, and
 don't add to it. **Don't remove an old protection early either: it stays until its replacement lands.** That covers
-the lenient readers and converters, the backup rules for non-admins, and the first-admin gate. Each item leaves this
-list in the change that makes it true.
+the lenient readers and converters. Each item leaves this list in the change that makes it true.
 
-- **One calculation per figure** is broken in two places: income tax is reached three ways that agree;
-  Performance totals are stored and also rebuilt.
+- **One calculation per figure** is broken in one place: Performance totals are stored and also rebuilt.
 - **Coverage.** A home with no mortgage is not built. Code still exists for
   several "not covered" items, and some have no "not covered" line yet.
 - **Missing is missing.** Some totals and calculations still count a missing figure as $0. FALLBACKS.md lists them.
@@ -202,18 +200,11 @@ list in the change that makes it true.
   release.
 - **Store what was typed.** Performance keeps about 36 saved copies and totals. Home value is stored on a loan.
 - **Every profile is its own world.** Lump sums, routing and salary changes by year are still household-wide.
-- **The Projection.** One-person and two-person households use different input fields.
-- **Levers.** The working-year routing change is still on screen.
-- **Security.** There are nine permissions, not two roles. A non-admin can still export and restore; such a
-  restore keeps today's logins, access settings, chat settings and credentials, and keeps links only where they
-  name the same row. An admin's restore still replaces who can sign in. The one-time setup code isn't built, so
-  the first-admin gate and its latches are what protect a new install. Applying a Plan checks the permission for
-  every profile it changes; it becomes an admin's action. On Portfolio settings, only an admin changes a
-  contribution's match, auto-maximize and Roth route. A demo can still open inside a household install; a signed-in route answers 409 while one is
-  active, and a demo-only server on SQLite serves the one database it is given.
-- **Code standards.** "One config entry" for an account type isn't true: about twenty lists are built when the app
-  starts. Budget columns are known by position, and the active profile by a loose id. Some work that needs the
-  database still lives in router procedures.
+- **Security.** Demo copies that an older version made inside a household's PostgreSQL database stay there, unread,
+  until a migration or the bridge removes them. So do the group names older versions saved for each permission. A
+  demo-only server on SQLite serves the one database it is given.
+- **Code standards.** Budget columns are known by position, and the active profile by a loose id. Some work that
+  needs the database still lives in router procedures.
 - **Smaller known limits.** "Money left each month" misses a contribution paid from the bank with no budget line.
   A few reads have no full order, so the two databases can list rows differently. A mortgage payment counts from
   12:00 UTC on its day. A stored figure this version can't read, or a negative balance, counts as $0 with a note.

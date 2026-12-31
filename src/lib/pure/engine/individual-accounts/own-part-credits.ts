@@ -2,7 +2,6 @@
  *  the run's Retirement parts of its slice take it, by balance. */
 import {
   getAccountTypeConfig,
-  isOverflowTarget,
   isRetirementMoney,
 } from "../../../config/account-types";
 import { TAX_TREATMENT_TO_TAX_TYPE } from "../../../config/tax-treatment-buckets";
@@ -18,25 +17,17 @@ import { creditByWeight } from "./part-weights";
 type Ledger = Record<"indAccounts", readonly IndividualAccountInput[]> &
   Record<"indKey", IndKeyFn> &
   Record<"indBalance", Map<string, number>> &
-  Record<"indParentCat", Map<string, string>> &
-  Record<"overflow", number>;
+  Record<"indParentCat", Map<string, string>>;
 
-/** A slot's employee money by tax part; the overflow target's net of the
- *  year's overflow, which the overflow step routes. */
-function slotTaxParts(
-  slot: AccumulationSlot,
-  overflow: number,
-): [string, number][] {
+/** A slot's employee money by tax part. */
+function slotTaxParts(slot: AccumulationSlot): [string, number][] {
   const config = getAccountTypeConfig(slot.category);
   if (config.balanceStructure === "roth_traditional")
     return [
       [TAX_TREATMENT_TO_TAX_TYPE.pre_tax, slot.traditionalContrib],
       [TAX_TREATMENT_TO_TAX_TYPE.tax_free, slot.rothContrib],
     ];
-  const employee = isOverflowTarget(slot.category)
-    ? Math.max(0, roundToCents(slot.employeeContrib - overflow))
-    : slot.employeeContrib;
-  return [[config.taxBucketKey, employee]];
+  return [[config.taxBucketKey, slot.employeeContrib]];
 }
 
 /** A slot's employee money that no spec in its category claims, each tax
@@ -46,7 +37,7 @@ export function unclaimedSlot(
   slot: AccumulationSlot,
   contributions: Map<string, number>,
 ): void {
-  for (const [taxType, amount] of slotTaxParts(slot, ledger.overflow))
+  for (const [taxType, amount] of slotTaxParts(slot))
     unclaimedMoney(ledger, slot.category, taxType, amount, contributions);
 }
 

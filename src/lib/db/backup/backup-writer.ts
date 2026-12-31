@@ -18,6 +18,7 @@ import {
   validateColumns,
   execRaw,
 } from "../compat";
+import { lockHousehold } from "../household-lock";
 import { VERSION_TABLE_NAMES, VERSION_TABLES } from "./version-tables";
 import type { withInstallationRows } from "./installation-rows";
 
@@ -66,7 +67,7 @@ export type BackupData = {
   tables: Record<string, unknown[]>;
   // The dialect the export ran against; absent reads as this install's (withSourceDialect).
   sourceDialect?: "postgres" | "sqlite";
-  householdOnly?: true; // exported by someone who isn't an admin (householdOnlyTables)
+  householdOnly?: true; // an older backup a non-admin exported (withInstallationRows)
 };
 export type RawDb = Parameters<typeof withInstallationRows>[0];
 
@@ -89,6 +90,8 @@ export async function importBackupPg<N>(
     await client.query("SET session_replication_role = 'replica'");
 
     const tx = drizzle(client, { schema });
+    // Before the tables' locks, as every write transaction takes it first.
+    await lockHousehold(tx);
     await lockTablesForTruncate(tx, VERSION_TABLE_NAMES);
     const { backup, notes } = await prepare(tx);
     await truncateTables(tx, VERSION_TABLE_NAMES);

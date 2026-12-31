@@ -10,9 +10,9 @@ import type {
 /** Whether `year` runs as a working year: every year before the retirement year. The retirement
  *  year runs as one, year 0 included; its earners' work months in it are paid (UD-02). */
 export const isWorkingYear = (
-  input: Pick<ProjectionInput, "retirementYear">,
+  input: Pick<ProjectionInput, "withdrawalsStartYear">,
   year: number,
-) => year < input.retirementYear;
+) => year < input.withdrawalsStartYear;
 
 /** This year's phase (`isWorkingYear`). A retirement year carries its Portfolio-parented balances. */
 export function yearPhase(

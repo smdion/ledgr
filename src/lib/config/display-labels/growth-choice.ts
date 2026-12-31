@@ -23,6 +23,25 @@ export const growthRateText = (
   return `${holds ? `${from} every year` : `${from} in ${first.year}, ${formatPercent(last.rate, 1)} by ${last.year}`}, inflation included`;
 };
 
+/** The rates of the years in retirement, on the Growth rate panel and in the chat (fractions,
+ *  inflation included): one figure when it holds, both when it changes once, and the first and
+ *  last when it moves with age. Null with no rate. */
+export const retirementRatesText = (
+  rates: readonly { fromAge: number; rate: number }[],
+): string | null => {
+  const shown = rates
+    .map(({ fromAge, rate }) => ({ fromAge, rate: formatPercent(rate, 1) }))
+    // A change too small to show isn't one.
+    .filter((r, i, all) => r.rate !== all[i - 1]?.rate);
+  const [first] = shown;
+  const last = shown.at(-1);
+  if (!first || !last) return null;
+  if (shown.length === 1) return first.rate;
+  return shown.length === 2
+    ? `${first.rate}, then ${last.rate} from ${last.fromAge}`
+    : `${first.rate} at ${first.fromAge}, ${last.rate} by ${last.fromAge}`;
+};
+
 /** A profile's growth choice by name while the household hasn't made it. */
 export const NO_GROWTH_CHOICE_LABEL = "Not chosen yet";
 

@@ -18,7 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import {
   getDefaultDecumulationOrder,
-  isOverflowTarget,
+  isTaxableCategory,
 } from "@/lib/config/account-types";
 import { WITHDRAWAL_ROUTING_MODE_LABELS } from "@/lib/config/withdrawal-routing";
 
@@ -31,12 +31,12 @@ type Selection = Partial<
 
 // Orders are read from config when called. The default decumulation order
 // is already pre-tax-first ("traditional first"); "brokerage first" hoists
-// the overflow/taxable bucket to the front.
+// the taxable accounts to the front.
 function presetStrategies(): RouterInputs["projection"]["computeWithdrawalStrategyComparison"]["strategies"] {
   const tradFirst = getDefaultDecumulationOrder();
   const brokerageFirst = [
-    ...tradFirst.filter((c) => isOverflowTarget(c)),
-    ...tradFirst.filter((c) => !isOverflowTarget(c)),
+    ...tradFirst.filter((c) => isTaxableCategory(c)),
+    ...tradFirst.filter((c) => !isTaxableCategory(c)),
   ];
   return [
     { label: "Traditional first", mode: "waterfall", order: tradFirst },

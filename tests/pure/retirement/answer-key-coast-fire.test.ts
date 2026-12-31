@@ -83,7 +83,7 @@ function household(): ProjectionInput {
       decumulationOverrides: [],
       currentAge: 40,
       people: onePerson(2026 - 40),
-      retirementYear: 2051,
+      withdrawalsStartYear: 2051,
       projectionEndYear: 2081,
       currentSalary: 100_000,
       salaryGrowthRate: 0,

@@ -34,7 +34,11 @@ import type {
   ProjectionInput,
 } from "@/lib/pure/engine/types";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
-import { readTaxData, shippedTaxTables } from "../../helpers/tax-data";
+import {
+  readTaxData,
+  shippedRateTable,
+  shippedTaxTables,
+} from "../../helpers/tax-data";
 import { makeAccumulationDefaults } from "../../pure/fixtures/engine-fixtures";
 import {
   withAccountId,
@@ -198,8 +202,6 @@ function taxRates(
 ) {
   const d = readTaxData().years[String(YEAR)]!;
   const tables = shippedTaxTables(YEAR);
-  const bracketData = d.withholding.tables[h.filingStatus]?.standard;
-  if (!bracketData) throw new Error(`no ${YEAR} ${h.filingStatus} table`);
   const rates = buildDistributionTaxRates({
     settings: {
       distributionTaxRateTraditional: "0",
@@ -212,11 +214,7 @@ function taxRates(
     },
     filingStatus: h.filingStatus,
     limitsMap: limits,
-    bracketData: bracketData as {
-      threshold: number;
-      baseWithholding: number;
-      rate: number;
-    }[],
+    bracketData: shippedRateTable(h.filingStatus, YEAR),
     ltcgBracketData: tables.ltcgBrackets as never,
     irmaaBracketData: tables.irmaaBrackets as never,
     latestTaxYear: YEAR,
@@ -246,12 +244,11 @@ export function ledgerInput(
   const person = (id: string) => people.find((p) => p.id === id)!;
   const account = (id: string) => accounts.find((a) => a.id === id)!;
   const earners = people.filter((p) => p.jobs.length > 0);
-  const multi = earners.length > 1;
   const lastJobYear = (p: LedgerPerson) => yearOf(p.jobs.at(-1)!.end);
   const salaryOf = (p: LedgerPerson) =>
     p.jobs.reduce((s, j) => s + j.salary, 0);
   const totalPay = people.reduce((s, p) => s + salaryOf(p), 0);
-  const retirementYear = earners.length
+  const withdrawalsStartYear = earners.length
     ? Math.max(...earners.map((p) => lastJobYear(p) + 1))
     : YEAR;
 
@@ -312,8 +309,6 @@ export function ledgerInput(
       contributionAccountId: i + 1,
       // The ledger names each contribution's account: it pays that one.
       account: heldIn(a),
-      targetAnnual: null,
-      allocationPriority: 0,
       parentCategory: a.parent,
       ownership: "individual",
       retirementBehavior: "stops_at_owner_retirement",
@@ -357,8 +352,8 @@ export function ledgerInput(
         : {}),
     } as IndividualAccountInput;
   });
-  // Production adds a projected-only Retirement brokerage for overflow and
-  // reinvested RMDs when the plan holds none.
+  // Production adds a projected-only Retirement brokerage for reinvested RMDs
+  // when the plan holds none.
   if (!accounts.some((a) => a.tax === "brokerage" && a.parent === "Retirement"))
     individualAccounts.push({
       name: "projection-brokerage",
@@ -417,17 +412,10 @@ export function ledgerInput(
     for (const c of cats) if (!order.includes(c)) order.push(c);
   const splits = zero();
   splits[order[0] ?? "brokerage"] = 1;
-  const totalSaving = Object.values(contribByCat).reduce((a, b) => a + b, 0);
 
   const input = engineInput<FixtureInput>({
     accumulationDefaults: makeAccumulationDefaults({
       contributionRate: totalPay > 0 ? retirementSaving / totalPay : 0,
-      accountSplits: Object.fromEntries(
-        cats.map((c) => [
-          c,
-          totalSaving > 0 ? contribByCat[c] / totalSaving : 0,
-        ]),
-      ) as Record<AccountCategory, number>,
       taxSplits: Object.fromEntries(
         (["401k", "403b", "ira"] as const).map((c) => {
           const rows = specs.filter((s) => s.category === c);
@@ -475,33 +463,25 @@ export function ledgerInput(
       birthMonth: calendarMonth(p.birthDate),
       medicarePartD: true,
     })),
-    retirementYear,
-    retirementYearByPerson: multi
-      ? Object.fromEntries(
-          earners.map((p) => [PERSON_ID[p.id], lastJobYear(p) + 1]),
-        )
-      : undefined,
+    withdrawalsStartYear,
+    retirementYearByPerson: Object.fromEntries(
+      earners.map((p) => [PERSON_ID[p.id], lastJobYear(p) + 1]),
+    ),
     budgetContributionLines: 0,
     projectionEndYear: h.endYear,
-    currentSalary: totalPay,
-    salaryPersonId: multi || !earners[0] ? undefined : PERSON_ID[earners[0].id],
-    salaryGrowthRate: earners.length
-      ? Number(earners[0]!.jobs[0]!.salaryGrowth)
-      : 0,
-    salaryGrowthRateByPerson: multi
+    salaryByPerson: earners.length
+      ? Object.fromEntries(earners.map((p) => [PERSON_ID[p.id], salaryOf(p)]))
+      : { [PERSON_ID[primary.id]!]: 0 },
+    salaryGrowthRateByPerson: earners.length
       ? Object.fromEntries(
           earners.map((p) => [
             PERSON_ID[p.id],
             Number(p.jobs[0]!.salaryGrowth),
           ]),
         )
-      : undefined,
+      : { [PERSON_ID[primary.id]!]: 0 },
     salaryCap: null,
-    salaryOverrides: [],
-    salaryByPerson: multi
-      ? Object.fromEntries(earners.map((p) => [PERSON_ID[p.id], salaryOf(p)]))
-      : undefined,
-    perPersonSalaryOverrides: multi ? [] : undefined,
+    perPersonSalaryOverrides: [],
     jobs: planJobs(
       Object.fromEntries(
         earners.map((p) => [
@@ -520,13 +500,6 @@ export function ledgerInput(
         id: PERSON_ID[p.id]!,
         birthYear: yearOf(p.birthDate),
       })),
-      accounts: specs
-        .filter((s) => s.category !== "brokerage")
-        .map((s) => ({
-          personId: s.personId!,
-          accountType: s.category,
-          hsaCoverageType: s.hsaCoverageType ?? null,
-        })),
     },
     limitGrowthRate: Number(h.limitGrowth),
     employerMatchRateByCategory: Object.fromEntries(

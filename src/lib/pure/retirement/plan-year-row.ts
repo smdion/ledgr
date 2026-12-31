@@ -1,7 +1,7 @@
 /** One Projection year as the chat's `plan_years` table lists it. */
 import type { EngineYearProjection } from "@/lib/pure/engine/types";
 import { rowTotal } from "./row-total";
-import { strategySpending } from "./strategy-spending";
+import { spendingAgainstBudget } from "./strategy-spending";
 
 /** `row`'s flows through `flow` and its balances through `end`, which put the year's prices and
  *  its end's into today's dollars. What applies only to a retired year, or only to a working
@@ -22,7 +22,9 @@ export function planYearRow(
     pay: working
       ? flow(working.projectedSalary)
       : only(retired?.workPay?.total),
-    spending: flow(retired ? strategySpending(retired) : row.projectedExpenses),
+    spending: flow(
+      retired ? spendingAgainstBudget(retired).spending : row.projectedExpenses,
+    ),
     own_contributions: working ? flow(working.totalEmployee) : null,
     employer_contributions: working ? flow(working.totalEmployer) : null,
     withdrawals: only(retired?.totalWithdrawal),

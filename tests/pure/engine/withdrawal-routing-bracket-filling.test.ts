@@ -298,7 +298,7 @@ describe("routeWithdrawalsBracketFilling", () => {
     );
   });
 
-  it("regression guard: reverting to categoriesWithTaxPreference() would make the reordered case draw from 401k anyway", () => {
+  it("regression guard: following categoriesWithTaxPreference()'s own order would make the reordered case draw from 401k anyway", () => {
     // Same setup as above, but asserting the specific behavior the OLD
     // (buggy) code produced, so this test file would fail loudly if
     // Phase 1's ordering source were ever reverted.
@@ -554,7 +554,7 @@ describe("routeWithdrawalsBracketFilling", () => {
         ltcgBrackets: shippedTaxTables().ltcgBrackets,
         rothBracketTarget: 0.32,
         conversionTarget,
-        conversionsEnabled: true,
+        conversion: { source: 1_000_000 },
         taxableSS: 40000,
         filingStatus: "MFJ",
         ranking: allGrowthRanking(balances),
@@ -588,7 +588,7 @@ describe("routeWithdrawalsBracketFilling", () => {
       taxBrackets: TEST_BRACKETS,
       ltcgBrackets: shippedTaxTables().ltcgBrackets,
       rothBracketTarget: 0.32,
-      conversionsEnabled: true,
+      conversion: { source: 1_000_000 },
       taxableSS: 40000,
       filingStatus: "MFJ" as const,
       ranking: allGrowthRanking(balances),

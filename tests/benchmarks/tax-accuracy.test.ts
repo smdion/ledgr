@@ -4,67 +4,30 @@
  * Validates tax calculations against IRS 2025/2026 published tables.
  * Tests bracket math, FICA, standard deduction, and effective rates.
  */
-import { taxDataWithholding } from "../helpers/tax-data";
 import { describe, it, expect } from "vitest";
 import { taxForOnePerson } from "../pure/tax/tax-helpers";
-import { toTaxableIncomeBrackets } from "@/lib/pure/tax/tax-brackets";
-import type { TaxBracketInput } from "@/lib/pure/paycheck/paycheck.types";
+import type { ReturnTaxTables } from "@/lib/pure/tax/tax";
 
 // 2025 MFJ brackets (standard, no W-4 2(c) checkbox)
 // Source: IRS Rev. Proc. 2024-40 brackets; standard deduction as amended by
 // OBBBA §70102 ($31,500 MFJ for 2025).
-const MFJ_2025_BRACKETS: TaxBracketInput = {
-  filingStatus: "MFJ",
-  w4Checkbox: false,
+const MFJ_2025_BRACKETS: ReturnTaxTables = {
   brackets: [
-    { min: 0, max: 23850, rate: 0.1 },
-    { min: 23850, max: 96950, rate: 0.12 },
-    { min: 96950, max: 206700, rate: 0.22 },
-    { min: 206700, max: 394600, rate: 0.24 },
-    { min: 394600, max: 501050, rate: 0.32 },
-    { min: 501050, max: 751600, rate: 0.35 },
-    { min: 751600, max: null, rate: 0.37 },
+    { threshold: 0, baseTax: 0, rate: 0.1 },
+    { threshold: 23850, baseTax: 2385, rate: 0.12 },
+    { threshold: 96950, baseTax: 11157, rate: 0.22 },
+    { threshold: 206700, baseTax: 35302, rate: 0.24 },
+    { threshold: 394600, baseTax: 80398, rate: 0.32 },
+    { threshold: 501050, baseTax: 114462, rate: 0.35 },
+    { threshold: 751600, baseTax: 202154.5, rate: 0.37 },
   ],
   standardDeduction: 31500,
-  w4Adjustment: 0, // unused by calculateTax; brackets here are already real-1040-shaped
   socialSecurityWageBase: 176100,
   socialSecurityRate: 0.062,
   medicareRate: 0.0145,
   medicareAdditionalRate: 0.009,
   medicareAdditionalThreshold: 200000,
 };
-
-describe("toTaxableIncomeBrackets — Pub 15-T -> real 1040 derivation (R57)", () => {
-  // Parses the live seed file directly so this test breaks if the seed data
-  // and the hand-written IRS-sourced MFJ_2025_BRACKETS fixture above ever
-  // disagree — the whole point of this derivation is that calculateTax's
-  // production input (via buildLiabilityBracketInput) matches this spec.
-  it("derives the real 2026 MFJ taxable-income brackets from the seed's Pub 15-T row", () => {
-    const row = taxDataWithholding().find(
-      (r) => r.taxYear === 2026 && r.filingStatus === "MFJ" && !r.w4Checkbox,
-    );
-    expect(row).toBeDefined();
-    const raw: { rate: number; threshold: number }[] = row!.brackets;
-    const withholdingBrackets = raw.map((b, i, arr) => ({
-      min: b.threshold,
-      max: i < arr.length - 1 ? arr[i + 1]!.threshold : null,
-      rate: b.rate,
-    }));
-
-    const derived = toTaxableIncomeBrackets(withholdingBrackets);
-
-    // Real IRS Rev. Proc. 2025-32 MFJ 2026 taxable-income boundaries.
-    expect(derived).toEqual([
-      { min: 0, max: 24800, rate: 0.1 },
-      { min: 24800, max: 100800, rate: 0.12 },
-      { min: 100800, max: 211400, rate: 0.22 },
-      { min: 211400, max: 403550, rate: 0.24 },
-      { min: 403550, max: 512450, rate: 0.32 },
-      { min: 512450, max: 768700, rate: 0.35 },
-      { min: 768700, max: null, rate: 0.37 },
-    ]);
-  });
-});
 
 describe("Tax accuracy — IRS published tables", () => {
   describe("Federal income tax bracket math", () => {

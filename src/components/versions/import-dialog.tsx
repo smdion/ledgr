@@ -5,6 +5,7 @@
 import { useId } from "react";
 import { ReplacesNote } from "@/components/versions/replaces-note";
 import { DataLossWarning } from "@/components/versions/restore-notices";
+import { Button } from "@/components/ui/button";
 import { Modal, ModalCancel } from "@/components/ui/modal";
 
 type ImportDialogProps = {
@@ -80,17 +81,15 @@ export function ImportDialog({
       )}
 
       <div className="border-subtle flex gap-2 border-t pt-3">
-        <button
+        <Button
+          variant="danger"
           onClick={handleImport}
           disabled={importConfirmText !== "IMPORT" || importLoading}
-          className="rounded bg-amber-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-700 disabled:opacity-50"
         >
           {importLoading ? "Importing..." : "Import"}
-        </button>
+        </Button>
         <ModalCancel>
-          <button className="text-muted bg-surface-elevated hover:bg-surface-strong rounded px-3 py-1.5 text-xs font-medium">
-            Cancel
-          </button>
+          <Button variant="secondary">Cancel</Button>
         </ModalCancel>
       </div>
     </Modal>

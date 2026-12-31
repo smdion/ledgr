@@ -24,6 +24,9 @@ import {
   categoriesWithIrsLimit,
 } from "@/lib/config/account-types";
 import type { AccountCategory } from "@/lib/config/account-types";
+import type { PerContributionData } from "@/lib/pure/contributions/summary.types";
+import type { ViewMode } from "@/lib/pure/contributions/view-mode";
+import type { PaidChecks } from "@/lib/pure/household/income-by-view";
 import type { RouterInputs } from "@/lib/trpc";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
@@ -37,14 +40,7 @@ export type SandboxSalaryEntries = NonNullable<
 >;
 
 /** Per-contribution computed figures the contribution cards render. */
-export type PerContribView = {
-  contribId: number;
-  annualAmount: number;
-  employerMatchAnnual: number;
-  limit: number;
-  siblingAnnualTotal: number;
-  limitGroup: string | null;
-};
+export type PerContribView = Omit<PerContributionData, "priorYear">;
 
 export type PaycheckPersonView = {
   person: { id: number; name: string };
@@ -71,8 +67,8 @@ export type PaycheckPersonView = {
   /** The paycheck on the configured contributions — what the pay-stub check compares. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- router output shape
   paystubPaycheck: any;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- router output shape
-  blendedAnnual: any;
+  /** The person's checks this year in each of the header's views, over all of their jobs. */
+  years: Record<ViewMode, PaidChecks>;
   rawDeductions: RawDeduction[];
   /** This job's other-pay lines with their per-check amounts. */
   earningRows: EarningRow[];
@@ -176,9 +172,10 @@ export function usePaycheckPersonViews({
   );
   const { data: rawData, isLoading, error } = summary;
 
-  // Contribution annual/limit figures, resolved with the SAME profile ids as
-  // the paycheck query above — one query for the whole page.
+  // Contribution annual/limit figures, resolved with the SAME profile ids and
+  // tax year as the paycheck query above — one query for the whole page.
   const { data: contributionData } = trpc.contribution.computeSummary.useQuery({
+    ...(taxYearOverride ? { taxYearOverride } : {}),
     ...(contributionProfileId != null ? { contributionProfileId } : {}),
     ...(sandboxSalaryEntries && Object.keys(sandboxSalaryEntries).length > 0
       ? { sandboxSalaryEntries }
@@ -329,7 +326,7 @@ export function usePaycheckPersonViews({
           paystubPaycheck: "paystubPaycheck" in d ? d.paystubPaycheck : null,
           fullFormulaBonusEstimate: (d as Record<string, unknown>)
             .fullFormulaBonusEstimate,
-          blendedAnnual: (d as Record<string, unknown>).blendedAnnual,
+          years: d.years!,
           rawDeductions: d.rawDeductions as RawDeduction[],
           earningRows: "earningRows" in d ? d.earningRows : [],
           rawContribs: d.rawContribs as RawContrib[],
@@ -344,7 +341,7 @@ export function usePaycheckPersonViews({
           coverageNoteGroup: alignedData?.coverageNotes[index as 0 | 1]?.group,
           otherJointContributions: jointContribs,
           perContribData: (personContribution?.perContribData ??
-            []) as PerContribView[],
+            []) satisfies PerContribView[],
           incompleteAccountIds: ((d as Record<string, unknown>)
             .incompleteAccountIds ?? []) as number[],
         };
@@ -354,6 +351,8 @@ export function usePaycheckPersonViews({
 
   return {
     views,
+    /** What Contributions reads, on the same profiles and what-if amounts. */
+    contributions: contributionData,
     rawData,
     isLoading,
     error,

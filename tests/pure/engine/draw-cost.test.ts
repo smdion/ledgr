@@ -5,15 +5,13 @@
  */
 import { describe, expect, it } from "vitest";
 import { NO_INCOME_BESIDE, stackedDrawCost } from "@/lib/pure/engine/draw-cost";
-import {
-  computeTaxFromSlots,
-  type WithholdingBracket,
-} from "@/lib/pure/engine/tax-estimation";
+import { computeTaxFromSlots } from "@/lib/pure/engine/tax-estimation";
+import type { RateTableRow } from "@/lib/pure/tax/rate-tables";
 
 /** A Traditional draw of `draw` priced with `besideDraw` of other ordinary
  *  income: brackets when given, else a flat 10%. */
 const priceDraw =
-  (draw: number, taxBrackets?: WithholdingBracket[]) => (besideDraw: number) =>
+  (draw: number, taxBrackets?: RateTableRow[]) => (besideDraw: number) =>
     computeTaxFromSlots({
       slots: [],
       totalTraditionalWithdrawal: draw,
@@ -38,8 +36,8 @@ describe("stackedDrawCost", () => {
   // the draw adds 15,931.04 − 5,000 = 10,931.04 (alone it would owe 4,310.35).
   it("the draw pays the year's tax less what the wages owe alone", () => {
     const brackets = [
-      { threshold: 0, baseWithholding: 0, rate: 0.1 },
-      { threshold: 60_000, baseWithholding: 6_000, rate: 0.3 },
+      { threshold: 0, baseTax: 0, rate: 0.1 },
+      { threshold: 60_000, baseTax: 6_000, rate: 0.3 },
     ];
     const cost = stackedDrawCost({
       price: priceDraw(43_103.45, brackets),

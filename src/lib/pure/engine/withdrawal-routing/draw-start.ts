@@ -59,14 +59,9 @@ export function drawStart(
   // benefits it makes taxable included.
   const before = wages + income.taxableSS(0) + traditionalDrawn;
   const converted = reservation
-    ? Math.max(
-        0,
-        roundToCents(
-          Math.min(
-            income.within(reservation.incomeCeiling - before),
-            reservation.sourceLeft,
-          ),
-        ),
+    ? income.within(
+        roundToCents(reservation.incomeCeiling - before),
+        roundToCents(reservation.sourceLeft),
       )
     : 0;
   const otherIncome =

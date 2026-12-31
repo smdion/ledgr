@@ -8,6 +8,7 @@ import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
 import { AccountBadge } from "@/components/ui/account-badge";
 import { SlidePanel } from "@/components/ui/slide-panel";
+import { TextAction } from "@/components/ui/text-action";
 import { SectionHeader } from "../paycheck/section-header";
 import { CapNote } from "./cap-note";
 import { ContributionCard } from "./contrib-card";
@@ -31,11 +32,13 @@ import {
   othersOnLimit,
 } from "@/lib/pure/contributions/contribution-group";
 import type { PerContribView } from "@/lib/hooks/use-paycheck-person-views";
+import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 export function ContributionsSection({
   rawContribs,
   perContribData,
+  viewMode,
   onUpdateContrib,
   onToggleAutoMax,
   onDeleteContrib,
@@ -58,6 +61,7 @@ export function ContributionsSection({
    * same profile ids as the rest of the page. Never query here: it must stay a prop.
    */
   perContribData: PerContribView[];
+  viewMode: ViewMode;
   onUpdateContrib: (id: number, field: string, value: string) => void;
   onToggleAutoMax?: (
     id: number,
@@ -252,7 +256,8 @@ export function ContributionsSection({
                         onUpdateInstitution={onUpdateInstitution}
                         _methodLabel={methodLabel}
                         annualLimit={pcd?.limit}
-                        employerMatchAnnual={pcd?.employerMatchAnnual ?? 0}
+                        employerMatch={pcd?.employerMatch}
+                        viewMode={viewMode}
                         readOnly={readOnly}
                         contributionValueReadOnly={contribValueReadOnly}
                       />
@@ -333,10 +338,10 @@ export function ContributionsSection({
           {/* Add new contribution account */}
           {!readOnly && onCreateContrib && personId && (
             <div className="flex justify-center pt-1">
-              <button
-                type="button"
+              <TextAction
+                tone="link"
                 onClick={() => setAddingAccount(true)}
-                className="inline-flex items-center gap-1 text-xs text-blue-500 transition-colors hover:text-blue-700"
+                className="inline-flex items-center gap-1"
               >
                 <svg
                   className="h-3.5 w-3.5"
@@ -353,7 +358,7 @@ export function ContributionsSection({
                   />
                 </svg>
                 Add contribution account
-              </button>
+              </TextAction>
             </div>
           )}
           {!readOnly && onCreateContrib && personId && (

@@ -4,7 +4,8 @@
  * Invented funds and accounts only.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { screen, fireEvent } from "@testing-library/react";
+import { renderWithApp } from "../helpers/render-with-app";
 import {
   holdMutation,
   mutationCalls,
@@ -106,14 +107,14 @@ beforeEach(() => {
 
 describe("HoldingHistorySection", () => {
   it("observed periods are read-only; entered ones can be edited; unknown mixes are flagged", () => {
-    render(<HoldingHistorySection />);
+    renderWithApp(<HoldingHistorySection />, { role: "admin" });
     expect(screen.getByText("From daily holdings")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(1);
     expect(screen.getByText(/mix unknown/)).toBeInTheDocument();
   });
 
   it("adds a period: picks a fund, sends fractions", () => {
-    render(<HoldingHistorySection />);
+    renderWithApp(<HoldingHistorySection />, { role: "admin" });
     fireEvent.click(screen.getByRole("button", { name: "Add a period" }));
     fireEvent.change(screen.getByLabelText("From"), {
       target: { value: "2016-01-01" },
@@ -138,7 +139,7 @@ describe("HoldingHistorySection", () => {
   });
 
   it("a typed share saves from its digits: 39.3% as 0.393, not 0.39299999999999996", () => {
-    render(<HoldingHistorySection />);
+    renderWithApp(<HoldingHistorySection />, { role: "admin" });
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
     const [first, second] = screen.getAllByLabelText("Share of the account");
     fireEvent.change(first!, { target: { value: "60.7" } });
@@ -155,7 +156,7 @@ describe("HoldingHistorySection", () => {
   });
 
   it("a fund's typed facts save from their digits: 0.07% as 0.0007, 39.3% as 0.393", () => {
-    render(<HoldingHistorySection />);
+    renderWithApp(<HoldingHistorySection />, { role: "admin" });
     fireEvent.click(screen.getAllByRole("button", { name: /mix unknown/ })[0]!);
     fireEvent.change(screen.getByLabelText(/^Expense ratio/), {
       target: { value: "0.07" },
@@ -180,7 +181,7 @@ describe("HoldingHistorySection", () => {
   });
 
   it("an account reported per part: picks a part, saves to it, and shows a misplaced period to move", () => {
-    render(<HoldingHistorySection />);
+    renderWithApp(<HoldingHistorySection />, { role: "admin" });
     fireEvent.change(screen.getByDisplayValue("Example IRA"), {
       target: { value: "5|5_taxFree__2" },
     });

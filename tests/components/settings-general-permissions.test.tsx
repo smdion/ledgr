@@ -18,7 +18,7 @@ vi.mock("@/components/settings/people", () => ({
   PeopleSettings: () => <div data-testid="people" />,
 }));
 const user = vi.hoisted(() => ({
-  current: { name: "Alex", role: "admin", permissions: [] as string[] },
+  current: { name: "Alex", role: "admin" },
 }));
 vi.mock("@/lib/context/user-context", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
@@ -34,11 +34,11 @@ beforeEach(() => {
   setQuery("settings.appSettings.list", [
     { key: SK_HOUSEHOLD_TIMEZONE, value: "America/Denver" },
   ]);
-  user.current = { name: "Alex", role: "admin", permissions: [] };
+  user.current = { name: "Alex", role: "admin" };
 });
 
 const viewer = () => {
-  user.current = { name: "Sam", role: "viewer", permissions: ["budget"] };
+  user.current = { name: "Sam", role: "viewer" };
 };
 
 describe("Settings → General, the saved section", () => {

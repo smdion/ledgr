@@ -29,7 +29,7 @@ export function contributionShown(
 }
 
 /** The total's own-saving label naming no owner: "Employee" only when every part that saved this
- *  year (overflow included) is a payroll plan's, an employer side; else "Contributions". */
+ *  year is a payroll plan's, an employer side; else "Contributions". */
 export function ownTotalLabel(
   yearRow: EngineAccumulationYear,
   personFilter: ProjectionState["personFilter"],
@@ -43,7 +43,7 @@ export function ownTotalLabel(
 
 /** A row's savings rate: the shown own saving, with the match when the rate
  *  counts it, against the shown salary (salaryShown) over the months left. A
- *  salary the year doesn't attribute, or no months left, rates nothing (---). */
+ *  salary the year doesn't attribute, or no months left, rates nothing (—). */
 export function savingsRateShown(
   yearRow: EngineAccumulationYear,
   personFilter: ProjectionState["personFilter"],

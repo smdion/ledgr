@@ -75,9 +75,10 @@ const metadataWith = (withdrawalStrategy: string) => ({
   people: [{ id: 1, name: "Robin", birthYear: 1985 }],
   perPersonSettings: null,
   returnRateSummary: {
+    currentAge: 40,
     currentRate: null,
     retirementRate: null,
-    postRetirementRate: null,
+    postRetirementRates: [],
     avgAccumulation: 0.07,
     schedule: [],
   },

@@ -52,6 +52,35 @@ describe("contribution.accounts.update keeps the fields it isn't sent", () => {
     });
   });
 
+  it("a script that still sends the removed Overflow Priority is accepted, and nothing is stored", async () => {
+    await withCaller(createTestCaller, async ({ caller, db }) => {
+      const personId = await seedPerson(db, "Alex", "1990-01-01");
+      const id = seedContributionAccount(db, {
+        personId,
+        accountType: "brokerage",
+        allocationPriority: 3,
+      });
+      const sent = {
+        personId,
+        accountType: "brokerage",
+        taxTreatment: "after_tax",
+        employerMatchType: "none",
+        isActive: true,
+        allocationPriority: 7,
+      } as const;
+      const updated = await caller.contribution.accounts.update({
+        id,
+        ...sent,
+      });
+      expect(updated).toMatchObject({ allocationPriority: 3 });
+      const created = await caller.contribution.accounts.create({
+        ...sent,
+        parentCategory: "Portfolio",
+      });
+      expect(created).toMatchObject({ allocationPriority: 0 });
+    });
+  });
+
   it("an edit that leaves out ownership and isActive keeps a joint, inactive account", async () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       const id = seedContributionAccount(db, {

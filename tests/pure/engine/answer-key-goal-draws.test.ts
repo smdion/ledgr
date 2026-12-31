@@ -257,7 +257,7 @@ describe("answer key: a savings goal in a retirement year (owner, Q-V0114-LATE)"
       acct("Roth IRA", "ira", 1_000_000, 1, "taxFree"),
       brokerage(),
     ];
-    const working = { ...WORKING, retirementYear: 2028 };
+    const working = { ...WORKING, withdrawalsStartYear: 2028 };
     cents(drawn(working, accounts, 2028).figures, {
       amount: 10_000,
       taxCost: 0,

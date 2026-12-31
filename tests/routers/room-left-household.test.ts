@@ -120,14 +120,10 @@ async function cara(
         accountId,
         fields: percent(value),
       }),
-    /** Federal tax withheld so far, and her pay's for the year. */
+    /** Federal tax withheld so far. */
     async withheld() {
       const { people } = await t.caller.paycheck.computeSummary();
-      return {
-        soFar: householdWithheldSoFar(people).federal,
-        otherJobs: people[0]!.otherJobsWithheld!.federal,
-        year: people[0]!.earnings!.federalWithheld,
-      };
+      return householdWithheldSoFar(people).federal;
     },
     /** The contribution as Contributions shows it, its card's Auto Maximize line, and Paycheck's
      *  deduction on the next check. */
@@ -269,7 +265,13 @@ describe("the room left after a rate change on November 1", () => {
   it("20% from November 1 is 20% of pay in Projected, and its room counts the money in", async () => {
     const { save, shown } = await cara(SINCE_JANUARY);
     await save("20");
-    const { views, totals } = await shown();
+    const { views, totals, card } = await shown();
+    // Paycheck's row shows the same match.
+    expect(card.employerMatch).toEqual({
+      projected: 7_200,
+      blended: 6_150,
+      ytd: 5_250,
+    });
     // Projected: 24 × 1,000, matched on 6% of 120,000. Year-end: the money in and three checks.
     expect(views).toMatchObject({
       projected: { employeeContrib: 24_000, employerMatch: 7_200 },
@@ -312,15 +314,16 @@ describe("the room left after a rate change on November 1", () => {
   });
 
   it("at the limit, the checks already paid still had it taken before tax", async () => {
-    // $24,500 is in and the checks to come take nothing: 21 of the year's 24 checks are paid, so
-    // 21/24 of the year's withholding is, on pay less the $24,500.
+    // $24,500 is in and the checks to come take nothing: each of the 21 checks paid took
+    // $1,166.67. A year of $3,833.33 checks is $92,000, $75,900 of it taxed: $1,240 + $4,560 +
+    // 22% of $25,500 = $11,410, and 21/24 of that is $9,983.75.
     const maxed = { own: 24_500, employer: 5_250 };
     const alone = await cara(maxed);
-    const { soFar, year } = await alone.withheld();
-    expect(soFar).toBeCloseTo((year * 21) / 24, 1);
+    expect(await alone.withheld()).toBeCloseTo(9_983.75, 0);
     expect((await alone.shown()).perCheck).toBeUndefined();
-    // Beside a better-paid job, this one withheld the same.
+    // Beside a $200,000 job, this one withheld the same. The other: $183,900 taxed, $1,240 + $4,560
+    // + $12,166 + 24% of $78,200 = $36,734, and 21/24 of that is $32,142.25.
     const beside = await (await cara(maxed, "200000")).withheld();
-    expect(beside.otherJobs).toBe(soFar);
+    expect(beside).toBeCloseTo(32_142.25 + 9_983.75, 0);
   });
 });

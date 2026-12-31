@@ -4,9 +4,11 @@
 
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { TextAction } from "@/components/ui/text-action";
 
-/** `canEdit`: setRetention's `version` permission; without it the count is shown, not changed. */
+/** `canEdit`: an admin; a viewer sees the count and can't change it. */
 export function RetentionCard({ canEdit }: { canEdit: boolean }) {
   const utils = trpc.useUtils();
   const { data: retentionData } = trpc.version.getRetention.useQuery();
@@ -28,38 +30,40 @@ export function RetentionCard({ canEdit }: { canEdit: boolean }) {
             onChange={(e) => setRetentionValue(Number(e.target.value))}
             className="border-strong bg-surface-primary text-primary w-20 rounded border px-2 py-1 text-sm"
           />
-          <button
+          <Button
+            size="sm"
             onClick={() => {
               setRetentionMutation.mutate({ count: retentionValue });
               setEditingRetention(false);
             }}
-            className="text-xs text-blue-600 hover:text-blue-700"
           >
             Save
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => setEditingRetention(false)}
-            className="text-faint hover:text-secondary text-xs"
           >
             Cancel
-          </button>
+          </Button>
         </div>
       ) : (
         <div className="flex items-center gap-2">
-          <span className="text-primary font-mono text-2xl font-semibold">
+          <span className="text-primary text-2xl font-semibold tabular-nums">
             {retentionData?.retentionCount ?? 30}
           </span>
           <span className="text-muted text-sm">auto versions kept</span>
           {canEdit && (
-            <button
+            <TextAction
+              tone="link"
               onClick={() => {
                 setRetentionValue(retentionData?.retentionCount ?? 30);
                 setEditingRetention(true);
               }}
-              className="ml-auto text-xs text-blue-600 hover:text-blue-700"
+              className="ml-auto"
             >
               Edit
-            </button>
+            </TextAction>
           )}
         </div>
       )}

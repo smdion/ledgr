@@ -44,7 +44,6 @@ type BrokerageIndividualAccount = {
   employerMatch: number;
   growth: number;
   intentionalContribution?: number;
-  overflowContribution?: number;
 };
 
 export type BrokerageGoalYear = {
@@ -54,8 +53,6 @@ export type BrokerageGoalYear = {
   contribution: number;
   /** Employer match total (subset of contribution, shown separately in tooltips). */
   employerMatch: number;
-  /** Saving that doesn't fit its own account, routed to brokerage by the engine. */
-  overflow: number;
   /** A working year's annual increase (the ramp), within `contribution`. */
   ramp: number;
   /** Investment growth: the Portfolio parts' growth this year. */
@@ -189,11 +186,10 @@ export function calculateBrokerageGoals(
       sumBy(portfolio, (slice) => slice.employerMatch),
     );
     const growth = roundToCents(sumBy(portfolio, (slice) => slice.growth));
-    // Every year's overflow target slices state their overflow and ramp; other slices state none.
-    const stated = (field: "overflowContribution" | "rampContribution") =>
-      roundToCents(sumBy(portfolio, (slice) => slice[field] ?? 0));
-    const overflow = stated("overflowContribution");
-    const ramp = stated("rampContribution");
+    // Every year's brokerage slices state their ramp; other slices state none.
+    const ramp = roundToCents(
+      sumBy(portfolio, (slice) => slice.rampContribution ?? 0),
+    );
     const proRateFraction =
       yearRow.phase === "accumulation" ? yearRow.proRateFraction : null;
     const { goalWithdrawals, plannedWithdrawals } = yearDraws(yearRow);
@@ -231,7 +227,6 @@ export function calculateBrokerageGoals(
       year: yearRow.year,
       contribution: roundToCents(contribution + ramp),
       employerMatch,
-      overflow,
       ramp,
       growth,
       goalWithdrawals,
@@ -252,7 +247,6 @@ export function calculateBrokerageGoals(
         employerMatch: ia.employerMatch,
         growth: ia.growth,
         intentionalContribution: ia.intentionalContribution,
-        overflowContribution: ia.overflowContribution,
       })),
     });
   }

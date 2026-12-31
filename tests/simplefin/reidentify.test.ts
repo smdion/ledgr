@@ -1,8 +1,9 @@
 /**
  * An institution deleted and re-added in SimpleFIN Bridge: its accounts come
  * back under new SimpleFIN ids. Through the real sync on a SQLite test
- * database, each account keeps its row, links and history, and a copy an
- * earlier sync already stored is merged into it. Invented accounts only.
+ * database, the sync never pairs them by itself. After the merge a person
+ * confirms, each account keeps its row, links and history. Invented accounts
+ * only.
  */
 import "../helpers/setup-mocks";
 import {
@@ -36,6 +37,7 @@ afterAll(() => {
 });
 
 import { getAccounts, type SimplefinAccount } from "@/lib/simplefin/client";
+import { mergeCopyInto } from "@/server/services/sync/simplefin/reidentify";
 import {
   getSimplefinLastError,
   runSimplefinSync,
@@ -47,7 +49,6 @@ const mockGetAccounts = vi.mocked(getAccounts);
 const ORG = "Example Retirement Co";
 const PLAN = "Example 401(k) Plan (1111)";
 const HSA = "Example Health Savings (2222)";
-/** A day after the old ids last answered (GONE_AFTER_HOURS). */
 const AS_OF = new Date("2026-11-07T15:00:00Z");
 const REPORTED_AT = new Date("2026-11-06T09:00:00Z");
 const day = (iso: string) => new Date(`${iso}T21:00:00Z`);
@@ -67,17 +68,12 @@ function account(id: string, name: string, balance: number): SimplefinAccount {
   };
 }
 
-function answer(
-  accounts: SimplefinAccount[],
-  over: Partial<Awaited<ReturnType<typeof getAccounts>>> = {},
-) {
+function answer(accounts: SimplefinAccount[]) {
   return {
     accounts,
     providerErrors: [],
     accountIdsWithErrors: [],
     accountIdsWithUntrustedBalance: [],
-    errorScope: [],
-    ...over,
   };
 }
 
@@ -126,7 +122,7 @@ describe("an account SimpleFIN reports under a new id", () => {
   });
   afterEach(() => ctx.cleanup());
 
-  it("keeps its row when no copy was stored yet: no second row, no missing warning", async () => {
+  it("never pairs by itself: a second row, both counted until confirmed", async () => {
     const id = feed({
       externalAccountId: "old-plan",
       accountName: PLAN,
@@ -140,77 +136,24 @@ describe("an account SimpleFIN reports under a new id", () => {
     const result = await runSimplefinSync(ctx.rawDb, AS_OF);
 
     const rows = feeds();
-    expect(rows).toHaveLength(1);
+    expect(rows.map((r) => r.externalAccountId)).toEqual([
+      "old-plan",
+      "new-plan",
+    ]);
     expect(rows[0]).toMatchObject({
       id,
-      externalAccountId: "new-plan",
       linkedPerformanceAccountId: planPerf,
-      isIncluded: true,
     });
-    expect(Number(rows[0]!.lastBalance)).toBe(51000);
-    expect(result.totalBalance).toBe(51000);
-    expect(await getSimplefinLastError(ctx.rawDb)).toBeNull();
-    const balances = ctx.db
-      .select()
-      .from(ctx.schema.simplefinAccountBalances)
-      .all();
-    expect(balances.map((b) => b.simplefinAccountId)).toEqual([id]);
+    expect(rows[1]!.linkedPerformanceAccountId).toBeNull();
+    expect(result.totalBalance).toBe(101000);
+    expect(result.accountCount).toBe(2);
   });
 
-  it("waits a day before a missing row counts as gone: a silent drop may clear", async () => {
-    feed({
-      externalAccountId: "old-plan",
-      accountName: PLAN,
-      lastBalance: "50000",
-      linkedPerformanceAccountId: planPerf,
-      lastSeenAt: new Date(AS_OF.getTime() - 2 * 3_600_000),
-    });
-    mockGetAccounts.mockResolvedValueOnce(
-      answer([account("new-plan", PLAN, 51000)]),
-    );
-    await runSimplefinSync(ctx.rawDb, AS_OF);
-    expect(feeds().map((r) => r.externalAccountId)).toEqual([
-      "old-plan",
-      "new-plan",
-    ]);
-  });
-
-  it("waits while an error covers its institution: the old row may only be missing", async () => {
-    feed({
-      externalAccountId: "old-plan",
-      accountName: PLAN,
-      lastBalance: "50000",
-      linkedPerformanceAccountId: planPerf,
-      lastSeenAt: OLD_SEEN,
-    });
-    mockGetAccounts.mockResolvedValueOnce(
-      answer([account("new-plan", PLAN, 51000)], {
-        providerErrors: ["Sign in again"],
-        errorScope: [ORG],
-      }),
-    );
-    await runSimplefinSync(ctx.rawDb, AS_OF);
-    expect(feeds().map((r) => r.externalAccountId)).toEqual([
-      "old-plan",
-      "new-plan",
-    ]);
-
-    // The next clean answer merges the copy that sync stored.
-    mockGetAccounts.mockResolvedValueOnce(
-      answer([account("new-plan", PLAN, 51000)]),
-    );
-    const result = await runSimplefinSync(
-      ctx.rawDb,
-      new Date("2026-11-08T15:00:00Z"),
-    );
-    expect(feeds().map((r) => r.externalAccountId)).toEqual(["new-plan"]);
-    expect(result.totalBalance).toBe(51000);
-  });
-
-  describe("a copy already stored, as an earlier sync left it", () => {
+  describe("a copy a sync has stored", () => {
     let planId: number;
     let hsaId: number;
     let planCopy: number;
+    let hsaCopy: number;
 
     beforeEach(() => {
       // Linked rows with history, SimpleFIN's old ids; unlinked copies
@@ -234,7 +177,7 @@ describe("an account SimpleFIN reports under a new id", () => {
         accountName: PLAN,
         lastBalance: "50500",
       });
-      feed({
+      hsaCopy = feed({
         externalAccountId: "new-hsa",
         accountName: HSA,
         lastBalance: "8100",
@@ -327,7 +270,26 @@ describe("an account SimpleFIN reports under a new id", () => {
     const answerBoth = () =>
       answer([account("new-plan", PLAN, 51000), account("new-hsa", HSA, 8200)]);
 
-    it("merges each copy into its row: one row each, links and history kept, counted once", async () => {
+    /** What the merge the owner confirms does for each pair. */
+    const mergeBoth = async () => {
+      await mergeCopyInto(ctx.rawDb, planId, planCopy);
+      await mergeCopyInto(ctx.rawDb, hsaId, hsaCopy);
+    };
+
+    it("is left alone by the sync, both rows of each counted", async () => {
+      mockGetAccounts.mockResolvedValueOnce(answerBoth());
+      const result = await runSimplefinSync(ctx.rawDb, AS_OF);
+      expect(feeds().map((r) => r.externalAccountId)).toEqual([
+        "old-plan",
+        "old-hsa",
+        "new-plan",
+        "new-hsa",
+      ]);
+      expect(result.accountCount).toBe(4);
+    });
+
+    it("merged, is one row each: links and history kept, counted once", async () => {
+      await mergeBoth();
       mockGetAccounts.mockResolvedValueOnce(answerBoth());
       const result = await runSimplefinSync(ctx.rawDb, AS_OF);
 
@@ -398,61 +360,6 @@ describe("an account SimpleFIN reports under a new id", () => {
         { acct: planId, ext: "T-2", d: "Contribution" },
         { acct: planId, ext: "T-NEW-3", d: "Dividend" },
       ]);
-    });
-
-    it("changes nothing on a second sync", async () => {
-      mockGetAccounts.mockResolvedValueOnce(answerBoth());
-      await runSimplefinSync(ctx.rawDb, AS_OF);
-      const tables = () => ({
-        feeds: feeds(),
-        balances: ctx.db
-          .select()
-          .from(ctx.schema.simplefinAccountBalances)
-          .all(),
-        holdings: ctx.db.select().from(ctx.schema.holdingObservations).all(),
-        transactions: ctx.db
-          .select()
-          .from(ctx.schema.investmentTransactions)
-          .all()
-          .map(({ updatedAt: _u, ...r }) => r),
-      });
-      const before = tables();
-      mockGetAccounts.mockResolvedValueOnce(answerBoth());
-      await runSimplefinSync(ctx.rawDb, AS_OF);
-      const after = tables();
-      expect({
-        ...after,
-        feeds: after.feeds.map(({ lastSeenAt: _s, ...r }) => r),
-      }).toEqual({
-        ...before,
-        feeds: before.feeds.map(({ lastSeenAt: _s, ...r }) => r),
-      });
-    });
-
-    it("leaves both rows when the copy has history from while the old one was reported", async () => {
-      const b = ctx.schema.simplefinAccountBalances;
-      ctx.db
-        .update(b)
-        .set({ createdAt: new Date("2026-10-01T00:00:00Z") })
-        .where(eq(b.simplefinAccountId, planCopy))
-        .run();
-      mockGetAccounts.mockResolvedValueOnce(answerBoth());
-      await runSimplefinSync(ctx.rawDb, AS_OF);
-      // The plan copy stays; the HSA copy (no history) still merges.
-      expect(feeds().map((r) => r.externalAccountId)).toEqual([
-        "old-plan",
-        "new-hsa",
-        "new-plan",
-      ]);
-    });
-
-    it("leaves both rows while the old one may be missing behind an error", async () => {
-      mockGetAccounts.mockResolvedValueOnce(
-        answer(answerBoth().accounts, { errorScope: "any" }),
-      );
-      const result = await runSimplefinSync(ctx.rawDb, AS_OF);
-      expect(feeds()).toHaveLength(4);
-      expect(result.accountCount).toBe(4);
     });
   });
 });

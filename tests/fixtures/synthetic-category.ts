@@ -47,10 +47,11 @@ export function twoYearHousehold(): ProjectionInput {
   };
   input.accumulationDefaults = makeAccumulationDefaults({
     contributionRate: 0.1,
-    routingMode: "percentage",
     accountSplits: only(),
     taxSplits: {},
   });
+  // Its contributions are the rate's, all into the synthetic category.
+  input.contributionSpecs = undefined;
   input.decumulationDefaults.withdrawalOrder = [];
   Reflect.set(
     input.decumulationDefaults.withdrawalOrder,

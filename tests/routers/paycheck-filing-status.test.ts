@@ -4,10 +4,19 @@
  * W-4, which is a withholding choice. Invented household only.
  */
 import "./setup-mocks";
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
-import { createTestCallerFor, seedJob, seedPerson, TEST_NOW } from "./setup";
+import {
+  createTestCallerFor,
+  seedAppSetting,
+  seedBudgetItem,
+  seedBudgetProfile,
+  seedJob,
+  seedPerson,
+  TEST_NOW,
+} from "./setup";
+import { shippedRateTable } from "../helpers/tax-data";
 import { loadCapHousehold } from "@/server/services/contributions/cap-household";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
@@ -166,8 +175,8 @@ describe("a Retirement Profile's filing status: Auto, saves, the ask", () => {
       .get()?.f;
   const engineStatus = async () => {
     const data = await fetchRetirementData(ctx.rawDb, {});
-    return (await buildEnginePayload(ctx.rawDb, data, { asOf: TEST_NOW }))
-      ?.filingStatus;
+    return (await buildEnginePayload(ctx.rawDb, data, { asOf: TEST_NOW }))?.plan
+      .filingStatus;
   };
 
   beforeAll(async () => {
@@ -237,6 +246,88 @@ describe("a Retirement Profile's filing status: Auto, saves, the ask", () => {
       key: "tax_filing_status",
       value: null,
     });
+  });
+});
+
+describe("a Retirement Profile on another status than this year's return", () => {
+  let ctx: Awaited<ReturnType<typeof createTestCaller>>;
+  let personId: number;
+  const NEW_YEAR = new Date("2026-01-01T18:00:00.000Z");
+  const plan = async (filingStatus: "Single" | null) => {
+    await ctx.caller.retirement.retirementSettings.upsert({
+      personId,
+      retirementAge: 65,
+      endAge: 95,
+      returnAfterRetirement: "0.06",
+      annualInflation: "0.03",
+      filingStatus,
+    });
+    const data = await fetchRetirementData(ctx.rawDb, {});
+    const payload = await buildEnginePayload(ctx.rawDb, data, {
+      asOf: NEW_YEAR,
+    });
+    const { result } = await ctx.caller.projection.computeProjection({});
+    return {
+      input: payload!.baseEngineInput,
+      first: result!.projectionByYear[0]!,
+    };
+  };
+
+  // A single parent on $72,000, filing Head of Household, who spends $120,000.
+  beforeAll(async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: NEW_YEAR });
+    ctx = await createTestCaller();
+    personId = await seedPerson(ctx.db, "Example Parent", "1981-06-15");
+    ctx.db
+      .update(schema.people)
+      .set({ isPrimaryUser: true })
+      .where(eq(schema.people.id, personId))
+      .run();
+    seedJob(ctx.db, personId, {
+      employerName: "Example Co",
+      annualSalary: "72000",
+      payPeriod: "monthly",
+      startDate: "2020-01-01",
+      w4FilingStatus: "HOH",
+    });
+    const budget = await seedBudgetProfile(ctx.db);
+    seedBudgetItem(ctx.db, budget, { amounts: [10_000] });
+    seedAppSetting(ctx.db, "tax_filing_status", "HOH");
+    await ctx.caller.retirement.retirementSettings.upsert({
+      personId,
+      retirementAge: 65,
+      endAge: 95,
+      returnAfterRetirement: "0.06",
+      annualInflation: "0.03",
+      filingStatus: null,
+    });
+    setRetirementBudget(ctx.db, 40_000);
+  });
+  afterAll(() => {
+    ctx.cleanup();
+    vi.useRealTimers();
+  });
+
+  it("the plan's first year owes what the Taxes page says: $5,388 as Head of Household, not $7,010 as Single", async () => {
+    // Rev. Proc. 2025-32: 72,000 − 24,150 = 47,850; 10% of 17,700 and 12% of 30,150 = 5,388. As
+    // Single: 72,000 − 16,100 = 55,900; 1,240 + 12% of 38,000 + 22% of 5,500 = 7,010.
+    // Payroll tax on 12 checks of 6,000: 12 × (372 + 87) = 5,508.
+    const { input, first } = await plan("Single");
+    const taxes = await ctx.caller.paycheck.computeSummary();
+    expect(taxes.householdTax!.federalTax).toBeCloseTo(5_388, 2);
+    if (first.phase !== "accumulation") throw new Error("a working year");
+    expect(first.gapDraw!.taxOnIncome).toBeCloseTo(5_388 + 5_508, 2);
+    expect(input.filingStatus).toBe("Single");
+    expect(input.workingYearReturn?.filingStatus).toBe("HOH");
+    expect(input.workingYearReturn?.taxTables.taxBrackets).toEqual(
+      shippedRateTable("HOH", 2027),
+    );
+  });
+
+  it("Auto files every year as this year's return: no second one is sent", async () => {
+    const { input } = await plan(null);
+    expect(input.filingStatus).toBe("HOH");
+    expect(input).not.toHaveProperty("workingYearReturn");
   });
 });
 

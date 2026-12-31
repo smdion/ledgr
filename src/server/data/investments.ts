@@ -262,7 +262,7 @@ async function readAccounts(db: DbOrTx, reads: Reads) {
           isHsa: r.accountType != null && paysMedical(r.accountType),
           accountType: feeds ? r.accountType : null,
           accountOwnerPersonId: feeds ? r.accountOwnerPersonId : null,
-          balance: r.lastBalance === null ? null : toNumber(r.lastBalance),
+          balance: toNumber(r.lastBalance),
           balanceDay: r.lastBalanceDate && calendarDateOf(r.lastBalanceDate),
           performanceAccountId: feeds ? r.performanceAccountId : null,
           subKey:

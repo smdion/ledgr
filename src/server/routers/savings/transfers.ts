@@ -1,7 +1,7 @@
 import { eq, inArray } from "drizzle-orm";
 import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
-import { createTRPCRouter, savingsProcedure } from "../../trpc";
+import { createTRPCRouter, adminProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import {
   zCalendarDate,
@@ -17,7 +17,7 @@ export const transferProcedures = {
      * A transfer between two funds: a withdrawal and a deposit written together under one pair id.
      * Refused within one fund. Returns both legs.
      */
-    create: savingsProcedure
+    create: adminProcedure
       .input(
         z.object({
           fromGoalId: zId,
@@ -75,7 +75,7 @@ export const transferProcedures = {
           return { pairId, withdrawal, deposit };
         });
       }),
-    delete: savingsProcedure
+    delete: adminProcedure
       .input(z.object({ transferPairId: z.string() }))
       .mutation(async ({ ctx, input }) => {
         await ctx.db

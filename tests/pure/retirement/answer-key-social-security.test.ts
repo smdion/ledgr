@@ -44,15 +44,13 @@ import {
   getClaimingAdjustmentMultiplier,
   getFullRetirementAge,
 } from "@/lib/config/social-security";
-import {
-  computeSpousalBenefit,
-  sweepClaimingAges,
-} from "@/lib/pure/retirement/social-security";
+import { computeSpousalBenefit } from "@/lib/pure/retirement/social-security";
 import { socialSecurityForYear } from "@/lib/pure/engine/social-security-income";
 import {
   buildSocialSecurityEntries,
   type SsPerson,
 } from "@/lib/pure/retirement/social-security-entries";
+import { sweepOnePerson } from "../fixtures/claiming-sweep";
 import { acct, household } from "../fixtures/two-person-household";
 
 // ---------------------------------------------------------------------------
@@ -106,9 +104,6 @@ function paidMonthly(
   const paid = socialSecurityForYear(
     {
       socialSecurityEntries: entries,
-      socialSecurityAnnual: 0,
-      ssStartAge: 67,
-      asOfDate: new Date("2026-01-01"),
       people: entries.map((e) => ({
         personId: e.personId,
         birthYear: e.birthYear,
@@ -121,7 +116,7 @@ function paidMonthly(
     { spendingShare: 1, planShare: 1 },
   );
   return (
-    paid.ssIncomeByPerson!.find((p) => p.personId === personId)!.amount / 12
+    paid.ssIncomeByPerson.find((p) => p.personId === personId)!.amount / 12
   );
 }
 
@@ -410,9 +405,6 @@ describe("answer key: cost-of-living adjustments", () => {
             birthYear: 1960,
           },
         ],
-        socialSecurityAnnual: 0,
-        ssStartAge: 67,
-        asOfDate: new Date("2026-01-01"),
         people: [
           { personId: 1, birthYear: 1960, birthMonth: 6, medicarePartD: true },
         ],
@@ -467,9 +459,6 @@ describe("answer key: the claim year", () => {
             birthYear: person.birthYear,
           },
         ],
-        socialSecurityAnnual: 0,
-        ssStartAge: 67,
-        asOfDate: new Date("2026-01-01"),
         people: [
           {
             personId: 1,
@@ -559,7 +548,7 @@ describe("answer key: the claiming-age sweep", () => {
       {
         currentAge: 62,
         birthYear: 1964,
-        retirementYear: 2025,
+        withdrawalsStartYear: 2025,
         projectionEndYear: 2059,
         perPersonBirthYears: [1964],
         socialSecurityEntries: undefined,
@@ -581,9 +570,7 @@ describe("answer key: the claiming-age sweep", () => {
         withdrawalTaxPreference: { ira: "roth" },
       },
     );
-    const result = sweepClaimingAges({
-      input,
-      personId: 1,
+    const result = sweepOnePerson(input, {
       pia: 30_000,
       dateOfBirth: "1964-06-15",
     });

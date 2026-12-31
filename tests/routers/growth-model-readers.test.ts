@@ -185,8 +185,8 @@ describe("a profile's glide path reaches the readers of its mix", () => {
     const health = async (profileId: number) => {
       const payload = await payloadOf(profileId);
       return computeCurrentStockAllocationPercent(
-        { mix: payload.growthModel.mix, classBucketRows },
-        payload.age,
+        { mix: payload.plan.growthModel.mix, classBucketRows },
+        payload.household.age,
       );
     };
     expect(await health(customProfile)).not.toBe(await health(moderateProfile));
@@ -244,8 +244,8 @@ describe("a profile's glide path reaches the readers of its mix", () => {
         retirementAgeDelta,
       }))!;
     const firstRate = async (delta: number) => {
-      const { growthModel, baseEngineInput } = await payloadFor(delta);
-      const rates = centreRatesFor(growthModel)(baseEngineInput);
+      const { plan, baseEngineInput } = await payloadFor(delta);
+      const rates = centreRatesFor(plan.growthModel)(baseEngineInput);
       expect(rates).toEqual(baseEngineInput.returnRates);
       return rates![0]!.rate;
     };
@@ -369,13 +369,13 @@ describe("a profile's glide path reaches the readers of its mix", () => {
       const inputs = (await simulate(moderateProfile)).simulationInputs!;
       expect(inputs.blendedMedianRate).toBeCloseTo(0.07, 5);
       expect(inputs.glidePath).toEqual(balanced.simulationInputs!.glidePath);
-      const { growthModel, baseEngineInput } = await payloadOf(moderateProfile);
+      const { plan, baseEngineInput } = await payloadOf(moderateProfile);
       expect(baseEngineInput.returnRates).toEqual([
         { label: "Age 0", rate: 0.07 },
         { label: "Age 65", rate: 0.05 },
         { label: "Age 80", rate: 0.04 },
       ]);
-      expect(centreRatesFor(growthModel)(baseEngineInput)).toEqual(
+      expect(centreRatesFor(plan.growthModel)(baseEngineInput)).toEqual(
         baseEngineInput.returnRates,
       );
     });

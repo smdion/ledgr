@@ -5,7 +5,7 @@ import { TRPCError } from "@trpc/server";
 import {
   createTRPCRouter,
   protectedProcedure,
-  savingsProcedure,
+  adminProcedure,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import {
@@ -151,7 +151,7 @@ export const profileAllocationProcedures = {
       );
     }),
     /** Sets (goalId, profileId)'s funding as given (recalculate/lock-in derive it from the pool). */
-    upsert: savingsProcedure
+    upsert: adminProcedure
       .input(
         z.object({
           goalId: zId,
@@ -173,7 +173,7 @@ export const profileAllocationProcedures = {
         return { ok: true };
       }),
     /** Set every active goal's funding to $0/no-percent for one profile. */
-    resetAllToZero: savingsProcedure
+    resetAllToZero: adminProcedure
       .input(z.object({ profileId: zId }))
       .mutation(async ({ ctx, input }) => {
         const goals = await listActiveFundIds(ctx.db);
@@ -194,7 +194,7 @@ export const profileAllocationProcedures = {
    * and stores each one's amount as the target profile's allocation (default: active).
    * Omitting goalId recalculates every percentage goal from one pool snapshot.
    */
-  recalculateAllocation: savingsProcedure
+  recalculateAllocation: adminProcedure
     .input(
       z
         .object({
@@ -231,7 +231,7 @@ export const profileAllocationProcedures = {
    * Inverse of recalculateAllocation: keeps the dollar amount and recomputes
    * allocation_percent as its share of the live pool left after the $ goals (lockInPercents).
    */
-  lockInAllocationPercent: savingsProcedure
+  lockInAllocationPercent: adminProcedure
     .input(
       z
         .object({

@@ -31,7 +31,8 @@ describe("engine: retiring in year 0", () => {
   it("a job ending June 30 pays its 3 work months 25,000, saves 2,500, and the year spends 6/12", () => {
     const y = year0(3);
     expect(y.workPay?.total).toBeCloseTo(25_000, 2);
-    expect(y.workContributions?.employee).toBeCloseTo(2_500, 2);
+    const saved = y.sliceTotals.reduce((sum, s) => sum + s.contribution, 0);
+    expect(saved).toBeCloseTo(2_500, 2);
     expect(y.proRateFraction).toBeCloseTo(0.5, 10);
   });
 

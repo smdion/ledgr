@@ -19,7 +19,7 @@ describe("engine snapshot parity", () => {
     // Person born 1955, currently age 68 (year 2023), RMDs kick in at 73 = year 2028
     const input = makeInput({
       currentAge: 68,
-      retirementYear: AS_OF.getFullYear() - 3,
+      withdrawalsStartYear: AS_OF.getFullYear() - 3,
       projectionEndYear: AS_OF.getFullYear() + 22,
       birthYear: 1955,
       currentSalary: 0,
@@ -65,7 +65,7 @@ describe("engine snapshot parity", () => {
     // Person born 1965, currently age 60 (year 2025), RMDs kick in at 75 = year 2040
     const input = makeInput({
       currentAge: 60,
-      retirementYear: AS_OF.getFullYear() + 2,
+      withdrawalsStartYear: AS_OF.getFullYear() + 2,
       projectionEndYear: AS_OF.getFullYear() + 30,
       birthYear: 1965,
       currentSalary: 0,
@@ -114,7 +114,7 @@ describe("engine snapshot parity", () => {
     // Large traditional balance + bracket_filling mode → RMD overrides routing
     const input = makeInput({
       currentAge: 70,
-      retirementYear: AS_OF.getFullYear() - 5,
+      withdrawalsStartYear: AS_OF.getFullYear() - 5,
       projectionEndYear: AS_OF.getFullYear() + 20,
       birthYear: 1955,
       currentSalary: 0,
@@ -179,7 +179,7 @@ describe("engine snapshot parity", () => {
     // RMD year with a decumulation override setting rothConversionTarget
     const input = makeInput({
       currentAge: 70,
-      retirementYear: AS_OF.getFullYear() - 5,
+      withdrawalsStartYear: AS_OF.getFullYear() - 5,
       projectionEndYear: AS_OF.getFullYear() + 20,
       birthYear: 1955,
       currentSalary: 0,
@@ -231,7 +231,7 @@ describe("engine snapshot parity", () => {
   it("fixture 31: RMDs and IRMAA-capped Roth conversions over 23 years (key: ret/RET10-12)", () => {
     const input = makeInput({
       currentAge: 72,
-      retirementYear: AS_OF.getFullYear() - 7,
+      withdrawalsStartYear: AS_OF.getFullYear() - 7,
       projectionEndYear: AS_OF.getFullYear() + 23,
       birthYear: 1953,
       filingStatus: "MFJ",
@@ -287,10 +287,10 @@ describe("engine snapshot parity", () => {
           enableRothConversions: true,
           rothConversionTarget: 0.22,
           taxBrackets: [
-            { threshold: 0, baseWithholding: 0, rate: 0.1 },
-            { threshold: 23200, baseWithholding: 2320, rate: 0.12 },
-            { threshold: 94300, baseWithholding: 10852, rate: 0.22 },
-            { threshold: 201050, baseWithholding: 34337, rate: 0.24 },
+            { threshold: 0, baseTax: 0, rate: 0.1 },
+            { threshold: 23200, baseTax: 2320, rate: 0.12 },
+            { threshold: 94300, baseTax: 10852, rate: 0.22 },
+            { threshold: 201050, baseTax: 34337, rate: 0.24 },
           ],
           grossUpForTaxes: true,
           taxMultiplier: 1.0,
@@ -314,7 +314,7 @@ describe("engine snapshot parity", () => {
     // conversion instead of skipping it. Each conversion's tax includes the
     // tax on the gains its own brokerage sale realizes, and the IRMAA cap
     // and the year's MAGI count those gains.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(4144339.19);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(4144339.25);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -322,7 +322,7 @@ describe("engine snapshot parity", () => {
   it("fixture 43: high income, RMDs and IRMAA-capped Roth conversions with Social Security and LTCG over 22 years (key: ret/RET10-12)", () => {
     const input = makeInput({
       currentAge: 73,
-      retirementYear: AS_OF.getFullYear() - 8,
+      withdrawalsStartYear: AS_OF.getFullYear() - 8,
       projectionEndYear: AS_OF.getFullYear() + 22,
       birthYear: 1952,
       filingStatus: "MFJ",
@@ -379,13 +379,13 @@ describe("engine snapshot parity", () => {
           rothConversionTarget: 0.22,
           rothBracketTarget: 0.22,
           taxBrackets: [
-            { threshold: 0, baseWithholding: 0, rate: 0.1 },
-            { threshold: 23200, baseWithholding: 2320, rate: 0.12 },
-            { threshold: 94300, baseWithholding: 10852, rate: 0.22 },
-            { threshold: 201050, baseWithholding: 34337, rate: 0.24 },
-            { threshold: 383900, baseWithholding: 78221, rate: 0.32 },
-            { threshold: 487450, baseWithholding: 111357, rate: 0.35 },
-            { threshold: 731200, baseWithholding: 196670, rate: 0.37 },
+            { threshold: 0, baseTax: 0, rate: 0.1 },
+            { threshold: 23200, baseTax: 2320, rate: 0.12 },
+            { threshold: 94300, baseTax: 10852, rate: 0.22 },
+            { threshold: 201050, baseTax: 34337, rate: 0.24 },
+            { threshold: 383900, baseTax: 78221, rate: 0.32 },
+            { threshold: 487450, baseTax: 111357, rate: 0.35 },
+            { threshold: 731200, baseTax: 196670, rate: 0.37 },
           ],
           grossUpForTaxes: true,
           taxMultiplier: 1.0,
@@ -395,7 +395,7 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     expect(result.sustainableWithdrawal).toBe(88593.85);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(10099639.44);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(10099642.15);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -406,7 +406,7 @@ describe("engine snapshot parity", () => {
   const largePreTaxInput = (enableRothConversions: boolean) =>
     makeInput({
       currentAge: 65,
-      retirementYear: AS_OF.getFullYear() + 0,
+      withdrawalsStartYear: AS_OF.getFullYear() + 0,
       projectionEndYear: AS_OF.getFullYear() + 15,
       birthYear: 1960,
       currentSalary: 0,
@@ -504,12 +504,12 @@ describe("engine snapshot parity", () => {
           roth: 0,
           brokerage: 0.15,
           taxBrackets: [
-            { threshold: 0, baseWithholding: 0, rate: 0.1 },
-            { threshold: 23200, baseWithholding: 2320, rate: 0.12 },
-            { threshold: 94300, baseWithholding: 10852, rate: 0.22 },
-            { threshold: 201050, baseWithholding: 34337, rate: 0.24 },
-            { threshold: 383900, baseWithholding: 78221, rate: 0.32 },
-            { threshold: 693750, baseWithholding: 175136, rate: 0.37 },
+            { threshold: 0, baseTax: 0, rate: 0.1 },
+            { threshold: 23200, baseTax: 2320, rate: 0.12 },
+            { threshold: 94300, baseTax: 10852, rate: 0.22 },
+            { threshold: 201050, baseTax: 34337, rate: 0.24 },
+            { threshold: 383900, baseTax: 78221, rate: 0.32 },
+            { threshold: 693750, baseTax: 175136, rate: 0.37 },
           ],
           enableRothConversions,
           rothBracketTarget: 0.24,

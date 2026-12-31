@@ -4,17 +4,14 @@ import { describe, it, expect } from "vitest";
 import { bracketIncomeTops } from "@/lib/pure/retirement/bracket-income-tops";
 import {
   shippedLimits,
+  shippedRateTable,
   shippedTaxTables,
-  taxDataWithholding,
 } from "../../helpers/tax-data";
 
 /** The plan's tables for one stored year and filing status. */
 const tables = (year: number, status: "MFJ" | "Single" | "HOH") => ({
   ...shippedTaxTables(year),
-  taxBrackets: taxDataWithholding().find(
-    (t) =>
-      t.taxYear === year && t.filingStatus === status && t.w4Checkbox === false,
-  )!.brackets,
+  taxBrackets: shippedRateTable(status, year),
   standardDeduction:
     shippedLimits(year)[`standard_deduction_${status.toLowerCase()}`]!,
   taxDataYear: year,
@@ -40,10 +37,7 @@ describe("bracketIncomeTops", () => {
     expect(found.tops.map((t) => t.rate)).toEqual([
       0.1, 0.12, 0.22, 0.24, 0.32, 0.35,
     ]);
-    found.tops.forEach((top, i) => {
-      // The withholding tables round each threshold to $25.
-      expect(Math.abs(top.income - incomes[i]!)).toBeLessThanOrEqual(25);
-    });
+    expect(found.tops.map((t) => t.income)).toEqual(incomes);
   });
 
   it("reads the year's own tables, not the newest's", () => {

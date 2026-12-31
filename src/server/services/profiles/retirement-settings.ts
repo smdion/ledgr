@@ -29,10 +29,7 @@ import {
 import { formatPercent } from "@/lib/utils/percent";
 import { formatList } from "@/lib/utils/format-list";
 import { resolveRetirementProfileId } from "@/server/data/retirement-profiles";
-import {
-  adoptFirstRetirementProfile,
-  lockFirstRetirementProfile,
-} from "@/server/services/profiles/first-retirement-profile";
+import { adoptFirstRetirementProfile } from "@/server/services/profiles/first-retirement-profile";
 import {
   syncProfilePerson,
   zPlanEndAge,
@@ -224,18 +221,13 @@ export async function upsertRetirementSettings(
       input,
       "profileId",
     );
-    let resolvedProfileId = profileIdGiven
+    const resolvedProfileId = profileIdGiven
       ? input.profileId!
       : await resolveRetirementProfileId(tx);
-    // No profile at all yet: this save makes the first one. Wait out
-    // a first save in flight, then look again, so two can't make two.
+    // No profile at all yet: this save makes the first one.
     const firstSave =
       resolvedProfileId == null &&
       (!profileIdGiven || (await resolveRetirementProfileId(tx)) == null);
-    if (firstSave) {
-      await lockFirstRetirementProfile(tx);
-      resolvedProfileId = await resolveRetirementProfileId(tx);
-    }
     const profileScope =
       resolvedProfileId != null
         ? eq(schema.retirementSettings.profileId, resolvedProfileId)
@@ -304,13 +296,9 @@ export async function upsertRetirementSettings(
 
     // A first save makes the first profile, the saver's per-person row from what they sent.
     const sent = { retirementAge, endAge, socialSecurityPia };
-    const adopted =
-      firstSave && resolvedProfileId == null
-        ? await adoptFirstRetirementProfile(
-            tx,
-            new Map([[input.personId, sent]]),
-          )
-        : null;
+    const adopted = firstSave
+      ? await adoptFirstRetirementProfile(tx, new Map([[input.personId, sent]]))
+      : null;
     const profileId = adopted ?? resolvedProfileId;
     await syncProfilePerson(tx, { profileId, personId: input.personId }, sent);
     return adopted == null ? saved : { ...saved!, profileId: adopted };
