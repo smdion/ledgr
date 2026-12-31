@@ -10,6 +10,7 @@ import {
   runningStrategyKey,
 } from "@/lib/config/stored-withdrawal-strategy";
 import type { ProjectionResult } from "@/lib/pure/engine/types/index";
+import { typedRetirementYear } from "@/lib/pure/household/household-timeline";
 import { runDeflator, type PlanPrices } from "@/lib/pure/simulation/dollars";
 import { clampPostRetirementRaise } from "@/lib/pure/simulation/inflation-rate";
 import type {
@@ -205,8 +206,7 @@ export function planSettingsReadingOf(
       withdrawalsStart: planYear(settings.retirementYear, people),
       people: people.map((p) => ({
         name: p.name,
-        // As householdTimeline's retirementYearByPerson.
-        retires: planYear(p.birthYear + p.retirementAge, people),
+        retires: planYear(typedRetirementYear(p), people),
         salaryRaise: toNumberOrNull(p.salaryAnnualIncrease),
       })),
       inflation,

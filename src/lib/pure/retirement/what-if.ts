@@ -9,6 +9,7 @@ import type {
   AccumulationOverride,
   SpendingSourceFacts,
 } from "@/lib/pure/engine/types/index";
+import { typedRetirementYear } from "@/lib/pure/household/household-timeline";
 import { calendarMonth, calendarYear } from "@/lib/utils/date";
 import { roundToCents } from "@/lib/utils/math";
 import type { NestEggReading } from "./nest-egg-reading";
@@ -108,7 +109,7 @@ export function whatIfPlanOf(input: {
     earners: input.people
       .filter((p) => input.earnerIds.includes(p.personId))
       .map((p) => ({
-        retirementYear: p.birthYear + p.retirementAge,
+        retirementYear: typedRetirementYear(p),
         endYear: p.birthYear + p.endAge,
       })),
     retirementBudget: input.retirementBudget,
