@@ -84,10 +84,11 @@ export function keyRotationCases(
     expect(typeof ynabRow!.config).toBe(typeof versionConfig({}));
   });
 
-  it(`${label}: a plaintext credential (stored before the credentials migration) changes nothing`, async () => {
+  it(`${label}: a credential that isn't encrypted, in a connection or a saved version, changes nothing`, async () => {
     const keys = { oldKey: newKey(), newKey: newKey() };
     const db = await fresh();
     await db.addConnection(1, "ynab", encryptStringWithKey(keys.oldKey, YNAB));
+    await db.addConnection(2, "sec", LEGACY);
     await db.addVersion(1, [
       { id: 3, service: "sec", config: versionConfig(LEGACY) },
     ]);
@@ -97,7 +98,7 @@ export function keyRotationCases(
     };
 
     await expect(db.rotate(keys, false)).rejects.toThrow(
-      /1 stored credential\(s\) are not encrypted: stored version 1, api_connections row id 3\. Nothing was changed/,
+      "2 stored credential(s) decrypt with neither ENCRYPTION_KEY nor ENCRYPTION_KEY_NEW: api_connections id 2 (sec); stored version 1, api_connections row id 3. Nothing was changed.",
     );
     expect({
       configs: await db.configs(),
