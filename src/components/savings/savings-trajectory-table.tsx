@@ -308,7 +308,11 @@ export function SavingsTrajectoryTable({
             {historicalRows.length > 0 && (
               <tr aria-hidden="true">
                 <td
-                  colSpan={visibleProjections.length + 1}
+                  colSpan={
+                    1 +
+                    visibleProjections.length +
+                    (hiddenProjections.length > 0 ? 1 : 0)
+                  }
                   className="text-caption text-faint/50 bg-surface-sunken border-t border-b px-3 py-1 text-center tracking-widest"
                 >
                   ─── Projected ───
