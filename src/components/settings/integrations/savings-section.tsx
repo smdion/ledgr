@@ -206,6 +206,7 @@ export function SavingsSection({
                       }
                       disabled={unlinkSavingsMut.isPending}
                       title="Unlink"
+                      aria-label="Unlink"
                     >
                       &times;
                     </TextAction>
@@ -286,6 +287,7 @@ export function SavingsSection({
                       }
                       disabled={linkReimbursementMut.isPending}
                       title="Unlink reimbursement category"
+                      aria-label="Unlink reimbursement category"
                     >
                       &times;
                     </TextAction>

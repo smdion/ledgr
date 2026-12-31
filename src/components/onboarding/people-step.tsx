@@ -133,7 +133,7 @@ export function PeopleStep({
           />
           <FormError message={birthYearError} />
         </div>
-        <Button onClick={addPerson} className="self-start">
+        <Button onClick={addPerson} className="min-h-11 self-start">
           Add Person
         </Button>
       </div>

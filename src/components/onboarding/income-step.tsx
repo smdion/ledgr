@@ -130,7 +130,7 @@ export function IncomeStep({
             <PayPeriodOptions />
           </select>
         </div>
-        <Button onClick={addJob} className="self-start">
+        <Button onClick={addJob} className="min-h-11 self-start">
           Add Job
         </Button>
       </div>

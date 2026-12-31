@@ -53,17 +53,27 @@ export function WizardNav({
       {currentStep !== "Welcome" && (
         <div className="border-default mt-8 flex items-center justify-between border-t pt-4">
           {currentStep !== "Answer" && (
-            <Button variant="secondary" onClick={goBack} disabled={isSaving}>
+            <Button
+              variant="secondary"
+              onClick={goBack}
+              disabled={isSaving}
+              className="min-h-11"
+            >
               Back
             </Button>
           )}
           <div className="ml-auto flex gap-3">
             {skip && (
-              <Button variant="ghost" onClick={skip} disabled={isSaving}>
+              <Button
+                variant="ghost"
+                onClick={skip}
+                disabled={isSaving}
+                className="min-h-11"
+              >
                 Skip
               </Button>
             )}
-            <Button onClick={goNext} disabled={isSaving}>
+            <Button onClick={goNext} disabled={isSaving} className="min-h-11">
               {isSaving
                 ? "Saving..."
                 : nextLabel({ currentStep, steps, retirementSkipped })}

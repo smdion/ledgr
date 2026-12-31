@@ -60,7 +60,7 @@ export default function DemoPage() {
                   activateMut.mutate({ slug: p.slug });
                 }}
                 disabled={activateMut.isPending}
-                className="w-full"
+                className="min-h-11 w-full"
               >
                 {activating === p.slug && activateMut.isPending
                   ? "Setting up..."

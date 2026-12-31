@@ -18,13 +18,15 @@ export function WelcomeStep({
         Tell Ledgr about your household, your pay and your retirement. You end
         with a first answer: will your money last?
       </p>
-      <Button onClick={onNext}>Get Started</Button>
+      <Button onClick={onNext} className="min-h-11">
+        Get Started
+      </Button>
       <div className="flex w-full max-w-xs items-center gap-3">
         <div className="bg-surface-strong h-px flex-1" />
         <span className="text-muted text-sm">or</span>
         <div className="bg-surface-strong h-px flex-1" />
       </div>
-      <Button variant="secondary" onClick={onRestore}>
+      <Button variant="secondary" onClick={onRestore} className="min-h-11">
         Restore from Backup
       </Button>
     </div>

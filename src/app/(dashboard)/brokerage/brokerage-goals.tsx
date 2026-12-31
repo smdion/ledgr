@@ -124,10 +124,10 @@ export function BrokerageGoalsSection() {
 
   return (
     <>
-      <h2 className={`${CARD_TITLE} mb-3`}>
+      <h3 className={`${CARD_TITLE} mb-3`}>
         Long-Term Goals
         <HelpTip text={BROKERAGE_GOAL_TIPS.goals} />
-      </h2>
+      </h3>
 
       {/* Summary KPIs */}
       <div className="mb-4 grid grid-cols-2 gap-4">

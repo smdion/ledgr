@@ -417,6 +417,7 @@ export function BudgetSection({
                               }
                               disabled={unlinkBudgetMut.isPending}
                               title="Unlink"
+                              aria-label="Unlink"
                             >
                               &times;
                             </TextAction>

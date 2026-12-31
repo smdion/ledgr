@@ -139,7 +139,7 @@ export function FirstAdminForm({
       <p className="text-muted text-xs">
         At least 12 characters, with an uppercase letter and a digit.
       </p>
-      <Button type="submit" disabled={isLoading} className="w-full">
+      <Button type="submit" disabled={isLoading} className="min-h-11 w-full">
         {isLoading ? "Creating..." : "Create admin and sign in"}
       </Button>
     </form>

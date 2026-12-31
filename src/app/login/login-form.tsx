@@ -135,7 +135,7 @@ export function LoginForm({
           {/* Authentik OIDC button */}
           {hasOidc && (
             <>
-              <Button onClick={handleOidcLogin} className="w-full">
+              <Button onClick={handleOidcLogin} className="min-h-11 w-full">
                 <svg
                   aria-hidden="true"
                   width="20"
@@ -210,7 +210,7 @@ export function LoginForm({
                 type="submit"
                 variant="secondary"
                 disabled={isLoading}
-                className="w-full"
+                className="min-h-11 w-full"
               >
                 {isLoading ? "Signing in..." : "Sign in"}
               </Button>
