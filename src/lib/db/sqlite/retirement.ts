@@ -100,10 +100,13 @@ export const retirementSettings = sqliteTable(
     /** VPW: the age the table runs to (null = config default). */
     vpwEndAge: integer("vpw_end_age"),
     /**
-     * Per portfolio-sized strategy: true = Social Security pays part of the strategy's amount
-     * (spending); false = the amount is what leaves the portfolio (the published definition).
-     * Null = the strategy's config default (false). One choice: a save writes all five alike.
+     * For every strategy sized from the balance: true = Social Security pays part of the strategy's
+     * amount (spending); false or null = the amount is what leaves the portfolio (the published
+     * definition).
      */
+    ssInAmount: integer("ss_in_amount", { mode: "boolean" }),
+    /** The choice per strategy that earlier versions kept. Unread: only the bridge's converter
+     *  (v0128-social-security-in-amount.ts) looks at them, so they go once the bridge is behind. */
     cpSsInAmount: integer("cp_ss_in_amount", { mode: "boolean" }),
     enSsInAmount: integer("en_ss_in_amount", { mode: "boolean" }),
     vdSsInAmount: integer("vd_ss_in_amount", { mode: "boolean" }),

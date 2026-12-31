@@ -65,6 +65,7 @@ import {
 } from "./unread-values-cases";
 import { COUNTS_AS_TAG } from "@/lib/db/backup/restore-counts-as";
 import { DROP_UNREAD_TAG } from "@/lib/db/migrate/v0128-drops";
+import { ONE_VALUE_TAG } from "@/lib/db/migrate/v0128-social-security-in-amount";
 
 type Row = Record<string, unknown>;
 type Entry = { idx: number; tag: string; when: number };
@@ -522,6 +523,52 @@ export function squashCases(db: SquashDatabase): void {
       expect(unreadShown(after.tables)).toEqual(UNREAD_AFTER);
       await db.migrate();
       expect(await dump()).toEqual(after);
+    });
+
+    it("each household keeps the running strategy's Social Security choice, and a second start changes none", async () => {
+      await installThrough(placeOf(ONE_VALUE_TAG));
+      const settings = (id: number, strategy: string) => ({
+        id,
+        person_id: 1,
+        profile_id: id,
+        annual_inflation: "0.03",
+        withdrawal_strategy: strategy,
+        cp_ss_in_amount: true,
+        vpw_ss_in_amount: false,
+      });
+      await addRows({
+        people: [
+          {
+            id: 1,
+            name: "Example",
+            date_of_birth: "1980-01-01",
+            is_primary_user: true,
+          },
+        ],
+        retirement_profiles: [
+          { id: 901, name: "One" },
+          { id: 902, name: "Two" },
+          { id: 903, name: "Three" },
+        ],
+        retirement_settings: [
+          settings(901, "constant_percentage"),
+          settings(902, "vpw"),
+          settings(903, "fixed"),
+        ],
+      });
+      const choices = async () =>
+        (
+          await db.rows(
+            `SELECT "ss_in_amount" FROM "retirement_settings" WHERE "id" > 900 ORDER BY "id"`,
+          )
+        ).map((r) => Boolean(r["ss_in_amount"]));
+      await db.migrate();
+      expect(await choices()).toEqual([true, false, false]);
+      await db.exec(
+        `UPDATE "retirement_settings" SET "ss_in_amount" = false WHERE "id" = 901`,
+      );
+      await db.migrate();
+      expect(await choices()).toEqual([false, false, false]);
     });
 
     /** One budget line per category, and Settings' stored mapping. */

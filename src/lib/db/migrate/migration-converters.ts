@@ -104,6 +104,10 @@ import {
   PERFORMANCE_HISTORY_TAG,
 } from "./v0128-performance-history";
 import { DROP_UNREAD_TAG } from "./v0128-drops";
+import {
+  ONE_VALUE_TAG,
+  SOCIAL_SECURITY_IN_AMOUNT_CONVERTER,
+} from "./v0128-social-security-in-amount";
 import { UNREAD_VALUES_CONVERTER } from "./v0128-unread-values";
 /** A table's rows as read: snake_case keys, JSON as object or text. */
 export type ConverterTables = Record<string, readonly unknown[] | undefined>;
@@ -182,6 +186,7 @@ export const MIGRATION_CONVERTERS: Readonly<Record<string, TagConverters>> = {
   [PORTFOLIO_BROKERAGE_ONLY_TAG]: PORTFOLIO_BROKERAGE_ONLY_CONVERTER,
   [PERFORMANCE_HISTORY_TAG]: PERFORMANCE_HISTORY_CONVERTER,
   [DROP_UNREAD_TAG]: UNREAD_VALUES_CONVERTER,
+  [ONE_VALUE_TAG]: [SOCIAL_SECURITY_IN_AMOUNT_CONVERTER],
 };
 
 type Phase = DataConverter["runs"];

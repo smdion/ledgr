@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0023_v0128_drop_unread`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0024_v0128_one_value`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                              | PostgreSQL | SQLite |
 | ---- | --------------------------------- | ---------- | ------ |
@@ -34,6 +34,7 @@
 | 0021 | v0128_performance_history         | yes        | yes    |
 | 0022 | v0128_drop_stored_totals          | yes        | yes    |
 | 0023 | v0128_drop_unread                 | yes        | yes    |
+| 0024 | v0128_one_value                   | yes        | yes    |
 
 ## Relations
 
@@ -640,6 +641,7 @@ erDiagram
     numeric_12_6 rmd_multiplier
     numeric_12_6 vpw_cap
     integer vpw_end_age
+    boolean ss_in_amount
     boolean cp_ss_in_amount
     boolean en_ss_in_amount
     boolean vd_ss_in_amount
@@ -1823,6 +1825,7 @@ erDiagram
 | rmd_multiplier                           | numeric(12, 6) |          | `'1.0'`             |                                                   |
 | vpw_cap                                  | numeric(12, 6) |          |                     |                                                   |
 | vpw_end_age                              | integer        |          |                     |                                                   |
+| ss_in_amount                             | boolean        |          |                     |                                                   |
 | cp_ss_in_amount                          | boolean        |          |                     |                                                   |
 | en_ss_in_amount                          | boolean        |          |                     |                                                   |
 | vd_ss_in_amount                          | boolean        |          |                     |                                                   |

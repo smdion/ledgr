@@ -128,10 +128,10 @@ describe("projection router — computeStrategyComparison", () => {
       };
       await change({
         withdrawalStrategy: "constant_percentage",
-        cpSsInAmount: false,
+        ssInAmount: false,
       });
       const onTop = await endowment();
-      await change({ cpSsInAmount: true });
+      await change({ ssInAmount: true });
       const compared = await endowment();
       await change({ withdrawalStrategy: "endowment" });
       expect(await endowment()).toEqual(compared);

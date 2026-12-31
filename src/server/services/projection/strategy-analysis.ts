@@ -100,7 +100,6 @@ export async function computeStrategyComparison(
             : {
                 [strategyKey]: comparedStrategyParams(
                   strategyKey,
-                  activeStrategy,
                   userStrategyParams,
                 ),
               };

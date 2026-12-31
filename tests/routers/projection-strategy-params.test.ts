@@ -67,24 +67,22 @@ describe("buildStrategyParams reads each param field's own column", () => {
     });
   });
 
-  it("stored columns win — numbers parsed, the Social Security switches as booleans", () => {
+  it("stored columns win — numbers parsed, the one Social Security choice for every strategy", () => {
     const params = buildStrategyParams({
       cpWithdrawalPercent: "0.045",
-      cpSsInAmount: true,
-      vdSsInAmount: false,
+      ssInAmount: true,
       vpwCap: "0.08",
       vpwEndAge: 95,
-      vpwSsInAmount: null,
     });
     expect(params.constant_percentage).toMatchObject({
       withdrawalPercent: 0.045,
       ssInAmount: true,
     });
-    expect(params.vanguard_dynamic!.ssInAmount).toBe(false);
+    expect(params.vanguard_dynamic!.ssInAmount).toBe(true);
     expect(params.vpw).toMatchObject({
       cap: 0.08,
       endAge: 95,
-      ssInAmount: false,
+      ssInAmount: true,
     });
   });
 

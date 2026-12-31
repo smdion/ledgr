@@ -15,7 +15,6 @@ import {
 import { WITHDRAWAL_STRATEGY_VALUES } from "@/lib/config/withdrawal-strategies";
 import { WITHDRAWAL_ROUTING_MODES } from "@/lib/config/withdrawal-routing";
 import { strategyParamInputShape } from "@/lib/config/withdrawal-strategy-inputs";
-import { socialSecurityInAmountToSave } from "@/lib/pure/retirement/social-security-in-amount";
 import { zDecimal, zId, zNonNegativeDecimal } from "@/lib/utils/zod-fields";
 import { zDecimalFor } from "@/lib/db/column-bounds";
 import {
@@ -247,7 +246,6 @@ export async function upsertRetirementSettings(
     const resolvedInput = {
       ...inputFields,
       ...withStoredRouting(inputFields, stored ?? {}),
-      ...socialSecurityInAmountToSave(inputFields, stored),
       profileId: resolvedProfileId,
       filingStatus:
         input.filingStatus === undefined

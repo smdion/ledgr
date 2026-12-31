@@ -9,19 +9,17 @@ import {
   type WithdrawalStrategyType,
 } from "./withdrawal-strategy-names";
 
-/** The "Social Security comes out of this amount" switch, one choice for every balance strategy: a
- *  save writes each strategy's column alike (`socialSecurityInAmountToSave`). */
-const socialSecurityInAmountField = <C extends string>(column: C) =>
-  ({
-    key: "ssInAmount",
-    column,
-    label: "Social Security comes out of this amount",
-    type: "boolean",
-    nullable: true,
-    default: false,
-    tooltip:
-      "Off (the method as published): the amount is what leaves your investments each year, and Social Security comes on top of it. On: the amount is your spending, and Social Security pays part of it — less leaves your investments once it starts. Your choice stays when you change strategy.",
-  }) as const;
+/** The "Social Security comes out of this amount" switch: one choice, in one column, that every
+ *  balance strategy reads. */
+const SOCIAL_SECURITY_IN_AMOUNT_FIELD = {
+  key: "ssInAmount",
+  column: "ssInAmount",
+  label: "Social Security comes out of this amount",
+  type: "boolean",
+  default: false,
+  tooltip:
+    "Off (the method as published): the amount is what leaves your investments each year, and Social Security comes on top of it. On: the amount is your spending, and Social Security pays part of it — less leaves your investments once it starts. Your choice stays when you change strategy.",
+} as const;
 
 type ParamFieldType = "percent" | "number" | "boolean";
 
@@ -198,7 +196,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
           targets: ["survival", "smoothness"],
         },
       },
-      socialSecurityInAmountField("rmdSsInAmount"),
+      SOCIAL_SECURITY_IN_AMOUNT_FIELD,
     ],
     guide: {
       how: "Once a person's required withdrawals begin (73, or 75 if born 1960 or later), withdraw their balance divided by the IRS life expectancy factor. An optional multiplier scales each year's amount. Before that age, a person's share of your Retirement budget, grown with inflation, is spent.",
@@ -392,7 +390,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
           "Minimum withdrawal as a percentage of the initial withdrawal amount.",
         lever: { delta: -0.1, unit: "relative", targets: ["survival"] },
       },
-      socialSecurityInAmountField("cpSsInAmount"),
+      SOCIAL_SECURITY_IN_AMOUNT_FIELD,
     ],
     guide: {
       how: "Each year, withdraw {withdrawalPercent} of whatever your investments are worth. A nominal floor at {floorPercent} of your initial withdrawal prevents the most severe cuts. Taking a percentage of what's left keeps your investments from running out, unless the floor holds withdrawals up after deep losses.",
@@ -466,7 +464,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
         tooltip:
           "Minimum withdrawal as a percentage of the initial withdrawal amount.",
       },
-      socialSecurityInAmountField("enSsInAmount"),
+      SOCIAL_SECURITY_IN_AMOUNT_FIELD,
     ],
     guide: {
       how: "Withdraw {withdrawalPercent} of the {rollingYears}-year rolling average of your investments' balance. This smooths out year-to-year market swings. A nominal floor at {floorPercent} of initial withdrawal prevents severe cuts.",
@@ -538,7 +536,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
           "Maximum year-over-year decrease in inflation-adjusted spending ({floorPercent} by default: real spending can fall at most {floorPercent} a year; the year's inflation is added on top, so the dollars still rise once inflation is a little above the Floor).",
         lever: { delta: -0.4, unit: "relative", targets: ["smoothness"] },
       },
-      socialSecurityInAmountField("vdSsInAmount"),
+      SOCIAL_SECURITY_IN_AMOUNT_FIELD,
     ],
     guide: {
       how: "Take the Base Withdrawal % of your investments' balance at the end of last year ({basePercent} by default). The withdrawal can rise at most the Ceiling over last year's spending ({ceilingPercent} by default), and fall at most the Floor ({floorPercent} by default). Then add this year's inflation. So the limits are on inflation-adjusted spending, as the published method has them. At 3% inflation, a year at a 2.5% floor still spends about 0.4% more dollars than last year. This creates a smoother income stream than pure Constant Percentage.",
@@ -606,7 +604,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
           "The age the percentages are built to spend your investments by. The published table runs to 100.",
         lever: { delta: 5, unit: "absolute", targets: ["survival"] },
       },
-      socialSecurityInAmountField("vpwSsInAmount"),
+      SOCIAL_SECURITY_IN_AMOUNT_FIELD,
     ],
     guide: {
       how: "Each year, withdraw a percentage of your investments that depends on your age and how much is in stocks. For a couple, the age is the younger spouse's. The percentage is the payment that spends the balance by the end age ({endAge} by default), at 5% real for stocks and 1.9% for bonds. At 65 with 60% stocks and the defaults, it's 5.0%. It rises every year and stops growing at the cap you set ({cap} by default). Social Security comes on top.",
@@ -677,7 +675,7 @@ export function getStrategyDefaults<K extends WithdrawalStrategyType>(
   } as StrategyDefaults<K>;
 }
 
-/** Every strategy's param fields, in config order. */
+/** Every strategy's param fields, in config order; one that strategies share appears in each. */
 export function strategyParamFields(): StrategyParamField[] {
   return getAllStrategyKeys().flatMap((k) => [
     ...WITHDRAWAL_STRATEGY_CONFIG[k].paramFields,

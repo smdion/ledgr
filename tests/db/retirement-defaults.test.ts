@@ -25,6 +25,11 @@ describe("retirement schema defaults", () => {
       const col = columns[column];
       expect(col, `no retirement_settings column ${column}`).toBeDefined();
       if ("nullable" in field && field.nullable) return;
+      // Null is "off": the bridge's converter fills it.
+      if (field.key === "ssInAmount") {
+        expect(field.default).toBe(false);
+        return;
+      }
       expect(columnDefault(col!)).toBe(field.default);
     },
   );

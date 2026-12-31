@@ -727,6 +727,7 @@ describe("transformBackupToCurrentSchema — v0.7_final / v0.8.0 baseline", () =
           en_ss_in_amount: true,
           vd_ss_in_amount: true,
           rmd_ss_in_amount: true,
+          ss_in_amount: false,
         },
       ],
       scenarios: [{ id: 1, name: "Base", retirement_profile_id: null }],

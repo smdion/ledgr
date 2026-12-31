@@ -16,13 +16,19 @@ import {
   MIN_POST_RETIREMENT_RAISE,
 } from "@/lib/constants";
 
-/** Columns the upsert doesn't take: the row id and the distribution tax
- *  rates, which only a copied or restored row carries. */
+/** Columns the upsert doesn't take: the row id, and what only a copied or
+ *  restored row carries (the distribution tax rates, and the Social Security
+ *  choice per strategy that `ssInAmount` replaced). */
 const NOT_UPSERTED = [
   "id",
   "distributionTaxRateTraditional",
   "distributionTaxRateRoth",
   "distributionTaxRateBrokerage",
+  "cpSsInAmount",
+  "enSsInAmount",
+  "vdSsInAmount",
+  "rmdSsInAmount",
+  "vpwSsInAmount",
 ];
 
 /** Keys the upsert takes and writes to the person's per-person row (the ages
