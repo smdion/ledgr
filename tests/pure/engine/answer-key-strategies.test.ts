@@ -244,7 +244,7 @@ function retiree(o: {
       asOfDate: new Date(o.startYear, 0, 1),
       currentAge: o.startYear - o.birthYear,
       birthYear: o.birthYear,
-      retirementYear: o.startYear,
+      withdrawalsStartYear: o.startYear,
       projectionEndYear: o.endYear,
       annualExpenses: o.spend,
       decumulationAnnualExpenses: o.spend,

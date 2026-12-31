@@ -68,18 +68,21 @@ export function calculateProjection(
     lumpSumsByYear: lumpSums.byYear,
   };
 
-  const { retirementYear, projectionEndYear } = input;
+  const { withdrawalsStartYear, projectionEndYear } = input;
   // Date/age boundary validation: retired from year 0, with none of it worked.
   if (
     !isWorkingYear(input, input.asOfDate.getFullYear()) &&
     yearShares(false, 0, ctx).workShare === 0
   ) {
-    warnings.push({ kind: "retired-from-the-start", retirementYear });
+    warnings.push({
+      kind: "retired-from-the-start",
+      retirementYear: withdrawalsStartYear,
+    });
   }
-  if (retirementYear > projectionEndYear) {
+  if (withdrawalsStartYear > projectionEndYear) {
     warnings.push({
       kind: "retirement-past-the-end",
-      retirementYear,
+      retirementYear: withdrawalsStartYear,
       projectionEndYear,
     });
   }
@@ -114,10 +117,11 @@ export function calculateProjection(
     : // Decumulation never reached in the window: no strategy ran, so use
       // the `balance × withdrawalRate` reference figure ($0 if missing).
       roundToCents(
-        (state.projectionByYear.find((p) => p.year === input.retirementYear)
-          ?.retirementBalance ?? 0) *
+        (state.projectionByYear.find(
+          (p) => p.year === input.withdrawalsStartYear,
+        )?.retirementBalance ?? 0) *
           resolveDecumulationConfig(
-            input.retirementYear,
+            input.withdrawalsStartYear,
             input.decumulationDefaults,
             ctx.sortedDecumulationOverrides,
           ).withdrawalRate,

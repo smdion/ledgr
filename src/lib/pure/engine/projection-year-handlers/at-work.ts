@@ -35,7 +35,7 @@ function planJobsOf(
 export type PayInput = Pick<
   ProjectionInput,
   | "asOfDate"
-  | "retirementYear"
+  | "withdrawalsStartYear"
   | "retirementYearByPerson"
   | "retirementYearWorkMonths"
   | "jobs"
@@ -74,7 +74,7 @@ function payYearOf(input: PayInput, id: number, year: number) {
   return {
     year,
     asOf: input.asOfDate,
-    retirementYear: input.retirementYear,
+    withdrawalsStartYear: input.withdrawalsStartYear,
     workMonths: input.retirementYearWorkMonths?.[id],
   };
 }
@@ -82,13 +82,15 @@ function payYearOf(input: PayInput, id: number, year: number) {
 /** Whether a job runs into `year`. One with a last day runs to it, whatever retirement age is typed;
  *  one with none stops when its person's typed retirement year comes before the plan's. */
 export function runsInto(
-  input: Pick<PayInput, "retirementYear" | "retirementYearByPerson">,
+  input: Pick<PayInput, "withdrawalsStartYear" | "retirementYearByPerson">,
   job: Pick<PlanJob, "personId" | "endDate">,
   year: number,
 ): boolean {
   if (job.endDate !== null) return true;
   const typed = input.retirementYearByPerson?.[job.personId];
-  return typed === undefined || typed >= input.retirementYear || year < typed;
+  return (
+    typed === undefined || typed >= input.withdrawalsStartYear || year < typed
+  );
 }
 
 /** Each of an earner's jobs' shares of `year`, and the share with any job (`jobShares`): none for a

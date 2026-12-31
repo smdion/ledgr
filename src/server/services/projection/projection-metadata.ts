@@ -57,7 +57,7 @@ export function projectionSettings(payload: Payload) {
     // setting: the household person's are ownRetirementAge / ownEndAge.
     retirementAge: planWithdrawalsStartAge,
     endAge: planEndAge,
-    retirementYear: baseEngineInput.retirementYear,
+    retirementYear: baseEngineInput.withdrawalsStartYear,
     ownRetirementAge: householdPerson.retirementAge,
     ownEndAge: householdPerson.endAge,
     annualInflation: settings.annualInflation,

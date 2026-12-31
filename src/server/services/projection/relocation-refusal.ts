@@ -11,7 +11,7 @@ export async function refusedRelocation(
   asOf: Date,
   scenario: Parameters<typeof relocationRefusal>[0],
 ) {
-  const [latest, retirementYear] = await Promise.all([
+  const [latest, withdrawalsStartYear] = await Promise.all([
     getLatestSnapshotHead(db),
     householdWithdrawalsStart(db, asOf),
   ]);
@@ -19,6 +19,6 @@ export async function refusedRelocation(
   const start = latest ? parseLocalDateOnly(latest.snapshotDate) : asOf;
   return relocationRefusal(scenario, {
     yearZero: start.getFullYear(),
-    retirementYear,
+    withdrawalsStartYear,
   });
 }

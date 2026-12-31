@@ -56,7 +56,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
         {
           ...WORKING,
           currentSalary: 1_000_000,
-          retirementYear: 2027,
+          withdrawalsStartYear: 2027,
           decumulationAnnualExpenses: 40_000,
           socialSecurityEntries: ssAnn(12_000),
           irmaaOnTopOfBudget: true,
@@ -92,7 +92,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
       years(
         {
           ...WORKING,
-          retirementYear: 2027,
+          withdrawalsStartYear: 2027,
           returnRates: [{ label: "5%", rate: 0.05 }],
           retirementYearWorkMonths: { 1: 6 },
         },
@@ -118,7 +118,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
       years(
         {
           ...WORKING,
-          retirementYear: 2027,
+          withdrawalsStartYear: 2027,
           decumulationAnnualExpenses: 40_000,
           retirementYearWorkMonths: { 1: 6 },
         },
@@ -153,7 +153,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
       years(
         {
           ...WORKING,
-          retirementYear: 2027,
+          withdrawalsStartYear: 2027,
           decumulationAnnualExpenses: 40_000,
           retirementYearWorkMonths: { 1: 6 },
         },
@@ -189,7 +189,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
       years(
         {
           ...WORKING,
-          retirementYear: 2027,
+          withdrawalsStartYear: 2027,
           decumulationAnnualExpenses: 40_000,
           retirementYearWorkMonths: { 1: 6 },
         },
@@ -227,7 +227,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
           {
             ...WORKING,
             currentSalary: 1_000_000,
-            retirementYear: 2027,
+            withdrawalsStartYear: 2027,
             decumulationAnnualExpenses: 40_000,
             ...(workMonths === undefined
               ? {}
@@ -289,7 +289,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
         {
           ...WORKING,
           salaryPersonId: 2,
-          retirementYear: 2027,
+          withdrawalsStartYear: 2027,
           decumulationAnnualExpenses: 40_000,
           retirementYearWorkMonths: { 2: 6 },
           contributionSpecs: [boSaving()],
@@ -455,7 +455,7 @@ describe("answer key: each earner's own work months in a split year (D3)", () =>
         ...WORKING,
         currentSalary: 180_000,
         salaryByPerson: { 1: 60_000, 2: 120_000 },
-        retirementYear: 2027,
+        withdrawalsStartYear: 2027,
         decumulationAnnualExpenses: 40_000,
         retirementYearWorkMonths: { 1: 6, 2: 3 },
         ...extra,
@@ -507,7 +507,7 @@ describe("answer key: each earner's own work months in a split year (D3)", () =>
   // pay (`salaryByPerson`) to pay each their own.
   it("engine/D3-work-months-checked [ENG-05] 13, −1 and NaN months, or two earners with no pay of their own, stop the run", () => {
     const run = (extra: Parameters<typeof household>[1]) => () =>
-      years({ ...WORKING, retirementYear: 2027, ...extra });
+      years({ ...WORKING, withdrawalsStartYear: 2027, ...extra });
     for (const months of [13, -1, Number.NaN])
       expect(run({ retirementYearWorkMonths: { 1: months } })).toThrow(
         /work months/,
@@ -521,7 +521,7 @@ describe("answer key: each earner's own work months in a split year (D3)", () =>
     const year0 = (months: number) => () =>
       years({
         ...WORKING,
-        retirementYear: 2026,
+        withdrawalsStartYear: 2026,
         retirementYearWorkMonths: { 1: months },
       });
     expect(year0(11)).toThrow(/work months must each be 0 to 10/);

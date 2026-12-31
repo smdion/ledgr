@@ -15,9 +15,9 @@ const AS_OF = new Date(2026, 2, 7);
 
 /** Bo's Portfolio brokerage row of 12,000 a year, ending at retirement, and
  *  the year `year` of the Brokerage view of a household retiring in
- *  `retirementYear` with `workMonths` of Bo's in it. */
+ *  `withdrawalsStartYear` with `workMonths` of Bo's in it. */
 function brokerageYear(
-  retirementYear: number,
+  withdrawalsStartYear: number,
   workMonths: number,
   year: number,
 ) {
@@ -44,7 +44,7 @@ function brokerageYear(
       asOfDate: AS_OF,
       currentSalary: 120_000,
       salaryPersonId: 2,
-      retirementYear,
+      withdrawalsStartYear,
       decumulationAnnualExpenses: 40_000,
       retirementYearWorkMonths: { 2: workMonths },
       contributionSpecs: [spec],

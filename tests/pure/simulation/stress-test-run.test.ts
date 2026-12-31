@@ -54,7 +54,7 @@ describe("runStressTestScenarios (M2)", () => {
         }),
         currentAge: 35,
         people: onePerson(AS_OF.getFullYear() - 35),
-        retirementYear: AS_OF.getFullYear() + 30,
+        withdrawalsStartYear: AS_OF.getFullYear() + 30,
         projectionEndYear: AS_OF.getFullYear() + 55,
         currentSalary: 150000,
         salaryGrowthRate: 0.03,
@@ -192,7 +192,10 @@ describe("runStressTestScenarios (M2)", () => {
   it("a later retirement year moves the plan row and both stress rows together", () => {
     // In a couple, withdrawals start when the last earner retires: the plan's retirement year.
     const base = makeBaseInput();
-    const later = { ...base, retirementYear: base.retirementYear + 5 };
+    const later = {
+      ...base,
+      withdrawalsStartYear: base.withdrawalsStartYear + 5,
+    };
     for (const input of [base, later]) {
       const { plan, scenarios } = runStressTestScenarios(planInput(input));
       const [weak, strong] = scenarios;
@@ -241,7 +244,7 @@ describe("runStressTestScenarios (M2)", () => {
         currentAge: 68,
         people,
         socialSecurityEntries: primaryBenefit({ people }, 36000, 67),
-        retirementYear: AS_OF.getFullYear() - 3,
+        withdrawalsStartYear: AS_OF.getFullYear() - 3,
       }),
     );
     expect(scenarios).toHaveLength(2);

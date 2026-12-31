@@ -26,7 +26,7 @@ const glidePath = [
 const plan = {
   asOfDate: new Date(2026, 5, 1),
   currentAge: 35,
-  retirementYear: 2046,
+  withdrawalsStartYear: 2046,
   projectionEndYear: 2056,
 };
 const table = [

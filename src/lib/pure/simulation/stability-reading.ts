@@ -12,11 +12,11 @@ import { safeDivide } from "../../utils/math";
  *  year its sustainable withdrawal reads (the first that spends, else the retirement year). */
 export function runPhases(
   years: readonly EngineYearProjection[],
-  input: Pick<ProjectionInput, "retirementYear" | "asOfDate">,
+  input: Pick<ProjectionInput, "withdrawalsStartYear" | "asOfDate">,
 ) {
   const spending = spendingYears(years);
   const retired = years.findIndex((y) => y.phase === "decumulation");
-  const readYear = spending[0]?.year ?? input.retirementYear;
+  const readYear = spending[0]?.year ?? input.withdrawalsStartYear;
   return {
     spending,
     firstRetiredIndex: retired < 0 ? years.length : retired,

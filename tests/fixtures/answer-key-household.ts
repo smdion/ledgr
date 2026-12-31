@@ -145,7 +145,7 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
   const people = h.people.map((p, i) => ({ ...p, id: i + 1 }));
   const primary = people[0]!;
   const earners = people.filter((p) => p.job);
-  const retirementYear = earners.length
+  const withdrawalsStartYear = earners.length
     ? Math.max(...earners.map((p) => p.job!.lastYear + 1))
     : YEAR;
   const ownerRetirementYear = primary.job
@@ -307,7 +307,7 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
       birthMonth: 1,
       medicarePartD: true,
     })),
-    retirementYear,
+    withdrawalsStartYear,
     retirementYearByPerson: Object.fromEntries(
       earners.map((p) => [p.id, p.job!.lastYear + 1]),
     ),

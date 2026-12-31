@@ -681,7 +681,7 @@ function makeBaseProjection(
       decumulationOverrides: [],
       currentAge,
       people: onePerson(JAN_1.getFullYear() - currentAge),
-      retirementYear: JAN_1.getFullYear() + 30,
+      withdrawalsStartYear: JAN_1.getFullYear() + 30,
       projectionEndYear: JAN_1.getFullYear() + 55,
       currentSalary: 0,
       salaryGrowthRate: 0,
@@ -730,7 +730,7 @@ describe("retirement projection edge cases", () => {
     const result = calculateProjection(
       makeBaseProjection({
         currentAge: 65,
-        retirementYear: 2025 + 0,
+        withdrawalsStartYear: 2025 + 0,
         projectionEndYear: 2025 + 25,
         startingBalances: {
           preTax: 0,
@@ -763,7 +763,7 @@ describe("retirement projection edge cases", () => {
     const result = calculateProjection(
       makeBaseProjection({
         currentAge: 70,
-        retirementYear: 2025 - 5,
+        withdrawalsStartYear: 2025 - 5,
         projectionEndYear: 2025 + 20,
         startingBalances: {
           preTax: 0,
@@ -796,7 +796,7 @@ describe("retirement projection edge cases", () => {
     const result = calculateProjection(
       makeBaseProjection({
         currentAge: 65,
-        retirementYear: 2025 + 0,
+        withdrawalsStartYear: 2025 + 0,
         projectionEndYear: 2025 + 0,
       }),
     );
@@ -809,7 +809,7 @@ describe("retirement projection edge cases", () => {
     const result = calculateProjection(
       makeBaseProjection({
         currentAge: 65,
-        retirementYear: 2025 + 0,
+        withdrawalsStartYear: 2025 + 0,
         projectionEndYear: 2025 + 30,
         startingBalances: {
           preTax: 0,
@@ -841,7 +841,7 @@ describe("retirement projection edge cases", () => {
       calculateProjection(
         makeBaseProjection({
           currentAge: 65,
-          retirementYear: 2025 + 0,
+          withdrawalsStartYear: 2025 + 0,
           projectionEndYear: 2025 + 10,
           startingBalances: {
             preTax: 0,
@@ -950,7 +950,7 @@ describe("retirement projection edge cases", () => {
     const result = calculateProjection(
       makeBaseProjection({
         currentAge: 65,
-        retirementYear: 2025 + 0,
+        withdrawalsStartYear: 2025 + 0,
         projectionEndYear: 2025 + 10,
         startingBalances: {
           preTax: 0,
@@ -989,7 +989,7 @@ describe("retirement projection edge cases", () => {
     const result = calculateProjection(
       makeBaseProjection({
         currentAge: 35,
-        retirementYear: 2025 + 30,
+        withdrawalsStartYear: 2025 + 30,
         projectionEndYear: 2025 + 35,
         currentSalary: 200_000,
         salaryGrowthRate: 0.05,
@@ -1009,7 +1009,7 @@ describe("retirement projection edge cases", () => {
     const janStart = new Date(2025, 0, 1); // Jan 1
     const accInput = {
       currentAge: 35,
-      retirementYear: 2025 + 30,
+      withdrawalsStartYear: 2025 + 30,
       projectionEndYear: 2025 + 35,
       currentSalary: 100_000,
       accumulationDefaults: makeAccumulationDefaults({
@@ -1052,7 +1052,7 @@ describe("retirement projection edge cases", () => {
     const result = calculateProjection(
       makeBaseProjection({
         currentAge: 65,
-        retirementYear: JAN_1.getFullYear() + 0,
+        withdrawalsStartYear: JAN_1.getFullYear() + 0,
         projectionEndYear: JAN_1.getFullYear() + 5,
         decumulationDefaults: {
           ...DEFAULT_DECUMULATION,
@@ -1079,7 +1079,7 @@ describe("retirement projection edge cases", () => {
     const result = calculateProjection(
       makeBaseProjection({
         currentAge: 35,
-        retirementYear: JAN_1.getFullYear() + 30,
+        withdrawalsStartYear: JAN_1.getFullYear() + 30,
         projectionEndYear: JAN_1.getFullYear() + 35,
         currentSalary: 100_000,
         annualExpenses: 50_000,
@@ -1117,7 +1117,7 @@ describe("retirement projection edge cases", () => {
     const result = calculateProjection(
       makeBaseProjection({
         currentAge: 35,
-        retirementYear: JAN_1.getFullYear() + 55, // never retires in the projection
+        withdrawalsStartYear: JAN_1.getFullYear() + 55, // never retires in the projection
         projectionEndYear: JAN_1.getFullYear() + 10,
         startingBalances: {
           preTax: 0,
@@ -1156,7 +1156,7 @@ describe("retirement projection edge cases", () => {
     const result = calculateProjection(
       makeBaseProjection({
         currentAge: 35,
-        retirementYear: JAN_1.getFullYear() + 30,
+        withdrawalsStartYear: JAN_1.getFullYear() + 30,
         projectionEndYear: JAN_1.getFullYear() + 35,
         currentSalary: 100_000,
         salaryGrowthRate: 0.03,

@@ -61,7 +61,7 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
       decumulationOverrides: [],
       currentAge,
       people: onePerson(AS_OF.getFullYear() - currentAge),
-      retirementYear: AS_OF.getFullYear() + 25,
+      withdrawalsStartYear: AS_OF.getFullYear() + 25,
       projectionEndYear: AS_OF.getFullYear() + 50,
       currentSalary: 150000,
       salaryGrowthRate: 0.03,
@@ -384,7 +384,7 @@ describe("each person's own retirement year", () => {
       makeInput({
         ...twoEarners,
         currentAge: 39,
-        retirementYear: 2034,
+        withdrawalsStartYear: 2034,
         retirementYearByPerson: { 1: 2030, 2: 2034 },
       }),
     ).projectionByYear;
@@ -402,7 +402,7 @@ describe("each person's own retirement year", () => {
         makeInput({
           ...twoEarners,
           socialSecurityEntries: undefined,
-          retirementYear: 2034,
+          withdrawalsStartYear: 2034,
           retirementYearByPerson: byPerson,
         }),
       ).projectionByYear.find((y) => y.year === 2031)!;

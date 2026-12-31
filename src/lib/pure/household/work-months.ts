@@ -78,23 +78,23 @@ type PlanDates = { asOf: Date; today: Date };
 export function jobYears<J extends JobLike & { id: number }>(
   planned: SplitYear["jobs"],
   jobs: readonly J[],
-  dates: PlanDates & { retirementYear: number },
+  dates: PlanDates & { withdrawalsStartYear: number },
   endedPayOf: (job: J & { endDate: string }) => EndedJobWages | undefined,
 ) {
-  const { retirementYear, asOf } = dates;
-  const months = planMonths(retirementYear, asOf);
+  const { withdrawalsStartYear, asOf } = dates;
+  const months = planMonths(withdrawalsStartYear, asOf);
   const split = [...new Set(planned.map((j) => j.personId))].flatMap((id) => {
     const own = planned.filter((j) => j.personId === id);
-    const lastDay = lastJobBefore(own, retirementYear)?.endDate;
-    if (!lastDay || calendarYear(lastDay) !== retirementYear) return [];
+    const lastDay = lastJobBefore(own, withdrawalsStartYear)?.endDate;
+    if (!lastDay || calendarYear(lastDay) !== withdrawalsStartYear) return [];
     return [[id, workEnds(own, months) - months.start] as const];
   });
   const ended = wagesOfEndedJobs(jobs, dates, endedPayOf);
   // Year 0's rows keep their checks left (withLeftThisYear), counted through each job's end.
   const splitYear: SplitYear | undefined =
-    retirementYear > asOf.getFullYear() && split.length > 0
+    withdrawalsStartYear > asOf.getFullYear() && split.length > 0
       ? {
-          year: retirementYear,
+          year: withdrawalsStartYear,
           leavers: split.map(([id]) => id),
           jobs: planned,
         }

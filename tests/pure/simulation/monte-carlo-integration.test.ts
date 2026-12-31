@@ -78,7 +78,7 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
       decumulationOverrides: [],
       currentAge,
       people: onePerson(AS_OF.getFullYear() - currentAge),
-      retirementYear: AS_OF.getFullYear() + 30,
+      withdrawalsStartYear: AS_OF.getFullYear() + 30,
       projectionEndYear: AS_OF.getFullYear() + 55,
       currentSalary: 150000,
       salaryGrowthRate: 0.03,
@@ -275,7 +275,7 @@ describe("monte carlo integration", () => {
   it("fixture 4: near-retirement — older person with short projection", () => {
     const engineInput = makeInput({
       currentAge: 60,
-      retirementYear: AS_OF.getFullYear() + 5,
+      withdrawalsStartYear: AS_OF.getFullYear() + 5,
       projectionEndYear: AS_OF.getFullYear() + 30,
       currentSalary: 180000,
       startingBalances: {
@@ -336,7 +336,7 @@ describe("monte carlo integration", () => {
     // No state is kept between runs, so one seed gives identical results.
     const engineInput = makeInput({
       currentAge: 65,
-      retirementYear: AS_OF.getFullYear() + 0,
+      withdrawalsStartYear: AS_OF.getFullYear() + 0,
       projectionEndYear: AS_OF.getFullYear() + 15,
       birthYear: 1960,
       currentSalary: 0,
@@ -468,7 +468,7 @@ describe("monte carlo integration", () => {
     const totalBalance = 1500000 + 1000000 + 300000; // 401k + IRA + brokerage
     const engineInput = makeInput({
       currentAge: 60,
-      retirementYear: AS_OF.getFullYear() + 5,
+      withdrawalsStartYear: AS_OF.getFullYear() + 5,
       projectionEndYear: AS_OF.getFullYear() + 10,
       annualExpenses: 120000,
       decumulationAnnualExpenses: 120000,
@@ -545,7 +545,7 @@ describe("monte carlo integration", () => {
     // guardrails cut real spending below the stated budget.
     const engineInput = makeInput({
       currentAge: 64,
-      retirementYear: AS_OF.getFullYear() + 1,
+      withdrawalsStartYear: AS_OF.getFullYear() + 1,
       projectionEndYear: AS_OF.getFullYear() + 31,
       currentSalary: 0,
       annualExpenses: 0, // this year, before retirement, has no budget and draws nothing

@@ -23,11 +23,11 @@ export function growingPay(
   // Pay stops the year before the plan retires, but for a job that ends in that year.
   const paidIn = (personId: number, year: number) =>
     !payIn(year).away.includes(personId) &&
-    (year < input.retirementYear ||
+    (year < input.withdrawalsStartYear ||
       !!input.retirementYearWorkMonths?.[personId]);
   const nextYear = input.asOfDate.getFullYear() + 1;
   const laterYears = Array.from(
-    { length: Math.max(0, input.retirementYear - nextYear + 1) },
+    { length: Math.max(0, input.withdrawalsStartYear - nextYear + 1) },
     (_, i) => nextYear + i,
   );
   return people.flatMap(({ personId, name, salaryAnnualIncrease }) => {

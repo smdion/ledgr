@@ -63,7 +63,7 @@ describe("answer key: a retirement year with no work months reports its ramp apa
       years(
         {
           ...WORKING,
-          retirementYear: 2026,
+          withdrawalsStartYear: 2026,
           decumulationAnnualExpenses: 40_000,
           brokerageContributionRamp: 1_000,
           contributionSpecs: [

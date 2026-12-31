@@ -106,7 +106,7 @@ function makeMainHousehold(
       currentAge: 62,
       people: onePerson(AS_OF.getFullYear() - 62),
       // Retired from next year: this year, unpaid, adds nothing.
-      retirementYear: AS_OF.getFullYear() + 1,
+      withdrawalsStartYear: AS_OF.getFullYear() + 1,
       projectionEndYear: AS_OF.getFullYear() + 33,
       currentSalary: 0,
       salaryGrowthRate: 0.03,
@@ -302,7 +302,7 @@ function makeDepletionHousehold(
       currentAge: 65,
       people: onePerson(AS_OF.getFullYear() - 65),
       // Retired from next year: this year, unpaid, adds nothing.
-      retirementYear: AS_OF.getFullYear() + 1,
+      withdrawalsStartYear: AS_OF.getFullYear() + 1,
       // 30 rows, 65 through 94: the horizon the shape was tuned on.
       projectionEndYear: AS_OF.getFullYear() + 29,
       currentSalary: 0,

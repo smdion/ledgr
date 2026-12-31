@@ -124,7 +124,7 @@ export function buildProfileSwitches<TJob extends CapJob>({
   }[] = [];
   const lastStepYear = lastJobStepYear(
     planned,
-    payInput.retirementYear,
+    payInput.withdrawalsStartYear,
     currentYear,
   );
   const jobsOn = (jobs: readonly TJob[], salaries: SalaryProfileActiveMap) =>
@@ -187,7 +187,7 @@ export function buildProfileSwitches<TJob extends CapJob>({
             ownJobs.map(({ id }) => String(id) in switchSalaryEntriesByJob),
             {
               asOf: payInput.asOfDate,
-              retirementYear: payInput.retirementYear,
+              withdrawalsStartYear: payInput.withdrawalsStartYear,
               workMonths:
                 payInput.retirementYearWorkMonths?.[override.personId],
             },

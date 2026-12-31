@@ -13,7 +13,7 @@ import { isWorkingYear } from "./year-phase";
 /** The run's dates a year's share reads. */
 type RunDates = Pick<
   ProjectionInput,
-  "asOfDate" | "retirementYear" | "retirementYearWorkMonths"
+  "asOfDate" | "withdrawalsStartYear" | "retirementYearWorkMonths"
 >;
 
 /** Year 0's share of its year: its months left in the plan. */
@@ -28,15 +28,15 @@ export const yearPlanShare = (
   ctx: Pick<ProjectionContext, "firstYearFraction">,
 ) => (!isAccumulation && yearIndex === 0 ? ctx.firstYearFraction : 1);
 
-/** Each earner's work months (personId → months) in the plan's `retirementYear`, year 0's inside
- *  its months left (UD-02): `retirementYearWorkMonths`; absent in any other year. */
+/** Each earner's work months (personId → months) in the plan's `withdrawalsStartYear`, year 0's
+ *  inside its months left (UD-02): `retirementYearWorkMonths`; absent in any other year. */
 const splitYearWorkMonths = (
   isAccumulation: boolean,
   yearIndex: number,
   { input }: { input: RunDates },
 ) =>
   !isAccumulation &&
-  input.asOfDate.getFullYear() + yearIndex === input.retirementYear
+  input.asOfDate.getFullYear() + yearIndex === input.withdrawalsStartYear
     ? input.retirementYearWorkMonths
     : undefined;
 

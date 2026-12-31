@@ -200,7 +200,6 @@ describe("engine input snapshot guard", () => {
         "primaryPersonId",
         "profileSwitches",
         "projectionEndYear",
-        "retirementYear",
         "retirementYearByPerson",
         "returnRates",
         "salaryByPerson",
@@ -208,6 +207,7 @@ describe("engine input snapshot guard", () => {
         "salaryGrowthRateByPerson",
         "socialSecurityEntries",
         "stockShareByAge",
+        "withdrawalsStartYear",
       ]
     `);
 
@@ -223,14 +223,15 @@ describe("engine input snapshot guard", () => {
     // signal is the top-level `Object.keys(bei).sort()` snapshot above,
     // which catches added/removed fields without wall-clock coupling.
     expect({
-      retirementYearIsNumber: typeof bei.retirementYear === "number",
+      withdrawalsStartYearIsNumber:
+        typeof bei.withdrawalsStartYear === "number",
       hasContributionSpecs:
         Array.isArray(bei.contributionSpecs) &&
         bei.contributionSpecs.length >= 0,
     }).toMatchInlineSnapshot(`
       {
         "hasContributionSpecs": true,
-        "retirementYearIsNumber": true,
+        "withdrawalsStartYearIsNumber": true,
       }
     `);
   });

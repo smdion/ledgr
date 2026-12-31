@@ -16,7 +16,7 @@ const BO = { name: "Bo", rate: 0.02 };
 /** Two earners in 2026 whose plan retires in 2046. */
 const input = (changes: Partial<Input> = {}): Input => ({
   asOfDate: new Date("2026-06-01T12:00:00"),
-  retirementYear: 2046,
+  withdrawalsStartYear: 2046,
   salaryByPerson: PAY,
   salaryCap: null,
   ...changes,
@@ -52,12 +52,13 @@ describe("growingPay", () => {
   });
 
   it("leaves everyone out when the plan retires this year or next", () => {
-    for (const retirementYear of [2026, 2027])
-      expect(growingPay(input({ retirementYear }), PAY, PEOPLE)).toEqual([]);
-    expect(growingPay(input({ retirementYear: 2028 }), PAY, PEOPLE)).toEqual([
-      ANN,
-      BO,
-    ]);
+    for (const withdrawalsStartYear of [2026, 2027])
+      expect(growingPay(input({ withdrawalsStartYear }), PAY, PEOPLE)).toEqual(
+        [],
+      );
+    expect(
+      growingPay(input({ withdrawalsStartYear: 2028 }), PAY, PEOPLE),
+    ).toEqual([ANN, BO]);
   });
 
   it("leaves out a person whose job ends this year, and keeps one ending next year", () => {
@@ -82,10 +83,10 @@ describe("growingPay", () => {
   });
 
   it("keeps a person whose next job starts later, unless the plan retires first", () => {
-    const startingIn2029 = (retirementYear: number) =>
+    const startingIn2029 = (withdrawalsStartYear: number) =>
       growingPay(
         input({
-          retirementYear,
+          withdrawalsStartYear,
           jobs: planJobs({ 2: { pay: 70_000, start: 2029 } }),
         }),
         PAY,
@@ -99,7 +100,7 @@ describe("growingPay", () => {
     expect(
       growingPay(
         input({
-          retirementYear: 2027,
+          withdrawalsStartYear: 2027,
           retirementYearWorkMonths: { 1: 6 },
           jobs: planJobs({ 1: { pay: 90_000, end: "2027-06-30" } }),
         }),

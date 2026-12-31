@@ -458,7 +458,7 @@ describe('answer key: "vs budget" compares delivered spending', () => {
       );
       const r = calculateMonteCarlo({
         ...sim,
-        engineInput: { ...sim.engineInput, retirementYear: 2020 },
+        engineInput: { ...sim.engineInput, withdrawalsStartYear: 2020 },
       });
       const bands = r.spendingStabilityBands?.budgetRatio ?? [];
       expect({

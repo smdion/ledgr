@@ -80,7 +80,7 @@ describe("answer key: a later year's limits", () => {
           },
         ],
         filingStatus: "Single",
-        retirementYear: 2031,
+        withdrawalsStartYear: 2031,
         projectionEndYear: 2032,
         currentSalary: 100_000,
         salaryPersonId: 1,
@@ -136,7 +136,7 @@ describe("answer key: a later year's limits", () => {
           },
         ],
         filingStatus: "Single",
-        retirementYear: 2030,
+        withdrawalsStartYear: 2030,
         projectionEndYear: 2031,
         currentSalary: pay,
         // What a one-earner payload sends.

@@ -27,7 +27,7 @@ function convertingHousehold() {
         makeInput({
           currentAge: 60,
           birthYear: AS_OF.getFullYear() - 60,
-          retirementYear: AS_OF.getFullYear() + 3,
+          withdrawalsStartYear: AS_OF.getFullYear() + 3,
           projectionEndYear: AS_OF.getFullYear() + 12,
           annualExpenses: 50000,
           decumulationAnnualExpenses: 50000,

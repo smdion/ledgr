@@ -364,7 +364,7 @@ function worker(
     birthYear: 1976,
     perPersonBirthYears: [1976],
     socialSecurityEntries: [ss(1, 1976)],
-    retirementYear: 2036,
+    withdrawalsStartYear: 2036,
     projectionEndYear: 2038,
     currentSalary: 100000,
     salaryGrowthRate: 0,
@@ -528,7 +528,7 @@ describe("a run whose parts are all synthetic takes the household path", () => {
     household(parts(owned), {
       currentAge: 50,
       birthYear: 1976,
-      retirementYear: 2036,
+      withdrawalsStartYear: 2036,
       projectionEndYear: 2030,
       currentSalary: 100000,
       accumulationDefaults: makeAccumulationDefaults({

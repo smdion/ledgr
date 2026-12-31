@@ -253,7 +253,7 @@ export async function buildEnginePayload(
     planned,
     patchedJobs,
     {
-      retirementYear: timeline.retirementYear,
+      withdrawalsStartYear: timeline.withdrawalsStartYear,
       asOf: asOfDate,
       today: opts.asOf,
     },
@@ -319,7 +319,7 @@ export async function buildEnginePayload(
   // What each plan year's pay is read from, here and in the engine.
   const payInput = {
     asOfDate,
-    retirementYear: timeline.retirementYear,
+    withdrawalsStartYear: timeline.withdrawalsStartYear,
     retirementYearByPerson: timeline.retirementYearByPerson,
     ...years.splitMonths,
     jobs: planJobsOn(
@@ -485,7 +485,7 @@ export async function buildEnginePayload(
       from: currentYear,
       through: Math.min(
         firstContribSwitchYear - 1,
-        lastJobStepYear(planned, timeline.retirementYear, currentYear),
+        lastJobStepYear(planned, timeline.withdrawalsStartYear, currentYear),
       ),
     },
     profileContribCtx,

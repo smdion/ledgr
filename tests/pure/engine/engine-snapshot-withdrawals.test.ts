@@ -260,7 +260,7 @@ describe("engine snapshot parity", () => {
   it("fixture 42: Multiple saving + withdrawal + life change overrides in same projection", () => {
     const input = makeInput({
       currentAge: 45,
-      retirementYear: AS_OF.getFullYear() + 15,
+      withdrawalsStartYear: AS_OF.getFullYear() + 15,
       projectionEndYear: AS_OF.getFullYear() + 45,
       currentSalary: 200000,
       accumulationOverrides: [
@@ -295,7 +295,7 @@ describe("engine snapshot parity", () => {
   it("fixture 49: Override: reset: true followed by new override in later year", () => {
     const input = makeInput({
       currentAge: 35,
-      retirementYear: AS_OF.getFullYear() + 30,
+      withdrawalsStartYear: AS_OF.getFullYear() + 30,
       projectionEndYear: AS_OF.getFullYear() + 55,
       currentSalary: 150000,
       annualExpenses: 24000, // within the pay's take-home: nothing drawn before retirement
@@ -315,7 +315,7 @@ describe("engine snapshot parity", () => {
   it("fixture 51: Zero-balance account category with active withdrawal routing", () => {
     const input = makeInput({
       currentAge: 67,
-      retirementYear: AS_OF.getFullYear() - 2,
+      withdrawalsStartYear: AS_OF.getFullYear() - 2,
       projectionEndYear: AS_OF.getFullYear() + 23,
       currentSalary: 0,
       annualExpenses: 50000,
@@ -368,7 +368,7 @@ describe("engine snapshot parity", () => {
   it("fixture 58: Convergence loop with withdrawalAccountCaps active", () => {
     const input = makeInput({
       currentAge: 67,
-      retirementYear: AS_OF.getFullYear() - 2,
+      withdrawalsStartYear: AS_OF.getFullYear() - 2,
       projectionEndYear: AS_OF.getFullYear() + 23,
       currentSalary: 0,
       annualExpenses: 80000,

@@ -226,7 +226,7 @@ describe("yearWorkPay", () => {
     const leftOut = (
       changes: { workMonths?: Record<number, number> },
       input: {
-        retirementYear?: number;
+        withdrawalsStartYear?: number;
         salaryByPerson?: Record<number, number>;
       } = {},
     ) =>
@@ -234,7 +234,7 @@ describe("yearWorkPay", () => {
         {
           input: {
             asOfDate: new Date(2026, 2, 7),
-            retirementYear: 2026,
+            withdrawalsStartYear: 2026,
             salaryByPerson: { 1: 100_000 },
             ...input,
           },
@@ -256,10 +256,10 @@ describe("yearWorkPay", () => {
     expect(leftOut({})).toEqual({ payLeftOut: true });
     expect(leftOut({ workMonths: { 1: 0 } })).toEqual({});
     // Already past the typed retirement age, in a job with no last day.
-    expect(leftOut({}, { retirementYear: 2025 })).toEqual({
+    expect(leftOut({}, { withdrawalsStartYear: 2025 })).toEqual({
       payLeftOut: true,
     });
-    expect(leftOut({}, { retirementYear: 2027 })).toEqual({});
+    expect(leftOut({}, { withdrawalsStartYear: 2027 })).toEqual({});
     expect(leftOut({}, { salaryByPerson: { 1: 0 } })).toEqual({});
   });
 

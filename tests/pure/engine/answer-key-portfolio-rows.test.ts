@@ -48,7 +48,7 @@ describe("answer key: a pay-following Portfolio row carries its last paid year's
         salaryByPerson: { 1: 60_000, 2: 120_000 },
         salaryGrowthRate: 0.1,
         limitGrowthRate: 0.02,
-        retirementYear: 2028,
+        withdrawalsStartYear: 2028,
         decumulationAnnualExpenses: 40_000,
         contributionSpecs: [spec],
         ...overrides,
@@ -79,7 +79,7 @@ describe("answer key: a pay-following Portfolio row carries its last paid year's
     cents(
       reported(
         {
-          retirementYear: 2029,
+          withdrawalsStartYear: 2029,
           jobs: planJobs({ 1: { pay: 60_000, end: 2027 } }),
         },
         2029,
@@ -117,7 +117,7 @@ describe("answer key: a pay-following Portfolio row carries its last paid year's
       {
         joint: reported({}, 2028, { personId: null }),
         fixed: reported({}, 2028, { contributionScaling: "fixed_dollars" }),
-        retiredStart: reported({ retirementYear: 2013 }, 2028),
+        retiredStart: reported({ withdrawalsStartYear: 2013 }, 2028),
       },
       { joint: 13_464, fixed: 12_000, retiredStart: 12_484.8 },
     );
@@ -213,7 +213,7 @@ describe("answer key: a continuing Portfolio row over its limit in a part year",
       recorded(
         {
           ...WORKING,
-          retirementYear: 2027,
+          withdrawalsStartYear: 2027,
           retirementYearWorkMonths: { 2: 3 },
         },
         2027,
@@ -245,7 +245,7 @@ describe("answer key: a continuing Portfolio row over its limit in a part year",
       ...WORKING,
       currentSalary: 12_000,
       salaryByPerson: { 2: 12_000 },
-      retirementYear: 2027,
+      withdrawalsStartYear: 2027,
       retirementYearWorkMonths: { 2: 3 },
     };
     cents(recorded(retiring, 2027), { ira: 3_000, brokerage: 0 });
@@ -331,7 +331,7 @@ describe("answer key: a continuing Portfolio row over its limit in a part year",
       recorded(
         {
           ...WORKING,
-          retirementYear: 2031,
+          withdrawalsStartYear: 2031,
           projectionEndYear: 2032,
           retirementYearWorkMonths: { 2: 3 },
           limitGrowthRate: 0.03,
@@ -356,7 +356,7 @@ describe("answer key: a continuing Portfolio row over its limit in a part year",
       recorded(
         {
           ...WORKING,
-          retirementYear: 2027,
+          withdrawalsStartYear: 2027,
           retirementYearWorkMonths: { 2: 3 },
         },
         2027,
@@ -414,7 +414,7 @@ describe("answer key: a continuing Portfolio row over its limit in a part year",
         currentSalary: 180_000,
         salaryByPerson: { 1: 60_000, 2: 120_000 },
         jobs: planJobs({ 1: { pay: 60_000, end: 2026 } }),
-        retirementYear: 2027,
+        withdrawalsStartYear: 2027,
         retirementYearWorkMonths: { 2: 3 },
         decumulationAnnualExpenses: 40_000,
         irsLimitCaps: capsFromBaseLimits({
@@ -453,7 +453,7 @@ describe("answer key: a continuing Portfolio row over its limit in a part year",
       recorded(
         {
           ...WORKING,
-          retirementYear: 2027,
+          withdrawalsStartYear: 2027,
           retirementYearWorkMonths: { 2: 3 },
         },
         2027,
@@ -481,7 +481,7 @@ describe("answer key: a continuing Portfolio row over its limit in a part year",
           currentSalary: 180_000,
           salaryByPerson: { 1: 60_000, 2: 120_000 },
           jobs: planJobs({ 1: { pay: 60_000, end: 2026 } }),
-          retirementYear: 2027,
+          withdrawalsStartYear: 2027,
           retirementYearWorkMonths: { 2: 3 },
           decumulationAnnualExpenses: 40_000,
           contributionSpecs: [
@@ -562,7 +562,7 @@ describe("answer key: a continuing Portfolio row over its limit in a part year",
       {
         ...WORKING,
         asOfDate: new Date(2026, 3, 1),
-        retirementYear: 2026,
+        withdrawalsStartYear: 2026,
         retirementYearWorkMonths: { 2: 3 },
       },
       2026,

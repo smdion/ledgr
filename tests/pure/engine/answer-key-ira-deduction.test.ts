@@ -94,7 +94,7 @@ describe("answer key: a working year's IRA money comes off the income its draw i
   ) => {
     const y = year0(
       150_000,
-      { retirementYear: 2035, currentSalary: 120_000, contributionSpecs },
+      { withdrawalsStartYear: 2035, currentSalary: 120_000, contributionSpecs },
       range,
     );
     if (y.phase !== "accumulation") throw new Error("2026 isn't working");
@@ -123,7 +123,7 @@ describe("answer key: the year the household retires", () => {
   // 11,548.13: 11,848.13 (12,448.13 with nothing deducted).
   it("engine/IRA-4 [TAX-33] half a year's IRA money comes off: the RMD's tax 11,848.13", () => {
     const y = year0(60_000, {
-      retirementYear: 2026,
+      withdrawalsStartYear: 2026,
       currentSalary: 180_000,
       salaryByPerson: { 1: 120_000, 2: 60_000 },
       asOfDate: new Date(2026, 2, 20),

@@ -20,7 +20,7 @@ describe("engine snapshot parity", () => {
     // Strong returns make currentRate < initialRate × upperGuardrail → spending increases
     const input = makeInput({
       currentAge: 66,
-      retirementYear: AS_OF.getFullYear() - 1,
+      withdrawalsStartYear: AS_OF.getFullYear() - 1,
       projectionEndYear: AS_OF.getFullYear() + 29,
       currentSalary: 0,
       annualExpenses: 60000,
@@ -103,7 +103,7 @@ describe("engine snapshot parity", () => {
     // to over-cut and leave $331k.
     const input = makeInput({
       currentAge: 66,
-      retirementYear: AS_OF.getFullYear() - 1,
+      withdrawalsStartYear: AS_OF.getFullYear() - 1,
       projectionEndYear: AS_OF.getFullYear() + 29,
       currentSalary: 0,
       annualExpenses: 80000,
@@ -178,7 +178,7 @@ describe("engine snapshot parity", () => {
     // skipInflationAfterLoss = true, but the rule needs a negative return: a flat 1% never triggers it
     const input = makeInput({
       currentAge: 67,
-      retirementYear: AS_OF.getFullYear() - 2,
+      withdrawalsStartYear: AS_OF.getFullYear() - 2,
       projectionEndYear: AS_OF.getFullYear() + 23,
       currentSalary: 0,
       annualExpenses: 55000,
@@ -247,7 +247,7 @@ describe("engine snapshot parity", () => {
   it("fixture 35: Guardrails with a typed budget year in 2028, at a flat 3% with no loss year (recorded figures only)", () => {
     const input = makeInput({
       currentAge: 68,
-      retirementYear: AS_OF.getFullYear() - 3,
+      withdrawalsStartYear: AS_OF.getFullYear() - 3,
       projectionEndYear: AS_OF.getFullYear() + 22,
       currentSalary: 0,
       annualExpenses: 60000,
@@ -320,7 +320,7 @@ describe("engine snapshot parity", () => {
     const input = makeInput({
       currentAge: 75,
       people: onePerson(1950),
-      retirementYear: AS_OF.getFullYear() - 10,
+      withdrawalsStartYear: AS_OF.getFullYear() - 10,
       projectionEndYear: AS_OF.getFullYear() + 20,
       birthYear: 1950,
       currentSalary: 0,
@@ -396,7 +396,7 @@ describe("engine snapshot parity", () => {
     // Moderate traditional balance but G-K would suggest low spending — RMD overrides
     const input = makeInput({
       currentAge: 76,
-      retirementYear: AS_OF.getFullYear() - 11,
+      withdrawalsStartYear: AS_OF.getFullYear() - 11,
       projectionEndYear: AS_OF.getFullYear() + 19,
       birthYear: 1949,
       currentSalary: 0,
@@ -474,7 +474,7 @@ describe("engine snapshot parity", () => {
   const budgetSeededGkInput = () =>
     makeInput({
       currentAge: 60,
-      retirementYear: AS_OF.getFullYear() + 5,
+      withdrawalsStartYear: AS_OF.getFullYear() + 5,
       projectionEndYear: AS_OF.getFullYear() + 15,
       currentSalary: 0,
       annualExpenses: 0, // no pay and no budget until retirement: nothing drawn before it
@@ -538,7 +538,7 @@ describe("engine snapshot parity", () => {
   const lossYearInput = (skipInflationAfterLoss: boolean) =>
     makeInput({
       currentAge: 67,
-      retirementYear: AS_OF.getFullYear() - 2,
+      withdrawalsStartYear: AS_OF.getFullYear() - 2,
       projectionEndYear: AS_OF.getFullYear() + 8,
       currentSalary: 0,
       annualExpenses: 55000,

@@ -96,7 +96,7 @@ function retiree(strategy: WithdrawalStrategyType): ProjectionInput {
       people: onePerson(AS_OF.getFullYear() - CURRENT_AGE),
       birthYear: 1960,
       filingStatus: "Single",
-      retirementYear: AS_OF.getFullYear() - 1,
+      withdrawalsStartYear: AS_OF.getFullYear() - 1,
       projectionEndYear: AS_OF.getFullYear() + 29,
       currentSalary: 0,
       salaryGrowthRate: 0,

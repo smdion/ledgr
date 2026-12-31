@@ -98,7 +98,7 @@ describe("engine snapshot parity", () => {
   it("fixture 4: retirement phase only (age > retirement age)", () => {
     const input = makeInput({
       currentAge: 67,
-      retirementYear: AS_OF.getFullYear() - 2,
+      withdrawalsStartYear: AS_OF.getFullYear() - 2,
       projectionEndYear: AS_OF.getFullYear() + 23,
       currentSalary: 0,
       startingBalances: {
@@ -280,7 +280,7 @@ describe("engine snapshot parity", () => {
   it("fixture 13: asymmetric retirement ages — early retirement at 55", () => {
     const input = makeInput({
       currentAge: 40,
-      retirementYear: AS_OF.getFullYear() + 15,
+      withdrawalsStartYear: AS_OF.getFullYear() + 15,
       projectionEndYear: AS_OF.getFullYear() + 50,
       currentSalary: 180000,
       annualExpenses: 80000,
@@ -320,7 +320,7 @@ describe("engine snapshot parity", () => {
   it("fixture 18: portfolio depletion — very low balance, high expenses", () => {
     const input = makeInput({
       currentAge: 65,
-      retirementYear: AS_OF.getFullYear() + 0,
+      withdrawalsStartYear: AS_OF.getFullYear() + 0,
       projectionEndYear: AS_OF.getFullYear() + 25,
       currentSalary: 0,
       socialSecurityAnnual: 18000,
@@ -361,7 +361,7 @@ describe("engine snapshot parity", () => {
   it("fixture 19: brokerage-heavy portfolio — goals tracking", () => {
     const input = makeInput({
       currentAge: 35,
-      retirementYear: AS_OF.getFullYear() + 25,
+      withdrawalsStartYear: AS_OF.getFullYear() + 25,
       projectionEndYear: AS_OF.getFullYear() + 55,
       currentSalary: 200000,
       annualExpenses: 90000,
@@ -410,7 +410,7 @@ describe("engine snapshot parity", () => {
     // Starts at age 49, crosses age 50 and 60 during projection
     const input = makeInput({
       currentAge: 49,
-      retirementYear: AS_OF.getFullYear() + 16,
+      withdrawalsStartYear: AS_OF.getFullYear() + 16,
       projectionEndYear: AS_OF.getFullYear() + 41,
       currentSalary: 160000,
     });
@@ -427,7 +427,7 @@ describe("engine snapshot parity", () => {
   it("fixture 59: decumulationAnnualExpenses + postRetirementInflationRate", () => {
     const input = makeInput({
       currentAge: 50,
-      retirementYear: AS_OF.getFullYear() + 15,
+      withdrawalsStartYear: AS_OF.getFullYear() + 15,
       projectionEndYear: AS_OF.getFullYear() + 45,
       currentSalary: 180000,
       annualExpenses: 72000,
@@ -445,7 +445,7 @@ describe("engine snapshot parity", () => {
   it("fixture 60: traditionalFallbackRate with different accumulation/decumulation expenses", () => {
     const input = makeInput({
       currentAge: 55,
-      retirementYear: AS_OF.getFullYear() + 10,
+      withdrawalsStartYear: AS_OF.getFullYear() + 10,
       projectionEndYear: AS_OF.getFullYear() + 35,
       currentSalary: 160000,
       annualExpenses: 60000,
@@ -481,7 +481,7 @@ describe("engine snapshot parity", () => {
     // Person 1 is 63, Person 2 is 58 — Person 1 hits 65 (Medicare) before Person 2
     const input = makeInput({
       currentAge: 63,
-      retirementYear: AS_OF.getFullYear() + 2,
+      withdrawalsStartYear: AS_OF.getFullYear() + 2,
       projectionEndYear: AS_OF.getFullYear() + 32,
       birthYear: 1962,
       filingStatus: "MFJ",
@@ -556,7 +556,7 @@ describe("engine snapshot parity", () => {
   it("fixture 62: Negative salaryGrowthRate with multi-person household", () => {
     const input = makeInput({
       currentAge: 50,
-      retirementYear: AS_OF.getFullYear() + 15,
+      withdrawalsStartYear: AS_OF.getFullYear() + 15,
       projectionEndYear: AS_OF.getFullYear() + 40,
       currentSalary: 300000,
       salaryGrowthRate: -0.02, // Declining salary (wind-down career)
@@ -580,7 +580,7 @@ describe("engine snapshot parity", () => {
     // Complements fixture 2 ($85k single) at the opposite end of the income curve.
     const input = makeInput({
       currentAge: 40,
-      retirementYear: AS_OF.getFullYear() + 25,
+      withdrawalsStartYear: AS_OF.getFullYear() + 25,
       projectionEndYear: AS_OF.getFullYear() + 50,
       currentSalary: 250000,
       filingStatus: "Single",
@@ -625,7 +625,7 @@ describe("engine snapshot parity", () => {
     // (catch-up at 50) and fixture 4 (already retired at 67).
     const input = makeInput({
       currentAge: 60,
-      retirementYear: AS_OF.getFullYear() + 5,
+      withdrawalsStartYear: AS_OF.getFullYear() + 5,
       projectionEndYear: AS_OF.getFullYear() + 30,
       currentSalary: 180000,
       filingStatus: "MFJ",

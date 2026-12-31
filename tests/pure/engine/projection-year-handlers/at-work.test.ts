@@ -12,7 +12,7 @@ import { household } from "../../fixtures/two-person-household";
 /** Ann at 120,000 and Bo at 60,000 from January 1, 2026; the plan retires in 2040. */
 const input = (changes: Partial<PayInput> = {}): PayInput => ({
   asOfDate: new Date(2026, 0, 1),
-  retirementYear: 2040,
+  withdrawalsStartYear: 2040,
   salaryByPerson: { 1: 120_000, 2: 60_000 },
   ...changes,
 });

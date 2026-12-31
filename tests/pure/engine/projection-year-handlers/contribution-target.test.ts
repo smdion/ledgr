@@ -40,7 +40,7 @@ describe("yearContributionTarget", () => {
   it("sums a dollar row that follows pay at its grown money: 6,600", () => {
     const ys = calculateProjection(
       household([brokerage], {
-        retirementYear: 2035,
+        withdrawalsStartYear: 2035,
         currentSalary: 100_000,
         salaryGrowthRate: 0.1,
         projectionEndYear: 2028,
@@ -68,7 +68,7 @@ describe("yearContributionTarget", () => {
     };
     const ys = calculateProjection(
       household([ira], {
-        retirementYear: 2035,
+        withdrawalsStartYear: 2035,
         currentSalary: 100_000,
         projectionEndYear: 2028,
         contributionSpecs: [over],

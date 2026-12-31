@@ -78,7 +78,7 @@ describe("jobShares", () => {
   const year = {
     year: 2026,
     asOf: new Date(2026, 8, 30),
-    retirementYear: 2040,
+    withdrawalsStartYear: 2040,
     workMonths: undefined,
   };
 
@@ -99,7 +99,7 @@ describe("jobShares", () => {
     const retiring = {
       ...year,
       year: 2030,
-      retirementYear: 2030,
+      withdrawalsStartYear: 2030,
       workMonths: 6,
     };
     const jobs = [job("2020-01-01"), job("2030-04-01", "2030-06-30")];
@@ -119,7 +119,7 @@ describe("jobShares", () => {
 describe("payRateSteps", () => {
   const plan = {
     asOf: new Date(2026, 0, 1),
-    retirementYear: 2040,
+    withdrawalsStartYear: 2040,
     workMonths: undefined,
   };
   const paid = (pay: number, start: string, end: string | null = null) => ({

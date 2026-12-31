@@ -434,7 +434,7 @@ describe("projection router — computeStrategyAnalysis", () => {
     expect(response.baseline).not.toBeNull();
     const base = mcRuns.engineInputs[0]!;
     const later = mcRuns.engineInputs.find(
-      (i) => i.retirementYear === base.retirementYear + 2,
+      (i) => i.withdrawalsStartYear === base.withdrawalsStartYear + 2,
     );
     assert(later);
     return { base, later };
@@ -470,7 +470,7 @@ describe("projection router — computeStrategyAnalysis", () => {
       ).not.toBeNull();
       const [base] = mcRuns.engineInputs;
       const i = mcRuns.engineInputs.findIndex(
-        (run) => run.retirementYear === base!.retirementYear + 2,
+        (run) => run.withdrawalsStartYear === base!.withdrawalsStartYear + 2,
       );
       assert(i > 0);
       const stockIds = db

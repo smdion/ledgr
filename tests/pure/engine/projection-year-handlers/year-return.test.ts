@@ -20,7 +20,7 @@ const FIRST_YEAR = household(IRA()).asOfDate.getFullYear();
  *  file Head of Household until then. */
 function planRetiring(workingYears: number): ProjectionInput {
   const input = household(IRA(), {
-    retirementYear: FIRST_YEAR + workingYears,
+    withdrawalsStartYear: FIRST_YEAR + workingYears,
     filingStatus: "MFJ",
   });
   const joint = {

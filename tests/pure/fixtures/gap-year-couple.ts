@@ -57,7 +57,7 @@ export function couple(
     birthYear: 1976,
     perPersonBirthYears: [1976, 1976],
     socialSecurityEntries: people,
-    retirementYear: 2035,
+    withdrawalsStartYear: 2035,
     retirementYearByPerson: { 1: 2030, 2: 2035 },
     projectionEndYear: 2045,
     salaryByPerson: { 1: 100000, 2: 60000 },

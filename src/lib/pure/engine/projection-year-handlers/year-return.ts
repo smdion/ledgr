@@ -6,7 +6,7 @@ import { isWorkingYear } from "./year-phase";
 
 /** The return `year` files in place of the plan's own; none when it files the plan's. */
 const workingReturnIn = (
-  input: Pick<ProjectionInput, "retirementYear" | "workingYearReturn">,
+  input: Pick<ProjectionInput, "withdrawalsStartYear" | "workingYearReturn">,
   year: number,
 ) => (isWorkingYear(input, year) ? input.workingYearReturn : undefined);
 
@@ -44,7 +44,7 @@ export function contextByYear(
 export const firstYearLimitsStatus = (
   input: Pick<
     ProjectionInput,
-    "asOfDate" | "irsLimitCaps" | "retirementYear" | "workingYearReturn"
+    "asOfDate" | "irsLimitCaps" | "withdrawalsStartYear" | "workingYearReturn"
   >,
 ): string =>
   workingReturnIn(input, input.asOfDate.getFullYear())?.filingStatus ??

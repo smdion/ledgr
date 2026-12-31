@@ -1565,9 +1565,9 @@ describe("projection.relocation — move-year handoff", () => {
       });
       expect(spy).toHaveBeenCalled();
       for (const [input] of spy.mock.calls) {
-        const { retirementYear } = input;
+        const { withdrawalsStartYear } = input;
         for (const o of input.budgetOverrides) {
-          expect(o.year).toBeLessThan(retirementYear);
+          expect(o.year).toBeLessThan(withdrawalsStartYear);
         }
       }
     } finally {

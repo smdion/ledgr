@@ -178,7 +178,7 @@ describe("planYearSaving", () => {
       saving(
         household({
           asOfDate,
-          retirementYear: 2026,
+          withdrawalsStartYear: 2026,
           retirementYearWorkMonths: months,
         }),
       );

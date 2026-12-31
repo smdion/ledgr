@@ -61,12 +61,12 @@ const HOUSEHOLD = {
 };
 const capIn = (
   taxYear: number,
-  retirementYear = 2050,
+  withdrawalsStartYear = 2050,
   second: CapJob = ENDS_IN_JUNE,
 ) => ({
   ...capOnYearJobs(
     [row(10, 1), row(20, 2), row(30, null)],
-    { ...HOUSEHOLD, taxYear, retirementYear },
+    { ...HOUSEHOLD, taxYear, withdrawalsStartYear },
     [FOLLOWED, second],
     [pay(FOLLOWED), pay(second)],
   ),
@@ -113,7 +113,7 @@ describe("capOnYearJobs", () => {
     const split = { year: 2032, leavers: [1], jobs: [] };
     const year = capOnYearJobs(
       [row(10, 1), row(20, 2)],
-      { ...HOUSEHOLD, taxYear: 2032, retirementYear: 2032, split },
+      { ...HOUSEHOLD, taxYear: 2032, withdrawalsStartYear: 2032, split },
       [FOLLOWED, ENDS_IN_JUNE],
       [pay(FOLLOWED), pay(ENDS_IN_JUNE)],
     );
@@ -144,7 +144,7 @@ describe("capOnYearJobs", () => {
     const year = (taxYear: number) =>
       capOnYearJobs(
         [row(10, 1)],
-        { ...HOUSEHOLD, taxYear, retirementYear: 2050 },
+        { ...HOUSEHOLD, taxYear, withdrawalsStartYear: 2050 },
         [followed],
         [pay(followed)],
       );
@@ -186,7 +186,7 @@ describe("capOnYearJobs, a job change on July 1, 2028", () => {
   const year = (taxYear: number, paidByHand: number[] = []) =>
     capOnYearJobs(
       [row(10, 1), row(20, 2), row(30, null)],
-      { ...HOUSEHOLD, taxYear, retirementYear: 2050, paidByHand },
+      { ...HOUSEHOLD, taxYear, withdrawalsStartYear: 2050, paidByHand },
       [first, next],
       [pay(first), pay(next)],
     );
@@ -210,7 +210,7 @@ describe("capOnYearJobs, a job change on July 1, 2028", () => {
     const only = (paidByHand: number[]) =>
       capOnYearJobs(
         [row(10, 1)],
-        { ...HOUSEHOLD, taxYear: 2030, retirementYear: 2050, paidByHand },
+        { ...HOUSEHOLD, taxYear: 2030, withdrawalsStartYear: 2050, paidByHand },
         [first],
         [pay(first)],
       );

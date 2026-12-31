@@ -196,7 +196,7 @@ function inTodaysDollars(
 export function relocationMove(input: {
   plannedYear: number | null;
   earliestYear: number | null;
-  run: Pick<ProjectionInput, "retirementYear">;
+  run: Pick<ProjectionInput, "withdrawalsStartYear">;
   yearZero: number;
   stay: Pick<ProjectionResult, "projectionByYear">;
   moveRun: (moveYear: number) => Pick<ProjectionResult, "projectionByYear">;
@@ -252,7 +252,7 @@ export function relocationMove(input: {
     ...inTodaysDollars(projectionRows, blended, runDeflator(input.prices)),
     move,
     // The banners name it; a retired household's reads as the run's first year.
-    retirementYear: Math.max(input.run.retirementYear, input.yearZero),
+    retirementYear: Math.max(input.run.withdrawalsStartYear, input.yearZero),
     currentFiTarget: fiTargets.current,
     relocationFiTarget: fiTargets.relocation,
     fiTargetAdded: fiTargets.added,

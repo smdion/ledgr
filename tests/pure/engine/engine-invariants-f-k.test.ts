@@ -111,7 +111,7 @@ describe("engine invariants", () => {
       // Roth conversions happen automatically when filingStatus is set and bracket room exists
       const input = makeInput({
         currentAge: 67,
-        retirementYear: AS_OF.getFullYear() - 2,
+        withdrawalsStartYear: AS_OF.getFullYear() - 2,
         projectionEndYear: AS_OF.getFullYear() + 18,
         currentSalary: 0,
         filingStatus: "MFJ",
@@ -163,7 +163,7 @@ describe("engine invariants", () => {
     it("11 — Roth conversion tax cost ≤ conversion amount × max marginal rate (50%)", () => {
       const input = makeInput({
         currentAge: 67,
-        retirementYear: AS_OF.getFullYear() - 2,
+        withdrawalsStartYear: AS_OF.getFullYear() - 2,
         projectionEndYear: AS_OF.getFullYear() + 18,
         currentSalary: 0,
         filingStatus: "Single",
@@ -236,7 +236,7 @@ describe("engine invariants", () => {
       // balance it left, so a lifetime total can come out higher.
       const base = makeInput({
         currentAge: 68,
-        retirementYear: AS_OF.getFullYear() - 3,
+        withdrawalsStartYear: AS_OF.getFullYear() - 3,
         projectionEndYear: AS_OF.getFullYear() + 17,
         currentSalary: 0,
         enableIrmaaAwareness: true,
@@ -299,7 +299,7 @@ describe("engine invariants", () => {
       const decreasePercent = 0.1;
       const input = makeInput({
         currentAge: 66,
-        retirementYear: AS_OF.getFullYear() - 1,
+        withdrawalsStartYear: AS_OF.getFullYear() - 1,
         projectionEndYear: AS_OF.getFullYear() + 29,
         currentSalary: 0,
         annualExpenses: 80000,
@@ -400,7 +400,9 @@ describe("engine invariants", () => {
           calculateProjection(input);
           // Verify primitive fields haven't changed
           expect(input.currentAge).toBe(snapshot.currentAge);
-          expect(input.retirementYear).toBe(snapshot.retirementYear);
+          expect(input.withdrawalsStartYear).toBe(
+            snapshot.withdrawalsStartYear,
+          );
           expect(input.projectionEndYear).toBe(snapshot.projectionEndYear);
           expect(input.salaryByPerson).toEqual(snapshot.salaryByPerson);
           expect(input.annualExpenses).toBe(snapshot.annualExpenses);
@@ -535,7 +537,7 @@ describe("engine invariants", () => {
       const input = withAccountsAndSpecs(
         makeInput({
           currentAge: 25,
-          retirementYear: 2030,
+          withdrawalsStartYear: 2030,
           projectionEndYear: 2045,
           currentSalary: 30000,
           salaryGrowthRate: 0,
@@ -578,7 +580,7 @@ describe("engine invariants", () => {
       const input = withAccountsAndSpecs({
         ...makeInput({
           currentAge: 75,
-          retirementYear: AS_OF.getFullYear() - 1,
+          withdrawalsStartYear: AS_OF.getFullYear() - 1,
           projectionEndYear: AS_OF.getFullYear() + 10,
           currentSalary: 0,
           annualExpenses: 20000,
@@ -600,7 +602,7 @@ describe("engine invariants", () => {
         withAccountsAndSpecs(
           makeInput({
             currentAge: 67,
-            retirementYear: AS_OF.getFullYear() - 1,
+            withdrawalsStartYear: AS_OF.getFullYear() - 1,
             projectionEndYear: AS_OF.getFullYear() + 15,
             currentSalary: 0,
             annualExpenses: 50000,

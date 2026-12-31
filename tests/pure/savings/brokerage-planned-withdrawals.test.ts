@@ -23,7 +23,7 @@ describe("calculateBrokerageGoals with a planned withdrawal", () => {
     ];
     const engine = calculateProjection(
       household([acct("Roth IRA", "ira", 1_000_000, 1, "taxFree"), brokerage], {
-        retirementYear: 2035,
+        withdrawalsStartYear: 2035,
         currentSalary: 100_000,
         brokerageGoals: goals,
         brokerageWithdrawals: [{ id: "w", year: 2027, amount: 10_000 }],

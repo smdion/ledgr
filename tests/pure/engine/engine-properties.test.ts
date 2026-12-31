@@ -190,7 +190,7 @@ describe("two owners' accounts held in parts, Retirement and Portfolio", () => {
           const ownerOnes = (year: EngineYearProjection) =>
             year.individualAccountBalances.filter((a) => a.ownerPersonId === 1);
           const before = (years: EngineYearProjection[]) =>
-            years.filter((y) => y.year < input.retirementYear);
+            years.filter((y) => y.year < input.withdrawalsStartYear);
           const base = before(calculateProjection(input).projectionByYear);
           const moved = before(calculateProjection(scaled).projectionByYear);
           const tookRmd = new Set<number>();

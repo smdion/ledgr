@@ -48,7 +48,7 @@ const savingAccountNamed = (name: string) =>
 export const savingFixture = (): FixtureInput => ({
   ...makeFixture({
     currentAge: 40,
-    retirementYear: AS_OF.getFullYear() + 25,
+    withdrawalsStartYear: AS_OF.getFullYear() + 25,
     currentSalary: 200000,
     salaryGrowthRate: 0,
     limitGrowthRate: 0,

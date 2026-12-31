@@ -63,7 +63,7 @@ describe("yearOneRate", () => {
         makeInput({
           asOfDate,
           currentAge: 60,
-          retirementYear: 2022,
+          withdrawalsStartYear: 2022,
           annualExpenses: 50_000,
           decumulationAnnualExpenses: 50_000,
           socialSecurityAnnual: 0,

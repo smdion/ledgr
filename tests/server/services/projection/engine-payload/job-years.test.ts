@@ -36,7 +36,7 @@ describe("payloadJobYears: an ended job with no Paycheck job or person", () => {
       [],
       [ended],
       {
-        retirementYear: 2030,
+        withdrawalsStartYear: 2030,
         asOf: new Date(2026, 7, 14, 12),
         today: new Date(2026, 7, 14, 12),
       },

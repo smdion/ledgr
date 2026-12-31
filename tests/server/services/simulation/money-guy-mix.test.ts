@@ -32,7 +32,7 @@ const model = (over: Partial<GrowthModel> = {}) =>
 const plan = (currentAge: number, retirementAge: number) => ({
   asOfDate: new Date(2026, 0, 1),
   currentAge,
-  retirementYear: 2026 + retirementAge - currentAge,
+  withdrawalsStartYear: 2026 + retirementAge - currentAge,
   projectionEndYear: 2026 + 95 - currentAge,
 });
 

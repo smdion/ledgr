@@ -83,7 +83,7 @@ describe("gap-year draw", () => {
       birthYear: 1964,
       perPersonBirthYears: [1964],
       socialSecurityEntries: undefined,
-      retirementYear: 2036,
+      withdrawalsStartYear: 2036,
       projectionEndYear: 2045,
       currentSalary: 80000,
       salaryGrowthRate: 0,

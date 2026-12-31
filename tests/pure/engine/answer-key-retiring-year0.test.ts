@@ -32,7 +32,7 @@ describe("answer key: retiring this year with no earner (EN3)", () => {
   // 1,000,000 ÷ 24.1 = 41,493.78 (Pub 590-B Table II, owner 78, spouse 65).
   it("engine/EN3 [ENG-04] year 0 with nobody paid is a retirement year: 33,333.33 spent, a 41,666.66 draw, the RMD 41,493.78, tax 8,333.33", () => {
     const y0 = retiredRow(
-      years({ decumulationAnnualExpenses: 40_000, retirementYear: 2026 }),
+      years({ decumulationAnnualExpenses: 40_000, withdrawalsStartYear: 2026 }),
       2026,
     );
     cents(
@@ -53,7 +53,7 @@ describe("answer key: retiring this year with no earner (EN3)", () => {
     const warned = (overrides: Parameters<typeof household>[1]) =>
       noteTexts(
         calculateProjection(
-          household(IRA(), { retirementYear: 2026, ...overrides }),
+          household(IRA(), { withdrawalsStartYear: 2026, ...overrides }),
         ).warnings,
       ).some((w) => w.includes("entire projection"));
     expect(warned({})).toBe(true);
@@ -76,7 +76,7 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
       {
         ...WORKING,
         currentSalary: 120_000,
-        retirementYear: 2026,
+        withdrawalsStartYear: 2026,
         decumulationAnnualExpenses: 40_000,
         retirementYearWorkMonths: { 1: 4 },
         ...overrides,
@@ -135,7 +135,7 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
           ...WORKING,
           currentSalary: 120_000,
           salaryPersonId: 2,
-          retirementYear: 2026,
+          withdrawalsStartYear: 2026,
           decumulationAnnualExpenses: 40_000,
           retirementYearWorkMonths: { 2: 4 },
           contributionSpecs: [
@@ -214,7 +214,7 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
           ...WORKING,
           currentSalary: 120_000,
           salaryPersonId: 2,
-          retirementYear: 2026,
+          withdrawalsStartYear: 2026,
           decumulationAnnualExpenses: 40_000,
           retirementYearWorkMonths: { 2: 4 },
           contributionSpecs: [
@@ -267,7 +267,7 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
       {
         ...WORKING,
         currentSalary: 290_000,
-        retirementYear: 2026,
+        withdrawalsStartYear: 2026,
         decumulationAnnualExpenses: 0,
         asOfDate: new Date(2026, 9, 1),
         retirementYearWorkMonths: { 1: 2 },
@@ -294,7 +294,7 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
         ...WORKING,
         currentSalary: 360_000,
         salaryByPerson: { 1: 240_000, 2: 120_000 },
-        retirementYear: 2026,
+        withdrawalsStartYear: 2026,
         decumulationAnnualExpenses: 0,
         asOfDate: new Date(2026, 3, 1),
         retirementYearWorkMonths: { 1: 8, 2: 3 },
@@ -321,7 +321,7 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
           {
             ...WORKING,
             currentSalary: 300_000,
-            retirementYear: 2026,
+            withdrawalsStartYear: 2026,
             decumulationAnnualExpenses: 0,
             asOfDate: new Date(2026, 3, 1),
             retirementYearWorkMonths: { 1: months },

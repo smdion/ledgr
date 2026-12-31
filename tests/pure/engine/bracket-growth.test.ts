@@ -278,7 +278,7 @@ function makeInput(
       decumulationOverrides: [],
       currentAge: 60,
       people: onePerson(AS_OF.getFullYear() - 60),
-      retirementYear: AS_OF.getFullYear() + 0,
+      withdrawalsStartYear: AS_OF.getFullYear() + 0,
       projectionEndYear: AS_OF.getFullYear() + 15,
       currentSalary: 0,
       salaryGrowthRate: 0.03,
@@ -457,7 +457,7 @@ function makeLtcgHeavyInput(
       decumulationOverrides: [],
       currentAge: 60,
       people: onePerson(AS_OF.getFullYear() - 60),
-      retirementYear: AS_OF.getFullYear() + 0,
+      withdrawalsStartYear: AS_OF.getFullYear() + 0,
       projectionEndYear: AS_OF.getFullYear() + 20,
       currentSalary: 0,
       salaryGrowthRate: 0.03,
@@ -592,7 +592,7 @@ describe("end-to-end: LTCG brackets grow through the Roth-conversion recompute p
     const run = (taxDataYear: number | undefined, basis: number) =>
       calculateProjection({
         ...makeLtcgHeavyInput(taxDataYear, opts, basis, preTax),
-        retirementYear: AS_OF.getFullYear() + 1,
+        withdrawalsStartYear: AS_OF.getFullYear() + 1,
         annualExpenses: 0, // nothing drawn this year, so the first retirement year has it all
       });
 
@@ -858,7 +858,7 @@ function makeIrmaaHouseholdInput(): ProjectionInput {
       decumulationOverrides: [],
       currentAge: 65,
       people: onePerson(new Date("2025-03-07").getFullYear() - 65),
-      retirementYear: new Date("2025-03-07").getFullYear() + 0,
+      withdrawalsStartYear: new Date("2025-03-07").getFullYear() + 0,
       projectionEndYear: new Date("2025-03-07").getFullYear() + 30,
       currentSalary: 0,
       salaryGrowthRate: 0.03,

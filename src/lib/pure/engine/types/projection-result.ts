@@ -64,7 +64,7 @@ export type ProjectionInput = {
   accumulationOverrides: AccumulationOverride[];
   /**
    * Decumulation overrides, sorted by year. Same sticky-forward semantics.
-   * Used from `retirementYear` on.
+   * Used from `withdrawalsStartYear` on.
    */
   decumulationOverrides: DecumulationOverride[];
 
@@ -72,8 +72,8 @@ export type ProjectionInput = {
   /** The primary person's age in the first year (householdTimeline). */
   currentAge: number;
   /** The first year of withdrawals: the last earner's retirement year. */
-  retirementYear: number;
-  /** Each earner's months of `retirementYear` still worked (personId → 0–12, UD-02; year 0's
+  withdrawalsStartYear: number;
+  /** Each earner's months of `withdrawalsStartYear` still worked (personId → 0–12, UD-02; year 0's
    *  inside its months left): it spends after the last earner's (`yearSpendingShare`). Absent = none. */
   retirementYearWorkMonths?: Record<number, number>;
   /** The household's jobs still to be worked in the plan, now or later: each pays in the months
@@ -81,8 +81,9 @@ export type ProjectionInput = {
   jobs?: readonly PlanJob[];
   /** Year-0 pay of jobs ended before the as-of day, which `jobs` leaves out (personId → $). */
   firstYearWagesBefore?: Record<number, number>;
-  /** Each earner's typed retirement year (personId → year). One before `retirementYear`
-   *  ends their jobs that have no last day (`runsInto`); the years to `retirementYear` run on. */
+  /** Each earner's typed retirement year (personId → year). One before
+   *  `withdrawalsStartYear` ends their jobs that have no last day (`runsInto`); the years to
+   *  `withdrawalsStartYear` run on. */
   retirementYearByPerson?: Record<number, number>;
   /** Each earner's Paycheck page input, with its limits' year. */
   paychecks?: EarnerPaychecks;

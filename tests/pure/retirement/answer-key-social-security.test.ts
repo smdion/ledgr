@@ -548,7 +548,7 @@ describe("answer key: the claiming-age sweep", () => {
       {
         currentAge: 62,
         birthYear: 1964,
-        retirementYear: 2025,
+        withdrawalsStartYear: 2025,
         projectionEndYear: 2059,
         perPersonBirthYears: [1964],
         socialSecurityEntries: undefined,

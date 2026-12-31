@@ -37,7 +37,7 @@ describe("the input's jobs", () => {
   const run = (overrides: Parameters<typeof household>[1]) => () =>
     calculateProjection(
       household([acct("Traditional IRA", "ira", 100_000, 1)], {
-        retirementYear: 2035,
+        withdrawalsStartYear: 2035,
         ...overrides,
       }),
     );

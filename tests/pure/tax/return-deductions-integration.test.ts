@@ -76,7 +76,7 @@ function makeInput(withObbba: boolean): ProjectionInput {
       decumulationOverrides: [],
       currentAge: 65,
       people: onePerson(AS_OF.getFullYear() - 65),
-      retirementYear: AS_OF.getFullYear(), // decumulation from year 0 (2025)
+      withdrawalsStartYear: AS_OF.getFullYear(), // decumulation from year 0 (2025)
       projectionEndYear: AS_OF.getFullYear() + 7, // 2025 -> 2032, spans the 2028 sunset
       currentSalary: 0,
       salaryGrowthRate: 0.03,

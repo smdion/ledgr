@@ -194,7 +194,10 @@ export function resolveYearAdjustments<A extends RelocationYearAdjustment>(
  * (the snapshot's year, which can trail the calendar), as its un-overridden expenses do.
  */
 export function relocationExpenseSchedule(
-  base: Pick<ProjectionInput, "asOfDate" | "expenseEndings" | "retirementYear">,
+  base: Pick<
+    ProjectionInput,
+    "asOfDate" | "expenseEndings" | "withdrawalsStartYear"
+  >,
   spending: { annual: number; inflationRate: number },
   adjustments: readonly ResolvedYearAdjustment[],
   purchases: ReturnType<typeof precomputePurchases>,

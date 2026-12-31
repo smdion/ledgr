@@ -51,7 +51,7 @@ async function runBaseline(
           whatIf.extraSaving,
           {
             today: ctx.scope.today,
-            retirementYear: saved.retirementYear,
+            withdrawalsStartYear: saved.withdrawalsStartYear,
             inflation: saved.inflationRate,
           },
         ),

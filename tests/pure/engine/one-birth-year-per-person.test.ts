@@ -33,7 +33,7 @@ const couple = (overrides: Partial<ProjectionInput> = {}) =>
         startAge: 70,
         annualAmount: 0,
       })),
-      retirementYear: 2026,
+      withdrawalsStartYear: 2026,
       projectionEndYear: 2030,
       currentSalary: 0,
       annualExpenses: 40000,

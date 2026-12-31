@@ -69,4 +69,4 @@ export function workingRow(ys: EngineYearProjection[], year: number) {
 }
 
 /** Ann working until 2035 (the fixture's people, a salary and no saving). */
-export const WORKING = { retirementYear: 2035, currentSalary: 100_000 };
+export const WORKING = { withdrawalsStartYear: 2035, currentSalary: 100_000 };

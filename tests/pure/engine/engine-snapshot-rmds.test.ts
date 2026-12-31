@@ -19,7 +19,7 @@ describe("engine snapshot parity", () => {
     // Person born 1955, currently age 68 (year 2023), RMDs kick in at 73 = year 2028
     const input = makeInput({
       currentAge: 68,
-      retirementYear: AS_OF.getFullYear() - 3,
+      withdrawalsStartYear: AS_OF.getFullYear() - 3,
       projectionEndYear: AS_OF.getFullYear() + 22,
       birthYear: 1955,
       currentSalary: 0,
@@ -65,7 +65,7 @@ describe("engine snapshot parity", () => {
     // Person born 1965, currently age 60 (year 2025), RMDs kick in at 75 = year 2040
     const input = makeInput({
       currentAge: 60,
-      retirementYear: AS_OF.getFullYear() + 2,
+      withdrawalsStartYear: AS_OF.getFullYear() + 2,
       projectionEndYear: AS_OF.getFullYear() + 30,
       birthYear: 1965,
       currentSalary: 0,
@@ -114,7 +114,7 @@ describe("engine snapshot parity", () => {
     // Large traditional balance + bracket_filling mode → RMD overrides routing
     const input = makeInput({
       currentAge: 70,
-      retirementYear: AS_OF.getFullYear() - 5,
+      withdrawalsStartYear: AS_OF.getFullYear() - 5,
       projectionEndYear: AS_OF.getFullYear() + 20,
       birthYear: 1955,
       currentSalary: 0,
@@ -179,7 +179,7 @@ describe("engine snapshot parity", () => {
     // RMD year with a decumulation override setting rothConversionTarget
     const input = makeInput({
       currentAge: 70,
-      retirementYear: AS_OF.getFullYear() - 5,
+      withdrawalsStartYear: AS_OF.getFullYear() - 5,
       projectionEndYear: AS_OF.getFullYear() + 20,
       birthYear: 1955,
       currentSalary: 0,
@@ -231,7 +231,7 @@ describe("engine snapshot parity", () => {
   it("fixture 31: RMDs and IRMAA-capped Roth conversions over 23 years (key: ret/RET10-12)", () => {
     const input = makeInput({
       currentAge: 72,
-      retirementYear: AS_OF.getFullYear() - 7,
+      withdrawalsStartYear: AS_OF.getFullYear() - 7,
       projectionEndYear: AS_OF.getFullYear() + 23,
       birthYear: 1953,
       filingStatus: "MFJ",
@@ -322,7 +322,7 @@ describe("engine snapshot parity", () => {
   it("fixture 43: high income, RMDs and IRMAA-capped Roth conversions with Social Security and LTCG over 22 years (key: ret/RET10-12)", () => {
     const input = makeInput({
       currentAge: 73,
-      retirementYear: AS_OF.getFullYear() - 8,
+      withdrawalsStartYear: AS_OF.getFullYear() - 8,
       projectionEndYear: AS_OF.getFullYear() + 22,
       birthYear: 1952,
       filingStatus: "MFJ",
@@ -406,7 +406,7 @@ describe("engine snapshot parity", () => {
   const largePreTaxInput = (enableRothConversions: boolean) =>
     makeInput({
       currentAge: 65,
-      retirementYear: AS_OF.getFullYear() + 0,
+      withdrawalsStartYear: AS_OF.getFullYear() + 0,
       projectionEndYear: AS_OF.getFullYear() + 15,
       birthYear: 1960,
       currentSalary: 0,

@@ -85,7 +85,7 @@ const spec = (
 function household(): ProjectionInput {
   const base = makeStandardInput({
     currentAge: 35,
-    retirementYear: AS_OF.getFullYear() + 25,
+    withdrawalsStartYear: AS_OF.getFullYear() + 25,
   });
   return {
     ...base,

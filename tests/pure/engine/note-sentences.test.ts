@@ -80,7 +80,7 @@ describe("a run's notes", () => {
   });
 
   it("a retirement year past the projection's end", () => {
-    expect(runNotes(couple({ retirementYear: 2050 }))).toEqual([
+    expect(runNotes(couple({ withdrawalsStartYear: 2050 }))).toEqual([
       "Retirement year (2050) is beyond the projection's end (2045) — retirement phase will never be reached.",
     ]);
   });

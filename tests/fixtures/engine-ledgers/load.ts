@@ -248,7 +248,7 @@ export function ledgerInput(
   const salaryOf = (p: LedgerPerson) =>
     p.jobs.reduce((s, j) => s + j.salary, 0);
   const totalPay = people.reduce((s, p) => s + salaryOf(p), 0);
-  const retirementYear = earners.length
+  const withdrawalsStartYear = earners.length
     ? Math.max(...earners.map((p) => lastJobYear(p) + 1))
     : YEAR;
 
@@ -463,7 +463,7 @@ export function ledgerInput(
       birthMonth: calendarMonth(p.birthDate),
       medicarePartD: true,
     })),
-    retirementYear,
+    withdrawalsStartYear,
     retirementYearByPerson: Object.fromEntries(
       earners.map((p) => [PERSON_ID[p.id], lastJobYear(p) + 1]),
     ),

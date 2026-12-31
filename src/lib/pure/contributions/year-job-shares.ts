@@ -57,11 +57,13 @@ export function yearSteps<
  *  latest start or end, whose rows the retired years read by its own dates. */
 export function lastJobStepYear(
   jobs: readonly Pick<CapJob, "startDate" | "endDate">[],
-  retirementYear: number,
+  withdrawalsStartYear: number,
   planYear: number,
 ): number {
   const dates = jobs.flatMap((j) => [j.startDate, j.endDate ?? j.startDate]);
-  return Math.max(retirementYear, planYear, ...dates.map(calendarYear)) + 1;
+  return (
+    Math.max(withdrawalsStartYear, planYear, ...dates.map(calendarYear)) + 1
+  );
 }
 
 /** A row held for `part` of the year: its amount and match at that part. A percent match is a rate
@@ -116,7 +118,7 @@ function yearJobs(
 export function capOnYearJobs<R extends Row>(
   rows: readonly R[],
   household: CapRequestHousehold & {
-    retirementYear: number;
+    withdrawalsStartYear: number;
     split?: SplitYear;
     paidByHand: readonly number[];
     /** The jobs that ended this year before today: their money is already in. */
@@ -125,11 +127,11 @@ export function capOnYearJobs<R extends Row>(
   jobs: readonly CapJob[],
   pays: readonly JobYearPay[],
 ) {
-  const { taxYear: year, asOf, retirementYear, split, ended } = household;
+  const { taxYear: year, asOf, withdrawalsStartYear, split, ended } = household;
   const planYear = asOf.getFullYear();
   const yearEnd = payCalendarDayOf(`${year}-12-31`);
   // Retirement starts in its own year, or in the plan's when that is later.
-  const retiredFrom = Math.max(retirementYear, planYear);
+  const retiredFrom = Math.max(withdrawalsStartYear, planYear);
   const isLast = (job: CapJob) =>
     lastJobBefore(
       jobs.filter((j) => j.personId === job.personId),
@@ -150,7 +152,9 @@ export function capOnYearJobs<R extends Row>(
   };
   // Only in the retirement year itself: a job ending in an already-retired plan's year goes on.
   const stops = (job: CapJob) =>
-    year === retirementYear && !last.has(job) && !heldInYear(job, year + 1);
+    year === withdrawalsStartYear &&
+    !last.has(job) &&
+    !heldInYear(job, year + 1);
   const shares = new Map(jobs.map((j) => [j.id, shareOf(j)]));
   const stopped = new Set(jobs.filter(stops).map((j) => j.id));
   const held = rows.flatMap((row) => {

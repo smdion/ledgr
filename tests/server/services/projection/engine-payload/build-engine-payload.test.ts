@@ -104,8 +104,8 @@ describe("buildEnginePayload — single-person household", () => {
       asOf: new Date(),
       retirementAgeDelta: 2,
     });
-    expect(later!.baseEngineInput.retirementYear).toBe(
-      base!.baseEngineInput.retirementYear + 2,
+    expect(later!.baseEngineInput.withdrawalsStartYear).toBe(
+      base!.baseEngineInput.withdrawalsStartYear + 2,
     );
     expect(later!.planWithdrawalsStartAge).toBe(
       base!.planWithdrawalsStartAge + 2,
@@ -216,7 +216,9 @@ describe("buildEnginePayload — two-person household wiring", () => {
     const own = payload!.perPersonSettings.map(
       (p) => p.birthYear + p.retirementAge,
     );
-    expect(payload!.baseEngineInput.retirementYear).toBe(Math.max(...own));
+    expect(payload!.baseEngineInput.withdrawalsStartYear).toBe(
+      Math.max(...own),
+    );
     // Each person's own raise rate reaches the engine; none typed stays blank, never 0.
     expect(payload!.baseEngineInput.salaryGrowthRateByPerson).toEqual(
       Object.fromEntries(

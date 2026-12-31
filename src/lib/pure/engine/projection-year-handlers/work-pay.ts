@@ -114,13 +114,13 @@ const payByPerson = (
 const payLeftOut = (
   input: Pick<
     ProjectionInput,
-    "asOfDate" | "retirementYear" | "salaryByPerson"
+    "asOfDate" | "withdrawalsStartYear" | "salaryByPerson"
   >,
   setup: Pick<DecumulationYear["setup"], "year" | "workMonths">,
 ) =>
   Object.values(input.salaryByPerson).some((pay) => pay > 0) &&
   Object.keys(setup.workMonths ?? {}).length === 0 &&
-  setup.year >= input.retirementYear &&
+  setup.year >= input.withdrawalsStartYear &&
   setup.year === input.asOfDate.getFullYear();
 
 /** The work months' `wages` as their tax year reads them (`taxYearWages`). In a split year 0,

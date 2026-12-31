@@ -84,7 +84,7 @@ describe("answer key: a purchase in a part year 0 is the year's income once", ()
     const input = household(
       [acct("Traditional IRA", "ira", 1_000_000, 1)],
       {
-        retirementYear: 2028,
+        withdrawalsStartYear: 2028,
         currentSalary: 120_000,
         oneTimeExpenses: [{ year: 2026, amount: 60_000 }],
       },

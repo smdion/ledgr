@@ -236,7 +236,7 @@ describe("engine snapshot parity", () => {
     // Minimal input: no filingStatus, no birthYear, no IRMAA
     const input = makeInput({
       currentAge: 40,
-      retirementYear: AS_OF.getFullYear() + 25,
+      withdrawalsStartYear: AS_OF.getFullYear() + 25,
       projectionEndYear: AS_OF.getFullYear() + 50,
       currentSalary: 100000,
       annualExpenses: 48000,
@@ -253,7 +253,7 @@ describe("engine snapshot parity", () => {
   it("fixture 44: Brokerage ramp contribution across accumulation years", () => {
     const input = makeInput({
       currentAge: 30,
-      retirementYear: AS_OF.getFullYear() + 30,
+      withdrawalsStartYear: AS_OF.getFullYear() + 30,
       projectionEndYear: AS_OF.getFullYear() + 60,
       currentSalary: 120000,
       annualExpenses: 0, // the pay is all for saving: the ramp grows to its cap uncut
@@ -269,7 +269,7 @@ describe("engine snapshot parity", () => {
   it("fixture 45: perPersonSalaryOverrides with asymmetric salary changes", () => {
     const input = makeInput({
       currentAge: 40,
-      retirementYear: AS_OF.getFullYear() + 25,
+      withdrawalsStartYear: AS_OF.getFullYear() + 25,
       projectionEndYear: AS_OF.getFullYear() + 50,
       currentSalary: 250000,
       salaryByPerson: { 1: 150000, 2: 100000 },
@@ -289,7 +289,7 @@ describe("engine snapshot parity", () => {
   it("fixture 46: the 60-63 catch-up inside a projection, and its end at 64 (key: limits/LIM04-ENG)", () => {
     const input = makeInput({
       currentAge: 58,
-      retirementYear: AS_OF.getFullYear() + 9,
+      withdrawalsStartYear: AS_OF.getFullYear() + 9,
       projectionEndYear: AS_OF.getFullYear() + 32,
       currentSalary: 180000,
     });

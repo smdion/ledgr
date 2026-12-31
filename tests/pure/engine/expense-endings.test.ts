@@ -24,7 +24,7 @@ const base = (
       perPersonBirthYears: [1976],
       // One person, Ann, born 1976: none of the default couple's entries.
       socialSecurityEntries: undefined,
-      retirementYear: 2036,
+      withdrawalsStartYear: 2036,
       projectionEndYear: 2050,
       currentSalary: 150000,
       salaryGrowthRate: 0,
@@ -70,7 +70,7 @@ describe("a loan payment stays flat until payoff (3% inflation)", () => {
   ) =>
     base(
       {
-        retirementYear: 2026,
+        withdrawalsStartYear: 2026,
         annualExpenses: 85000,
         decumulationAnnualExpenses: 85000,
         inflationRate: 0.03,
@@ -99,7 +99,7 @@ describe("a loan payment stays flat until payoff (3% inflation)", () => {
 
   it("working years hold it flat too, and retirement starts from the same payment", () => {
     // Retires in 2033: 61,000 × 1.03^6 + 24,000, then 61,000 × 1.03^7 + 24,000.
-    const i = retired({ retirementYear: 2033 });
+    const i = retired({ withdrawalsStartYear: 2033 });
     expect(spend(i, 2032)).toBeCloseTo(96837.19, 1);
     expect(spend(i, 2033)).toBeCloseTo(99022.31, 1);
   });
@@ -203,7 +203,7 @@ describe("a loan paid off in the projection", () => {
 
   it("a retired start: a figure typed between retiring and the projection carries nothing", () => {
     const i = base({
-      retirementYear: 2024,
+      withdrawalsStartYear: 2024,
       budgetOverrides: [{ year: 2025, value: 10000 }],
       expenseEndings: [{ ...ending, year: 2030 }],
     });

@@ -716,7 +716,7 @@ describe("answer key: the plan's last year (verdict E7)", () => {
 
   it("engine/E7-retire [ENG-01] retiring in the end year spends that one year", () => {
     // Retirement year 2040 is the end year: 2026–2039 save, 2040 spends.
-    const input = { ...single(2040), retirementYear: 2040 };
+    const input = { ...single(2040), withdrawalsStartYear: 2040 };
     const result = calculateProjection(input);
     const spending = result.projectionByYear.filter(
       (r) => r.phase === "decumulation",

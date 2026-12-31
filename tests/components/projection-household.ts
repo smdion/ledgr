@@ -69,7 +69,7 @@ export function annAndBo(
         startAge: 70,
         annualAmount: 0,
       })),
-      retirementYear: 2033,
+      withdrawalsStartYear: 2033,
       retirementYearByPerson: { 1: 2029, 2: 2033 },
       projectionEndYear: 2040,
       salaryByPerson: { 1: 90000, 2: 70000 },

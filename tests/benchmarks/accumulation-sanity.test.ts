@@ -24,7 +24,7 @@ const ENGINE_FIGURE: Record<FinancialMathCaseId, () => number> = {
   "compound-growth": () => {
     const input = makePureGrowthInput({
       currentAge: 35,
-      retirementYear: AS_OF.getFullYear() + 10,
+      withdrawalsStartYear: AS_OF.getFullYear() + 10,
       // Ten rows, ten years of growth: the end year runs.
       projectionEndYear: AS_OF.getFullYear() + 9,
       returnRates: [{ label: "7%", rate: 0.07 }],
@@ -42,7 +42,7 @@ const ENGINE_FIGURE: Record<FinancialMathCaseId, () => number> = {
   "rule-of-72": () => {
     const input = makePureGrowthInput({
       currentAge: 35,
-      retirementYear: AS_OF.getFullYear() + 7,
+      withdrawalsStartYear: AS_OF.getFullYear() + 7,
       projectionEndYear: AS_OF.getFullYear() + 7,
       returnRates: [{ label: "10%", rate: 0.1 }],
     });
@@ -53,7 +53,7 @@ const ENGINE_FIGURE: Record<FinancialMathCaseId, () => number> = {
   "salary-growth": () => {
     const input = makeStandardInput({
       currentAge: 35,
-      retirementYear: AS_OF.getFullYear() + 30,
+      withdrawalsStartYear: AS_OF.getFullYear() + 30,
       projectionEndYear: AS_OF.getFullYear() + 30,
     });
     return calculateProjection(input)
@@ -64,7 +64,7 @@ const ENGINE_FIGURE: Record<FinancialMathCaseId, () => number> = {
   "expense-inflation": () => {
     const input = makeStandardInput({
       currentAge: 35,
-      retirementYear: AS_OF.getFullYear() + 30,
+      withdrawalsStartYear: AS_OF.getFullYear() + 30,
       projectionEndYear: AS_OF.getFullYear() + 55,
     });
     return calculateProjection(input).projectionByYear.find(
@@ -75,7 +75,7 @@ const ENGINE_FIGURE: Record<FinancialMathCaseId, () => number> = {
   "simple-depletion": () => {
     const input = makePureGrowthInput({
       currentAge: 65,
-      retirementYear: AS_OF.getFullYear() + 0,
+      withdrawalsStartYear: AS_OF.getFullYear() + 0,
       projectionEndYear: AS_OF.getFullYear() + 30,
       returnRates: [{ label: "0%", rate: 0 }],
       startingBalances: {

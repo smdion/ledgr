@@ -324,7 +324,7 @@ describe("DecumulationRow smoke", () => {
         calculateProjection(
           annAndBo({
             asOfDate: new Date(2026, 11, 20),
-            retirementYear: 2026,
+            withdrawalsStartYear: 2026,
             retirementYearByPerson: { 1: 2026, 2: 2026 },
           }),
         ),

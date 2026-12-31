@@ -19,7 +19,7 @@ describe("engine snapshot parity", () => {
     // With MFJ filing status, SS taxation thresholds differ from Single
     const input = makeInput({
       currentAge: 60,
-      retirementYear: AS_OF.getFullYear() + 5,
+      withdrawalsStartYear: AS_OF.getFullYear() + 5,
       projectionEndYear: AS_OF.getFullYear() + 30,
       filingStatus: "MFJ",
       socialSecurityAnnual: 48000,
@@ -60,7 +60,7 @@ describe("engine snapshot parity", () => {
   it("fixture 22: SS torpedo — Single filing status", () => {
     const input = makeInput({
       currentAge: 60,
-      retirementYear: AS_OF.getFullYear() + 5,
+      withdrawalsStartYear: AS_OF.getFullYear() + 5,
       projectionEndYear: AS_OF.getFullYear() + 30,
       filingStatus: "Single",
       socialSecurityAnnual: 24000,
@@ -132,7 +132,7 @@ describe("engine snapshot parity", () => {
     // Low annual expenses + modest SS → expect 0% LTCG rate on brokerage withdrawals
     const input = makeInput({
       currentAge: 65,
-      retirementYear: AS_OF.getFullYear() + 0,
+      withdrawalsStartYear: AS_OF.getFullYear() + 0,
       projectionEndYear: AS_OF.getFullYear() + 25,
       filingStatus: "MFJ",
       currentSalary: 0,
@@ -192,7 +192,7 @@ describe("engine snapshot parity", () => {
   it("fixture 26: LTCG 15%/20% zone — higher income retiree", () => {
     const input = makeInput({
       currentAge: 65,
-      retirementYear: AS_OF.getFullYear() + 0,
+      withdrawalsStartYear: AS_OF.getFullYear() + 0,
       projectionEndYear: AS_OF.getFullYear() + 25,
       filingStatus: "MFJ",
       currentSalary: 0,
@@ -257,7 +257,7 @@ describe("engine snapshot parity", () => {
     // filingStatus triggers automatic Roth conversion logic in the engine
     const input = makeInput({
       currentAge: 55,
-      retirementYear: AS_OF.getFullYear() + 10,
+      withdrawalsStartYear: AS_OF.getFullYear() + 10,
       projectionEndYear: AS_OF.getFullYear() + 35,
       filingStatus: "MFJ",
       currentSalary: 120000,
@@ -303,7 +303,7 @@ describe("engine snapshot parity", () => {
   it("fixture 28: MFJ at 63, a 22% Roth conversion target with IRMAA awareness on (recorded figures only)", () => {
     const input = makeInput({
       currentAge: 63,
-      retirementYear: AS_OF.getFullYear() + 2,
+      withdrawalsStartYear: AS_OF.getFullYear() + 2,
       projectionEndYear: AS_OF.getFullYear() + 27,
       filingStatus: "MFJ",
       enableIrmaaAwareness: true,
@@ -353,7 +353,7 @@ describe("engine snapshot parity", () => {
     // Early retiree age 55, no SS yet
     const input = makeInput({
       currentAge: 50,
-      retirementYear: AS_OF.getFullYear() + 5,
+      withdrawalsStartYear: AS_OF.getFullYear() + 5,
       projectionEndYear: AS_OF.getFullYear() + 40,
       filingStatus: "MFJ",
       currentSalary: 140000,
@@ -404,7 +404,7 @@ describe("engine snapshot parity", () => {
     // No brokerage, all funds in traditional; conversion still possible from cash flow
     const input = makeInput({
       currentAge: 60,
-      retirementYear: AS_OF.getFullYear() + 5,
+      withdrawalsStartYear: AS_OF.getFullYear() + 5,
       projectionEndYear: AS_OF.getFullYear() + 30,
       filingStatus: "Single",
       currentSalary: 80000,
@@ -450,7 +450,7 @@ describe("engine snapshot parity", () => {
   it("fixture 41: rothConversionTarget override via raw scan", () => {
     const input = makeInput({
       currentAge: 66,
-      retirementYear: AS_OF.getFullYear() - 1,
+      withdrawalsStartYear: AS_OF.getFullYear() - 1,
       projectionEndYear: AS_OF.getFullYear() + 24,
       currentSalary: 0,
       birthYear: 1959,
@@ -525,7 +525,7 @@ describe("engine snapshot parity", () => {
   it("fixture 54: IRMAA awareness enabled, income near cliff", () => {
     const input = makeInput({
       currentAge: 66,
-      retirementYear: AS_OF.getFullYear() - 1,
+      withdrawalsStartYear: AS_OF.getFullYear() - 1,
       projectionEndYear: AS_OF.getFullYear() + 24,
       birthYear: 1959,
       filingStatus: "MFJ",
@@ -609,7 +609,7 @@ describe("engine snapshot parity", () => {
     // Same as fixture 54 but with IRMAA awareness off — conversions unconstrained
     const input = makeInput({
       currentAge: 66,
-      retirementYear: AS_OF.getFullYear() - 1,
+      withdrawalsStartYear: AS_OF.getFullYear() - 1,
       projectionEndYear: AS_OF.getFullYear() + 24,
       birthYear: 1959,
       filingStatus: "MFJ",

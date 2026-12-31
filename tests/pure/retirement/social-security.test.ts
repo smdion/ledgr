@@ -81,7 +81,7 @@ function makeSingleHousehold(): ProjectionInput {
       decumulationOverrides: [],
       currentAge: 62,
       people: onePerson(AS_OF.getFullYear() - 62),
-      retirementYear: AS_OF.getFullYear() + 0,
+      withdrawalsStartYear: AS_OF.getFullYear() + 0,
       projectionEndYear: AS_OF.getFullYear() + 33,
       currentSalary: 0,
       salaryGrowthRate: 0.03,

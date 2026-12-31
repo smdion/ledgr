@@ -70,7 +70,7 @@ export function household(
     decumulationOverrides: [],
     budgetContributionLines: 0,
     currentAge: 78,
-    retirementYear: AS_OF.getFullYear() - 13,
+    withdrawalsStartYear: AS_OF.getFullYear() - 13,
     projectionEndYear: AS_OF.getFullYear() + 4,
     birthYear: 1948,
     currentSalary: 0,

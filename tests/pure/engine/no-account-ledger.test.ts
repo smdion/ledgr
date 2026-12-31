@@ -85,7 +85,7 @@ function potInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
       decumulationOverrides: [],
       currentAge: 60,
       people: onePerson(AS_OF.getFullYear() - 60),
-      retirementYear: AS_OF.getFullYear() + 3,
+      withdrawalsStartYear: AS_OF.getFullYear() + 3,
       projectionEndYear: AS_OF.getFullYear() + 12,
       currentSalary: 150000,
       salaryGrowthRate: 0.03,

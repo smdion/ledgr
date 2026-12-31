@@ -23,7 +23,7 @@ describe("engine invariants", () => {
       const twoBrokeragesFixture = (): FixtureInput => {
         const base = makeFixture({
           currentAge: 66,
-          retirementYear: AS_OF.getFullYear(),
+          withdrawalsStartYear: AS_OF.getFullYear(),
         });
         return {
           ...base,
@@ -279,7 +279,7 @@ describe("engine invariants", () => {
       ): ProjectionInput => {
         const base = makeFixture({
           currentAge: 75,
-          retirementYear: AS_OF.getFullYear() - 10,
+          withdrawalsStartYear: AS_OF.getFullYear() - 10,
           projectionEndYear: AS_OF.getFullYear() + 3,
           birthYear: 1950,
           currentSalary: 0,

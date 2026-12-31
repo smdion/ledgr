@@ -151,7 +151,7 @@ function makeInput(samAccount?: ContributionSpec["account"]): ProjectionInput {
         ...onePerson(AS_OF.getFullYear() - 65),
         ...onePerson(AS_OF.getFullYear() - 65, 2),
       ],
-      retirementYear: AS_OF.getFullYear(), // retire immediately -> decumulation from year 0
+      withdrawalsStartYear: AS_OF.getFullYear(), // retire immediately -> decumulation from year 0
       projectionEndYear: AS_OF.getFullYear() + 5,
       currentSalary: 0,
       salaryGrowthRate: 0.03,

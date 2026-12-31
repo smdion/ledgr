@@ -71,7 +71,7 @@ export function makeRetiringMidyearInput(
       decumulationOverrides: [],
       currentAge: 65,
       people: onePerson(RETIRING_MIDYEAR_AS_OF.getFullYear() - 65),
-      retirementYear: RETIRING_MIDYEAR_AS_OF.getFullYear() + 0,
+      withdrawalsStartYear: RETIRING_MIDYEAR_AS_OF.getFullYear() + 0,
       projectionEndYear: RETIRING_MIDYEAR_AS_OF.getFullYear() + 25,
       currentSalary: 100000,
       salaryGrowthRate: 0.03,

@@ -239,7 +239,7 @@ describe("engine invariants", () => {
           (r) => {
             const input = makeInput({
               currentAge: r.currentAge,
-              retirementYear:
+              withdrawalsStartYear:
                 AS_OF.getFullYear() + (r.currentAge + 10) - r.currentAge,
               projectionEndYear:
                 AS_OF.getFullYear() + (r.currentAge + 30) - r.currentAge,

@@ -75,7 +75,7 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
       decumulationOverrides: [],
       currentAge,
       people: onePerson(AS_OF.getFullYear() - currentAge),
-      retirementYear: AS_OF.getFullYear() + 30,
+      withdrawalsStartYear: AS_OF.getFullYear() + 30,
       projectionEndYear: AS_OF.getFullYear() + 55,
       currentSalary: 150000,
       salaryGrowthRate: 0.03,
@@ -146,7 +146,7 @@ function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
 const lateStarter = (expenses: number) =>
   makeInput({
     currentAge: 30,
-    retirementYear: AS_OF.getFullYear() + 35,
+    withdrawalsStartYear: AS_OF.getFullYear() + 35,
     currentSalary: 150_000,
     annualExpenses: expenses,
     decumulationAnnualExpenses: expenses,
@@ -219,7 +219,7 @@ describe("findCoastFireAge", () => {
     // so "already Coast FIRE" would be false. The plan judge fails it.
     const input = makeInput({
       currentAge: 70,
-      retirementYear: AS_OF.getFullYear() - 5,
+      withdrawalsStartYear: AS_OF.getFullYear() - 5,
       currentSalary: 0,
       startingBalances: {
         preTax: 100_000,
@@ -288,7 +288,7 @@ describe("findCoastFireAge", () => {
     // between currentAge and retirementAge.
     const input = makeInput({
       currentAge: 35,
-      retirementYear: AS_OF.getFullYear() + 30,
+      withdrawalsStartYear: AS_OF.getFullYear() + 30,
       currentSalary: 150_000,
       annualExpenses: 72_000,
       decumulationAnnualExpenses: 72_000,
@@ -342,7 +342,7 @@ describe("findCoastFireAge", () => {
   it("returns already_coast when currentAge >= retirementAge", () => {
     const input = makeInput({
       currentAge: 70,
-      retirementYear: AS_OF.getFullYear() - 5,
+      withdrawalsStartYear: AS_OF.getFullYear() - 5,
       currentSalary: 0,
       startingBalances: {
         preTax: 780000,
@@ -388,7 +388,7 @@ describe("findCoastFireAge", () => {
     const input = makeInput({
       asOfDate: new Date(AS_OF.getFullYear(), 11, 20),
       currentAge: 65,
-      retirementYear: AS_OF.getFullYear(),
+      withdrawalsStartYear: AS_OF.getFullYear(),
       currentSalary: 50_000,
       startingBalances: {
         preTax: 1_000_000,
@@ -506,7 +506,7 @@ describe("findCoastFireAge", () => {
     // the search genuinely found the earliest age.
     const input = makeInput({
       currentAge: 40,
-      retirementYear: AS_OF.getFullYear() + 25,
+      withdrawalsStartYear: AS_OF.getFullYear() + 25,
       currentSalary: 200_000,
       annualExpenses: 80_000,
       decumulationAnnualExpenses: 80_000,
@@ -618,7 +618,7 @@ describe("findCoastFireAge — open money that runs out before 59½", () => {
         decumulationOverrides: [],
         currentAge: 37,
         people: onePerson(AS_OF_2.getFullYear() - 37),
-        retirementYear: AS_OF_2.getFullYear() + 18,
+        withdrawalsStartYear: AS_OF_2.getFullYear() + 18,
         projectionEndYear: AS_OF_2.getFullYear() + 58,
         currentSalary: 300000,
         salaryGrowthRate: 0.03,
@@ -849,7 +849,7 @@ describe("findCoastFireAge — non-retirement exclusion baseline honesty", () =>
         decumulationOverrides: [],
         currentAge: 66,
         people: onePerson(AS_OF_3.getFullYear() - 66),
-        retirementYear: AS_OF_3.getFullYear() + 1,
+        withdrawalsStartYear: AS_OF_3.getFullYear() + 1,
         projectionEndYear: AS_OF_3.getFullYear() + 24,
         currentSalary: 150000,
         salaryGrowthRate: 0.03,

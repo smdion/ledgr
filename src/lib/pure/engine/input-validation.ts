@@ -209,7 +209,7 @@ function validateWorkMonths(input: ProjectionInput): void {
   if (work === undefined) return;
   const months = Object.values(work);
   const most =
-    input.retirementYear === input.asOfDate.getFullYear()
+    input.withdrawalsStartYear === input.asOfDate.getFullYear()
       ? planMonthsLeft(input.asOfDate)
       : MONTHS_PER_YEAR;
   const inRange = (m: number) => Number.isFinite(m) && m >= 0 && m <= most;

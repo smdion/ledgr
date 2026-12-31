@@ -33,7 +33,7 @@ type TransitionPoint = {
 export function transitionPointOf(
   projectionByYear: EngineYearProjection[],
   nowEntries: AccountAnalysisEntry[],
-  retirementYear: number | undefined,
+  withdrawalsStartYear: number | undefined,
 ): TransitionPoint | null {
   const accumulationYears = projectionByYear.filter(
     (y): y is EngineAccumulationYear => y.phase === "accumulation",
@@ -51,7 +51,7 @@ export function transitionPointOf(
     };
   }
   const yearZero = projectionByYear[0]?.year;
-  if (yearZero == null || yearZero !== retirementYear) return null;
+  if (yearZero == null || yearZero !== withdrawalsStartYear) return null;
   return {
     year: yearZero,
     currentYear: yearZero,

@@ -617,7 +617,7 @@ describe("a slot's money with no spec of its tax type", () => {
   const ann = {
     currentAge: 40,
     birthYear: 1986,
-    retirementYear: 2050,
+    withdrawalsStartYear: 2050,
     projectionEndYear: 2030,
     currentSalary: 100000,
     accumulationDefaults: makeAccumulationDefaults({

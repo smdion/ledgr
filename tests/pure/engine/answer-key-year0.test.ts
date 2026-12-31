@@ -202,7 +202,7 @@ describe("answer key: year 0 read by later years as a whole tax year (decision D
     const ys = years(
       {
         ...WORKING,
-        retirementYear: 2028,
+        withdrawalsStartYear: 2028,
         decumulationAnnualExpenses: 180_000,
         annualExpenses: 180_000,
         asOfDate: OCTOBER,
@@ -317,7 +317,7 @@ describe("answer key: year 0 read by later years as a whole tax year (decision D
     const ys = years(
       {
         ...WORKING,
-        retirementYear: 2027,
+        withdrawalsStartYear: 2027,
         decumulationAnnualExpenses: 40_000,
         ...work,
       },
@@ -384,7 +384,7 @@ describe("answer key: year 0 read by later years as a whole tax year (decision D
     const ys = years(
       {
         ...WORKING,
-        retirementYear: 2027,
+        withdrawalsStartYear: 2027,
         decumulationAnnualExpenses: 180_000,
         annualExpenses: 180_000,
         asOfDate,

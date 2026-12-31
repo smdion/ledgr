@@ -52,7 +52,11 @@ describe("payloadOptionsOf", () => {
 });
 
 describe("withExtraSaving", () => {
-  const plan = { today: "2026-10-15", retirementYear: 2029, inflation: 0.1 };
+  const plan = {
+    today: "2026-10-15",
+    withdrawalsStartYear: 2029,
+    inflation: 0.1,
+  };
 
   it("saves the months left this year, then whole years until retirement, in today's dollars", () => {
     // November and December; then 12 months grown by one and two years of 10% prices.
@@ -71,7 +75,7 @@ describe("withExtraSaving", () => {
     const own = [{ year: 2027 }];
     expect(withExtraSaving(own, 0, plan)).toEqual(own);
     expect(
-      withExtraSaving(own, 100, { ...plan, retirementYear: 2026 }),
+      withExtraSaving(own, 100, { ...plan, withdrawalsStartYear: 2026 }),
     ).toEqual(own);
     expect(withExtraSaving(own, 100, plan)).toHaveLength(4);
   });

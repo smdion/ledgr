@@ -13,21 +13,21 @@ export function relocationRefusal(
     moveYear: number | null;
     largePurchases: readonly RelocationLargePurchase[];
   },
-  plan: { yearZero: number; retirementYear: number | null },
+  plan: { yearZero: number; withdrawalsStartYear: number | null },
 ): RelocationRefusal | null {
   const { moveYear, largePurchases } = scenario;
-  const { yearZero, retirementYear } = plan;
+  const { yearZero, withdrawalsStartYear } = plan;
   if (
     moveYear !== null &&
-    retirementYear !== null &&
-    isWorkingYear({ retirementYear }, yearZero) &&
-    !isWorkingYear({ retirementYear }, moveYear)
+    withdrawalsStartYear !== null &&
+    isWorkingYear({ withdrawalsStartYear }, yearZero) &&
+    !isWorkingYear({ withdrawalsStartYear }, moveYear)
   )
     return {
       kind: "move-after-retirement",
       moveYear,
-      retirementYear,
-      latestYear: retirementYear - 1,
+      retirementYear: withdrawalsStartYear,
+      latestYear: withdrawalsStartYear - 1,
     };
   for (const purchase of largePurchases) {
     const { name, purchaseYear, downPaymentPercent, loanTermYears } = purchase;

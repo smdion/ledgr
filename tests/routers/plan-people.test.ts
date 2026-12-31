@@ -101,11 +101,11 @@ describe("who the plan is for", () => {
       readsOf(ctx.rawDb),
     );
     const start = await householdWithdrawalsStart(ctx.rawDb, asOf);
-    expect(ages?.retirementYear).toBe(input.retirementYear);
+    expect(ages?.withdrawalsStartYear).toBe(input.withdrawalsStartYear);
     expect(ages?.projectionEndYear).toBe(input.projectionEndYear);
-    expect(start).toBe(input.retirementYear);
+    expect(start).toBe(input.withdrawalsStartYear);
     return {
-      retires: input.retirementYear,
+      retires: input.withdrawalsStartYear,
       ends: input.projectionEndYear,
       people: payload.perPersonSettings.map((p) => p.name),
     };

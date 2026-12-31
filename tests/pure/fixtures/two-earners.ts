@@ -61,7 +61,7 @@ export function twoEarners(
     {
       currentAge: 40,
       birthYear: 1986,
-      retirementYear: 2046,
+      withdrawalsStartYear: 2046,
       projectionEndYear: 2048,
       returnRates,
       salaryByPerson: { 1: 90000, 2: 60000 },

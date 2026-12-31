@@ -77,7 +77,7 @@ export function makeFixture(
       decumulationOverrides: [],
       currentAge,
       people: onePerson(AS_OF.getFullYear() - currentAge),
-      retirementYear: AS_OF.getFullYear() + 30,
+      withdrawalsStartYear: AS_OF.getFullYear() + 30,
       projectionEndYear: AS_OF.getFullYear() + 55,
       currentSalary: 150000,
       salaryGrowthRate: 0.03,
@@ -177,7 +177,7 @@ function arbitraryFixture(): fc.Arbitrary<Partial<FixtureInput>> {
 
       return {
         currentAge: r.currentAge,
-        retirementYear: AS_OF.getFullYear() + r.yearsToRetirement,
+        withdrawalsStartYear: AS_OF.getFullYear() + r.yearsToRetirement,
         projectionEndYear:
           AS_OF.getFullYear() + projectionEndAge - r.currentAge,
         currentSalary: r.salary,
@@ -426,7 +426,7 @@ export function arbitraryRetiredInput(): fc.Arbitrary<ProjectionInput> {
       const brokerBasis = Math.floor(r.brokerageBalance * 0.5);
       return makeInput({
         currentAge: r.currentAge,
-        retirementYear: AS_OF.getFullYear() - 1, // already retired
+        withdrawalsStartYear: AS_OF.getFullYear() - 1, // already retired
         projectionEndYear: AS_OF.getFullYear() + r.yearsRemaining,
         currentSalary: 0,
         annualExpenses: r.annualExpenses,
@@ -477,7 +477,8 @@ export function arbitraryRmdInput(): fc.Arbitrary<ProjectionInput> {
       const birthYear = AS_OF.getFullYear() - r.currentAge;
       return makeInput({
         currentAge: r.currentAge,
-        retirementYear: AS_OF.getFullYear() + (r.currentAge - 1) - r.currentAge,
+        withdrawalsStartYear:
+          AS_OF.getFullYear() + (r.currentAge - 1) - r.currentAge,
         projectionEndYear:
           AS_OF.getFullYear() +
           (r.currentAge + r.yearsRemaining) -

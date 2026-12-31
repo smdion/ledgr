@@ -122,7 +122,7 @@ describe("a run's rows carry its price level", () => {
   const rates = { inflationRate: 0.03, postRetirementRaise: 0.02 };
   const input = household([acct("IRA", "ira", 500_000, 1)], {
     ...rates,
-    retirementYear: 2029,
+    withdrawalsStartYear: 2029,
     projectionEndYear: 2033,
     inflationShocks: [0.01, -0.02, 0.03, 0, 0.01, 0.02, 0],
   });

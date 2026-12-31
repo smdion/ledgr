@@ -50,12 +50,12 @@ export function payloadOptionsOf(
 export function withExtraSaving(
   overrides: readonly AccumulationOverride[],
   monthly: number,
-  plan: { today: string; retirementYear: number; inflation: number },
+  plan: { today: string; withdrawalsStartYear: number; inflation: number },
 ): AccumulationOverride[] {
   if (monthly <= 0) return [...overrides];
   const first = calendarYear(plan.today);
   const deposits: AccumulationOverride[] = [];
-  for (let year = first; year < plan.retirementYear; year++) {
+  for (let year = first; year < plan.withdrawalsStartYear; year++) {
     const months =
       year === first
         ? MONTHS_PER_YEAR - calendarMonth(plan.today)

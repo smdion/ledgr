@@ -1243,7 +1243,7 @@ describe("answer key: RMD dollars and the year's need", () => {
           asOfDate: new Date(2026, 0, 1),
           currentAge: 77,
           birthYear: 1949,
-          retirementYear: 2026,
+          withdrawalsStartYear: 2026,
           projectionEndYear: 2029,
           annualExpenses: need,
           decumulationAnnualExpenses: need,
