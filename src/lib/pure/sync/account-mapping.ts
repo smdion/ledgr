@@ -98,16 +98,9 @@ export function linkDirection(
     : "pull";
 }
 
-/** Whether a save takes the mapping's direction: `linkDirection`'s, or any on an asset or a home,
- *  where older versions saved "push" and "both". Those stay as saved until the bridge release. */
+/** Whether a save takes the mapping's direction: only `linkDirection`'s. */
 export function takesDirection<M extends MappingFields>(m: M): boolean {
-  const direction = linkDirection(m);
-  if (m.syncDirection === direction) return true;
-  return (
-    direction === "pull" &&
-    m.debtId == null &&
-    !isCashOrDebtLocalId(m.localId ?? "")
-  );
+  return m.syncDirection === linkDirection(m);
 }
 
 /** Pulls the balance into Ledgr (pull or both). */

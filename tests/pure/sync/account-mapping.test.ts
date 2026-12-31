@@ -219,7 +219,7 @@ describe("debt mappings", () => {
     expect(linkDirection(target)).toBe(direction);
   });
 
-  it("a save takes the link's own direction, and any an older version saved on an asset or a home", () => {
+  it("a save takes the link's own direction alone", () => {
     const taken = (target: { localId?: string; debtId?: number }) =>
       (["pull", "push", "both"] as const).filter((syncDirection) =>
         takesDirection({ remoteAccountId: "r1", syncDirection, ...target }),
@@ -228,8 +228,8 @@ describe("debt mappings", () => {
     expect(taken({ localId: "debt:7" })).toEqual(["pull"]);
     expect(taken({ debtId: 7 })).toEqual(["pull"]);
     expect(taken({ localId: "cash" })).toEqual(["pull"]);
-    expect(taken({ localId: "asset:1" })).toEqual(["pull", "push", "both"]);
-    expect(taken({ localId: "mortgage:3:propertyValue" })).toHaveLength(3);
+    expect(taken({ localId: "asset:1" })).toEqual(["pull"]);
+    expect(taken({ localId: "mortgage:3:propertyValue" })).toEqual(["pull"]);
   });
 
   it("a budget account pulled into two places is reported once; pushes don't count", () => {

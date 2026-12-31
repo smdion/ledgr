@@ -285,7 +285,7 @@ describe("sync mappings — basic operations", () => {
             localId: "asset:12",
             localName: "Only One",
             remoteAccountId: "r-1",
-            syncDirection: "both",
+            syncDirection: "pull",
           },
         ],
       });
@@ -347,12 +347,12 @@ describe("sync mappings — basic operations", () => {
         // Sent back with its keys in another order, as the browser may.
         const { localName, ...rest } = boat;
         const result = await send([
-          { ...car, syncDirection: "both" },
+          { ...car, remoteAccountId: "r-other" },
           { ...rest, localName },
           equity,
         ]);
         expect(storedRow()).toEqual([
-          { ...car, syncDirection: "both" },
+          { ...car, remoteAccountId: "r-other" },
           boat,
           equity,
         ]);
@@ -422,14 +422,23 @@ describe("sync mappings — basic operations", () => {
       });
 
       it("an edit to another mapping keeps it, and names nothing", async () => {
-        const result = await send([{ ...car, syncDirection: "both" }, truck]);
-        expect(storedRow()).toEqual([{ ...car, syncDirection: "both" }, truck]);
+        const result = await send([
+          { ...car, remoteAccountId: "r-other" },
+          truck,
+        ]);
+        expect(storedRow()).toEqual([
+          { ...car, remoteAccountId: "r-other" },
+          truck,
+        ]);
         expect(result.notes).toEqual([]);
       });
 
       it("an edit to its own mapping keeps it", async () => {
-        await send([car, { ...truck, syncDirection: "both" }]);
-        expect(storedRow()).toEqual([car, { ...truck, syncDirection: "both" }]);
+        await send([car, { ...truck, remoteAccountId: "r-other" }]);
+        expect(storedRow()).toEqual([
+          car,
+          { ...truck, remoteAccountId: "r-other" },
+        ]);
       });
 
       it("a broken entry is still refused with its issue", async () => {

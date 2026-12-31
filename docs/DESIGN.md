@@ -336,7 +336,7 @@ SimpleFIN, the bank feed, is separate (`src/server/services/sync/simplefin/`). I
 **Odd today.**
 
 - Columns and the synced profile are stored as positions and loose ids.
-- A link saved by an older version can hold another direction: "push" on an asset or a home, which never sent anything, or "both". It stays until the bridge release or a click in Settings.
+- An investment account's link saved by an older version can read the budget app's balance ("pull" or "both"). It keeps doing so until a click on it in Settings.
 
 ## Profiles and Plans
 
