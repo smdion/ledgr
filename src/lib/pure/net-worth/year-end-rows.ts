@@ -6,6 +6,7 @@ import { computeHomeImpCumulative } from "./historical";
 import { computeMortgageBalance } from "@/lib/pure/debts/mortgage-balance";
 import {
   accountTypeToPerformanceCategory,
+  isRollupCategory,
   PERF_CATEGORY_ALL,
 } from "@/lib/config/display-labels";
 import type { isRetirementParent } from "@/lib/config/account-types";
@@ -14,10 +15,7 @@ import {
   computeReturn,
   type AccountLike,
 } from "@/lib/pure/investments/returns";
-import {
-  storedOrComputedReturn,
-  type StoredYearReturn,
-} from "@/lib/pure/investments/annual-rollups";
+import type { TotalsRow } from "@/lib/pure/investments/performance-totals";
 
 /** Per-category performance breakdown (contributions, gains, distributions). */
 export type CategoryPerformance = {
@@ -44,7 +42,7 @@ export type YearEndRow = {
   yearEndDate: string;
   isCurrent: boolean;
   netWorth: number;
-  // Portfolio (from annual_performance when finalized, otherwise net_worth_annual or live snapshot)
+  // Portfolio (Performance's total in a closed year, otherwise net_worth_annual or live snapshot)
   portfolioTotal: number;
   portfolioByType: Record<string, number>; // keyed by accountType ('401k', '403b', 'ira', 'hsa', 'brokerage')
   // Non-portfolio assets
@@ -65,7 +63,7 @@ export type YearEndRow = {
   effectiveTaxRate: number | null;
   taxesPaid: number | null;
   propertyTaxes: number | null;
-  // Performance summary (from annual_performance — Portfolio category)
+  // Performance summary (Performance's Portfolio total)
   perfBeginningBalance: number | null;
   perfContributions: number | null;
   perfEmployerMatch: number | null;
@@ -170,13 +168,8 @@ export function yearEndPerformance(
     accountLabel: string;
     performanceAccountId: number | null;
   })[],
-  annualPerfRows: (StoredYearReturn & {
-    year: number;
-    category: ReturnType<typeof accountTypeToPerformanceCategory>;
-    isFinalized: boolean;
-    employerContributions: string;
-    endingBalance: string;
-  })[],
+  /** Performance's totals for the closed years. */
+  closedTotals: readonly TotalsRow[],
   resolveHistoryMaster: (account: {
     id: number;
     performanceAccountId: number | null;
@@ -225,35 +218,34 @@ export function yearEndPerformance(
     perfByAccountByYear.set(year, accounts);
   }
 
-  // Each year's display categories, each its finalized annual row, else its account rows summed.
+  // Each year's display categories: a closed year's totals, else its account rows summed.
   const perfByCategoryByYear = new Map<
     number,
     Record<string, CategoryPerformance>
   >();
-  // 1. Populate from finalized annual_performance rows (non-Portfolio categories)
-  for (const row of annualPerfRows) {
-    if (!row.isFinalized || row.category === PERF_CATEGORY_ALL) continue;
+  // 1. The closed years' totals
+  for (const row of closedTotals) {
+    if (isRollupCategory(row.category)) continue;
     const yearMap = perfByCategoryByYear.get(row.year) ?? {};
     yearMap[row.category] = {
-      endingBalance: toNumber(row.endingBalance),
-      contributions: toNumber(row.totalContributions),
-      employerMatch: toNumber(row.employerContributions),
-      gainLoss: toNumber(row.yearlyGainLoss),
-      distributions: toNumber(row.distributions),
+      endingBalance: row.endingBalance,
+      contributions: row.totalContributions,
+      employerMatch: row.employerContributions,
+      gainLoss: row.yearlyGainLoss,
+      distributions: row.distributions,
       employerMatchDiscount: 0, // backfilled by buildYearEndHistory's step 3
     };
     perfByCategoryByYear.set(row.year, yearMap);
   }
 
-  // 2. Sum account_performance for each category with no finalized annual row
+  // 2. An open year's account rows, summed
   for (const year of Array.from(allPerfAccountYears)) {
-    const finalized = perfByCategoryByYear.get(year) ?? {};
+    if (perfByCategoryByYear.has(year)) continue;
     const yearAccounts = accountPerfRows.filter((a) => a.year === year);
-    const yearMap = { ...finalized };
+    const yearMap: Record<string, CategoryPerformance> = {};
     for (const account of yearAccounts) {
       const master = resolveHistoryMaster(account);
       const category = accountTypeToPerformanceCategory(master.accountType);
-      if (finalized[category]) continue;
       const existing = yearMap[category] ?? {
         endingBalance: 0,
         contributions: 0,
@@ -288,9 +280,19 @@ export type PerfSummary = {
   returnPct: number | null;
 };
 
+/** Performance's Portfolio total, as a year-end row shows it. */
+export const portfolioSummary = (row: TotalsRow): PerfSummary => ({
+  beginningBalance: row.beginningBalance,
+  contributions: row.totalContributions,
+  employerMatch: row.employerContributions,
+  gainLoss: row.yearlyGainLoss,
+  endingBalance: row.endingBalance,
+  returnPct: row.annualReturnPct,
+});
+
 export function yearEndPerformanceSummary(
   accountPerfRows: Parameters<typeof yearEndPerformance>[0],
-  annualPerfRows: Parameters<typeof yearEndPerformance>[1],
+  closedTotals: Parameters<typeof yearEndPerformance>[1],
   allPerfAccountYears: Set<number>,
   resolveHistoryMaster: Parameters<typeof yearEndPerformance>[2],
 ) {
@@ -325,25 +327,14 @@ export function yearEndPerformanceSummary(
     perfByParentCategoryByYear.set(year, yearMap);
   }
 
-  // Each year's summary: the finalized Portfolio row, else the account rows'.
+  // Each year's summary: a closed year's Portfolio total, else the account rows'.
   const perfSummaryByYear = new Map<number, PerfSummary>();
-  // 1. Finalized Portfolio annual rows (authoritative)
-  for (const row of annualPerfRows) {
-    if (!row.isFinalized || row.category !== PERF_CATEGORY_ALL) continue;
-    perfSummaryByYear.set(row.year, {
-      beginningBalance: toNumber(row.beginningBalance),
-      contributions: toNumber(row.totalContributions),
-      employerMatch: toNumber(row.employerContributions),
-      gainLoss: toNumber(row.yearlyGainLoss),
-      endingBalance: toNumber(row.endingBalance),
-      returnPct: storedOrComputedReturn(row),
-    });
-  }
+  for (const row of closedTotals)
+    if (row.category === PERF_CATEGORY_ALL)
+      perfSummaryByYear.set(row.year, portfolioSummary(row));
 
-  // 2. For years with account_performance data but no finalized Portfolio annual row,
-  // compute summary from account data (mirrors performance page getSummary logic)
   for (const year of Array.from(allPerfAccountYears)) {
-    if (perfSummaryByYear.has(year)) continue; // already have finalized data
+    if (perfSummaryByYear.has(year)) continue;
     const yearAccounts = accountPerfRows.filter((a) => a.year === year);
     if (yearAccounts.length === 0) continue;
     const sums = sumAccounts(yearAccounts);
@@ -402,6 +393,7 @@ export function storedYearEndRows({
   perfByAccountByYear,
   perfByCategoryByYear,
   perfByParentCategoryByYear,
+  taxSplitByYear,
 }: {
   nwRows: {
     yearEndDate: string;
@@ -424,6 +416,7 @@ export function storedYearEndRows({
     propertyTaxes: string | null;
     portfolioByTaxLocation: unknown;
   }[];
+  taxSplitByYear: ReadonlyMap<number, TaxLocationBreakdown>;
 } & Pick<
   ReturnType<typeof yearEndPerformance>,
   "perfPortfolioByYear" | "perfByAccountByYear" | "perfByCategoryByYear"
@@ -484,7 +477,10 @@ export function storedYearEndRows({
       snapshotAgeDays: null,
       performanceByCategory: perfByCategoryByYear.get(year) ?? {},
       performanceByParentCategory: perfByParentCategoryByYear.get(year) ?? {},
-      portfolioByTaxLocation: r.portfolioByTaxLocation as TaxLocationBreakdown,
+      // The year's own last snapshot, else the split stored at its close.
+      portfolioByTaxLocation:
+        taxSplitByYear.get(year) ??
+        (r.portfolioByTaxLocation as TaxLocationBreakdown),
       ytdRatio: 1, // finalized year — full year
       // Placeholders — set by yearEndWealthMetrics once all rows are built
       wealthScoreMarket: 0,

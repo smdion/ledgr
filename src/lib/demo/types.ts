@@ -134,7 +134,9 @@ export type DemoProfile = {
     ownerPersonName?: string | null;
   }[];
 
-  annualPerformance: {
+  /** Money no account's record holds: a year with no accounts, or lifetime money from before the
+   *  first one. */
+  performanceHistory: {
     /** Perf-category key — must be one of the PERF_CATEGORY_* constants.
      *  TypeScript enforces this at compile time via the PerfCategory type. */
     category: PerfCategory;
@@ -210,8 +212,6 @@ export type DemoProfile = {
     totalContributions: string;
     yearlyGainLoss: string;
     endingBalance: string;
-    /** A decimal fraction: "0.115" = 11.5%. */
-    annualReturnPct: string | null;
     employerContributions: string;
     fees: string;
     parentCategory: PerfCategory;

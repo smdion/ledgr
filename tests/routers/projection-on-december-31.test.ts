@@ -8,6 +8,7 @@
  */
 import "./setup-mocks";
 import "./projection-coverage-mocks";
+import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as schema from "@/lib/db/schema";
 import { DEMO_PROFILES } from "@/lib/demo";
@@ -69,9 +70,12 @@ describe("closing 2026 records the verdict the Retirement page shows that day, w
     await caller.projection.computeSimulation({});
     const page = await caller.projection.readings.getPlanVerdict();
     await caller.performance.finalizeYear({ year: 2026 });
-    const [row] = await rawDb.select().from(schema.yearCloseRecords);
+    const [row] = await rawDb
+      .select()
+      .from(schema.yearCloseRecords)
+      .where(eq(schema.yearCloseRecords.year, 2026));
     expect(page.simulated).toHaveProperty("successRate");
-    expect(row!.record.verdict).toMatchObject({
+    expect(row!.record!.verdict).toMatchObject({
       status: "recorded",
       kind: page.verdict.kind,
       simulation: {

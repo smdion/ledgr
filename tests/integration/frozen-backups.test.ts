@@ -70,7 +70,8 @@ function frozen(release: string): BackupData {
   return JSON.parse(gunzipSync(gz).toString("utf8")) as BackupData;
 }
 
-/** The household's own tables: every row comes back with its id. */
+/** The household's own tables: every row comes back with its id. The stored Performance totals, which
+ *  a restore converts, are held to the page in performance-totals.test.ts. */
 const HOUSEHOLD_TABLES = [
   "people",
   "jobs",
@@ -85,7 +86,6 @@ const HOUSEHOLD_TABLES = [
   "retirement_settings",
   "performance_accounts",
   "account_performance",
-  "annual_performance",
   "portfolio_snapshots",
   "portfolio_accounts",
   "mortgage_loans",
@@ -151,12 +151,6 @@ const DEMO_CHANGES: {
     table: "retirement_settings",
     columns: ["irmaa_on_top_of_budget", "roth_bracket_overlay"],
     why: "the demo seeded the IRMAA-on-top and Roth bracket overlay switches the other way",
-  },
-  {
-    before: "v0.11.1",
-    table: "annual_performance",
-    columns: "*",
-    why: "the demo seeded its yearly Performance rows by another category, with other balances and returns",
   },
   {
     before: "v0.12.4",

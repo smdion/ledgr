@@ -188,8 +188,6 @@ function yearEnd(db: Db, year: number, taxesPaid?: number) {
       otherAssets: "0",
       mortgageBalance: "0",
       otherLiabilities: "0",
-      taxFreeTotal: "0",
-      taxDeferredTotal: "260000",
       portfolioTotal: "300000",
       portfolioByTaxLocation: { retirement: {}, portfolio: {} },
       ...(taxesPaid === undefined ? {} : { taxesPaid: String(taxesPaid) }),

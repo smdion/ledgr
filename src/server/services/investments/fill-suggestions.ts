@@ -29,6 +29,7 @@ import {
   loadClassifiedTransactions,
   loadFeedContext,
 } from "@/server/data/investments";
+import { listClosedYears } from "@/server/data/performance-rows";
 import type { Db, DbOrTx } from "@/lib/db";
 import type { Reads } from "@/server/data/request-scope";
 
@@ -90,8 +91,7 @@ const figuresOf = (r: StoredRow) => ({
   rollovers: toNumber(r.rollovers),
   figuresThrough: r.figuresThrough,
   isActive: r.isActive,
-  /** The Performance form edits it. */
-  isOpen: r.isActive && !r.isFinalized,
+  isStored: true,
 });
 
 /** The empty record of an account the plan pays into that has no row this year yet. */
@@ -108,7 +108,7 @@ const noRecord = (
   rollovers: 0,
   figuresThrough: null,
   isActive: true,
-  isOpen: false,
+  isStored: false,
 });
 
 /**
@@ -231,13 +231,16 @@ export async function loadRecordMoney(
   };
 }
 
-/** What the Performance form can add to each of the year's open rows. */
+/** What the Performance form can add to each row it edits: an open year's active ones. */
 export async function loadPerformanceSuggestions(
   db: Db,
   year: number,
   asOf: Date,
   reads: Reads,
 ) {
+  if ((await listClosedYears(db)).has(year)) return [];
   const { rows } = await loadRecordMoney(db, year, asOf, reads);
-  return rows.filter((r) => r.row.isOpen).map((r) => r.suggestion);
+  return rows
+    .filter(({ row }) => row.isStored && row.isActive)
+    .map((r) => r.suggestion);
 }

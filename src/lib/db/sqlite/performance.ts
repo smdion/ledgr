@@ -83,8 +83,8 @@ export const performanceAccounts = sqliteTable(
 );
 
 /** Tracked Roth basis (contributions/conversions, penalty-free under IRS ordering) vs growth,
- *  per (account, owner, year) since one account can hold two owners' balances. Mutable while
- *  current; finalizeRothBasisForYear locks it when performance.finalizeYear runs. */
+ *  per (account, owner, year) since one account can hold two owners' balances. The latest year's
+ *  row is the current one; finalizeRothBasisForYear carries it on when a year closes. */
 export const accountBasis = sqliteTable(
   "account_basis",
   {
@@ -101,12 +101,6 @@ export const accountBasis = sqliteTable(
     /** Roth conversions — always tax-free, locked until 59½: the five-year
      *  clocks aren't modelled. */
     conversionBasis: decimalText("conversion_basis").notNull().default("0"),
-    /** Latest tax year with a conversion, as an older version saved it. Nothing reads or writes it;
-     *  the bridge release drops it. */
-    latestConversionYear: integer("latest_conversion_year"),
-    isFinalized: integer("is_finalized", { mode: "boolean" })
-      .notNull()
-      .default(false),
     /** True for a row finalizeRothBasisForYear carried forward unreviewed (it would understate
      *  basis, which normally grows); updateRothBasis clears it. */
     isSeeded: integer("is_seeded", { mode: "boolean" })
@@ -171,43 +165,6 @@ export const portfolioAccounts = sqliteTable(
     index("portfolio_accounts_acct_type_idx").on(table.accountType),
     index("portfolio_accounts_parent_cat_idx").on(table.parentCategory),
     index("portfolio_accounts_is_active_idx").on(table.isActive),
-  ],
-);
-
-export const annualPerformance = sqliteTable(
-  "annual_performance",
-  {
-    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
-    year: integer("year").notNull(),
-    category: text("category").notNull(),
-    beginningBalance: decimalText("beginning_balance").notNull(),
-    totalContributions: decimalText("total_contributions").notNull(),
-    yearlyGainLoss: decimalText("yearly_gain_loss").notNull(),
-    endingBalance: decimalText("ending_balance").notNull(),
-    annualReturnPct: decimalText("annual_return_pct"),
-    employerContributions: decimalText("employer_contributions")
-      .notNull()
-      .default("0"),
-    distributions: decimalText("distributions").notNull().default("0"),
-    fees: decimalText("fees").notNull().default("0"),
-    rollovers: decimalText("rollovers").notNull().default("0"),
-    lifetimeGains: decimalText("lifetime_gains").notNull(),
-    lifetimeContributions: decimalText("lifetime_contributions").notNull(),
-    lifetimeMatch: decimalText("lifetime_match").notNull(),
-    isCurrentYear: integer("is_current_year", { mode: "boolean" })
-      .notNull()
-      .default(false),
-    /** Once true, the lifetime_* fields are authoritative. No edit sends them (updateAnnual's
-     *  input has none); an account edit moves them by its change. No CHECKs: lifetime_gains can be negative. */
-    isFinalized: integer("is_finalized", { mode: "boolean" })
-      .notNull()
-      .default(false),
-  },
-  (table) => [
-    uniqueIndex("annual_performance_year_cat_idx").on(
-      table.year,
-      table.category,
-    ),
   ],
 );
 
@@ -281,7 +238,6 @@ export const accountPerformance = sqliteTable(
     totalContributions: decimalText("total_contributions").notNull(),
     yearlyGainLoss: decimalText("yearly_gain_loss").notNull(),
     endingBalance: decimalText("ending_balance").notNull(),
-    annualReturnPct: decimalText("annual_return_pct"),
     employerContributions: decimalText("employer_contributions")
       .notNull()
       .default("0"),
@@ -293,9 +249,6 @@ export const accountPerformance = sqliteTable(
     figuresThrough: text("figures_through"),
     parentCategory: text("parent_category").notNull(),
     isActive: integer("is_active", { mode: "boolean" }).notNull().default(true),
-    isFinalized: integer("is_finalized", { mode: "boolean" })
-      .notNull()
-      .default(false),
     performanceAccountId: integer("performance_account_id")
       .notNull()
       .references(() => performanceAccounts.id, { onDelete: "restrict" }),

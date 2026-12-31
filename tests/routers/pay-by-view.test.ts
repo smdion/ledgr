@@ -271,7 +271,6 @@ describe("Sam: an $80,000 job to June 30, a $100,000 one from July 1, 10% into e
           beginningBalance: "0",
           totalContributions: recorded2025,
           figuresThrough: "2025-12-31",
-          isFinalized: true,
           yearlyGainLoss: "0",
           endingBalance: recorded2025,
           parentCategory: "Retirement",

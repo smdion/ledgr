@@ -10,7 +10,7 @@ import {
   comparisonPoint,
 } from "@/lib/pure/net-worth/comparison";
 import { loadLinkedAccounts } from "@/server/services/net-worth/linked-accounts";
-import { nearestToYearEnd } from "@/lib/pure/investments/finalize-year";
+import { nearestSnapshot } from "@/lib/pure/investments/closing-figures";
 import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { toNumber } from "@/lib/utils/numbers";
 import { portfolioByTaxTypeFrom } from "@/lib/pure/net-worth/tax-location";
@@ -63,7 +63,7 @@ export const comparisonProcedures = {
         ]);
 
       async function pointAt(date: string) {
-        const [nearest] = nearestToYearEnd(date, allSnapshots);
+        const nearest = nearestSnapshot(date, allSnapshots);
         const accounts = nearest && (await getSnapshotRows(ctx.db, nearest.id));
         const snapshot = accounts && {
           total: accounts.reduce((s, a) => s + toNumber(a.amount), 0),

@@ -36,4 +36,6 @@ CREATE TABLE "performance_history" (
 	"lifetime_match" numeric(14, 2) NOT NULL
 );
 --> statement-breakpoint
+ALTER TABLE "year_close_records" ALTER COLUMN "recorded_on" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "year_close_records" ALTER COLUMN "record" DROP NOT NULL;--> statement-breakpoint
 CREATE UNIQUE INDEX "performance_history_year_category_idx" ON "performance_history" USING btree ("year","category");

@@ -20,17 +20,14 @@ import { toNumber } from "@/lib/utils/numbers";
 import { listPerformanceAccounts } from "@/server/data/account-names";
 import {
   getAccountRowsOfYear,
-  getAnnualPerformance,
+  listClosedYears,
 } from "@/server/data/performance-rows";
 import {
   lastSnapshotPerYear,
   loadYearEndSnapshots,
   loadYearStarts,
 } from "@/server/services/net-worth/year-end-snapshots";
-import {
-  captureYearRollups,
-  syncYearRollups,
-} from "@/server/services/performance/performance-rollups";
+import { recordsReplaceHistory } from "@/server/services/performance/history-edits";
 import type { DbOrTx } from "@/lib/db";
 
 type YearRecord = typeof schema.accountPerformance.$inferSelect;
@@ -40,7 +37,7 @@ export async function listOpenYears(
   tx: DbOrTx,
   thisYear: number,
 ): Promise<number[]> {
-  const first = firstOpenYear(await getAnnualPerformance(tx), thisYear);
+  const first = firstOpenYear(await listClosedYears(tx), thisYear);
   const count = Math.max(0, thisYear - first + 1);
   return Array.from({ length: count }, (_, i) => first + i);
 }
@@ -94,7 +91,6 @@ export async function makeYearRecords(
     const last = snapshots.find((s) => s.year === year);
     if (!last) continue;
     const held = await getAccountRowsOfYear(tx, year);
-    const before = await captureYearRollups(tx, year);
     const endedAt = await endingsOf(tx, year - 1);
     const starts = await loadYearStarts(tx, year);
     for (const record of held) {
@@ -120,27 +116,27 @@ export async function makeYearRecords(
         last.byAccount.has(a.id) &&
         ofAccount(held, a.id).length === 0,
     );
-    if (missing.length > 0)
-      await tx.insert(schema.accountPerformance).values(
-        missing.map((a) =>
-          newYearRecord(
-            {
-              ...a,
-              performanceAccountId: a.id,
-              accountLabel: yearRecordLabel(a, accounts),
-            },
-            year,
-            {
-              // The year's last snapshot lists it, so the year has a start for it.
-              beginning:
-                endedAt(a.id) ??
-                newBeginning(starts.get(a.id)!, opened?.get(a.id)),
-              ending: last.byAccount.get(a.id)!,
-            },
-          ),
+    if (missing.length === 0) continue;
+    await tx.insert(schema.accountPerformance).values(
+      missing.map((a) =>
+        newYearRecord(
+          {
+            ...a,
+            performanceAccountId: a.id,
+            accountLabel: yearRecordLabel(a, accounts),
+          },
+          year,
+          {
+            // The year's last snapshot lists it, so the year has a start for it.
+            beginning:
+              endedAt(a.id) ??
+              newBeginning(starts.get(a.id)!, opened?.get(a.id)),
+            ending: last.byAccount.get(a.id)!,
+          },
         ),
-      );
-    await syncYearRollups(tx, before);
+      ),
+    );
+    await recordsReplaceHistory(tx, [year]);
   }
 }
 
@@ -155,7 +151,7 @@ export async function yearStartQuestion(
 ): Promise<{ year: number; settled: number[] } | null> {
   const year = calendarYear(date);
   const thisYear = calendarYear(today);
-  const first = firstOpenYear(await getAnnualPerformance(db), thisYear);
+  const first = firstOpenYear(await listClosedYears(db), thisYear);
   if (year < first || year > thisYear) return null;
   const last = await lastSnapshotPerYear(db);
   const ofYear = last.get(year);
@@ -177,34 +173,19 @@ export async function beginNextYear(tx: DbOrTx, year: number): Promise<void> {
   const next = await getAccountRowsOfYear(tx, year + 1);
   if (next.length === 0) return;
   const endedAt = await endingsOf(tx, year);
-  const before = await captureYearRollups(tx, year + 1);
   for (const record of next) {
     const beginning = endedAt(record.performanceAccountId);
     if (beginning !== undefined) await beginAt(tx, next, record, beginning);
   }
-  await syncYearRollups(tx, before);
 }
 
-/** Removes `records`, and a year's totals once its last record is gone. */
-export async function removeYearRecords(
-  tx: DbOrTx,
-  records: readonly YearRecord[],
-): Promise<void> {
-  const years = [...new Set(records.map((r) => r.year))].sort((a, b) => a - b);
-  for (const year of years) {
-    const before = await captureYearRollups(tx, year);
-    const ids = records.filter((r) => r.year === year).map((r) => r.id);
-    await tx
-      .delete(schema.accountPerformance)
-      .where(inArray(schema.accountPerformance.id, ids));
-    if ((await getAccountRowsOfYear(tx, year)).length > 0)
-      await syncYearRollups(tx, before);
-    else
-      await tx
-        .delete(schema.annualPerformance)
-        .where(eq(schema.annualPerformance.year, year));
-  }
-}
+const removeYearRecords = (tx: DbOrTx, records: readonly YearRecord[]) =>
+  tx.delete(schema.accountPerformance).where(
+    inArray(
+      schema.accountPerformance.id,
+      records.map((r) => r.id),
+    ),
+  );
 
 /** Before an account is deleted: removes its records when they are all open and nobody typed into
  *  them. Otherwise removes none and returns how many it has. */
@@ -217,7 +198,8 @@ export async function removeUntypedRecordsOf(
     .select()
     .from(table)
     .where(eq(table.performanceAccountId, performanceAccountId));
-  if (records.some((r) => r.isFinalized || isTypedInto(r)))
+  const closed = await listClosedYears(tx);
+  if (records.some((r) => closed.has(r.year) || isTypedInto(r)))
     return records.length;
   await removeYearRecords(tx, records);
   return 0;
@@ -229,8 +211,7 @@ export async function removeYearWithoutSnapshot(
   tx: DbOrTx,
   year: number,
 ): Promise<void> {
-  const annual = await getAnnualPerformance(tx);
-  if (annual.some((r) => r.isFinalized)) return;
+  if ((await listClosedYears(tx)).size > 0) return;
   if ((await lastSnapshotPerYear(tx)).has(year)) return;
   const records = await getAccountRowsOfYear(tx, year);
   if (records.some(isTypedInto)) return;

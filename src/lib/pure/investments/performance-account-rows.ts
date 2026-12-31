@@ -18,10 +18,10 @@ import {
   parseEstimatedFields,
 } from "./performance-annotations";
 import type { PerfCheck } from "./performance-checks";
-import type { performanceAnnualRows } from "./performance-annual-rows";
+import type { StoredRecord } from "./performance-totals-input";
 
 export function performanceAccountRows(
-  accounts: (Parameters<typeof performanceAnnualRows>[1][number] & {
+  accounts: (StoredRecord & {
     ownerPersonId: number | null;
     isActive: boolean;
     note: string | null;

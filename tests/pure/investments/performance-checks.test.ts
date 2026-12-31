@@ -88,12 +88,12 @@ describe("openChecks, rowDifference and keepsEnteredGain", () => {
     const behind = (
       currentYear: number | null,
       today: string,
-      isFinalized = false,
+      closed: number[] = [],
     ) =>
       withGainsBehind(
         {
           accountRows: [{ year: 2030, checks }],
-          annualRows: [{ year: 2030, isFinalized }],
+          closedYears: new Set(closed),
           currentYear,
           performanceLastUpdated: "2030-10-24T18:00:00.000Z",
         },
@@ -105,7 +105,7 @@ describe("openChecks, rowDifference and keepsEnteredGain", () => {
     // Still open after its last day.
     expect(behind(2030, "2031-01-09")).not.toBeNull();
     // Closed before it is over.
-    expect(behind(2030, "2030-12-28", true)).toBeNull();
+    expect(behind(2030, "2030-12-28", [2030])).toBeNull();
   });
 
   it("a difference names the snapshot its ending is from, per person where an account has two rows", () => {

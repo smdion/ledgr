@@ -22,6 +22,7 @@ import {
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { netWorthRouter } from "@/server/routers/net-worth";
+import { seedClosedYears } from "../helpers/history-seed";
 import { withCaller } from "../helpers/with-caller";
 
 const createTestCaller = createTestCallerFor({
@@ -987,19 +988,19 @@ describe("netWorth.portfolioSnapshots.updateAccount — balance edit", () => {
       const snapId = seedSnapshot(ctx.db, "2024-12-31", [
         { performanceAccountId: perfAcctId, amount: "20000" },
       ]);
+      seedClosedYears(ctx.db, 2024);
       ctx.db
-        .insert(schema.annualPerformance)
+        .insert(schema.accountPerformance)
         .values({
           year: 2024,
-          category: "Portfolio",
+          performanceAccountId: perfAcctId,
+          institution: "Locked",
+          accountLabel: "Locked",
+          parentCategory: "Retirement",
           beginningBalance: "0",
-          totalContributions: "0",
+          totalContributions: "20000",
           yearlyGainLoss: "0",
           endingBalance: "20000",
-          lifetimeGains: "0",
-          lifetimeContributions: "0",
-          lifetimeMatch: "0",
-          isFinalized: true,
         })
         .run();
       const [row] = await ctx.db
@@ -1022,8 +1023,8 @@ describe("netWorth.portfolioSnapshots.updateAccount — balance edit", () => {
       expect(after!.amount).toBe("25000");
       const [locked] = await ctx.db
         .select()
-        .from(schema.annualPerformance)
-        .where(eq(schema.annualPerformance.year, 2024));
+        .from(schema.accountPerformance)
+        .where(eq(schema.accountPerformance.year, 2024));
       expect(locked!.endingBalance).toBe("20000");
     });
   });

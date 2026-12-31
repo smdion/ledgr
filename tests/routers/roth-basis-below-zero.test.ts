@@ -51,7 +51,6 @@ describe("a stored Roth basis below zero", () => {
           year: 2026,
           contributionBasis: "-500",
           conversionBasis: "3000",
-          latestConversionYear: 2024,
         })
         .run();
       const version = await caller.version.create({ name: "older install" });
@@ -100,7 +99,6 @@ describe("a stored Roth basis below zero", () => {
             year: 2026,
             contributionBasis: contribution,
             conversionBasis: "3000",
-            latestConversionYear: 2024,
             isSeeded: true,
           })
           .run();
@@ -127,7 +125,6 @@ describe("a stored Roth basis below zero", () => {
         const row = h.rowOf(acctId);
         expect(Number(row.contributionBasis)).toBe(-500);
         expect(Number(row.conversionBasis)).toBe(3500);
-        expect(row.latestConversionYear).toBe(2024);
         expect(row.isSeeded).toBe(false);
       } finally {
         h.cleanup();

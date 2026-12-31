@@ -90,6 +90,34 @@ describe("resolvePersonYearIncome", () => {
   });
 });
 
+describe("yearGrossIncome: a past year", () => {
+  it("adds each person's recorded salary and bonus, and gives each person's", () => {
+    const rows = new Map([
+      [1, { salary: "90000", bonus: "5000" }],
+      [2, { salary: "60000", bonus: null }],
+    ]);
+    const people = [
+      { id: 1, name: "Alex" },
+      { id: 2, name: "Sam" },
+    ];
+    expect(
+      yearGrossIncome(2024, 2026, people, [], rows, new Map(), []),
+    ).toMatchObject({
+      grossIncome: 155_000,
+      perPerson: [
+        { person: people[0], income: { salary: 90_000, bonus: 5_000 } },
+        { person: people[1], income: { salary: 60_000, bonus: 0 } },
+      ],
+    });
+  });
+
+  it("says when nobody's income was recorded", () => {
+    expect(
+      yearGrossIncome(2024, 2026, [{ id: 1 }], [], new Map(), new Map(), []),
+    ).toMatchObject({ perPerson: [{ income: { recorded: false } }] });
+  });
+});
+
 describe("yearGrossIncome: the current year's cash other pay", () => {
   // $78,000 paid biweekly from Friday January 2, 2026: 26 paydays. A $500
   // cash allowance a check and a $40 non-cash line. Gross income: 78,000 +

@@ -6,6 +6,7 @@ import {
 } from "@/server/services/net-worth/year-end-history";
 import { clearSharedBuilds } from "@/server/services/shared-builds";
 import { createTestDb, type TestDbContext } from "../../../helpers/db-harness";
+import { seedClosedYears, seedHistory } from "../../../helpers/history-seed";
 import { withCaller } from "../../../helpers/with-caller";
 import type { FiSpendingMode } from "@/lib/config/fi-spending";
 import { seedJob, seedPerson, seedSnapshot } from "../../../routers/setup";
@@ -413,29 +414,22 @@ describe("buildYearEndHistory", () => {
     expect(row2021.perfReturnPct).toBeCloseTo(-2000 / 9500, 4);
   });
 
-  it("prefers finalized annual_performance over computed", async () => {
-    // Seed a finalized annual_performance row for 2023
-    ctx.db
-      .insert(ctx.schema.annualPerformance)
-      .values({
-        year: 2023,
-        category: "Portfolio",
-        beginningBalance: "310000",
-        endingBalance: "390000",
-        totalContributions: "22000",
-        employerContributions: "11000",
-        yearlyGainLoss: "47000",
-        annualReturnPct: "0.145",
-        lifetimeGains: "100000",
-        lifetimeContributions: "80000",
-        lifetimeMatch: "40000",
-        isFinalized: true,
-      })
-      .run();
+  it("counts a closed year's recorded history, and its typed return", async () => {
+    seedClosedYears(ctx.db, 2023);
+    seedHistory(ctx.db, {
+      year: 2023,
+      category: "Portfolio",
+      beginningBalance: "10000",
+      endingBalance: "10000",
+      totalContributions: "2000",
+      employerContributions: "1000",
+      yearlyGainLoss: "-3000",
+      annualReturnPct: "0.145",
+    });
 
     const rows = await buildYearEndHistory(ctx.rawDb, AS_OF);
     const row2023 = rows.find((r) => r.year === 2023)!;
-    // Should use finalized data
+    // The accounts' 300,000 and 20,000, and the history's.
     expect(row2023.perfBeginningBalance).toBe(310000);
     expect(row2023.perfContributions).toBe(22000);
     expect(row2023.perfReturnPct).toBeCloseTo(0.145, 3);

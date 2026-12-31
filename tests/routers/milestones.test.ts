@@ -21,6 +21,7 @@ import {
   seedContributionProfile,
   viewerSession,
 } from "./setup";
+import { seedClosedYears } from "../helpers/history-seed";
 import { contributionRouter } from "@/server/routers/contribution";
 import { milestonesRouter } from "@/server/routers/milestones";
 import { mortgageRouter } from "@/server/routers/mortgage";
@@ -77,10 +78,11 @@ describe("milestones.computeInputs", () => {
         .values({ personId, year, salary: String(salary) })
         .run();
     // Last year lost money: a down year for Always Be Buying.
-    for (const [year, total, employer, finalized, gain] of [
-      [thisYear - 2, 25_000, 5_000, true, 8_000],
-      [thisYear - 1, 32_000, 5_000, true, -5_000],
-      [thisYear, 40_000, 5_000, false, -1_000],
+    seedClosedYears(db, thisYear - 2, thisYear - 1);
+    for (const [year, total, employer, gain] of [
+      [thisYear - 2, 25_000, 5_000, 8_000],
+      [thisYear - 1, 32_000, 5_000, -5_000],
+      [thisYear, 40_000, 5_000, -1_000],
     ] as const)
       db.insert(schema.accountPerformance)
         .values({
@@ -95,7 +97,6 @@ describe("milestones.computeInputs", () => {
           employerContributions: String(employer),
           yearlyGainLoss: String(gain),
           endingBalance: "0",
-          isFinalized: finalized,
         })
         .run();
     // A student loan opened two years ago, and an open car loan.

@@ -362,8 +362,6 @@ describe("roth-basis.ts — PG string mode", () => {
                   year: 2025,
                   contributionBasis: "42000.00", // decimal → string (PG)
                   conversionBasis: "15000.00", // decimal → string (PG)
-                  latestConversionYear: 2024,
-                  isFinalized: false,
                 },
               ]);
             }
@@ -429,7 +427,7 @@ describe("year-end-history.ts — PG string mode", () => {
     expect(result!.total).toBeCloseTo(123456.78);
   });
 
-  it("buildYearEndHistory normalizes annual_performance + net_worth_annual decimals", async () => {
+  it("buildYearEndHistory normalizes performance_history + net_worth_annual decimals", async () => {
     const db = makeTableDispatchDb({
       net_worth_annual: [
         {
@@ -445,17 +443,17 @@ describe("year-end-history.ts — PG string mode", () => {
           otherAssets: "0.00",
           mortgageBalance: "350000.00",
           otherLiabilities: "0.00",
-          taxFreeTotal: "30000.00",
-          taxDeferredTotal: "400000.00",
           portfolioTotal: "480000.00",
           propertyTaxes: "8000.00",
           grossIncome: "150000.00",
         },
       ],
-      annual_performance: [
+      year_close_records: [{ year: 2024 }],
+      performance_history: [
         {
+          id: 1,
           year: 2024,
-          accountType: "401k",
+          category: "401k/IRA",
           beginningBalance: "360000.00",
           totalContributions: "23000.00",
           yearlyGainLoss: "17000.00",
@@ -482,6 +480,8 @@ describe("year-end-history.ts — PG string mode", () => {
     expect(typeof row2024!.portfolioTotal).toBe("number");
     expect(Number.isNaN(row2024!.netWorth)).toBe(false);
     expect(Number.isNaN(row2024!.portfolioTotal)).toBe(false);
+    expect(row2024!.perfEndingBalance).toBe(400_000);
+    expect(row2024!.perfReturnPct).toBe(0.047);
 
     for (const [k, v] of Object.entries(row2024!.portfolioByType ?? {})) {
       expect(typeof v, `portfolioByType["${k}"]`).toBe("number");

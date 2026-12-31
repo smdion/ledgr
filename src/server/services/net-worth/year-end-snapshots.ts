@@ -8,6 +8,8 @@ import {
   type YearEndSnapshot,
 } from "@/lib/pure/investments/performance-checks";
 import type { YearStart } from "@/lib/pure/investments/year-records";
+import { portfolioByTaxLocationFrom } from "@/lib/pure/net-worth/tax-location";
+import type { TaxLocationBreakdown } from "@/lib/pure/net-worth/year-end-rows";
 import { toNumber } from "@/lib/utils/numbers";
 import {
   getLastSnapshotRow,
@@ -79,6 +81,31 @@ export async function loadYearEndSnapshots(
       byAccountOwner,
     };
   });
+}
+
+/** Each of `years`' money by tax type and location in its own last snapshot. A year with none (it
+ *  had none, or it was deleted) isn't there. */
+export async function loadYearEndTaxSplits(
+  db: DbOrTx,
+  years: ReadonlySet<number>,
+): Promise<Map<number, TaxLocationBreakdown>> {
+  const last = [...(await lastSnapshotPerYear(db))].filter(([year]) =>
+    years.has(year),
+  );
+  if (last.length === 0) return new Map();
+  const a = schema.portfolioAccounts;
+  const ids = last.map(([, { id }]) => id);
+  const rows = await db
+    .select()
+    .from(a)
+    .where(inArray(a.snapshotId, ids))
+    .orderBy(asc(a.id));
+  return new Map(
+    last.map(([year, { id }]) => [
+      year,
+      portfolioByTaxLocationFrom(rows.filter((r) => r.snapshotId === id)),
+    ]),
+  );
 }
 
 /** What each account held as `year` began: its balance in the last snapshot before the year, or with

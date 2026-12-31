@@ -66,7 +66,8 @@ describe.skipIf(skipWithoutPostgres)(
       );
       const before = await rows();
 
-      setJournal(journal.entries);
+      // Up to this tag only: a later one drops two of the table's columns.
+      setJournal(journal.entries.slice(0, AT + 1));
       await migratePostgresSchema();
       expect(await rows()).toEqual(before);
 

@@ -491,12 +491,10 @@ export function squashCases(db: SquashDatabase): void {
         await db.migrate();
         const after = await dump();
         expect(historyShown(after.tables)).toEqual(HISTORY_AFTER);
-        const old = totalsShown(HISTORY_BEFORE["annual_performance"]);
-        for (const table of [
-          "annual_performance",
-          "annual_performance_before_bridge",
-        ])
-          expect(totalsShown(after.tables[table])).toEqual(old);
+        expect(
+          totalsShown(after.tables["annual_performance_before_bridge"]),
+        ).toEqual(totalsShown(HISTORY_BEFORE["annual_performance"]));
+        expect(after.tables).not.toHaveProperty("annual_performance");
         await db.migrate();
         expect(await dump()).toEqual(after);
       },
@@ -561,20 +559,26 @@ export function squashCases(db: SquashDatabase): void {
       expect(await recorded()).toEqual(hashes());
       const after = await dump();
       const { [MIGRATIONS]: _record, ...household } = after.tables;
-      // Its one Performance total has no account behind it, so it is a history row and a kept copy.
+      // Its one Performance total is closed with no account behind it: a history row, a close record
+      // and a kept copy.
       const {
         performance_history: history,
         annual_performance_before_bridge: kept,
+        year_close_records: closes,
         ...rest
       } = household;
       const {
         performance_history: _history,
+        year_close_records: _closes,
         annual_performance_before_bridge: _kept,
         ...left
       } = asJournalLeaves(before.tables);
       expect(rest).toEqual(left);
       expect(historyShown({ performance_history: history! })).toEqual([
         ["2024 HSA", [100, 20, 5, 125, 0], null, [0, 0, 0]],
+      ]);
+      expect(closes).toEqual([
+        expect.objectContaining({ year: 2024, record: null }),
       ]);
       expect(totalsShown(kept)).toEqual(
         totalsShown(before.tables["annual_performance"]),

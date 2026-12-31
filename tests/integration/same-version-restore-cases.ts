@@ -49,22 +49,9 @@ export async function exported(db: FenceDb["db"]) {
   return JSON.parse(JSON.stringify(backup)) as typeof backup;
 }
 
-/** What the Performance history converter fills from the stored totals. A demo writes those totals
- *  and no history, so its first restore fills these; a restored household's rows stay. */
-const FILLED_ONCE = ["performance_history", "annual_performance_before_bridge"];
-
 /** The ladder over the install's own backup changes no row, and importing
- *  it gives back every row as exported, the `filled` tables aside. */
-async function expectLadderNoOp(
-  db: FenceDb["db"],
-  filled: readonly string[] = [],
-) {
-  const sorted = (tables: Tables) =>
-    sortedRows(
-      Object.fromEntries(
-        Object.entries(tables).filter(([t]) => !filled.includes(t)),
-      ),
-    );
+ *  it gives back every row as exported. */
+async function expectLadderNoOp(db: FenceDb["db"]) {
   const { importBackup, transformFromSource } = await app();
   const backup = await exported(db);
   const result = transformFromSource(
@@ -74,9 +61,11 @@ async function expectLadderNoOp(
     backup.exportedAt,
   );
   expect(result.transformed).toBe(false);
-  expect(sorted(result.tables)).toEqual(sorted(backup.tables));
+  expect(sortedRows(result.tables)).toEqual(sortedRows(backup.tables));
   await importBackup(db, structuredClone(backup), admin);
-  expect(sorted((await exported(db)).tables)).toEqual(sorted(backup.tables));
+  expect(sortedRows((await exported(db)).tables)).toEqual(
+    sortedRows(backup.tables),
+  );
 }
 
 const releases = fs
@@ -152,7 +141,6 @@ export function sameVersionRestoreCases(fresh: () => Promise<FenceDb>) {
       try {
         const { seed } = await app();
         await seed(db, slug);
-        await expectLadderNoOp(db, FILLED_ONCE);
         await expectLadderNoOp(db);
       } finally {
         await done();

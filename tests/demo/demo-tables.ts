@@ -41,7 +41,7 @@ export const DEMO_DATA_TABLES: readonly string[] = [
   "portfolio_snapshots",
   "portfolio_accounts",
   "performance_accounts",
-  "annual_performance",
+  "performance_history",
   "account_performance",
   "account_basis",
   "brokerage_goals",
@@ -90,8 +90,6 @@ export const DEMO_EMPTY_TABLES: Readonly<Record<string, string>> = {
   projection_cache: "rebuilt on demand",
   year_close_records:
     "written when a year is closed in Ledgr; a demo's past years never were",
-  performance_history:
-    "no page reads it yet; it fills when Performance adds up the accounts' records",
   annual_performance_before_bridge:
     "what the bridge read when it converted a household; a demo is never converted",
   change_log: "the audit trail of edits",

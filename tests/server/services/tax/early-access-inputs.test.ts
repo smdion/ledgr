@@ -20,15 +20,14 @@ import {
 } from "@/lib/pure/accounts/roth-basis-tracking";
 
 const updatedAt = new Date("2026-03-01T12:00:00Z");
-const basisRow = (id: number, year: number, isFinalized: boolean) => ({
+const basisRow = (id: number, year: number, isSeeded: boolean) => ({
   id,
   performanceAccountId: 7,
   ownerPersonId: 1,
   year,
   contributionBasis: `${year - 2000}000.50`,
   conversionBasis: "0",
-  isFinalized,
-  isSeeded: !isFinalized,
+  isSeeded,
   updatedAt,
 });
 
@@ -43,7 +42,7 @@ const out = earlyAccessInputs({
     { performanceAccountId: null, jobId: 1 },
     { performanceAccountId: 9, jobId: null },
   ],
-  accountBasisRows: [basisRow(1, 2025, true), basisRow(2, 2026, false)],
+  accountBasisRows: [basisRow(1, 2025, false), basisRow(2, 2026, true)],
   perfAccounts: [
     {
       id: 7,
@@ -70,7 +69,7 @@ describe("earlyAccessInputs", () => {
     ]);
   });
 
-  it("takes each pair's current Roth basis row: its latest non-finalized year", () => {
+  it("takes each pair's current Roth basis row: its latest year", () => {
     expect(out.rothBasisRows).toEqual([
       {
         performanceAccountId: 7,
@@ -116,7 +115,6 @@ describe("earlyAccessInputs → a stored Roth basis figure below zero", () => {
           year: 2026,
           contributionBasis,
           conversionBasis,
-          isFinalized: false,
           isSeeded: false,
           updatedAt,
         },

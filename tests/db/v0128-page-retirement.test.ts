@@ -2,8 +2,8 @@
  *  parent category, leaves out a year it can't split, and has no lifetime. */
 import { describe, expect, it } from "vitest";
 import { retirementUnsplitSays } from "@/lib/config/display-labels/performance-tips";
-import { withRetirementRollup } from "@/lib/pure/investments/retirement-rollup";
-import { performanceAnnualRows } from "@/lib/pure/investments/performance-annual-rows";
+import { withRetirementRollup } from "@/lib/db/migrate/v0128-page-retirement";
+import { performanceAnnualRows } from "@/lib/db/migrate/v0128-page-rows";
 
 type Annual = Parameters<typeof performanceAnnualRows>[0][number];
 type Account = Parameters<typeof performanceAnnualRows>[1][number];

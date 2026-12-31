@@ -55,13 +55,6 @@ export const netWorthAnnual = pgTable("net_worth_annual", {
   otherLiabilities: decimal("other_liabilities", { precision: 14, scale: 2 })
     .notNull()
     .default("0"),
-  // Breakdowns
-  taxFreeTotal: decimal("tax_free_total", { precision: 14, scale: 2 })
-    .notNull()
-    .default("0"),
-  taxDeferredTotal: decimal("tax_deferred_total", { precision: 14, scale: 2 })
-    .notNull()
-    .default("0"),
   portfolioTotal: decimal("portfolio_total", { precision: 14, scale: 2 })
     .notNull()
     .default("0"),
@@ -80,14 +73,15 @@ export const netWorthAnnual = pgTable("net_worth_annual", {
     .notNull(),
 });
 
-// At most one row per closed year: what the close recorded because it can't be rebuilt later. No
-// foreign keys: it holds names, not ids.
+// One row per closed year, which is what makes it closed, with what the close recorded because it
+// can't be rebuilt later. No foreign keys: it holds names, not ids.
 export const yearCloseRecords = pgTable("year_close_records", {
   id: serial("id").primaryKey(),
   year: integer("year").notNull().unique(),
-  /** The household's day of the close. */
-  recordedOn: date("recorded_on").notNull(),
-  record: jsonb("record").$type<YearCloseRecord>().notNull(),
+  /** The household's day of the close that made `record`. */
+  recordedOn: date("recorded_on"),
+  /** Null when the close recorded nothing: by then the plan and pay said nothing about the year. */
+  record: jsonb("record").$type<YearCloseRecord>(),
 });
 
 // Home improvement individual items — cumulative sum per year

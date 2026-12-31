@@ -124,7 +124,7 @@ function mixedCategories(placements: readonly Placement[]): Set<string> {
 }
 
 /**
- * The rows, by year: each category's, then Retirement's, then Portfolio's. `accounts` are the
+ * The rows, by year: each category's, then Portfolio's, then Retirement's. `accounts` are the
  * tracked accounts, those with no record included. A year whose Retirement money can't be told
  * apart has no Retirement row and is listed in `unsplitYears`.
  */
@@ -172,25 +172,6 @@ export function performanceTotals(input: {
     });
     rows.push(...categoryRows);
 
-    if (categoryRows.length > 0) {
-      const parts = retirementFigures(recordsOfYear, ofCategories, mixed);
-      if (parts === null)
-        unsplitYears.push({
-          year,
-          reason: recordsOfYear.length === 0 ? "noAccounts" : "accountsDiffer",
-        });
-      else if (parts.length > 0) {
-        const figures = addFigures(parts);
-        rows.push({
-          year,
-          category: PERF_CATEGORY_RETIREMENT,
-          ...figures,
-          annualReturnPct: returnOf(figures),
-          lifetime: null,
-        });
-      }
-    }
-
     const figures = addFigures([
       ...categoryRows,
       ...(ofPortfolio ? [ofPortfolio] : []),
@@ -215,6 +196,23 @@ export function performanceTotals(input: {
         (only ? only.annualReturnPct : returnOf(figures)),
       lifetime: addLifetimes([...lifetimes.values(), portfolioOnly]),
     });
+
+    const parts = retirementFigures(recordsOfYear, ofCategories, mixed);
+    if (parts === null)
+      unsplitYears.push({
+        year,
+        reason: recordsOfYear.length === 0 ? "noAccounts" : "accountsDiffer",
+      });
+    else if (parts.length > 0) {
+      const retirement = addFigures(parts);
+      rows.push({
+        year,
+        category: PERF_CATEGORY_RETIREMENT,
+        ...retirement,
+        annualReturnPct: returnOf(retirement),
+        lifetime: null,
+      });
+    }
   }
   return { rows, unsplitYears };
 }

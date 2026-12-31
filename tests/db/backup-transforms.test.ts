@@ -19,7 +19,6 @@ const CURRENT_VERSION = "0000_v3_initial_schema"; // v0.4.0 squashed
 /** Create a minimal backup table set for testing. */
 function makeBackup(overrides?: Record<string, unknown[]>) {
   return {
-    annual_performance: [],
     account_performance: [],
     retirement_salary_overrides: [],
     retirement_settings: [],
@@ -28,6 +27,10 @@ function makeBackup(overrides?: Record<string, unknown[]>) {
     ...overrides,
   };
 }
+
+/** The Performance totals a restore keeps: a backup's own table of them goes once they are read. */
+const keptTotals = (tables: Record<string, unknown[]>) =>
+  tables["annual_performance_before_bridge"] ?? [];
 
 // ---------------------------------------------------------------------------
 // Current version — the ladder still runs
@@ -96,9 +99,9 @@ describe("transformBackupToCurrentSchema — v0.1.x to v0.2.0", () => {
       CURRENT_VERSION,
     );
     expect(result.transformed).toBe(true);
-    expect(result.tables.annual_performance).toEqual([
-      expect.objectContaining({ id: 1, year: 2020, category: "401k/IRA" }),
-      expect.objectContaining({ id: 2, category: "Brokerage" }),
+    expect(keptTotals(result.tables)).toEqual([
+      expect.objectContaining({ year: 2020, category: "401k/IRA" }),
+      expect.objectContaining({ year: 2020, category: "Brokerage" }),
     ]);
   });
 
@@ -112,10 +115,9 @@ describe("transformBackupToCurrentSchema — v0.1.x to v0.2.0", () => {
       CURRENT_VERSION,
     );
     // Should NOT be renamed because 0003 >= 0002
-    expect(
-      (result.tables.annual_performance![0] as Record<string, unknown>)
-        .category,
-    ).toBe("Retirement");
+    expect(keptTotals(result.tables)[0]).toMatchObject({
+      category: "Retirement",
+    });
   });
 
   // ---- 0003: rollovers column ----
@@ -136,10 +138,7 @@ describe("transformBackupToCurrentSchema — v0.1.x to v0.2.0", () => {
       (result.tables.account_performance![0] as Record<string, unknown>)
         .rollovers,
     ).toBe("0");
-    expect(
-      (result.tables.annual_performance![0] as Record<string, unknown>)
-        .rollovers,
-    ).toBe("0");
+    expect(keptTotals(result.tables)[0]).toMatchObject({ rollovers: "0" });
   });
 
   it("does not overwrite existing rollovers column", () => {
@@ -278,10 +277,9 @@ describe("transformBackupToCurrentSchema — full cumulative from 0000", () => {
     expect(result.transformed).toBe(true);
 
     // Category rename
-    expect(
-      (result.tables.annual_performance![0] as Record<string, unknown>)
-        .category,
-    ).toBe("401k/IRA");
+    expect(keptTotals(result.tables)[0]).toMatchObject({
+      category: "401k/IRA",
+    });
 
     // Rollovers added
     expect(
@@ -448,8 +446,8 @@ describe("transformBackupToCurrentSchema — v0.5_final to v0.6.0", () => {
     expect(result.tables.savings_goals).toEqual([
       { id: 1, is_api_sync_enabled: false },
     ]);
-    expect(result.tables.annual_performance).toEqual([
-      { id: 1, year: 2020, category: "401k/IRA" },
+    expect(keptTotals(result.tables)).toEqual([
+      expect.objectContaining({ year: 2020, category: "401k/IRA" }),
     ]);
   });
 });
@@ -505,8 +503,8 @@ describe("transformBackupToCurrentSchema — v0.6_final to v0.7.0", () => {
     expect(result.tables.savings_goals).toEqual([
       { id: 1, is_api_sync_enabled: false },
     ]);
-    expect(result.tables.annual_performance).toEqual([
-      { id: 1, year: 2020, category: "401k/IRA" },
+    expect(keptTotals(result.tables)).toEqual([
+      expect.objectContaining({ year: 2020, category: "401k/IRA" }),
     ]);
   });
 });

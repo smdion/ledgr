@@ -2,11 +2,11 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts` (`scripts/gen-schema-docs.ts`) from drizzle's own table config of `src/lib/db/schema-pg.ts`. Do not edit by hand. Run `pnpm docs:update` to regenerate.
 
-**86 tables.** The PostgreSQL schema; the SQLite schema is generated from it (`scripts/gen-sqlite-schema.ts`). A jsonb column's shapes are listed in `scripts/schema-jsonb-shapes.ts`.
+**85 tables.** The PostgreSQL schema; the SQLite schema is generated from it (`scripts/gen-sqlite-schema.ts`). A jsonb column's shapes are listed in `scripts/schema-jsonb-shapes.ts`.
 
 ## Schema version
 
-**Schema version: `0021_v0128_performance_history`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0022_v0128_drop_stored_totals`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                              | PostgreSQL | SQLite |
 | ---- | --------------------------------- | ---------- | ------ |
@@ -32,6 +32,7 @@
 | 0019 | v0125_budget_line_counts_as       | yes        | yes    |
 | 0020 | v0126_portfolio_brokerage_only    | yes        | yes    |
 | 0021 | v0128_performance_history         | yes        | yes    |
+| 0022 | v0128_drop_stored_totals          | yes        | yes    |
 
 ## Relations
 
@@ -46,8 +47,6 @@ erDiagram
     integer year
     numeric_14_2 contribution_basis
     numeric_14_2 conversion_basis
-    integer latest_conversion_year
-    boolean is_finalized
     boolean is_seeded
     timestamptz updated_at
     text notes
@@ -62,7 +61,6 @@ erDiagram
     numeric_14_2 total_contributions
     numeric_14_2 yearly_gain_loss
     numeric_14_2 ending_balance
-    numeric_8_6 annual_return_pct
     numeric_14_2 employer_contributions
     numeric_14_2 fees
     numeric_14_2 distributions
@@ -70,30 +68,10 @@ erDiagram
     date figures_through
     text parent_category
     boolean is_active
-    boolean is_finalized
     integer performance_account_id FK
     text note
     jsonb estimated_fields
     jsonb accepted_checks
-  }
-  annual_performance {
-    serial id PK
-    integer year
-    text category
-    numeric_14_2 beginning_balance
-    numeric_14_2 total_contributions
-    numeric_14_2 yearly_gain_loss
-    numeric_14_2 ending_balance
-    numeric_8_6 annual_return_pct
-    numeric_14_2 employer_contributions
-    numeric_14_2 distributions
-    numeric_14_2 fees
-    numeric_14_2 rollovers
-    numeric_14_2 lifetime_gains
-    numeric_14_2 lifetime_contributions
-    numeric_14_2 lifetime_match
-    boolean is_current_year
-    boolean is_finalized
   }
   annual_performance_before_bridge {
     serial id PK
@@ -498,8 +476,6 @@ erDiagram
     numeric_14_2 other_assets
     numeric_14_2 mortgage_balance
     numeric_14_2 other_liabilities
-    numeric_14_2 tax_free_total
-    numeric_14_2 tax_deferred_total
     numeric_14_2 portfolio_total
     numeric_14_2 property_taxes
     numeric_14_2 fi_target
@@ -1075,8 +1051,6 @@ erDiagram
 | year                   | integer                  | yes      |         |                                                  |
 | contribution_basis     | numeric(14, 2)           | yes      | `'0'`   |                                                  |
 | conversion_basis       | numeric(14, 2)           | yes      | `'0'`   |                                                  |
-| latest_conversion_year | integer                  |          |         |                                                  |
-| is_finalized           | boolean                  | yes      | `false` |                                                  |
 | is_seeded              | boolean                  | yes      | `false` |                                                  |
 | updated_at             | timestamp with time zone | yes      | `now()` |                                                  |
 | notes                  | text                     |          |         |                                                  |
@@ -1096,7 +1070,6 @@ erDiagram
 | total_contributions    | numeric(14, 2) | yes      |         |                                                   |
 | yearly_gain_loss       | numeric(14, 2) | yes      |         |                                                   |
 | ending_balance         | numeric(14, 2) | yes      |         |                                                   |
-| annual_return_pct      | numeric(8, 6)  |          |         |                                                   |
 | employer_contributions | numeric(14, 2) | yes      | `'0'`   |                                                   |
 | fees                   | numeric(14, 2) | yes      | `'0'`   |                                                   |
 | distributions          | numeric(14, 2) | yes      | `'0'`   |                                                   |
@@ -1104,7 +1077,6 @@ erDiagram
 | figures_through        | date           |          |         |                                                   |
 | parent_category        | text           | yes      |         |                                                   |
 | is_active              | boolean        | yes      | `true`  |                                                   |
-| is_finalized           | boolean        | yes      | `false` |                                                   |
 | performance_account_id | integer        | yes      |         | FK → performance_accounts.id (on delete restrict) |
 | note                   | text           |          |         |                                                   |
 | estimated_fields       | jsonb          | yes      | `[]`    | shape below                                       |
@@ -1113,30 +1085,6 @@ erDiagram
 - Unique: (year, institution, account_label, owner_person_id)
 - `estimated_fields`: type `string[]`; read through `parseEstimatedFields` (lib/pure/investments/performance-annotations.ts)
 - `accepted_checks`: type `Record<string, unknown>`; read through `parseAcceptedChecks` (lib/pure/investments/performance-annotations.ts)
-
-### annual_performance
-
-| Column                 | Type           | Not null | Default | Notes |
-| ---------------------- | -------------- | -------- | ------- | ----- |
-| id                     | serial         | yes      |         | PK    |
-| year                   | integer        | yes      |         |       |
-| category               | text           | yes      |         |       |
-| beginning_balance      | numeric(14, 2) | yes      |         |       |
-| total_contributions    | numeric(14, 2) | yes      |         |       |
-| yearly_gain_loss       | numeric(14, 2) | yes      |         |       |
-| ending_balance         | numeric(14, 2) | yes      |         |       |
-| annual_return_pct      | numeric(8, 6)  |          |         |       |
-| employer_contributions | numeric(14, 2) | yes      | `'0'`   |       |
-| distributions          | numeric(14, 2) | yes      | `'0'`   |       |
-| fees                   | numeric(14, 2) | yes      | `'0'`   |       |
-| rollovers              | numeric(14, 2) | yes      | `'0'`   |       |
-| lifetime_gains         | numeric(14, 2) | yes      |         |       |
-| lifetime_contributions | numeric(14, 2) | yes      |         |       |
-| lifetime_match         | numeric(14, 2) | yes      |         |       |
-| is_current_year        | boolean        | yes      | `false` |       |
-| is_finalized           | boolean        | yes      | `false` |       |
-
-- Unique: (year, category)
 
 ### annual_performance_before_bridge
 
@@ -1717,8 +1665,6 @@ erDiagram
 | other_assets              | numeric(14, 2) | yes      | `'0'`   |             |
 | mortgage_balance          | numeric(14, 2) | yes      | `'0'`   |             |
 | other_liabilities         | numeric(14, 2) | yes      | `'0'`   |             |
-| tax_free_total            | numeric(14, 2) | yes      | `'0'`   |             |
-| tax_deferred_total        | numeric(14, 2) | yes      | `'0'`   |             |
 | portfolio_total           | numeric(14, 2) | yes      | `'0'`   |             |
 | property_taxes            | numeric(14, 2) |          |         |             |
 | fi_target                 | numeric(14, 2) |          |         |             |
@@ -2394,7 +2340,7 @@ erDiagram
 | ----------- | ------- | -------- | ------- | ----------- |
 | id          | serial  | yes      |         | PK          |
 | year        | integer | yes      |         | unique      |
-| recorded_on | date    | yes      |         |             |
-| record      | jsonb   | yes      |         | shape below |
+| recorded_on | date    |          |         |             |
+| record      | jsonb   |          |         | shape below |
 
 - `record`: type `YearCloseRecord`; unchecked

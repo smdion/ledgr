@@ -73,7 +73,6 @@ export const VERSION_TABLES: VersionTableEntry[] = [
   // FKs retirement_profiles (tier 0) and asset_class_params (tier 0).
   { name: "retirement_profile_glide_paths", tier: 1 },
   { name: "brokerage_planned_transactions", tier: 1 },
-  { name: "annual_performance", tier: 1 },
   { name: "property_taxes", tier: 1 },
   { name: "utility_reading", tier: 1 },
 

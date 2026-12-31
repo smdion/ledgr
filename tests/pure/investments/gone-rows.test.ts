@@ -9,7 +9,7 @@ import {
   ownerGroupKey,
   readablePerformanceRows,
 } from "@/lib/pure/investments/gone-rows";
-import { performanceAnnualRows } from "@/lib/pure/investments/performance-annual-rows";
+import { totalsInput } from "@/lib/pure/investments/performance-totals-input";
 import { household, perfLookups } from "../../helpers/performance-household";
 
 const masters = [...perfLookups.values()].map((m) => ({
@@ -28,7 +28,7 @@ describe("readablePerformanceRows", () => {
   });
 
   it("leaves out a row whose performance account is gone or unset, and names it", () => {
-    const { accounts, annual } = household();
+    const { accounts } = household();
     const rows = [
       ...accounts,
       { ...accounts[0]!, id: 7, performanceAccountId: 42, accountLabel: "Old" },
@@ -45,9 +45,9 @@ describe("readablePerformanceRows", () => {
       expect.stringContaining('"Acme: Old"'),
       expect.stringContaining('"Acme: Loose"'),
     ]);
-    // The rows left are the ones every stage reads without a throw.
+    // The totals read the rows left without a throw.
     expect(() =>
-      performanceAnnualRows(annual, read.accounts, perfLookups, null),
+      totalsInput(read.accounts, [], [...perfLookups.values()]),
     ).not.toThrow();
   });
 

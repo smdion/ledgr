@@ -205,11 +205,6 @@ export const STORED_TABLES: readonly HouseholdTable[] = [
     "One row per account and year. total_contributions is all the money paid in, employer_contributions the employer's part of it: the household's own is the first less the second. figures_through matters in the present year's row only: the day it is recorded through. Later money isn't in the row, and NULL there means nothing is recorded yet, not $0. So never answer how much has gone in this year from these rows: the paycheck page has it.",
   ),
   stored(
-    schema.annualPerformance,
-    "annual_performance",
-    "One row per year and category, some overlapping (one category can be the whole): never sum categories. total_contributions includes employer_contributions. Rows with is_finalized = 0 can be out of date: use the investment_performance page.",
-  ),
-  stored(
     schema.accountBasis,
     "account_basis",
     "Roth money put in or converted, by account and year.",

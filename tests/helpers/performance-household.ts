@@ -1,7 +1,5 @@
 /**
- * An invented household for the Performance summary's stages
- * (lib/pure/investments/performance-annual-rows.ts and
- * performance-account-rows.ts): a 401k, a taxable brokerage account and a
+ * An invented household for the Performance tests: a 401k, a taxable brokerage account and a
  * Retirement-goal brokerage account, one year of account rows and no stored
  * annual rows except a stray Retirement row from the year before.
  */

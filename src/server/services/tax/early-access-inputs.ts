@@ -32,7 +32,6 @@ export function earlyAccessInputs(rows: {
     | "year"
     | "contributionBasis"
     | "conversionBasis"
-    | "isFinalized"
     | "isSeeded"
     | "updatedAt"
   >[];
@@ -62,8 +61,7 @@ export function earlyAccessInputs(rows: {
         isSpeculative: job?.isSpeculative ?? false,
       };
     });
-  // Each (account, owner) pair's current row: its latest non-finalized
-  // year, else its latest finalized one; never one global latest year.
+  // Each (account, owner) pair's own latest year; never one global latest year.
   const basisRows = rows.accountBasisRows.map((r) => ({
     id: r.id,
     performanceAccountId: r.performanceAccountId,
@@ -71,7 +69,6 @@ export function earlyAccessInputs(rows: {
     year: r.year,
     contributionBasis: toNumber(r.contributionBasis),
     conversionBasis: toNumber(r.conversionBasis),
-    isFinalized: r.isFinalized,
   }));
   const currentRothBasisRows = Array.from(
     buildCurrentRothBasisMap(basisRows).values(),

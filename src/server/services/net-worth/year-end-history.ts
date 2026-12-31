@@ -7,7 +7,9 @@ import { getAllPeople } from "@/server/data/people";
 import { readsOf } from "@/server/data/request-scope";
 import { getExtraPayments, getMortgageLoans } from "@/server/data/mortgages";
 import { getHomeImprovements } from "@/server/data/home-improvements";
+import { loadYearEndTaxSplits } from "@/server/services/net-worth/year-end-snapshots";
 import {
+  calendarYear,
   parseLocalDateOnly,
   localMidnight,
   payCalendarDay,
@@ -41,7 +43,8 @@ import {
 import { sumAccounts, computeReturn } from "@/lib/pure/investments/returns";
 import { recordedThrough } from "@/lib/pure/investments/recorded-through";
 import { isTypedInto } from "@/lib/pure/investments/year-records";
-import { storedOrComputedReturn } from "@/lib/pure/investments/annual-rollups";
+import { listClosedYears } from "@/server/data/performance-rows";
+import { loadPerformanceTotals } from "@/server/services/performance/totals";
 import { isDiscountBasisEmployerContribution } from "@/lib/config/account-types";
 import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liabilities";
 import type { Db } from "@/lib/db";
@@ -50,6 +53,7 @@ import { findStoredStamp } from "@/lib/db/stored-setting";
 import {
   homeFiguresByYear,
   mortgageBalanceByYearFrom,
+  portfolioSummary,
   storedYearEndRows,
   yearEndPerformance,
   yearEndPerformanceSummary,
@@ -78,7 +82,7 @@ function yearEndCacheKey(
   ]);
 }
 
-/** The rows: finalized net_worth_annual overlaid with finalized annual_performance, plus
+/** The rows: finalized net_worth_annual overlaid with the closed years' Performance totals, plus
  *  a live row for an unfinalized year; and today's FI figures, from the rows' own FI basis. */
 export function buildYearEnd(
   db: Db,
@@ -108,7 +112,8 @@ async function computeYearEndHistory(
     nwRows,
     perfAccounts,
     accountPerfRows,
-    annualPerfRows,
+    totals,
+    closedYears,
     mortgageLoans,
     extraPayments,
     settings,
@@ -130,10 +135,8 @@ async function computeYearEndHistory(
       .select()
       .from(schema.accountPerformance)
       .orderBy(asc(schema.accountPerformance.id)),
-    db
-      .select()
-      .from(schema.annualPerformance)
-      .orderBy(asc(schema.annualPerformance.id)),
+    loadPerformanceTotals(db),
+    listClosedYears(db),
     getMortgageLoans(db),
     getExtraPayments(db),
     db.select().from(schema.appSettings).orderBy(asc(schema.appSettings.key)),
@@ -203,13 +206,14 @@ async function computeYearEndHistory(
     return sums;
   }
 
+  const closedTotals = totals.rows.filter((r) => closedYears.has(r.year));
   // Each year's account ending balances by account type, finalized or not.
   const {
     perfPortfolioByYear,
     allPerfAccountYears,
     perfByAccountByYear,
     perfByCategoryByYear,
-  } = yearEndPerformance(accountPerfRows, annualPerfRows, resolveHistoryMaster);
+  } = yearEndPerformance(accountPerfRows, closedTotals, resolveHistoryMaster);
 
   // Each year's employerMatchDiscount comes from its account rows. It joins existing categories
   // only: a new partial CategoryPerformance would yield NaN downstream.
@@ -226,7 +230,7 @@ async function computeYearEndHistory(
   const { perfByParentCategoryByYear, perfSummaryByYear } =
     yearEndPerformanceSummary(
       accountPerfRows,
-      annualPerfRows,
+      closedTotals,
       allPerfAccountYears,
       resolveHistoryMaster,
     );
@@ -248,6 +252,10 @@ async function computeYearEndHistory(
     perfByAccountByYear,
     perfByCategoryByYear,
     perfByParentCategoryByYear,
+    taxSplitByYear: await loadYearEndTaxSplits(
+      db,
+      new Set(nwRows.map((r) => calendarYear(r.yearEndDate))),
+    ),
   };
   const { history } = storedYearEndRows({ nwRows, ...stored });
 
@@ -291,11 +299,10 @@ async function computeYearEndHistory(
     };
     const netWorth = netWorthOf(balances);
 
-    // From account rows: an unfinalized year's annual_performance rows hold stale zeros.
     const currentYearAccountPerf = accountPerfRows.filter(
       (a) => a.year === currentYear,
     );
-    const currentPortfolioRow = annualPerfRows.find(
+    const currentPortfolioRow = totals.rows.find(
       (r) => r.year === currentYear && r.category === PERF_CATEGORY_ALL,
     );
     let perfSummary: PerfSummary | null = null;
@@ -320,14 +327,7 @@ async function computeYearEndHistory(
         ),
       };
     } else if (currentYearAccountPerf.length === 0 && currentPortfolioRow) {
-      perfSummary = {
-        beginningBalance: toNumber(currentPortfolioRow.beginningBalance),
-        contributions: toNumber(currentPortfolioRow.totalContributions),
-        employerMatch: toNumber(currentPortfolioRow.employerContributions),
-        gainLoss: toNumber(currentPortfolioRow.yearlyGainLoss),
-        endingBalance: toNumber(currentPortfolioRow.endingBalance),
-        returnPct: storedOrComputedReturn(currentPortfolioRow),
-      };
+      perfSummary = portfolioSummary(currentPortfolioRow);
     }
 
     history.push({
@@ -421,7 +421,8 @@ async function computeYearEndHistory(
     /** What the rows were built from (`withYearJustEnded` and Compare Years read it). */
     inputs: {
       stored,
-      annualRows: annualPerfRows,
+      totals: totals.rows,
+      closedYears,
       settings,
       people,
       planPeople: planHousehold.people,

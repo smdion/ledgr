@@ -1,8 +1,8 @@
 /**
- * The values derived from a portfolio snapshot's balances (Performance ending balances and
- * rollups, the budget-API push), in one place for both the create and single-balance edit paths.
+ * The values derived from a portfolio snapshot's balances (Performance ending balances, the
+ * budget-API push), in one place for both the create and single-balance edit paths.
  */
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { log } from "@/lib/logger";
 import { userMessageFor } from "@/lib/budget-api/errors";
@@ -11,12 +11,11 @@ import { NO_READER } from "@/lib/config/display-labels";
 import { computeSnapshotEndingBalances } from "@/lib/pure/accounts/portfolio";
 import { parseEstimatedFields } from "@/lib/pure/investments/performance-annotations";
 import { calendarYear } from "@/lib/utils/date";
-import { getAccountRowsOfYear } from "@/server/data/performance-rows";
-import { lastSnapshotPerYear } from "@/server/services/net-worth/year-end-snapshots";
 import {
-  captureYearRollups,
-  syncYearRollups,
-} from "@/server/services/performance/performance-rollups";
+  getAccountRowsOfYear,
+  listClosedYears,
+} from "@/server/data/performance-rows";
+import { lastSnapshotPerYear } from "@/server/services/net-worth/year-end-snapshots";
 import {
   beginNextYear,
   listOpenYears,
@@ -59,8 +58,8 @@ export async function refreshSnapshotYearDerivatives(
   return performance;
 }
 
-/** Re-derive the year's `ending_balance` and `annual_performance` rollups from the snapshot when it
- *  is the year's latest and the year isn't finalized. */
+/** End the year's records at the snapshot's balances when it is the year's latest and the year isn't
+ *  closed. */
 async function endYearAtSnapshot(
   tx: DbOrTx,
   snapshotDate: string,
@@ -69,23 +68,11 @@ async function endYearAtSnapshot(
   const snapshotYear = calendarYear(snapshotDate);
   const last = (await lastSnapshotPerYear(tx)).get(snapshotYear);
   if (last && last.date > snapshotDate) return "earlier-snapshot";
-  const [finalized] = await tx
-    .select({ id: schema.annualPerformance.id })
-    .from(schema.annualPerformance)
-    .where(
-      and(
-        eq(schema.annualPerformance.year, snapshotYear),
-        eq(schema.annualPerformance.isFinalized, true),
-      ),
-    )
-    .limit(1);
-  if (finalized) return "year-finalized";
+  if ((await listClosedYears(tx)).has(snapshotYear)) return "year-finalized";
 
   const currentYearAccountPerf = await getAccountRowsOfYear(tx, snapshotYear);
 
   const perfTotals = computeSnapshotEndingBalances(accounts);
-  if (perfTotals.size === 0) return "synced";
-  const before = await captureYearRollups(tx, snapshotYear);
 
   const updatedPerfIds = new Set<number>();
   for (const accountPerf of currentYearAccountPerf) {
@@ -116,7 +103,6 @@ async function endYearAtSnapshot(
     }
   }
 
-  await syncYearRollups(tx, before);
   return "synced";
 }
 

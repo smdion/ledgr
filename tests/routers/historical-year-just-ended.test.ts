@@ -50,8 +50,6 @@ const ZEROS = {
   otherAssets: "0",
   mortgageBalance: "0",
   otherLiabilities: "0",
-  taxFreeTotal: "0",
-  taxDeferredTotal: "0",
 };
 
 /** 2025 closed on $1,000 and $2,000 cash; 2026 open, its account row at $1,600 and $2,500 cash. */

@@ -258,7 +258,7 @@ describe("a year's pay with money paid into an account from the bank", () => {
       const { takeHome } = db
         .select()
         .from(sqliteSchema.yearCloseRecords)
-        .get()!.record;
+        .get()!.record!;
       return "regular" in takeHome ? takeHome.regular : null;
     };
     const december30 = await closedOn("2026-12-30T12:00");

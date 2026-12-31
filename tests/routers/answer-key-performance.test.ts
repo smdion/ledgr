@@ -38,6 +38,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
 import { createTestCallerFor, seedPerformanceAccount } from "./setup";
+import { seedClosedYears, seedHistory } from "../helpers/history-seed";
 import { performanceRouter } from "@/server/routers/performance";
 
 const createTestCaller = createTestCallerFor({
@@ -86,28 +87,6 @@ function acctRow(
     .get().id;
 }
 
-function annual(
-  year: number,
-  category: string,
-  v: Partial<typeof schema.annualPerformance.$inferInsert>,
-) {
-  t.db
-    .insert(schema.annualPerformance)
-    .values({
-      year,
-      category,
-      beginningBalance: "0",
-      totalContributions: "0",
-      yearlyGainLoss: "0",
-      endingBalance: "0",
-      lifetimeGains: "0",
-      lifetimeContributions: "0",
-      lifetimeMatch: "0",
-      ...v,
-    })
-    .run();
-}
-
 const accountRow = (id: number) =>
   t.db
     .select()
@@ -115,17 +94,10 @@ const accountRow = (id: number) =>
     .where(eq(schema.accountPerformance.id, id))
     .get()!;
 
-const rollup = (year: number, category: string) =>
-  t.db
-    .select()
-    .from(schema.annualPerformance)
-    .where(
-      and(
-        eq(schema.annualPerformance.year, year),
-        eq(schema.annualPerformance.category, category),
-      ),
-    )
-    .get();
+const rollup = async (year: number, category: string) =>
+  (await t.caller.performance.computeSummary()).annualRows.find(
+    (r) => r.year === year && r.category === category,
+  )!;
 
 const n = (v: string | null | undefined) => Number(v);
 /** Half of 0.01%: a percent shown to two places (four for C79). */
@@ -219,13 +191,14 @@ describe("household: lifetime totals across finalized years", () => {
       accountType: "401k",
       accountLabel: "K",
     });
-    for (const category of ["401k/IRA", "Portfolio"])
-      annual(2029, category, {
-        isFinalized: true,
-        beginningBalance: "100000",
-        endingBalance: "100000",
-        lifetimeGains: "40000",
-      });
+    seedClosedYears(t.db, 2029);
+    seedHistory(t.db, {
+      year: 2029,
+      category: "401k/IRA",
+      beginningBalance: "100000",
+      endingBalance: "100000",
+      lifetimeGains: "40000",
+    });
     const ids: Record<number, number> = {};
     ids[2030] = acctRow(2030, k, "Retirement", {
       beginningBalance: "100000",
@@ -261,14 +234,20 @@ describe("household: lifetime totals across finalized years", () => {
     return ids;
   }
   const lifetime = (category: string) =>
-    [2030, 2031, 2032, 2033].map((y) => n(rollup(y, category)?.lifetimeGains));
+    Promise.all(
+      [2030, 2031, 2032, 2033].map(
+        async (y) => (await rollup(y, category)).lifetimeGains,
+      ),
+    );
 
   it("household/C72 [HH-09] baseline 40,000, gains 5,000, 7,000, −2,000: 45,000, 52,000, 50,000", async () => {
     // 40,000 + 5,000 = 45,000; + 7,000 = 52,000; − 2,000 = 50,000 (S77);
     // the open 2033 carries 50,000 with no gain of its own yet.
     await threeFinalizedYears();
-    expect(lifetime("401k/IRA")).toEqual([45_000, 52_000, 50_000, 50_000]);
-    expect(lifetime("Portfolio")).toEqual([45_000, 52_000, 50_000, 50_000]);
+    for (const category of ["401k/IRA", "Portfolio"])
+      expect(await lifetime(category), category).toEqual([
+        45_000, 52_000, 50_000, 50_000,
+      ]);
   });
 
   it("household/C73 [HH-09] the middle year's gain edited 7,000 → 8,000: 45,000, 53,000, 51,000", async () => {
@@ -281,10 +260,12 @@ describe("household: lifetime totals across finalized years", () => {
       endingBalance: String(105_000 + 8_000),
     });
     expect(n(accountRow(ids[2031]!).yearlyGainLoss)).toBe(8_000);
-    expect(lifetime("401k/IRA")).toEqual([45_000, 53_000, 51_000, 51_000]);
-    expect(lifetime("Portfolio")).toEqual([45_000, 53_000, 51_000, 51_000]);
-    expect(n(rollup(2031, "401k/IRA")!.yearlyGainLoss)).toBe(8_000);
-    expect(n(rollup(2031, "Portfolio")!.yearlyGainLoss)).toBe(8_000);
+    for (const category of ["401k/IRA", "Portfolio"]) {
+      expect(await lifetime(category), category).toEqual([
+        45_000, 53_000, 51_000, 51_000,
+      ]);
+      expect((await rollup(2031, category)).yearlyGainLoss).toBe(8_000);
+    }
   });
 
   it("household/C80 [HH-09] a two-account Portfolio, account A's gain +500: category, Portfolio and later lifetime +500", async () => {
@@ -311,42 +292,23 @@ describe("household: lifetime totals across finalized years", () => {
       yearlyGainLoss: "200",
       endingBalance: "4200",
     });
-    const locked = { isFinalized: true };
-    annual(2030, "401k/IRA", {
-      ...locked,
-      beginningBalance: "10000",
-      yearlyGainLoss: "1000",
+    seedClosedYears(t.db, 2030);
+    acctRow(2031, a, "Retirement", {
+      beginningBalance: "11000",
       endingBalance: "11000",
-      lifetimeGains: "1000",
     });
-    annual(2030, "Brokerage", {
-      ...locked,
-      beginningBalance: "4000",
-      yearlyGainLoss: "200",
-      endingBalance: "4200",
-      lifetimeGains: "200",
-    });
-    annual(2030, "Portfolio", {
-      ...locked,
-      beginningBalance: "14000",
-      yearlyGainLoss: "1200",
-      endingBalance: "15200",
-      lifetimeGains: "1200",
-    });
-    annual(2031, "401k/IRA", { lifetimeGains: "1000", isCurrentYear: true });
-    annual(2031, "Portfolio", { lifetimeGains: "1200", isCurrentYear: true });
 
     await t.caller.performance.updateAccount({
       id: aRow,
       endingBalance: "11500",
     });
     expect(n(accountRow(aRow).yearlyGainLoss)).toBe(1_500);
-    expect(n(rollup(2030, "401k/IRA")!.yearlyGainLoss)).toBe(1_500);
-    expect(n(rollup(2030, "Portfolio")!.yearlyGainLoss)).toBe(1_700);
-    expect(n(rollup(2030, "Brokerage")!.yearlyGainLoss)).toBe(200);
-    expect(n(rollup(2030, "Portfolio")!.lifetimeGains)).toBe(1_700);
-    expect(n(rollup(2031, "401k/IRA")!.lifetimeGains)).toBe(1_500);
-    expect(n(rollup(2031, "Portfolio")!.lifetimeGains)).toBe(1_700);
+    expect((await rollup(2030, "401k/IRA")).yearlyGainLoss).toBe(1_500);
+    expect((await rollup(2030, "Portfolio")).yearlyGainLoss).toBe(1_700);
+    expect((await rollup(2030, "Brokerage")).yearlyGainLoss).toBe(200);
+    expect((await rollup(2030, "Portfolio")).lifetimeGains).toBe(1_700);
+    expect((await rollup(2031, "401k/IRA")).lifetimeGains).toBe(1_500);
+    expect((await rollup(2031, "Portfolio")).lifetimeGains).toBe(1_700);
   });
 });
 
@@ -380,8 +342,6 @@ describe("household: the ESPP transfer", () => {
       yearlyGainLoss: "1000",
       endingBalance: "33000",
     });
-    annual(2030, "Brokerage", { isCurrentYear: true });
-    annual(2030, "Portfolio", { isCurrentYear: true });
     const s = await t.caller.performance.computeSummary();
     const account = (id: number) =>
       s.accountRows.find((r) => r.performanceAccountId === id)!;
@@ -438,15 +398,15 @@ describe("household: finalizing a year", () => {
       .where(eq(schema.accountPerformance.year, 2025))
       .all();
     expect(next.map((r) => n(r.beginningBalance))).toEqual([150_000]);
-    const cat2025 = rollup(2025, "401k/IRA")!;
-    expect(n(cat2025.beginningBalance)).toBe(150_000);
+    const cat2025 = await rollup(2025, "401k/IRA");
+    expect(cat2025.beginningBalance).toBe(150_000);
     expect((await t.caller.performance.computeSummary()).currentYear).toBe(
       2025,
     );
-    const cat2024 = rollup(2024, "401k/IRA")!;
+    const cat2024 = await rollup(2024, "401k/IRA");
     expect(cat2024.isFinalized).toBe(true);
     expect(cat2024.isCurrentYear).toBe(false);
-    expect(Math.abs(n(cat2024.annualReturnPct) - 5_000 / 142_500)).toBeLessThan(
+    expect(Math.abs(cat2024.annualReturnPct! - 5_000 / 142_500)).toBeLessThan(
       0.000005,
     );
   });

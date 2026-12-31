@@ -1,6 +1,6 @@
-/** The Performance page's Retirement rollup: every account counted by its own
- *  stored parent category, whatever its type. */
-import { computeReturn, sumAccounts, sumAnnualRows } from "./returns";
+/** The Performance page's Retirement rollup as it showed it from the stored yearly totals: every
+ *  account counted by its own stored parent category, whatever its type. */
+import { computeReturn, sumAccounts } from "../../pure/investments/returns";
 import { isRetirementMoney } from "../../config/account-types";
 import {
   accountTypeToPerformanceCategory,
@@ -9,8 +9,9 @@ import {
   PERF_CATEGORY_RETIREMENT,
   type UnsplitYear,
 } from "../../config/display-labels/performance";
-import { getEffectiveCategory } from "./annual-rollups";
-import type { performanceAnnualRows } from "./performance-annual-rows";
+import { getEffectiveCategory } from "../../pure/investments/annual-rollups";
+import { sumPageRows } from "./v0128-page-lifetimes";
+import type { performanceAnnualRows } from "./v0128-page-rows";
 
 type CategoryRow = ReturnType<
   typeof performanceAnnualRows
@@ -22,7 +23,7 @@ type LifetimeField =
 
 /** A Retirement rollup row. It has no lifetime of its own: a category's stored
  *  lifetime splits by parent only if its whole history does. */
-export type RetirementRollupRow = Omit<CategoryRow, LifetimeField> &
+type RetirementRollupRow = Omit<CategoryRow, LifetimeField> &
   Record<LifetimeField, null>;
 
 const FLOWS: readonly (keyof Flows)[] = [
@@ -38,7 +39,7 @@ const FLOWS: readonly (keyof Flows)[] = [
 
 /** The accounts add up to the stored rows together, every flow to the cent. */
 function coveredBy(rows: readonly CategoryRow[], own: Accounts): boolean {
-  const stored = sumAnnualRows([...rows]);
+  const stored = sumPageRows(rows);
   const sums = sumAccounts(own);
   return FLOWS.every((k) => Math.abs(stored[k] - sums[k]) < 0.005);
 }
@@ -95,7 +96,7 @@ export function withRetirementRollup(
     for (const row of rows) {
       if (!mixed.has(row.category)) {
         if (retirementByType.includes(row.category))
-          parts.push(sumAnnualRows([row]));
+          parts.push(sumPageRows([row]));
         continue;
       }
       const ofRow = own.filter((a) => categoryOf(a) === row.category);

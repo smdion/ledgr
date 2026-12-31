@@ -21,13 +21,9 @@ async function loadYearJustEnded(
   { yearEnd: { rows, inputs }, homeImprovements: items }: LoadedYears,
 ) {
   const year = asOf.getFullYear() - 1;
-  const { stored, annualRows } = inputs;
+  const { stored, closedYears } = inputs;
   const portfolio = stored.perfPortfolioByYear.get(year);
-  if (
-    !portfolio ||
-    rows.some((r) => r.year === year) ||
-    annualRows.some((r) => r.year === year && r.isFinalized)
-  )
+  if (!portfolio || rows.some((r) => r.year === year) || closedYears.has(year))
     return null;
 
   const figures = await loadYearCloseFigures(db, asOf, year);

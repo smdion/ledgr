@@ -141,19 +141,16 @@ export async function loadYearCloseRecord(
   };
 }
 
-/** Saves the close's record, replacing any the year has; with none, nothing is written. */
+/** Closes the year: its row, with what the close recorded and the day, or neither. */
 export async function saveYearCloseRecord(
   tx: DbOrTx,
   year: number,
-  recordedOn: string,
+  today: string,
   record: YearCloseRecord | null,
 ): Promise<void> {
-  if (record === null) return;
-  await tx
-    .insert(schema.yearCloseRecords)
-    .values({ year, recordedOn, record })
-    .onConflictDoUpdate({
-      target: schema.yearCloseRecords.year,
-      set: { recordedOn, record },
-    });
+  await tx.insert(schema.yearCloseRecords).values({
+    year,
+    recordedOn: record === null ? null : today,
+    record,
+  });
 }

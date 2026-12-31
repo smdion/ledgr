@@ -60,7 +60,8 @@ describe("the unknown gross income tag (SQLite)", () => {
     db.close();
     const before = rows();
 
-    setJournal(sqliteJournal.entries);
+    // Up to this tag only: a later one drops two of the table's columns.
+    setJournal(sqliteJournal.entries.slice(0, AT + 1));
     runSQLite();
     expect(rows()).toEqual(before);
     // A second start changes nothing.

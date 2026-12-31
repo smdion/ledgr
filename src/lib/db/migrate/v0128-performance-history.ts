@@ -1,5 +1,6 @@
 /** The Performance history tag, live and on restore: what the stored yearly totals hold that no
- *  account's record does becomes history rows, and the old totals are copied to a table that nothing
+ *  account's record does becomes history rows, each finalized year gets its close record, and the
+ *  old totals are copied to a table that nothing
  *  but this converter's gate reads. */
 // No import from migration-converters.ts, which registers this one.
 import {
@@ -25,6 +26,7 @@ const TOTALS = "annual_performance";
 const RECORDS = "account_performance";
 const ACCOUNTS = "performance_accounts";
 const HISTORY = "performance_history";
+const CLOSES = "year_close_records";
 const KEPT = "annual_performance_before_bridge";
 const REFUSAL = "totalWouldMove";
 
@@ -143,11 +145,11 @@ const keptColumns = (row: Row): Row => ({
   is_finalized: asBool(row["is_finalized"]) === true,
 });
 
-// Gated on the two tables it fills holding no row: a replay writes nothing.
+// Gated on its own two tables holding no row: a replay writes nothing.
 export const PERFORMANCE_HISTORY_CONVERTER = {
-  tables: [TOTALS, RECORDS, ACCOUNTS, HISTORY, KEPT],
+  tables: [TOTALS, RECORDS, ACCOUNTS, HISTORY, CLOSES, KEPT],
   runs: "afterSql",
-  rowCounts: { grows: [HISTORY, KEPT] },
+  rowCounts: { grows: [HISTORY, CLOSES, KEPT] },
   refusals: {
     [REFUSAL]: {
       problem:
@@ -209,14 +211,31 @@ export const PERFORMANCE_HISTORY_CONVERTER = {
         [RECORDS]: ofMoved(rowsOf(tables, RECORDS)),
       });
     }
+    // A closed year is one with a close record. Nothing says what an earlier close would have
+    // recorded, or on which day.
+    const recorded = new Set(
+      rowsOf(tables, CLOSES).map((row) => Number(row["year"])),
+    );
+    const closes = [
+      ...new Set(
+        old.filter((r) => asBool(r["is_finalized"])).map((r) => r["year"]),
+      ),
+    ]
+      .map(Number)
+      .filter((year) => !recorded.has(year))
+      .sort((a, b) => a - b);
     return {
       updates: [],
       inserts: [
         ...history.map((row) => ({ table: HISTORY, row })),
+        ...closes.map((year) => ({
+          table: CLOSES,
+          row: { year, recorded_on: null, record: null },
+        })),
         ...old.map((row) => ({ table: KEPT, row: keptColumns(row) })),
       ],
       notes: [
-        `performance totals: ${old.length} yearly rows kept, ${history.length} history rows made`,
+        `performance totals: ${old.length} yearly rows kept, ${history.length} history rows and ${closes.length} close records made`,
       ],
     };
   },

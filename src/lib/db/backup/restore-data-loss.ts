@@ -19,11 +19,14 @@ export async function tablesLostOnRestore(
     // Rebuilt by the restore from a table the backup does carry.
     const source = REBUILT_ON_RESTORE[tableName];
     if (source && present.has(source)) continue;
+    // A close is rebuilt from the backup's closed years, but not the plan and pay recorded with it.
+    const lostRows =
+      tableName === "year_close_records" ? "WHERE record IS NOT NULL" : "";
     let currentRows = 0;
     try {
       const rows = await queryRaw<{ count: number | string }>(
         database,
-        sql.raw(`SELECT COUNT(*) AS count FROM "${tableName}"`),
+        sql.raw(`SELECT COUNT(*) AS count FROM "${tableName}" ${lostRows}`),
       );
       currentRows = countRows(rows);
     } catch {

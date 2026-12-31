@@ -9,20 +9,19 @@ import type { StoredParentCategory } from "./annual-rollups";
 /** The first year a record can be made or closed in: the one after the last closed year. With none
  *  closed it is last year, the oldest a close has figures for (cash, debts and pay are today's). */
 export function firstOpenYear(
-  annualRows: readonly { year: number; isFinalized: boolean }[],
+  closedYears: ReadonlySet<number>,
   thisYear: number,
 ): number {
-  const closed = annualRows.filter((r) => r.isFinalized).map((r) => r.year);
-  return closed.length > 0 ? Math.max(...closed) + 1 : thisYear - 1;
+  return closedYears.size > 0 ? Math.max(...closedYears) + 1 : thisYear - 1;
 }
 
 /** The year Performance is on: the first open year with a record. Null when none has one. */
 export function currentRecordYear(
-  annualRows: Parameters<typeof firstOpenYear>[0],
+  closedYears: ReadonlySet<number>,
   records: readonly { year: number }[],
   thisYear: number,
 ): number | null {
-  const first = firstOpenYear(annualRows, thisYear);
+  const first = firstOpenYear(closedYears, thisYear);
   const open = records.map((r) => r.year).filter((year) => year >= first);
   return open.length > 0 ? Math.min(...open) : null;
 }

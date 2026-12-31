@@ -275,6 +275,10 @@ describe("compare_years meets the reading contract", () => {
         })
         .where(eq(schema.netWorthAnnual.yearEndDate, `${LAST_YEAR}-12-31`))
         .run();
+      // The stored split shows only for a year with no snapshot of its own.
+      db.update(schema.portfolioSnapshots)
+        .set({ snapshotDate: `${LAST_YEAR + 1}-01-15` })
+        .run();
     });
     const { history } = await caller.historical.computeSummary();
     const row = history.find((h) => h.year === LAST_YEAR)!;

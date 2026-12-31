@@ -1,16 +1,11 @@
 /**
- * The Performance summary's annual rows (lib/pure/investments/performance-
- * annual-rows.ts), on the invented household in
- * tests/helpers/performance-household.ts.
+ * What the Performance page showed from the stored yearly totals (lib/db/migrate/v0128-page-rows.ts),
+ * on the invented household in tests/helpers/performance-household.ts.
  */
 import { describe, expect, it } from "vitest";
-import { withRetirementRollup } from "@/lib/pure/investments/retirement-rollup";
-import {
-  performanceAnnualRows,
-  performanceCategories,
-  performanceLifetimeFlows,
-} from "@/lib/pure/investments/performance-annual-rows";
-import { household, perfLookups } from "../../helpers/performance-household";
+import { withRetirementRollup } from "@/lib/db/migrate/v0128-page-retirement";
+import { performanceAnnualRows } from "@/lib/db/migrate/v0128-page-rows";
+import { household, perfLookups } from "../helpers/performance-household";
 
 function summarize() {
   const { accounts, annual } = household();
@@ -26,7 +21,7 @@ function summarize() {
     perfLookups,
     2025,
   );
-  return { accounts, annualRows, categoryRows };
+  return { accounts, annualRows };
 }
 
 const row = (
@@ -161,22 +156,5 @@ describe("performance summary annual rows", () => {
     // opening at 0) carry the 700 as Portfolio-only history.
     expect(row(annualRows, 2023, "Portfolio")?.lifetimeGains).toBe(700);
     expect(row(annualRows, 2025, "Portfolio")?.lifetimeGains).toBe(780);
-  });
-
-  it("lists the account-type categories, then the rollups", () => {
-    const { annualRows } = summarize();
-    expect(performanceCategories(annualRows)).toEqual({
-      accountTypeCategories: ["401k/IRA", "Brokerage"],
-      parentCategories: ["Retirement", "Portfolio"],
-      categories: ["401k/IRA", "Brokerage", "Retirement", "Portfolio"],
-    });
-  });
-
-  it("sums lifetime fees and distributions over the Portfolio rows", () => {
-    const { categoryRows } = summarize();
-    expect(performanceLifetimeFlows(categoryRows)).toEqual({
-      lifetimeFees: 5,
-      lifetimeDistributions: 15,
-    });
   });
 });

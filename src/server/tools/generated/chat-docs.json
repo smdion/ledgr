@@ -2075,7 +2075,7 @@
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "11 test cases worked out by hand pass.",
-        "gaps": "A return on capital below zero shows as computed, with a note; zero capital shows a dash, with a note. The note reads the row's flows, so a stored return measured on another basis (seeded) is judged by its row's flows. The benchmark comparison's yearly returns carry no note. Money counts at mid-year, because Performance doesn't store its dates. A large amount moved early or late in the year makes the return read high or low"
+        "gaps": "A return on capital below zero shows as computed, with a note; zero capital shows a dash, with a note. The note reads the row's flows, so a typed return measured on another basis is judged by its row's flows. The benchmark comparison's yearly returns carry no note. Money counts at mid-year, because Performance doesn't store its dates. A large amount moved early or late in the year makes the return read high or low"
       },
       {
         "id": "HH-08",
@@ -2089,8 +2089,8 @@
       {
         "id": "HH-09",
         "section": "Household math",
-        "computes": "Performance rollups, categories, finalized years",
-        "authority": "Ledgr's own rule. Portfolio's lifetime adds each category's latest lifetime up to that year. Restored or hand-built histories may keep earlier years only in Portfolio rows. That history (the latest such Portfolio lifetime) is added less what each category's first row carried in (its lifetime less its flows). With no category rows yet, every earlier Portfolio row counts as such history. A category new this year uses this year's figures as its carry-in. Gains follow that subtraction exactly and can be negative. Contributions and match never go below 0. A later category's carry-in that the Portfolio rows never held can't be told apart from stored rows, so there gains, contributions and match may all come out low, but never double counted. A category opens from its latest earlier lifetime, else what its own stored row carried in; the page and the writers share this rule.",
+        "computes": "Performance totals, categories, lifetimes",
+        "authority": "Ledgr's own rule. A category's year is the sum of its accounts' records, plus its recorded history: what no account's record holds. Portfolio is the sum of its categories, plus its own recorded history. Retirement is the Retirement accounts plus the history of the categories that are always Retirement; it isn't split where a mixed category's history can't say. A lifetime is every flow so far plus what the history brought in from earlier years.",
         "status": "Ledgr's own rule",
         "tests": "12 test cases worked out by hand pass.",
         "gaps": "none known"

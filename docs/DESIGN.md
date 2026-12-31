@@ -267,11 +267,16 @@ The room under a yearly limit counts the money in, in every view (`limitMoney`).
 - **Balances.** A snapshot (`portfolio_snapshots` with its `portfolio_accounts` rows) is what each part held on a day. It is typed, or filled from a bank feed the user accepts. An account linked to pull from the budget app takes that app's balance when the snapshot is saved.
 - **Flows.** `account_performance` holds one row per account and year: beginning, contributions, employer money, withdrawals, rollovers, fees, gain and ending.
 
-Around them sit stored totals. `annual_performance` holds a row per category and year, and a Portfolio row, each with lifetime totals. `net_worth_annual` holds one row per closed year. `year_close_records` holds what the plan and pay said on the day of the close. `account_basis` holds Roth basis by account, person and year. `performance_history` holds the money and returns in those totals that no account's record has, as amounts to add. An upgrade fills it, and no page reads it yet.
+Four tables sit around them:
 
-**The one calculation.** The return is `computeReturn` (`src/lib/pure/investments/returns.ts`): gain over the year's starting balance plus half its net flows. Everything else is sums.
+- `performance_history` holds the money and returns no account's record has, as amounts to add: years typed as a category's total, and lifetime money from before the first record. An upgrade fills it.
+- `net_worth_annual` holds one row per closed year.
+- `year_close_records` holds one row per closed year: what the plan and pay said on the day of the close. A year is closed when it has one. A year closed in an earlier version has one with nothing recorded.
+- `account_basis` holds Roth basis by account, person and year.
 
-**Code.** Saving a snapshot is `createPortfolioSnapshot` (`src/server/services/net-worth/snapshot-write.ts`). It also makes the missing year records, copies each account's total to its record and rebuilds the category rows (`performance-rollups.ts`). Typing flows is in `src/server/routers/performance/year-records.ts`. Closing a year is `finalizePerformanceYear` (`src/server/services/performance/finalize-year.ts`). One close makes the year's missing records, marks its rows, starts next year's, writes the `net_worth_annual` row and writes the close record. The page's rows are built in `src/lib/pure/investments/performance-annual-rows.ts`.
+**The one calculation.** `performanceTotals` (`src/lib/pure/investments/performance-totals.ts`) adds up the accounts' records and the history rows into each year's category, Portfolio and Retirement totals, with their lifetimes. Every reader uses it. The return is `computeReturn` (`src/lib/pure/investments/returns.ts`): gain over the year's starting balance plus half its net flows. A return typed on a history row is shown instead, until that year's money is edited.
+
+**Code.** Saving a snapshot is `createPortfolioSnapshot` (`src/server/services/net-worth/snapshot-write.ts`). It also makes the missing year records and copies each account's total to its record. Typing flows is in `src/server/routers/performance/year-records.ts`. Editing a history row is `editHistoryRow` (`src/server/services/performance/history-edits.ts`): a category with accounts is edited on its accounts. Closing a year is `finalizePerformanceYear` (`src/server/services/performance/finalize-year.ts`). One close makes the year's missing records, starts next year's, writes the `net_worth_annual` row and writes the close record.
 
 **Year records.** An account has a record in every open year whose last snapshot lists it (`src/server/services/performance/year-records.ts`, rules in `src/lib/pure/investments/year-records.ts`).
 
@@ -279,16 +284,14 @@ Around them sit stored totals. `annual_performance` holds a row per category and
 - A new record begins at the account's ending in the year before. Without one, it begins at the last snapshot before the year; an account that snapshot doesn't list begins at $0. With no snapshot before the year, it begins at the account's own first balance in it. Until someone types into the record, that beginning follows the snapshots as they are corrected or added. Money in, withdrawals, fees and gain start at $0.
 - "+ Add account" on New Snapshot asks whether the household had the account before the snapshot's year or opened it in that year, where the answer matters (`yearStartQuestion`). Had it before: the year begins at the account's first balance, so adding it is no gain. Opened that year: it begins at $0. The beginning itself is the answer: for an account added during the year, a $0 beginning stays $0 and any other follows its first balance. Update Performance offers the other start in one click.
 - While a year is open, and when it closes, the next year's records begin at its endings. A typed record that balanced stays balanced.
-- The year Performance is on is the first open year with a record. It is worked out on each read. The stored `is_current_year` mark is no longer read.
+- The year Performance is on is the first open year with a record. It is worked out on each read.
 - Until someone types into one of a year's records, that year has balances alone (`untypedYears`). Performance shows its money in and out, fees, gain and return as "—", and the lifetime totals too while no year has any. Net Worth, Compare Years and Benchmarks leave them out as missing. Once one figure in the year is typed, the rest of its $0s are real.
 - An account marked closed gets no new record. A closed year, and any year before one, never gains a record: an account left out of it stays out.
 - Before any year is closed, a year whose last snapshot is deleted loses its records, unless someone typed into one. An account can be deleted while its records are open and nobody typed into them.
 
 **Odd today.**
 
-- One typed ending balance is stored in many places, and "is this year closed" in several. An edit to a closed year is carried into every later year's lifetime totals in the same transaction.
-- The Performance page already rebuilds an open year's category rows from the account rows on every read. A closed year's category row is trusted as stored and can differ from its accounts.
-- A closed year keeps the split by tax type that was recorded at its close.
+- A closed year's split by tax type is read from its own last snapshot. A year with no snapshot keeps the split stored at its close.
 
 ## Net Worth and the home
 
@@ -540,9 +543,9 @@ Some rules come from no law. Ledgr chose them. This part states each one as the 
 - Every year-level figure reads `buildYearEndHistory`. A closed year comes from its stored row, and the current year is built live. **Changes.**
 - Three readers are exceptions. The Net Worth comparison reads the snapshot nearest each date. Performance edits the tables the history reads. Historical and Compare Years add the year just ended before it is closed (`withYearJustEnded`).
 - A year's return divides the gain by the starting balance plus half the net flows. Total contributions already include employer money.
-- An account's return is always computed. A closed category row shows its stored return, and a blank one is computed (`storedOrComputedReturn`). **Changes.**
+- An account's return is always computed. A category's is too, unless one was typed for a closed year.
 - A year whose capital is zero or less shows its return with a note, or a dash. Linked returns leave such years out (`linkableReturn`).
-- An edit to a closed year keeps the stored return's basis (`rebaseLockedReturn`). **Changes.**
+- An edit to a closed year's money clears the return typed for it, and Portfolio's, so both go back to the formula (`forgetRecordedReturns`). An account that changes category clears both categories' returns and leaves Portfolio's.
 - A close stops only when the year is already closed, has no account data, or a figure isn't a number. A category total is the sum of its accounts, and an unknown income is stored as blank.
 
 ### What is stored though it could be computed
@@ -552,8 +555,8 @@ Figures are worked out when read, with these exceptions:
 - **`projection_cache`.** A cache of Projection, Simulation and Coast FIRE results. Its key holds every input, and it expires.
 - **`net_worth_annual`.** A closed year's facts that cannot be rebuilt: cash, the home's value, other assets and debts, income, taxes and the FI target. It also holds copies of totals. **Changes.**
 - **`year_close_records`.** What the plan and pay said on the day of a close. It is never rebuilt.
-- **Returns and lifetime totals on `annual_performance`.** Stored at a close and carried forward. **Changes.**
-- **`annual_performance_before_bridge`.** Those totals as the upgrade read them, kept to repair a fault in the conversion. Only the converter reads it, to see that it has run. **Changes.**
+- **`performance_history`.** Money and returns no account's record holds. Nothing else can give them back.
+- **`annual_performance_before_bridge`.** The yearly totals older versions stored, as the upgrade read them, kept to repair a fault in the conversion. Only the converter reads it, to see that it has run. **Changes.**
 - **An earlier version's extra-paycheck take-home.** Nothing reads it: a Salary Profile entry's saved net pay and schedule, `budget_income_adjustments`, and the unsettled `rule` rows of `savings_planned_transactions`. The bridge release drops it. **Changes.**
 - **A utility's monthly cost filled from the budget app** (`utility_reading`). The budget app's transactions do not reach back far enough to rebuild it.
 - **An account's label.** The server builds it from the owner, type and institution, and stores it.
@@ -703,13 +706,6 @@ These changes are decided and not built. Until each lands, the sections above ar
 - One input per person: a household is a list of people.
 - One path for a year's contributions.
 - Whole years with one part year, counted in months.
-
-**Performance totals are worked out, not stored**
-
-- One function gives category, Portfolio, Retirement and lifetime totals, and their returns, for open and closed years. Snapshots, each account's year figures and the close facts stay stored.
-- One flag says a year is closed. An edit to a closed year changes one fact.
-- Where a stored total differs from its accounts today, the bridge keeps the difference as a history row. No recorded figure moves.
-- A closed year's split by tax type is read from that year's snapshot.
 
 **Outside the calculations**
 

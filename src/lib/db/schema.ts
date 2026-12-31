@@ -53,7 +53,6 @@ export const performanceAccounts = active.performanceAccounts;
 export const accountBasis = active.accountBasis;
 export const portfolioSnapshots = active.portfolioSnapshots;
 export const portfolioAccounts = active.portfolioAccounts;
-export const annualPerformance = active.annualPerformance;
 export const performanceHistory = active.performanceHistory;
 export const annualPerformanceBeforeBridge =
   active.annualPerformanceBeforeBridge;

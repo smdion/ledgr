@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import {
   closingIncome,
+  nearestSnapshot,
   yearEndSnapshot,
 } from "@/lib/pure/investments/closing-figures";
 
@@ -18,6 +19,18 @@ const paid = (salary: number, bonus = 0, otherCash = 0) => ({
 });
 const noRecord = { ...paid(0), recorded: false };
 const oneJobMissing = { ...paid(70000), missingPay: true };
+
+describe("nearestSnapshot", () => {
+  it("takes the snapshot nearer Dec 31, either side", () => {
+    const before = { snapshotDate: "2025-12-20" };
+    const after = { snapshotDate: "2026-01-02" };
+    expect(nearestSnapshot("2025-12-31", [before, after])).toBe(after);
+    expect(nearestSnapshot("2025-12-31", [before, undefined])).toBe(before);
+    expect(nearestSnapshot("2025-12-31", [undefined, undefined])).toBe(
+      undefined,
+    );
+  });
+});
 
 describe("closingIncome", () => {
   const worked = () => true;

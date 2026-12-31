@@ -58,8 +58,6 @@ function finalize2025() {
       otherAssets: "0",
       mortgageBalance: "0",
       otherLiabilities: "0",
-      taxFreeTotal: "0",
-      taxDeferredTotal: "0",
       portfolioTotal: "0",
       portfolioByTaxLocation: { retirement: {}, portfolio: {} },
     })
@@ -135,7 +133,7 @@ describe("Historical page", () => {
     const { db } = page.household();
     db.delete(schema.portfolioSnapshots).run();
     db.delete(schema.netWorthAnnual).run();
-    db.delete(schema.annualPerformance).run();
+    db.delete(schema.performanceHistory).run();
     db.delete(schema.accountPerformance).run();
     clearSharedBuilds();
     page.fresh();

@@ -272,23 +272,14 @@ export async function seedProfile(
     }
   }
 
-  // 11. Annual performance
-  for (const ap of profile.annualPerformance) {
-    await db.insert(schema.annualPerformance).values({
-      year: ap.year,
-      category: ap.category,
-      beginningBalance: ap.beginningBalance,
-      totalContributions: ap.totalContributions,
-      yearlyGainLoss: ap.yearlyGainLoss,
-      endingBalance: ap.endingBalance,
-      annualReturnPct: ap.annualReturnPct,
-      employerContributions: ap.employerContributions,
-      fees: ap.fees,
-      lifetimeGains: ap.lifetimeGains,
-      lifetimeContributions: ap.lifetimeContributions,
-      lifetimeMatch: ap.lifetimeMatch,
-    });
-  }
+  // 11. Performance history
+  await db.insert(schema.performanceHistory).values(
+    profile.performanceHistory.map((h) => ({
+      ...h,
+      distributions: "0",
+      rollovers: "0",
+    })),
+  );
 
   // 12. Retirement settings, a new household's (NEW_HOUSEHOLD_ROW), and the
   // first Retirement profile, as a real install gets it.
@@ -364,7 +355,6 @@ export async function seedProfile(
       totalContributions: ap.totalContributions,
       yearlyGainLoss: ap.yearlyGainLoss,
       endingBalance: ap.endingBalance,
-      annualReturnPct: ap.annualReturnPct,
       employerContributions: ap.employerContributions,
       fees: ap.fees,
       figuresThrough: recordsMoney ? figuresThrough : null,

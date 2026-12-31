@@ -6,8 +6,9 @@ import type { RequestScope } from "@/server/data/request-scope";
 import { getAllPeople } from "@/server/data/people";
 import {
   getAccountPerformance,
-  getAnnualPerformance,
   listAccountBasis,
+  listClosedYears,
+  listPerformanceHistory,
 } from "@/server/data/performance-rows";
 import { accountNameFields } from "@/lib/utils/account-name";
 import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
@@ -15,7 +16,8 @@ import { buildPerfAccountLookups } from "@/lib/pure/investments/annual-rollups";
 import { readablePerformanceRows } from "@/lib/pure/investments/gone-rows";
 import { loadPerformanceChecks } from "@/server/services/performance/performance-checks";
 import { withGainsBehind } from "@/lib/pure/investments/performance-checks";
-import { withRetirementRollup } from "@/lib/pure/investments/retirement-rollup";
+import { performanceTotals } from "@/lib/pure/investments/performance-totals";
+import { totalsInput } from "@/lib/pure/investments/performance-totals-input";
 import { flagUncountedRows } from "@/lib/pure/investments/uncounted-rows";
 import {
   currentRecordYear,
@@ -25,23 +27,25 @@ import {
 import { loadYearStarts } from "@/server/services/net-worth/year-end-snapshots";
 import { calendarYear } from "@/lib/utils/date";
 import {
-  performanceAnnualRows,
   performanceCategories,
   performanceLifetimeFlows,
-} from "@/lib/pure/investments/performance-annual-rows";
+  performancePageRows,
+} from "@/lib/pure/investments/performance-page-rows";
 import {
   performanceAccountRows,
   performanceBalanceMismatch,
 } from "@/lib/pure/investments/performance-account-rows";
 
 export async function computePerformanceSummary(db: Db, reads: RequestScope) {
-  const [annual, stored, perfAccounts, people, basisRows] = await Promise.all([
-    getAnnualPerformance(db),
-    getAccountPerformance(db),
-    listTrackedAccounts(reads),
-    reads.load(getAllPeople),
-    listAccountBasis(db),
-  ]);
+  const [closedYears, history, stored, perfAccounts, people, basisRows] =
+    await Promise.all([
+      listClosedYears(db),
+      listPerformanceHistory(db),
+      getAccountPerformance(db),
+      listTrackedAccounts(reads),
+      reads.load(getAllPeople),
+      listAccountBasis(db),
+    ]);
   const peopleMap = new Map(people.map((p) => [p.id, p.name]));
   const { accounts, notes } = readablePerformanceRows(
     stored,
@@ -59,21 +63,15 @@ export async function computePerformanceSummary(db: Db, reads: RequestScope) {
   );
 
   const currentYear = currentRecordYear(
-    annual,
+    closedYears,
     accounts,
     calendarYear(reads.today),
   );
-  const { annualRows: categoryRows } = performanceAnnualRows(
-    annual,
-    accounts,
-    perfLookups,
-    currentYear,
-  );
-
-  const { annualRows: shownRows, unsplitYears } = withRetirementRollup(
-    categoryRows,
-    accounts,
-    perfLookups,
+  const input = totalsInput(accounts, history, perfAccounts);
+  const { rows: totals, unsplitYears } = performanceTotals(input);
+  const shownRows = performancePageRows(
+    totals,
+    { records: input.records, history, closedYears },
     currentYear,
   );
   // A category row can hold money no account row counts, so both say whether a year is typed into.
@@ -122,10 +120,9 @@ export async function computePerformanceSummary(db: Db, reads: RequestScope) {
   }));
 
   // Lifetime totals: the most recent Portfolio row's
-  const portfolioRows = categoryRows
-    .filter((r) => r.category === PERF_CATEGORY_ALL)
-    .sort((a, b) => b.year - a.year);
-  const latestPortfolio = portfolioRows[0] ?? null;
+  const latestPortfolio = totals.findLast(
+    (r) => r.category === PERF_CATEGORY_ALL,
+  );
   // They add up the years typed into; with none, they are missing.
   const lifetime = (total: number) =>
     annualRows.every((r) => r.nothingTyped) ? null : total;
@@ -137,7 +134,12 @@ export async function computePerformanceSummary(db: Db, reads: RequestScope) {
   // Null until a performance write stamps it
   const performanceLastUpdated =
     (await loadStoredStamp(db, "performance_last_updated")) ?? null;
-  const page = { accountRows, annualRows, currentYear, performanceLastUpdated };
+  const page = {
+    accountRows,
+    closedYears,
+    currentYear,
+    performanceLastUpdated,
+  };
 
   const masterAccounts = perfAccounts.map((pa) => ({
     id: pa.id,
@@ -153,7 +155,7 @@ export async function computePerformanceSummary(db: Db, reads: RequestScope) {
   }));
 
   const { lifetimeFees, lifetimeDistributions } =
-    performanceLifetimeFlows(categoryRows);
+    performanceLifetimeFlows(totals);
 
   // Only when both share a date: a different date means expected staleness.
   const { balanceMismatch } = performanceBalanceMismatch(
@@ -176,11 +178,13 @@ export async function computePerformanceSummary(db: Db, reads: RequestScope) {
     performanceLastUpdated,
     balanceMismatch,
     notes,
-    lifetimeTotals: latestPortfolio
+    lifetimeTotals: latestPortfolio?.lifetime
       ? {
-          gains: lifetime(latestPortfolio.lifetimeGains),
-          contributions: lifetime(latestPortfolio.lifetimeContributions),
-          match: lifetime(latestPortfolio.lifetimeMatch),
+          gains: lifetime(latestPortfolio.lifetime.lifetimeGains),
+          contributions: lifetime(
+            latestPortfolio.lifetime.lifetimeContributions,
+          ),
+          match: lifetime(latestPortfolio.lifetime.lifetimeMatch),
           fees: lifetime(lifetimeFees),
           distributions: lifetime(lifetimeDistributions),
           endingBalance: currentPortfolioValue ?? latestPortfolio.endingBalance,

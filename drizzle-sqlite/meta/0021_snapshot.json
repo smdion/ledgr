@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "dbd61b20-bf30-453a-b2c1-3a93b749cce3",
+  "id": "c2d74a6a-2a25-4234-a70b-0b6c8215c779",
   "prevId": "63582223-bc23-4c27-aecf-874257f03479",
   "tables": {
     "jobs": {
@@ -3399,14 +3399,14 @@
           "name": "recorded_on",
           "type": "text",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         },
         "record": {
           "name": "record",
           "type": "text",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "autoincrement": false
         }
       },

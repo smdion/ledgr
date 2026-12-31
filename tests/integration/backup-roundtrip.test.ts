@@ -36,6 +36,7 @@ import {
 import type { BackupData } from "@/lib/db/backup/backup-writer";
 import { tablesLostOnRestore } from "@/lib/db/backup/restore-data-loss";
 import { admin } from "../fixtures/restore-callers";
+import { seedClosedYears } from "../helpers/history-seed";
 
 type TestCtx = Awaited<ReturnType<typeof createTestCaller>>;
 
@@ -368,6 +369,38 @@ describe("The data-loss warning", () => {
         VERSION_TABLE_NAMES.filter((t) => t !== "api_connections"),
       );
       expect(lost.map((t) => t.tableName)).toEqual(["api_connections"]);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("counts a year's close only when it recorded the plan and pay, which no backup from before can bring back", async () => {
+    const { db, rawDb, cleanup } = await createTestCaller();
+    try {
+      const backup = [
+        ...VERSION_TABLE_NAMES.filter(
+          (t) => t !== "year_close_records" && t !== "performance_history",
+        ),
+        "annual_performance",
+      ];
+      seedClosedYears(db, 2024);
+      expect(await tablesLostOnRestore(rawDb, backup)).toEqual([]);
+      const notRecorded = { status: "notRecorded", reason: "failed" } as const;
+      db.update(sqliteSchema.yearCloseRecords)
+        .set({
+          recordedOn: "2025-01-04",
+          record: {
+            profiles: null,
+            verdict: notRecorded,
+            targetMix: notRecorded,
+            matchTerms: notRecorded,
+            takeHome: notRecorded,
+          },
+        })
+        .run();
+      expect(await tablesLostOnRestore(rawDb, backup)).toEqual([
+        { tableName: "year_close_records", currentRows: 1 },
+      ]);
     } finally {
       cleanup();
     }

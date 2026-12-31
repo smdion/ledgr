@@ -91,8 +91,8 @@ export const performanceAccounts = pgTable(
 );
 
 /** Tracked Roth basis (contributions/conversions, penalty-free under IRS ordering) vs growth,
- *  per (account, owner, year) since one account can hold two owners' balances. Mutable while
- *  current; finalizeRothBasisForYear locks it when performance.finalizeYear runs. */
+ *  per (account, owner, year) since one account can hold two owners' balances. The latest year's
+ *  row is the current one; finalizeRothBasisForYear carries it on when a year closes. */
 export const accountBasis = pgTable(
   "account_basis",
   {
@@ -116,10 +116,6 @@ export const accountBasis = pgTable(
     conversionBasis: decimal("conversion_basis", { precision: 14, scale: 2 })
       .notNull()
       .default("0"),
-    /** Latest tax year with a conversion, as an older version saved it. Nothing reads or writes it;
-     *  the bridge release drops it. */
-    latestConversionYear: integer("latest_conversion_year"),
-    isFinalized: boolean("is_finalized").notNull().default(false),
     /** True for a row finalizeRothBasisForYear carried forward unreviewed (it would understate
      *  basis, which normally grows); updateRothBasis clears it. */
     isSeeded: boolean("is_seeded").notNull().default(false),
@@ -185,71 +181,6 @@ export const portfolioAccounts = pgTable(
     check(
       "portfolio_accounts_parent_cat_check",
       sql`parent_category IN ('Retirement', 'Portfolio')`,
-    ),
-  ],
-);
-
-export const annualPerformance = pgTable(
-  "annual_performance",
-  {
-    id: serial("id").primaryKey(),
-    year: integer("year").notNull(),
-    category: text("category").notNull(),
-    beginningBalance: decimal("beginning_balance", {
-      precision: 14,
-      scale: 2,
-    }).notNull(),
-    totalContributions: decimal("total_contributions", {
-      precision: 14,
-      scale: 2,
-    }).notNull(),
-    yearlyGainLoss: decimal("yearly_gain_loss", {
-      precision: 14,
-      scale: 2,
-    }).notNull(),
-    endingBalance: decimal("ending_balance", {
-      precision: 14,
-      scale: 2,
-    }).notNull(),
-    annualReturnPct: decimal("annual_return_pct", { precision: 8, scale: 6 }),
-    employerContributions: decimal("employer_contributions", {
-      precision: 14,
-      scale: 2,
-    })
-      .notNull()
-      .default("0"),
-    distributions: decimal("distributions", { precision: 14, scale: 2 })
-      .notNull()
-      .default("0"),
-    fees: decimal("fees", { precision: 14, scale: 2 }).notNull().default("0"),
-    rollovers: decimal("rollovers", { precision: 14, scale: 2 })
-      .notNull()
-      .default("0"),
-    lifetimeGains: decimal("lifetime_gains", {
-      precision: 14,
-      scale: 2,
-    }).notNull(),
-    lifetimeContributions: decimal("lifetime_contributions", {
-      precision: 14,
-      scale: 2,
-    }).notNull(),
-    lifetimeMatch: decimal("lifetime_match", {
-      precision: 14,
-      scale: 2,
-    }).notNull(),
-    isCurrentYear: boolean("is_current_year").notNull().default(false),
-    /** Once true, the lifetime_* fields are authoritative. No edit sends them (updateAnnual's
-     *  input has none); an account edit moves them by its change. No CHECKs: lifetime_gains can be negative. */
-    isFinalized: boolean("is_finalized").notNull().default(false),
-  },
-  (table) => [
-    uniqueIndex("annual_performance_year_cat_idx").on(
-      table.year,
-      table.category,
-    ),
-    check(
-      "annual_perf_finalized_not_current",
-      sql`NOT (${table.isFinalized} AND ${table.isCurrentYear})`,
     ),
   ],
 );
@@ -390,7 +321,6 @@ export const accountPerformance = pgTable(
       precision: 14,
       scale: 2,
     }).notNull(),
-    annualReturnPct: decimal("annual_return_pct", { precision: 8, scale: 6 }),
     employerContributions: decimal("employer_contributions", {
       precision: 14,
       scale: 2,
@@ -409,7 +339,6 @@ export const accountPerformance = pgTable(
     figuresThrough: date("figures_through"),
     parentCategory: text("parent_category").notNull(),
     isActive: boolean("is_active").notNull().default(true),
-    isFinalized: boolean("is_finalized").notNull().default(false),
     performanceAccountId: integer("performance_account_id")
       .notNull()
       .references(() => performanceAccounts.id, { onDelete: "restrict" }),

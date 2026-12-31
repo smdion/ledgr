@@ -8,10 +8,9 @@
  * gives each of its performance accounts a 2025 record, an invented year is
  * typed into each, and each person gets a 2025 salary (their job's, or 0); 2025 is
  * finalized, then 2026 from the rows that finalize made (its salary from
- * the active Salary Profile), so the second finalize reads the first
- * one's lifetime figures. Every row
+ * the active Salary Profile). Every row
  * each finalize adds or changes (account_performance and next year's rows,
- * annual_performance, net_worth_annual, the stored settings, anything
+ * net_worth_annual, the close record, the stored settings, anything
  * else; every column but timestamps), and how many rows it replaced or
  * removed, must equal `__sync__/finalize/<household>.json`. A call that
  * threw is recorded as `{ "$threw": <message> }`. These pin today's
@@ -132,19 +131,14 @@ describe(`finalize writes: ${FINALIZE_VARIANT.key}`, () => {
       portfolioByTaxLocation: { retirement: {}, portfolio: {} },
     });
     // 2026's existing account row keeps its money in and begins at 2025's
-    // ending; the two others are added, and Portfolio counts all three.
-    const next = (table: string) =>
-      first[table]!.written.filter((r) => r.year === 2026);
-    const records = next("account_performance");
+    // ending; the two others are added.
+    const records = first.account_performance!.written.filter(
+      (r) => r.year === 2026,
+    );
     expect(records).toHaveLength(3);
-    const sum = (field: string) =>
-      records.reduce((total, r) => total + Number(r[field]), 0);
-    const portfolio = next("annual_performance").find(
-      (r) => r.category === "Portfolio",
-    )!;
-    expect(sum("totalContributions")).toBe(60);
-    for (const field of ["beginningBalance", "endingBalance"])
-      expect(Number(portfolio[field])).toBeCloseTo(sum(field), 2);
+    expect(
+      records.reduce((total, r) => total + Number(r.totalContributions), 0),
+    ).toBe(60);
     // The second finalize was refused and wrote nothing.
     const again = written["2025 again"] as { $threw: string; wrote: object };
     expect(again.$threw).toContain("already finalized");

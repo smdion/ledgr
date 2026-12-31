@@ -191,14 +191,13 @@ These rules state where Ledgr is going. The code doesn't follow them yet. Don't 
 don't add to it. **Don't remove an old protection early either: it stays until its replacement lands.** That covers
 the lenient readers and converters. Each item leaves this list in the change that makes it true.
 
-- **One calculation per figure** is broken in one place: Performance totals are stored and also rebuilt.
 - **Coverage.** A home with no mortgage is not built. Code still exists for
   several "not covered" items, and some have no "not covered" line yet.
 - **Missing is missing.** Some totals and calculations still count a missing figure as $0. FALLBACKS.md lists them.
 - **Bad data stops.** Stored data is still read leniently, with notes, until the bridge release.
 - **A tax year is whole.** A year added by hand in an earlier version can still lack a tax table until the bridge
   release.
-- **Store what was typed.** Performance keeps about 36 saved copies and totals. Home value is stored on a loan.
+- **Store what was typed.** A closed year's Net Worth row keeps copies of totals. Home value is stored on a loan.
 - **Every profile is its own world.** Lump sums, routing and salary changes by year are still household-wide.
 - **Security.** Demo copies that an older version made inside a household's PostgreSQL database stay there, unread,
   until a migration or the bridge removes them. So do the group names older versions saved for each permission. A

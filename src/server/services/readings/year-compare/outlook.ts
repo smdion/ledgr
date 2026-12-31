@@ -29,9 +29,14 @@ import {
 import type { buildYearEnd } from "@/server/services/net-worth/year-end-history";
 import type { HistoricalRow } from "./net-worth";
 
-/** What each year's close recorded. */
-export const listYearCloseRecords = (db: DbOrTx) =>
-  db.select().from(schema.yearCloseRecords);
+/** What each year's close recorded, for those that did. */
+export const listYearCloseRecords = async (db: DbOrTx) =>
+  (await db.select().from(schema.yearCloseRecords)).flatMap(
+    ({ year, recordedOn, record }) =>
+      recordedOn === null || record === null
+        ? []
+        : [{ year, recordedOn, record }],
+  );
 type Closes = Awaited<ReturnType<typeof listYearCloseRecords>>;
 type Inputs = Awaited<ReturnType<typeof buildYearEnd>>["inputs"];
 type Years = Record<"earlier" | "later", HistoricalRow | null>;

@@ -1,16 +1,10 @@
 /** Which history rows a household needs: the totals the Performance page shows from its stored rows,
  *  and the rows with which `performanceTotals` works out the same ones. */
-import { isRetirementMoney } from "../../config/account-types";
 import {
-  accountTypeToPerformanceCategory,
   PERF_CATEGORY_ALL,
   PERF_CATEGORY_RETIREMENT,
 } from "../../config/display-labels/performance";
-import {
-  buildPerfAccountLookups,
-  getEffectiveCategory,
-} from "../../pure/investments/annual-rollups";
-import { performanceAnnualRows } from "../../pure/investments/performance-annual-rows";
+import { buildPerfAccountLookups } from "../../pure/investments/annual-rollups";
 import {
   FIGURES,
   performanceTotals,
@@ -20,9 +14,14 @@ import {
   type TotalsRow,
   type YearFigures,
 } from "../../pure/investments/performance-totals";
-import { withRetirementRollup } from "../../pure/investments/retirement-rollup";
+import {
+  figuresOf,
+  totalsInput,
+  type StoredRecord,
+} from "../../pure/investments/performance-totals-input";
 import { roundToCents } from "../../utils/math";
-import { toNumber } from "../../utils/numbers";
+import { withRetirementRollup } from "./v0128-page-retirement";
+import { performanceAnnualRows } from "./v0128-page-rows";
 
 export const LIFETIMES = [
   "lifetimeGains",
@@ -32,7 +31,7 @@ export const LIFETIMES = [
 
 type Totals = Parameters<typeof performanceTotals>[0];
 type StoredTotals = Parameters<typeof performanceAnnualRows>[0];
-export type StoredRecords = Parameters<typeof performanceAnnualRows>[1];
+export type StoredRecords = StoredRecord[];
 type TrackedAccount =
   Parameters<typeof withRetirementRollup>[2] extends Map<number, infer A>
     ? A
@@ -49,17 +48,6 @@ const keyOf = (r: Pick<TotalsRow, "year" | "category">) =>
   `${r.year}|${r.category}`;
 const byKey = (rows: readonly TotalsRow[]) =>
   new Map(rows.map((r) => [keyOf(r), r]));
-
-const figuresOf = (r: Record<keyof YearFigures, string | number | null>) => ({
-  beginningBalance: toNumber(r.beginningBalance),
-  totalContributions: toNumber(r.totalContributions),
-  yearlyGainLoss: toNumber(r.yearlyGainLoss),
-  endingBalance: toNumber(r.endingBalance),
-  employerContributions: toNumber(r.employerContributions),
-  distributions: toNumber(r.distributions),
-  fees: toNumber(r.fees),
-  rollovers: toNumber(r.rollovers),
-});
 
 /** What Performance shows from the stored rows, and what `performanceTotals` reads. */
 export function shownTotals(
@@ -83,16 +71,7 @@ export function shownTotals(
           : { lifetimeGains, lifetimeContributions, lifetimeMatch },
     };
   });
-  const records = stored.map((r): AccountYear => ({
-    year: r.year,
-    category: getEffectiveCategory(r, lookups),
-    isRetirement: isRetirementMoney(r.parentCategory),
-    ...figuresOf(r),
-  }));
-  const accounts = masters.map((m) => ({
-    category: accountTypeToPerformanceCategory(m.accountType),
-    isRetirement: isRetirementMoney(m.parentCategory),
-  }));
+  const { records, accounts } = totalsInput(stored, [], masters);
   return { shown, unsplitYears: page.unsplitYears, records, accounts };
 }
 

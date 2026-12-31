@@ -355,7 +355,7 @@ export function fullHouseholdRestoreCases(fresh: () => Promise<FenceDb>) {
     }
   }, 60_000);
 
-  it("a backup from before closed years were recorded restores, and leaves no record of a year it doesn't have", async () => {
+  it("a backup from before closed years were recorded restores: its closed year has a close record with nothing recorded", async () => {
     const { db, done } = await fresh();
     try {
       const { importBackup, schema } = await app();
@@ -364,6 +364,8 @@ export function fullHouseholdRestoreCases(fresh: () => Promise<FenceDb>) {
       backup.schemaVersion = "0009_v012_intl_history";
       delete backup.tables.year_close_records;
       delete backup.tables.performance_history;
+      // It stored Performance's totals.
+      const totals = backup.tables.annual_performance_before_bridge!;
       delete backup.tables.annual_performance_before_bridge;
       // Nor does a backup that old hold what a budget line counts as: the restore fills it.
       const withoutCountsAs = (tables: typeof backup.tables) => ({
@@ -373,17 +375,23 @@ export function fullHouseholdRestoreCases(fresh: () => Promise<FenceDb>) {
         ),
       });
       backup.tables = withoutCountsAs(backup.tables);
-      await importBackup(db, structuredClone(backup), admin);
-      expect(await db.select().from(schema.yearCloseRecords)).toEqual([]);
+      const old = structuredClone(backup);
+      old.tables.annual_performance = structuredClone(totals);
+      await importBackup(db, old, admin);
+      expect(await db.select().from(schema.yearCloseRecords)).toEqual([
+        expect.objectContaining({ year: 2019, recordedOn: null, record: null }),
+      ]);
       const {
         year_close_records: _none,
         performance_history: history,
         annual_performance_before_bridge: kept,
         ...rest
       } = (await exported(db)).tables;
-      // The restore converts a backup that old, the demo's Performance totals with it.
-      expect(history!.length).toBeGreaterThan(0);
-      expect(kept).toHaveLength(backup.tables.annual_performance!.length);
+      // The restore converts a backup that old, its Performance totals with it.
+      expect(history).toEqual([
+        expect.objectContaining({ year: 2019, category: "Brokerage" }),
+      ]);
+      expect(kept).toHaveLength(totals.length);
       expect(sortedRows(withoutCountsAs(rest))).toEqual(
         sortedRows(backup.tables),
       );

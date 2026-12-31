@@ -455,6 +455,19 @@ describe("investment suggestions", () => {
     expect(again.baseline).toBe("2025-12-31");
   });
 
+  it("offers no basis fill for a closed year", async () => {
+    const closes = sqliteSchema.yearCloseRecords;
+    ctx.db.insert(closes).values({ year: 2026 }).run();
+    try {
+      const { accounts } = await ctx.caller.investments.listBasisSuggestions({
+        year: 2026,
+      });
+      expect(accounts).toEqual([]);
+    } finally {
+      ctx.db.delete(closes).where(eq(closes.year, 2026)).run();
+    }
+  });
+
   it("estimates contributions from the paycheck setup for an account with no feed", async () => {
     const db = ctx.db;
     const hsa = seedPerformanceAccount(db, {

@@ -1,19 +1,23 @@
+/** The Performance page's category rows as it showed them from the stored yearly totals: what the
+ *  performance history converter keeps. */
 import { toNumber } from "../../utils/numbers";
 import {
   sumAccounts,
-  sumAnnualRows,
   computeReturn,
   type AccountLike,
-} from "./returns";
-import { isRetirementParent } from "../../config/account-types";
+} from "../../pure/investments/returns";
+import type { isRetirementParent } from "../../config/account-types";
 import {
-  accountTypeToPerformanceCategory,
   isRollupCategory,
-  PARENT_CATEGORY_ROLLUPS,
-  PERF_CATEGORY_ALL,
+  type accountTypeToPerformanceCategory,
 } from "../../config/display-labels/performance";
-import { getEffectiveCategory, storedOrComputedReturn } from "./annual-rollups";
-import { fillPageLifetimes, pageOpenings } from "./year-row-values";
+import { getEffectiveCategory } from "../../pure/investments/annual-rollups";
+import {
+  fillPageLifetimes,
+  pageOpenings,
+  storedOrComputedReturn,
+  sumPageRows,
+} from "./v0128-page-lifetimes";
 
 export function performanceAnnualRows(
   annual: {
@@ -214,7 +218,7 @@ export function performanceAnnualRows(
         });
       } else if (nonPortfolioCats.length > 0) {
         // Several: their annual rows added (an HSA may have no account rows).
-        const ps = sumAnnualRows(nonPortfolioCats);
+        const ps = sumPageRows(nonPortfolioCats);
         addBuilt({
           id: -1,
           year,
@@ -251,7 +255,7 @@ export function performanceAnnualRows(
         (r) => r.year === year && !isRollupCategory(r.category),
       );
       if (row && !row.isFinalized && nonPortfolioForRecompute.length > 0) {
-        const ps = sumAnnualRows(nonPortfolioForRecompute);
+        const ps = sumPageRows(nonPortfolioForRecompute);
         row.beginningBalance = ps.beginBal;
         row.totalContributions = ps.contribs;
         row.yearlyGainLoss = ps.gainLoss;
@@ -280,35 +284,4 @@ export function performanceAnnualRows(
 
   fillPageLifetimes(annualRows, openings, noStoredLifetime);
   return { annualRows };
-}
-
-export function performanceCategories(
-  annualRows: readonly {
-    category: ReturnType<typeof accountTypeToPerformanceCategory>;
-  }[],
-) {
-  const allCats = Array.from(new Set(annualRows.map((r) => r.category)));
-  // Account-type categories (sorted), then the rollups present
-  const accountTypeCategories = allCats
-    .filter((c) => !isRollupCategory(c))
-    .sort();
-  const parentCategories = PARENT_CATEGORY_ROLLUPS.filter((c) =>
-    allCats.includes(c),
-  );
-  const categories = [...accountTypeCategories, ...parentCategories];
-  return { categories, accountTypeCategories, parentCategories };
-}
-
-export function performanceLifetimeFlows(
-  annualRows: ReturnType<typeof performanceAnnualRows>["annualRows"],
-) {
-  const portfolioAnnualRows = annualRows.filter(
-    (r) => r.category === PERF_CATEGORY_ALL,
-  );
-  const lifetimeFees = portfolioAnnualRows.reduce((sum, r) => sum + r.fees, 0);
-  const lifetimeDistributions = portfolioAnnualRows.reduce(
-    (sum, r) => sum + r.distributions,
-    0,
-  );
-  return { lifetimeFees, lifetimeDistributions };
 }

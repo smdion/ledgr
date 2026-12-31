@@ -51,8 +51,6 @@ describe("mutations no other router test calls", () => {
         otherAssets: "0",
         mortgageBalance: "0",
         otherLiabilities: "0",
-        taxFreeTotal: "0",
-        taxDeferredTotal: "0",
         portfolioTotal: "0",
         portfolioByTaxLocation: { retirement: {}, portfolio: {} },
       })

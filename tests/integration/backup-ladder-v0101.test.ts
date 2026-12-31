@@ -143,23 +143,9 @@ function withCountsAs(tables: Tables): Tables {
   return tables;
 }
 
-/** The Performance history step: every stored total is copied to the kept table. The households'
- *  accounts add up to their totals, so there is no history row. */
-function withKeptTotals(tables: Tables): Tables {
-  tables["annual_performance_before_bridge"] = (
-    tables["annual_performance"] ?? []
-  ).map((row, i) => ({
-    ...row,
-    id: i + 1,
-    is_current_year: Boolean(row["is_current_year"]),
-    is_finalized: Boolean(row["is_finalized"]),
-  }));
-  return tables;
-}
-
 describe("a v0.10.1 backup (schema 0013) through the restore ladder", () => {
   it.each(HOUSEHOLDS.map((h) => [h.key, h] as const))(
-    "%s comes back unchanged except for the rename, the match rate, the overlay switch, a $0 of Social Security, what budget lines count as and the kept Performance totals",
+    "%s comes back unchanged except for the rename, the match rate, the overlay switch, a $0 of Social Security and what budget lines count as",
     async (_key, household) => {
       const { input, expected } = withOldKey(await exported(household));
       const before = structuredClone(input);
@@ -171,12 +157,8 @@ describe("a v0.10.1 backup (schema 0013) through the restore ladder", () => {
       expect(transformed).toBe(true);
       expect(tables).toEqual(
         withSettledMarker(
-          withKeptTotals(
-            withCountsAs(
-              withSocialSecurityNotEntered(
-                withOverlay(withMatchRates(expected)),
-              ),
-            ),
+          withCountsAs(
+            withSocialSecurityNotEntered(withOverlay(withMatchRates(expected))),
           ),
         ),
       );
@@ -206,9 +188,7 @@ describe("a v0.10.1 backup (schema 0013) through the restore ladder", () => {
     const { retirement_profiles: added, ...others } = out;
     expect(others).toEqual(
       withSettledMarker(
-        withKeptTotals(
-          withCountsAs(withOverlay(withMatchRates(structuredClone(unchanged)))),
-        ),
+        withCountsAs(withOverlay(withMatchRates(structuredClone(unchanged)))),
       ),
     );
     // The settings rows already name profile 1, so they now point at it.

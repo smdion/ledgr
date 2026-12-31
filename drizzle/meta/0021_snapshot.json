@@ -1,5 +1,5 @@
 {
-  "id": "b59b2001-6c94-4731-a5f7-61d94d43ceaf",
+  "id": "370aaf02-b5bd-4826-af5e-14d785454e3b",
   "prevId": "2086f273-c063-4c51-aa2e-4357b7dca957",
   "version": "7",
   "dialect": "postgresql",
@@ -4005,13 +4005,13 @@
           "name": "recorded_on",
           "type": "date",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "record": {
           "name": "record",
           "type": "jsonb",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         }
       },
       "indexes": {},

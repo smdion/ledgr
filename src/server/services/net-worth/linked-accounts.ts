@@ -98,6 +98,10 @@ export async function loadLinkedAccounts(
     ),
     loansFedBySimplefin: fedLoans,
     assetItems,
-    closedOn: new Map(closes.map((c) => [c.year, c.recordedOn])),
+    closedOn: new Map(
+      closes.flatMap(({ year, recordedOn }) =>
+        recordedOn === null ? [] : [[year, recordedOn] as const],
+      ),
+    ),
   };
 }

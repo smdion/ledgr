@@ -1,4 +1,3 @@
-import { eq, desc, and } from "drizzle-orm";
 import { protectedProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { listPerformanceAccounts } from "@/server/data/account-names";
@@ -161,30 +160,19 @@ export const summaryProcedures = {
 
       const performanceLastUpdated = currentRow?.perfLastUpdated ?? null;
 
-      const latestAnnualRow = await ctx.db
-        .select({ year: schema.annualPerformance.year })
-        .from(schema.annualPerformance)
-        .orderBy(desc(schema.annualPerformance.year))
-        .limit(1);
-      const latestPerformanceYear = latestAnnualRow[0]?.year ?? null;
-
-      // The last finalized year's total: the plan's fixed starting point.
-      const a = schema.annualPerformance;
-      const [finalized] = await ctx.db
-        .select({ year: a.year, balance: a.endingBalance })
-        .from(a)
-        .where(and(eq(a.category, PERF_CATEGORY_ALL), eq(a.isFinalized, true)))
-        .orderBy(desc(a.year))
-        .limit(1);
+      // The last closed year's total: the plan's fixed starting point.
+      const { totals, closedYears } = yearEnd.inputs;
+      const closed = totals.findLast(
+        (r) => r.category === PERF_CATEGORY_ALL && closedYears.has(r.year),
+      );
       return {
         result,
-        lastFinalized: finalized
-          ? { year: finalized.year, balance: Number(finalized.balance) }
+        lastFinalized: closed
+          ? { year: closed.year, balance: closed.endingBalance }
           : null,
         snapshotDate: snapshotData?.snapshot.snapshotDate ?? null,
         asOf: planStartOf(asOfDate), // whose dollars fiTarget is in
         performanceLastUpdated,
-        latestPerformanceYear,
         portfolioTotal,
         portfolioByTaxLocation: currentRow?.portfolioByTaxLocation ?? null,
         portfolioAccounts: portfolioAccountDetails,

@@ -178,8 +178,11 @@ function logged(run: () => void): Record<string, unknown>[] {
     spy.mockRestore();
   }
 }
+/** The skips of the invented recreate: a shipped tag's own can be skipped too. */
 const skipped = (events: Record<string, unknown>[]) =>
-  events.filter((e) => e.event === "squash_recreate_skipped");
+  events.filter(
+    (e) => e.event === "squash_recreate_skipped" && e.table === TABLE,
+  );
 
 // Each test runs the real migrator in this process; on a busy runner that
 // takes well past vitest's 15 s.

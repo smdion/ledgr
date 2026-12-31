@@ -5,10 +5,14 @@ import { isRow } from "./converter-rows";
 /** The table the tags' SQL drops. The restore ladder first moves a v0.7 backup's
  *  selected scenario's tax rates to its retirement settings. */
 export const DROPPED_SCENARIOS_TABLE = "retirement_scenarios";
+/** Performance's stored yearly totals. Tag 0021's converter first keeps what only they hold. */
+export const DROPPED_TOTALS_TABLE = "annual_performance";
 
 /** The columns the tags' SQL drops, by table. */
 const DROPPED_COLUMNS: Readonly<Record<string, readonly string[]>> = {
-  annual_performance: ["is_immutable"],
+  account_basis: ["is_finalized", "latest_conversion_year"],
+  account_performance: ["annual_return_pct", "is_finalized"],
+  net_worth_annual: ["tax_deferred_total", "tax_free_total"],
   mc_presets: ["default_trials"],
   // Tag 0045's converter first copies it to each Retirement Profile's FI rate.
   retirement_settings: ["withdrawal_rate"],
@@ -23,4 +27,5 @@ export function dropV0114(tables: Record<string, unknown[]>): void {
     for (const row of (tables[table] ?? []).filter(isRow))
       for (const column of columns) delete row[column];
   delete tables[DROPPED_SCENARIOS_TABLE];
+  delete tables[DROPPED_TOTALS_TABLE];
 }
