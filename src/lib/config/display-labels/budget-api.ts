@@ -52,9 +52,3 @@ export function linkNameMissingRefusal(
 ): string {
   return `This ${what} is linked to a ${budgetApiServiceLabel(service)} category, but Ledgr has no name saved for it. Link it again to save the name.`;
 }
-
-/** Said when Create Asset is refused only for problems the saved account
- *  mappings already have; `issues` are the save checks' sentences. */
-export function savedMappingsRefusal(issues: string): string {
-  return `Your saved mappings already break a save rule, so no asset is created: ${issues}. Fix them under Tracking Account Mappings first.`;
-}

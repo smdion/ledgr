@@ -64,6 +64,8 @@ export type SentAccountMappings = {
   toSave: AccountMapping[];
   /** The entries this version reads, checked before the save. */
   readable: AccountMappingInput[];
+  /** Which of `readable` (by index) are not a stored entry sent back as it was. */
+  changed: Set<number>;
   /** One note per kept entry, naming it. */
   keptNotes: string[];
   /** Sent entries this version can't read that no stored entry matches. */
@@ -84,12 +86,17 @@ export function sortSentAccountMappings(
   stored: readonly AccountMapping[],
 ): SentAccountMappings {
   const log = storedValueLog("api_connections.account_mappings");
-  const unreadable = stored.filter(
-    (entry) => !readStoredShape(entry, accountMappingInputSchema, log).fits,
-  );
+  const unreadable: AccountMapping[] = [];
+  // Each stored entry stands for one sent entry: a second copy of it is a new link.
+  const unmatched: string[] = [];
+  for (const entry of stored)
+    if (readStoredShape(entry, accountMappingInputSchema, log).fits)
+      unmatched.push(canonicalJson(mappingWithTypedIds(entry)));
+    else unreadable.push(entry);
   const result: SentAccountMappings = {
     toSave: [],
     readable: [],
+    changed: new Set(),
     keptNotes: [],
     refused: [],
   };
@@ -99,8 +106,12 @@ export function sortSentAccountMappings(
       ? undefined
       : unreadable.find((s) => sentBackAsStored(entry, s));
     if (read.success) {
+      const mapping = mappingWithTypedIds(read.data);
+      const match = unmatched.indexOf(canonicalJson(mapping));
+      if (match === -1) result.changed.add(result.readable.length);
+      else unmatched.splice(match, 1);
       result.readable.push(read.data);
-      result.toSave.push(mappingWithTypedIds(read.data));
+      result.toSave.push(mapping);
     } else if (kept) {
       result.toSave.push(kept);
       result.keptNotes.push(

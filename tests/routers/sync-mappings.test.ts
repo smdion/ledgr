@@ -184,6 +184,92 @@ describe("sync mappings — basic operations", () => {
       }
     });
 
+    describe("two investment links saved as pull and both, as versions before v0.9.5 offered", () => {
+      // PostgreSQL's jsonb orders keys its way, and the browser adds the typed id.
+      const oldRoth = {
+        syncDirection: "pull" as const,
+        remoteAccountId: "r-roth",
+        localName: "Roth IRA",
+        localId: "performance:3",
+      };
+      const oldBrokerage = {
+        localId: "performance:4",
+        localName: "Brokerage",
+        remoteAccountId: "r-brokerage",
+        syncDirection: "both" as const,
+        performanceAccountId: 4,
+      };
+      const car = {
+        localId: "asset:40",
+        localName: "Car",
+        remoteAccountId: "r-car",
+        syncDirection: "pull" as const,
+        assetId: 40,
+      };
+      const stored = [oldRoth, oldBrokerage, car];
+      const sentRoth = { ...oldRoth, performanceAccountId: 3 };
+      const send = (mappings: unknown[]) =>
+        caller.sync.updateAccountMappings({ service: "actual", mappings });
+      const storedRow = () =>
+        db
+          .select()
+          .from(schema.apiConnections)
+          .where(eq(schema.apiConnections.service, "actual"))
+          .get()?.accountMappings;
+
+      beforeEach(() => {
+        db.insert(schema.apiConnections)
+          .values({ service: "actual", config: {}, accountMappings: stored })
+          .onConflictDoUpdate({
+            target: schema.apiConnections.service,
+            set: { accountMappings: stored },
+          })
+          .run();
+        mockGetApiConnection.mockResolvedValue({ accountMappings: stored });
+      });
+
+      it.each([
+        [
+          "one is set to send",
+          [{ ...sentRoth, syncDirection: "push" }, oldBrokerage, car],
+        ],
+        ["one is removed", [oldBrokerage, car]],
+        [
+          "another link changes",
+          [sentRoth, oldBrokerage, { ...car, remoteAccountId: "r-other" }],
+        ],
+      ])("saves when %s, the others as they were", async (_what, sent) => {
+        await expect(send(sent)).resolves.toEqual({ ok: true, notes: [] });
+        expect(storedRow()).toEqual(sent);
+      });
+
+      it.each([
+        [
+          "changed but still pulling",
+          [{ ...sentRoth, remoteAccountId: "r-other" }, oldBrokerage, car],
+          "Roth IRA can only be synced push, not pull",
+        ],
+        [
+          "sent back twice",
+          [sentRoth, sentRoth, oldBrokerage, car],
+          /Roth IRA can only be synced push, not pull/,
+        ],
+        [
+          "sent back naming another account",
+          [{ ...oldRoth, performanceAccountId: 5 }, oldBrokerage, car],
+          "Roth IRA can only be synced push, not pull",
+        ],
+        [
+          "joined by a new link to the budget account it pulls",
+          [sentRoth, oldBrokerage, { ...car, remoteAccountId: "r-roth" }],
+          "One budget account is pulled into Roth IRA and Car — keep one pull mapping for it",
+        ],
+      ])("refuses one %s", async (_what, sent, message) => {
+        await expect(send(sent)).rejects.toThrow(message);
+        expect(storedRow()).toEqual(stored);
+      });
+    });
+
     it("refuses a push on a debt, and accepts a push on a portfolio account", async () => {
       await expect(
         caller.sync.updateAccountMappings({
@@ -602,7 +688,7 @@ describe("sync mappings — createAssetAndMap", () => {
     expect(assets.map((a) => a.name)).not.toContain("Unmapped Boat");
   });
 
-  it("a refusal caused only by the saved mappings says the saved mappings are the cause", async () => {
+  it("saved mappings that break a rule don't block a new one; one it breaks itself does", async () => {
     db.insert(schema.apiConnections)
       .values({
         service: "actual",
@@ -639,12 +725,7 @@ describe("sync mappings — createAssetAndMap", () => {
         balance: 300,
         remoteAccountId: "actual-kayak",
       }),
-    ).rejects.toMatchObject({
-      code: "BAD_REQUEST",
-      message:
-        "Your saved mappings already break a save rule, so no asset is created: One budget account is pulled into Old Camper and Old Trailer — keep one pull mapping for it. Fix them under Tracking Account Mappings first.",
-    });
-    // An issue the new mapping adds keeps the save's own wording.
+    ).resolves.toEqual({ ok: true });
     await expect(
       caller.sync.createAssetAndMap({
         service: "actual",
@@ -655,7 +736,7 @@ describe("sync mappings — createAssetAndMap", () => {
     ).rejects.toMatchObject({
       code: "BAD_REQUEST",
       message:
-        "One budget account is pulled into Old Camper and Old Trailer — keep one pull mapping for it; One budget account is pulled into Old Boat and Fresh Canoe — keep one pull mapping for it",
+        "One budget account is pulled into Old Boat and Fresh Canoe — keep one pull mapping for it",
     });
     // Joining the account the saved mappings already pull twice is the new
     // mapping's issue too.
@@ -676,7 +757,7 @@ describe("sync mappings — createAssetAndMap", () => {
       .from(schema.otherAssetItems)
       .all()
       .map((a) => a.name);
-    expect(names).not.toContain("Fresh Kayak");
+    expect(names).toContain("Fresh Kayak");
     expect(names).not.toContain("Fresh Canoe");
     expect(names).not.toContain("Fresh Raft");
   });
