@@ -12,8 +12,10 @@ import { BrokerageGoalsPanel } from "./brokerage-sections";
 import { BrokerageFundingPanel } from "./brokerage-sections";
 import { brokerageFigures } from "./brokerage-figures";
 import { useBrokeragePage } from "./use-brokerage-page";
+import { useScenario } from "@/lib/context/scenario-context";
 
 export function BrokerageContent() {
+  const { viewMode } = useScenario();
   const {
     canEdit,
     portfolioBrokerageAccounts,
@@ -87,6 +89,7 @@ export function BrokerageContent() {
     dollarMode,
     activeProfileId,
     contributionProfiles,
+    viewMode,
   );
 
   return (
@@ -108,6 +111,7 @@ export function BrokerageContent() {
         totalDirectContribution={totalDirectContribution}
         updateCostBasis={updateCostBasis}
         saveRamp={saveRamp}
+        viewMode={viewMode}
       />
 
       <BrokerageGoalsPanel

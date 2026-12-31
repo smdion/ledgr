@@ -33,6 +33,7 @@ import {
   EMPLOYER_MATCH_VALUE_UNIT,
   HSA_COVERAGE_LABELS,
   noEmployerMatchLabel,
+  YEAR_AMOUNT_SUFFIX,
 } from "@/lib/config/display-labels";
 import { HSA_FAMILY_COVERAGE } from "@/lib/config/enum-values";
 import { AutoMax } from "./contrib-card-auto-max";
@@ -292,8 +293,8 @@ export function ContributionCard({
           {matchInView > 0 && (
             <span className="text-muted mr-1">
               Employer match: {formatCurrency(matchInView)}
-              {viewMode === "ytd" ? " so far this year" : "/yr"} (combined with
-              this account&apos;s other tax-treatment split) ·
+              {YEAR_AMOUNT_SUFFIX[viewMode]} (combined with this account&apos;s
+              other tax-treatment split) ·
             </span>
           )}
           <select

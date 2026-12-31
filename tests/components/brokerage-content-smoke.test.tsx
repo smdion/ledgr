@@ -22,6 +22,9 @@ import { mutationCalls, resetTrpcMock, setQuery } from "./trpc-mock";
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
+vi.mock("@/lib/context/scenario-context", () => ({
+  useScenario: () => ({ viewMode: "projected" }),
+}));
 
 import { BrokerageContent } from "@/app/(dashboard)/brokerage/brokerage-content";
 

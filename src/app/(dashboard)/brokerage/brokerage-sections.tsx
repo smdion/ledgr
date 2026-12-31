@@ -12,6 +12,7 @@ import {
   type PlannedEventsCardProps,
 } from "./brokerage-planned-events";
 import type { trpc, RouterOutputs } from "@/lib/trpc";
+import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 import type { calculateBrokerageGoals } from "@/lib/pure/savings/brokerage-goals";
 import {
   CostBasisEditor,
@@ -133,13 +134,14 @@ export type BrokerageFundingPanelProps = {
   hasContextOverrides: boolean;
   portfolioAccounts: RouterOutputs["contribution"]["computeSummary"]["jointAccountTypes"];
   portfolioBrokerageAccounts: RouterOutputs["performance"]["performanceAccounts"]["list"];
-  totalDirectContribution: number;
+  totalDirectContribution: number | null;
   updateCostBasis: ReturnType<
     typeof trpc.performance.updateCostBasis.useMutation
   >;
   saveRamp: ReturnType<
     typeof trpc.brokerage.setContributionIncrease.useMutation
   >;
+  viewMode: ViewMode;
 };
 
 /** The projection basis note, cost basis, funding sources and by-account summary. */
@@ -155,6 +157,7 @@ export function BrokerageFundingPanel({
   totalDirectContribution,
   updateCostBasis,
   saveRamp,
+  viewMode,
 }: BrokerageFundingPanelProps) {
   return (
     <>
@@ -188,6 +191,7 @@ export function BrokerageFundingPanel({
         <Card title="Funding Sources" className="lg:col-span-1">
           <FundingSources
             directContribution={totalDirectContribution}
+            viewMode={viewMode}
             ramp={brokerageRamp}
             canEdit={canEdit}
             onRampChange={(amount) => saveRamp.mutate({ amount })}
@@ -198,6 +202,7 @@ export function BrokerageFundingPanel({
         <Card title="By Account" className="lg:col-span-2">
           <ByAccountSummary
             accounts={portfolioAccounts}
+            viewMode={viewMode}
             apiBalances={apiBalances}
             budgetLinks={budgetLinks}
           />
