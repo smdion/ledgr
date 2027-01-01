@@ -97,4 +97,24 @@ describe("buildEnginePayload — pay but no contribution accounts", () => {
       expect(payload.accounts.startsWithNoSaving).toBe(shown);
     },
   );
+
+  // A percent of pay is $0 without pay: its amounts are set, and the profile's own note says what
+  // is missing.
+  it("no Salary Profile active: only that note, not one to set contribution amounts", async () => {
+    const schema = await import("@/lib/db/schema");
+    await appDb
+      .update(schema.retirementProfilePeople)
+      .set({ retirementAge: 65 });
+    await appDb.update(schema.jobs).set({ endDate: null });
+    await appDb.update(schema.salaryProfiles).set({ isActive: false });
+    const data = await fetchRetirementData(appDb, {});
+    const payload = (await buildEnginePayload(appDb, data, {
+      asOf: new Date(2025, 6, 1),
+    }))!;
+    expect(payload.accounts.startsWithNoSaving).toBe(false);
+    expect(payload.baseEngineInput.inputWarnings).toContain(
+      "No Salary Profile is active, so no salaries are counted. Make one active on Profiles → Salary.",
+    );
+    await appDb.update(schema.salaryProfiles).set({ isActive: true });
+  });
 });
