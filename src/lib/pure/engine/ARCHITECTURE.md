@@ -34,6 +34,7 @@ projection-year-handlers/    one year of work
   accumulation-year.ts       runAccumulationYear
   working-year-flows.ts      runWorkingYearFlows: contributions credited and spread, the gap draw, growth, goal draws
   decumulation-year.ts       runDecumulationYear: calls the stages below in order
+  year-start.ts              creditWorkMonths: a split year's work months' saving, credited before any step reads the balances
   decumulation-income.ts     the year's income before any draw: each owner's RMD
   year-rmds.ts               yearRmds: each owner's RMD owed, and the RMD routing takes first (UD-04)
   rmd-step.ts                each RMD enforced on the routed draw (UD-04)
@@ -46,7 +47,7 @@ projection-year-handlers/    one year of work
   year-draws.ts              the draw routed by mode, then followed to each account
   draw-flow.ts               takeYearDraw: a sized draw routed, each RMD enforced, followed to each account; priceYearTax
   tax-settlement.ts          settleYearTax: the tax-settlement stage over the two files below
-  tax-year-settlement.ts     the tax priced and settled in today's order (UD-04, UD-08)
+  tax-year-settlement.ts     the tax priced and settled, in order (UD-04, UD-08)
   conversion-year-reprice.ts the conversion year's gains re-priced, then NIIT
   funding-shortfall.ts       the unmet need (raw) and whether it's material
   shortfall-parts.ts         the part of a year's unmet need Portfolio money could cover
@@ -78,6 +79,7 @@ individual-accounts/         the per-account ledger: ledger, spec-accounts, cont
 withdrawal-routing/          one year's withdrawal by mode: waterfall, percentage, bracket filling
   draw-start.ts              where bracket filling's discretionary draw starts
   split-shares.ts            percentage routing's shares: each account's split as its part of the year's resolved splits
+  bracket-info-after.ts      the bracket input left once part of the year's draw is taken
   pass-warnings.ts           the notes of a year routed in more than one pass, open money then locked
 category-slices.ts           a category's slices (its Traditional and Roth sides, else its one balance), set by settle
 draw-position.ts             where a year's discretionary draw stands: ordinary income, gains, MAGI, provisional income
@@ -212,9 +214,9 @@ Steps 9 to 11 are one stage, the tax settlement: `settleYearTax` (`tax-settlemen
 
 ## Where four rules live
 
-Four behaviours have one named home each, with today's behaviour in its docblock. The `UD-` ids are the ones the tests use.
+Each of these has one named home, and its docblock says what it does. The `UD-` ids are the ones the tests use.
 
-| Id    | What                     | Home                                                                                                                                      | Today                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Id    | What                     | Home                                                                                                                                      | Rule                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ----- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | UD-01 | Year-0 proration         | `pre-year-setup.ts` `seedRetirementSpending`; `contribution-target.ts` `partYearBasis`; `contributions/cap-request.ts` `withLeftThisYear` | Year 0 is pro-rated by months: a working year's contributions, match, growth and gap draw, a retired year's spending, Social Security and IRMAA charge (`spendingShare` at most; the RMD stays whole) and growth (`planShare`); a scheduled row puts in its job's checks left instead (its `partYear` entry), every job                                                                                       |
 | UD-02 | Mid-year retirement      | `year-phase.ts` `yearPhase`, `isWorkingYear`; `stated-need.ts` `yearSpendingShare`, `yearPlanShare`; `work-pay.ts` `yearWorkPay`          | The retirement year given earners' work months (`retirementYearWorkMonths`; year 0's inside its months left) spends and pays IRMAA for months past the last one's, gets each one's Social Security for their own, and grows its months in the plan; each is paid (`workPay`, not drawn), its draw taxed on top of the wages; with no work months, retired for all its months in the plan, its pay is left out |
