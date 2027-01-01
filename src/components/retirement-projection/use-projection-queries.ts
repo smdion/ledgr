@@ -1,6 +1,7 @@
 /** Data fetching and mutations for the projection card — deterministic engine query, Monte Carlo queries with prefetch, salary/budget override CRUD, and the Simulation's assumption mutations. */
 import { useMemo, useEffect, useReducer, useState } from "react";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
+import { JOIN_REFRESH, WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { useBoundedPollInterval } from "@/components/retirement-projection/use-bounded-poll-interval";
 import { useRetirementAutoRun } from "@/lib/hooks/use-retirement-auto-run";
@@ -143,39 +144,26 @@ export function useProjectionQueries(
 
   // --- Mutations ---
   const utils = trpc.useUtils();
-  // Saved overrides are read server-side by every projection procedure, so a
-  // save invalidates all of them, not just computeProjection.
-  const invalidateEngine = () => utils.projection.invalidate();
-  // The saved sets too: the page reads them again when it shows this profile next.
-  const invalidateSavedSets = () =>
-    Promise.all([
-      invalidateEngine(),
-      utils.retirement.projectionOverrides.invalidate(),
-    ]);
   const createSalaryOverride =
-    trpc.retirement.retirementSalaryOverrides.create.useMutation({
-      onSuccess: invalidateEngine,
-    });
+    trpc.retirement.retirementSalaryOverrides.create.useMutation(
+      WAITS_FOR_REFRESH,
+    );
   const deleteSalaryOverride =
-    trpc.retirement.retirementSalaryOverrides.delete.useMutation({
-      onSuccess: invalidateEngine,
-    });
+    trpc.retirement.retirementSalaryOverrides.delete.useMutation(
+      WAITS_FOR_REFRESH,
+    );
   const createBudgetOverride =
-    trpc.retirement.retirementBudgetChanges.create.useMutation({
-      onSuccess: invalidateEngine,
-    });
+    trpc.retirement.retirementBudgetChanges.create.useMutation(
+      WAITS_FOR_REFRESH,
+    );
   const deleteBudgetOverride =
-    trpc.retirement.retirementBudgetChanges.delete.useMutation({
-      onSuccess: invalidateEngine,
-    });
+    trpc.retirement.retirementBudgetChanges.delete.useMutation(
+      WAITS_FOR_REFRESH,
+    );
   const saveProjectionOverrides =
-    trpc.retirement.projectionOverrides.save.useMutation({
-      onSuccess: invalidateSavedSets,
-    });
+    trpc.retirement.projectionOverrides.save.useMutation(WAITS_FOR_REFRESH);
   const clearProjectionOverrides =
-    trpc.retirement.projectionOverrides.clear.useMutation({
-      onSuccess: invalidateSavedSets,
-    });
+    trpc.retirement.projectionOverrides.clear.useMutation(WAITS_FOR_REFRESH);
 
   // --- Explicit re-run actions ---
   // Fetch with forceRefresh (bypassing the persistent cache), then write the
@@ -188,7 +176,7 @@ export function useProjectionQueries(
     utils.projection.computeProjection.setData(debouncedInput, result);
   };
   // mcQuery's input: the server adds the saved Trials and Tax Mode, so a save re-runs it through
-  // the invalidation below, not a new key.
+  // the refresh after every save, not a new key.
   const runMonteCarloInput = debouncedBaseInput;
   // Shared with coastFireSimulationQuery and its re-run so both poll the same
   // progress entry. Derived from the input (not a per-mount random id) so
@@ -244,17 +232,23 @@ export function useProjectionQueries(
   const [coastFireProbeError, setCoastFireProbeError] = useState<string | null>(
     null,
   );
-  // A saved Simulation assumption feeds every Simulation, Coast FIRE's and the probe's included.
-  const refreshAssumptions = () => {
+  // A saved Simulation assumption feeds the probe too, and its result is local state, which the
+  // refresh after a save doesn't reach. The save is pending until the projections are read again.
+  const afterAssumptionSave = () => {
     setCoastFireProbeResult(null);
-    return invalidateEngine();
+    return utils.projection.invalidate(undefined, undefined, JOIN_REFRESH);
   };
-  // Saved for the household: the Simulations on screen re-run once, and the boxes show the save.
+  // Saved for the household: pending until the boxes show the save, not until the Simulations
+  // on screen have run again.
   const updateSimulationRunSettings =
     trpc.projection.updateSimulationRunSettings.useMutation({
       onSuccess: () => {
-        void refreshAssumptions();
-        return utils.settings.appSettings.list.invalidate();
+        setCoastFireProbeResult(null);
+        return utils.settings.appSettings.list.invalidate(
+          undefined,
+          undefined,
+          JOIN_REFRESH,
+        );
       },
     });
   const savedRunSettings = useSimulationRunSettings();
@@ -265,14 +259,14 @@ export function useProjectionQueries(
   };
   const updateInflationOverrides =
     trpc.projection.updateInflationOverrides.useMutation({
-      onSuccess: refreshAssumptions,
+      onSuccess: afterAssumptionSave,
     });
   const updateAssetClassOverrides =
     trpc.projection.updateAssetClassOverrides.useMutation({
       // Reset, not just stale: the editor compares what is typed with the figures shown.
       onSuccess: () => {
         void utils.projection.computeSimulation.reset();
-        return refreshAssumptions();
+        return afterAssumptionSave();
       },
     });
   // Set before each probe fetch, for coastFireProbeProgressQuery. A fresh id per
@@ -324,10 +318,9 @@ export function useProjectionQueries(
       },
     );
 
-  // Escape hatch: wipe the server's projection cache, then refetch every projection query.
-  const clearProjectionCacheMutation = trpc.projection.clearCache.useMutation({
-    onSuccess: () => utils.projection.invalidate(),
-  });
+  // Escape hatch: wipe the server's projection cache, so each projection runs again.
+  const clearProjectionCacheMutation =
+    trpc.projection.clearCache.useMutation(WAITS_FOR_REFRESH);
 
   // --- Monte Carlo queries ---
   // The prefetch is mcQuery's own run, started in any view: it serves the dashboard tile's peek.

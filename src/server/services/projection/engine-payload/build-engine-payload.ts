@@ -376,9 +376,11 @@ export async function buildEnginePayload(
       employerMatchByCategory: capped.employerMatchByCategory,
       /** The household's own contributions add up to $0 and someone still works in the plan's
        *  first year, its work months in a retirement year included. With no Contribution
-       *  Profile active, `activeProfileRunNotes` says why instead. */
+       *  Profile or no Salary Profile active (a percent of pay is then $0 too),
+       *  `activeProfileRunNotes` says why instead. */
       startsWithNoSaving:
         !!data.contributionProfileRow &&
+        !!data.salaryProfileRow &&
         sumBy(Object.values(contribByCategory), (c) => c.annual) <= 0 &&
         (isWorkingYear(timeline, currentYear) ||
           Object.values(payInput.retirementYearWorkMonths ?? {}).some(

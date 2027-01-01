@@ -8,6 +8,7 @@
 import React from "react";
 import Link from "next/link";
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -20,15 +21,11 @@ import { TAX_DATA_SYNC_RESULTS as RESULT } from "@/lib/config/display-labels/int
 
 export function TaxDataSyncCard() {
   const admin = isAdmin(useUser());
-  const utils = trpc.useUtils();
   const { data: status } = trpc.settings.taxDataSync.getStatus.useQuery();
-  const invalidate = () => utils.settings.taxDataSync.invalidate();
-  const setEnabled = trpc.settings.taxDataSync.setEnabled.useMutation({
-    onSuccess: invalidate,
-  });
-  const checkNow = trpc.settings.taxDataSync.checkNow.useMutation({
-    onSuccess: invalidate,
-  });
+  const setEnabled =
+    trpc.settings.taxDataSync.setEnabled.useMutation(WAITS_FOR_REFRESH);
+  const checkNow =
+    trpc.settings.taxDataSync.checkNow.useMutation(WAITS_FOR_REFRESH);
   const last = status?.lastCheck;
 
   return (

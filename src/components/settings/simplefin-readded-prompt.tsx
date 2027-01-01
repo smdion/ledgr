@@ -56,18 +56,11 @@ export function ReaddedMergePrompt({
 }) {
   const { id: copyId, accountName } = account;
   const user = useUser();
-  const utils = trpc.useUtils();
   const canMerge = isAdmin(user);
   const { data } = trpc.simplefin.listReaddedAccounts.useQuery(undefined, {
     enabled: canMerge,
   });
-  const merge = trpc.simplefin.mergeReaddedAccount.useMutation({
-    onSuccess: () => {
-      utils.simplefin.invalidate();
-      utils.mortgage.invalidate();
-      utils.assets.invalidate();
-    },
-  });
+  const merge = trpc.simplefin.mergeReaddedAccount.useMutation();
   const candidates = data?.find((c) => c.copyId === copyId)?.candidates ?? [];
   if (!canMerge || candidates.length === 0) return null;
 

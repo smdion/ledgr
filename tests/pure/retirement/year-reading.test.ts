@@ -58,7 +58,6 @@ const retiredRow = (changes: Record<string, unknown> = {}) =>
     totalWithdrawal: 40_000,
     ssIncome: 0,
     rmdAmount: 0,
-    rmdShortfallAmount: 0,
     unmetNeedMaterial: false,
     strategyAction: null,
     ...changes,
@@ -159,7 +158,6 @@ describe("yearReadingsOf", () => {
       year: 2051,
       ssIncome: 20_000,
       rmdAmount: 8_000,
-      rmdShortfallAmount: 2_000,
     });
     const readingOf = readingsOf([first, second]);
     expect(readingOf(first, view()).flows).toMatchObject({
@@ -172,7 +170,6 @@ describe("yearReadingsOf", () => {
       socialSecurityStarts: false,
       rmd: 4_000,
       rmdStarts: true,
-      rmdShortfall: 1_000,
     });
   });
 

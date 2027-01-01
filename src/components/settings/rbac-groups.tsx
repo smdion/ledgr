@@ -3,6 +3,7 @@
 /** Settings → Access Control → Roles: which Authentik group's members are admins, and who else has saved changes. */
 import React, { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
@@ -11,16 +12,14 @@ import { SettingsQueryBoundary, queryPending } from "./settings-query-boundary";
 import { DEFAULT_ADMIN_GROUP } from "@/lib/config/roles";
 
 export function RbacGroupsSettings() {
-  const utils = trpc.useUtils();
   const query = trpc.settings.rbacGroups.get.useQuery();
   const { data } = query;
   // What is typed over the saved name; null while nothing is.
   const [typed, setTyped] = useState<string | null>(null);
   const save = trpc.settings.rbacGroups.save.useMutation({
-    onSuccess: async () => {
-      await utils.settings.rbacGroups.get.invalidate();
-      setTyped(null);
-    },
+    // The typed name goes once the saved one is read, so the old one never flashes.
+    ...WAITS_FOR_REFRESH,
+    onSuccess: () => setTyped(null),
   });
 
   if (queryPending(query) || !data)

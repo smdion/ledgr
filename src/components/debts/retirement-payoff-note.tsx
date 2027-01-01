@@ -15,15 +15,9 @@ export function RetirementPayoffNote({
   loanId: number;
   payoffDate: string;
 }) {
-  const utils = trpc.useUtils();
   const canPick = isAdmin(useUser());
   const { data } = trpc.budget.listMortgageItemChoices.useQuery({ loanId });
-  const setItem = trpc.budget.setMortgageItem.useMutation({
-    onSuccess: () => {
-      void utils.budget.listMortgageItemChoices.invalidate({ loanId });
-      void utils.projection.invalidate();
-    },
-  });
+  const setItem = trpc.budget.setMortgageItem.useMutation();
   if (!data) return null;
   const endsYear = Number(payoffDate.slice(0, 4)) + 1;
   const linked = data.budgets.some((b) => b.linkedItemId !== null);

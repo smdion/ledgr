@@ -3,7 +3,6 @@ import { trpc } from "@/lib/trpc";
 import { FormError } from "@/components/ui/form-error";
 import { FormField, FormSelect } from "@/components/forms";
 import { ProfileCreateRow } from "@/components/profiles/profile-create-row";
-import { useInvalidateRetirement } from "./use-invalidate-retirement";
 
 /** Create-new panel: the new profile's name, and the profile it starts as a full copy of. */
 export function RetirementProfileCreatePanel({
@@ -17,16 +16,12 @@ export function RetirementProfileCreatePanel({
   onCancel: () => void;
   onSaved: (newId: number) => void;
 }) {
-  const invalidate = useInvalidateRetirement();
   const [name, setName] = useState("");
   const [sourceProfileId, setSourceProfileId] = useState(defaultSourceId);
 
   const createMutation =
     trpc.retirement.retirementProfiles.duplicate.useMutation({
-      onSuccess: (created) => {
-        invalidate();
-        onSaved(created.id);
-      },
+      onSuccess: (created) => onSaved(created.id),
     });
 
   return (

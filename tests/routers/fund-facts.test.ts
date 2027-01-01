@@ -295,6 +295,94 @@ describe("fund facts", () => {
     );
   });
 
+  it("names a linked account with a balance and no holdings, and counts it once its funds are in Holding History", async () => {
+    const db = ctx.db;
+    const perf = db
+      .insert(sqliteSchema.performanceAccounts)
+      .values({
+        institution: "Example Bank",
+        accountType: "hsa",
+        displayName: "Example Health Account",
+        ownershipType: "individual",
+        parentCategory: "Retirement",
+      })
+      .returning()
+      .get().id;
+    const feed = db
+      .insert(sqliteSchema.simplefinAccounts)
+      .values({
+        externalAccountId: "sf-silent",
+        orgName: "Example Bank",
+        accountName: "Example HSA",
+        lastBalance: "10000",
+        lastBalanceDate: new Date("2026-10-09T17:00:00Z"),
+        linkedPerformanceAccountId: perf,
+      })
+      .returning()
+      .get().id;
+    try {
+      const before = await ctx.caller.investments.getHoldingsOverview();
+      expect(before.withoutHoldings).toEqual([
+        {
+          simplefinAccountId: feed,
+          label: "Example Health Account",
+          total: 10000,
+        },
+      ]);
+      expect(before.allocation.total).toBeCloseTo(6000);
+
+      // An entry that ended doesn't say what it holds today.
+      const entry = {
+        performanceAccountId: perf,
+        start: "2020-01-01",
+        notes: null,
+        weights: [
+          { securityId: id.stock!, weight: 0.6 },
+          { securityId: id.plan!, weight: 0.4 },
+        ],
+      };
+      const { id: period } = await ctx.caller.investments.saveHoldingPeriod({
+        ...entry,
+        id: null,
+        end: "2020-12-31",
+      });
+      const ended = await ctx.caller.investments.getHoldingsOverview();
+      expect(ended.withoutHoldings).toHaveLength(1);
+
+      await ctx.caller.investments.saveHoldingPeriod({
+        ...entry,
+        id: period,
+        end: null,
+      });
+      const after = await ctx.caller.investments.getHoldingsOverview();
+      expect(after.withoutHoldings).toEqual([]);
+      const account = after.accounts.find((a) => a.simplefinAccountId === feed);
+      expect(account).toMatchObject({ total: 10000, uninvestedCash: null });
+      // 60% of the $10,000 balance, though the fund has a daily price: no share count to price.
+      expect(account!.holdings[0]).toMatchObject({
+        securityId: id.stock,
+        value: 6000,
+        shares: null,
+        valueBasis: "entered",
+        valuedOn: "2026-10-09",
+      });
+      // $6,000 reported and $10,000 entered; US stocks are 80% of the stock fund's $11,000.
+      expect(after.allocation.total).toBeCloseTo(16000);
+      expect(
+        after.allocation.rows.find((r) => r.assetClassId === id.stocks)!.value,
+      ).toBeCloseTo(8800);
+      expect(after.cost.yearlyCost).toBeCloseTo(11);
+      await ctx.caller.investments.deleteHoldingPeriod({ id: period! });
+    } finally {
+      db.delete(sqliteSchema.simplefinAccounts)
+        .where(eq(sqliteSchema.simplefinAccounts.id, feed))
+        .run();
+      db.delete(sqliteSchema.performanceAccounts)
+        .where(eq(sqliteSchema.performanceAccounts.id, perf))
+        .run();
+    }
+  });
+
   it("leaves money linked to an inactive class out of the mix's return, and names it", async () => {
     const setBondsActive = (isActive: boolean) =>
       ctx.db

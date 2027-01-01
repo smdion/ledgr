@@ -3,6 +3,7 @@
 /** Settings → People's Tax return section, for a household of two or more people: who files a
  *  one-person return (Single, HOH, QSS), this year's or the active Retirement Profile's. */
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { FormSelect } from "@/components/forms";
 import { filingRules } from "@/lib/config/filing-status";
@@ -22,12 +23,8 @@ type Person = {
 
 export function PeopleReturnSetup({ people }: { people: readonly Person[] }) {
   const user = useUser();
-  const utils = trpc.useUtils();
   const query = trpc.people.getReturnSetup.useQuery();
-  // Who files feeds this year's taxes and the projection.
-  const filerMut = trpc.people.setReturnFiler.useMutation({
-    onSuccess: () => utils.invalidate(),
-  });
+  const filerMut = trpc.people.setReturnFiler.useMutation(WAITS_FOR_REFRESH);
   const { data } = query;
   if (queryPending(query) || !data)
     return <SettingsQueryBoundary query={query} />;

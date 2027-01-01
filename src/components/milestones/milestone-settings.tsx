@@ -33,12 +33,7 @@ import type {
 import { toast } from "@/lib/hooks/use-toast";
 
 function useSaveMilestoneSetting() {
-  const utils = trpc.useUtils();
   return trpc.settings.appSettings.upsert.useMutation({
-    onSuccess: () => {
-      void utils.milestones.computeInputs.invalidate();
-      void utils.settings.appSettings.list.invalidate();
-    },
     onError: (e) => toast.error(e.message),
   });
 }

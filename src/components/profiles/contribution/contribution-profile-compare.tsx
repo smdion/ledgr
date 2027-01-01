@@ -17,13 +17,9 @@ import {
 export function ContributionProfileCompare() {
   const { data, isLoading } =
     trpc.contributionProfile.getComparisonData.useQuery();
-  const utils = trpc.useUtils();
   // Restoring a funding target is account setup: admin only.
   const canRestore = isAdmin(useUser());
-  const setAccountActive = trpc.contribution.accounts.setActive.useMutation({
-    // Most queries count a funding target, so each may be stale.
-    onSuccess: () => void utils.invalidate(),
-  });
+  const setAccountActive = trpc.contribution.accounts.setActive.useMutation();
 
   if (isLoading) {
     return (

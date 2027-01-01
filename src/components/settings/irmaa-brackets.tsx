@@ -2,6 +2,7 @@
 
 /** Settings tab for managing Medicare IRMAA surcharge brackets by tax year and filing status, with inline threshold/surcharge editing. */
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { formatCurrency } from "@/lib/utils/format";
 import {
@@ -22,14 +23,11 @@ type IrmaaEntry = {
 
 export function IrmaaBracketsSettings({ year }: { year: number }) {
   const admin = isAdmin(useUser());
-  const utils = trpc.useUtils();
   const query = trpc.settings.irmaaBrackets.list.useQuery();
-  // The plan reads this table.
-  const refresh = { onSuccess: () => utils.invalidate() };
   const updateMutation =
-    trpc.settings.irmaaBrackets.update.useMutation(refresh);
+    trpc.settings.irmaaBrackets.update.useMutation(WAITS_FOR_REFRESH);
   const resetMutation =
-    trpc.settings.irmaaBrackets.resetToShipped.useMutation(refresh);
+    trpc.settings.irmaaBrackets.resetToShipped.useMutation(WAITS_FOR_REFRESH);
 
   const rows = (query.data ?? []) as BracketRow<IrmaaEntry>[];
 

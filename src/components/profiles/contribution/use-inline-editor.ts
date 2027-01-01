@@ -11,22 +11,12 @@ export function useInlineEditorState(profileId: number) {
   });
   const { data: deductionRows } = trpc.paycheck.deductions.list.useQuery();
   const { drafts, setDraft, clearDraft } = useDraftCommit();
-  const utils = trpc.useUtils();
-  // Most queries read the contributions without naming a profile, so each may be stale.
-  const refreshAll = () => void utils.invalidate();
   const [addingDeduction, setAddingDeduction] = useState(false);
   const createDeduction = trpc.paycheck.deductions.create.useMutation({
-    onSuccess: () => {
-      refreshAll();
-      setAddingDeduction(false);
-    },
+    onSuccess: () => setAddingDeduction(false),
   });
-  const updateDeduction = trpc.paycheck.deductions.update.useMutation({
-    onSuccess: refreshAll,
-  });
-  const setAccountActive = trpc.contribution.accounts.setActive.useMutation({
-    onSuccess: refreshAll,
-  });
+  const updateDeduction = trpc.paycheck.deductions.update.useMutation();
+  const setAccountActive = trpc.contribution.accounts.setActive.useMutation();
   /** The full deduction record: the current row plus the changed fields. */
   const patchDeductionRecord = (
     d: DeductionRow,
@@ -46,10 +36,7 @@ export function useInlineEditorState(profileId: number) {
   // with the server's warning (switchProfileLimitWarning).
   const [limitWarning, setLimitWarning] = useState<string | null>(null);
   const updateMutation = trpc.contributionProfile.update.useMutation({
-    onSuccess: (row) => {
-      setLimitWarning(row.limitWarning);
-      refreshAll();
-    },
+    onSuccess: (row) => setLimitWarning(row.limitWarning),
   });
 
   // Each patch goes through the server-side procedures, which merge one
@@ -63,16 +50,12 @@ export function useInlineEditorState(profileId: number) {
       onSuccess: (row) => {
         setPatchError(null);
         setLimitWarning(row.limitWarning);
-        refreshAll();
       },
       onError: setPatchError,
     });
   const setDeductionFields =
     trpc.contributionProfile.setDeductionActiveFields.useMutation({
-      onSuccess: () => {
-        setPatchError(null);
-        refreshAll();
-      },
+      onSuccess: () => setPatchError(null),
       onError: setPatchError,
     });
 

@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
+import { JOIN_REFRESH } from "@/lib/refresh-after-save";
 import { toast } from "@/lib/hooks/use-toast";
 import { readBrowserJson, type StoredFits } from "@/lib/hooks/browser-storage";
 import { useBrowserChoice, viewChoiceKey } from "@/lib/hooks/view-choice-store";
@@ -19,7 +20,8 @@ function isSettingValue<T extends string | number | boolean | null>(
 /**
  * A setting in app_settings: the DB value wins once loaded, localStorage seeds
  * it before (a seed `fits` refuses seeds nothing). `writeVia` swaps the admin-only
- * upsert for a narrower mutation; `browserOnly` keeps a change in this browser.
+ * upsert for a narrower mutation; `browserOnly` keeps a change in this browser;
+ * `movesNoFigure` is for a setting no figure reads (refresh-after-save.ts).
  */
 export function usePersistedSetting<T extends string | number | boolean | null>(
   key: string,
@@ -28,6 +30,7 @@ export function usePersistedSetting<T extends string | number | boolean | null>(
     writeVia?: (value: T) => Promise<unknown>;
     fits?: StoredFits<T>;
     browserOnly?: boolean;
+    movesNoFigure?: true;
   },
 ): [T, (value: T) => void, boolean] {
   const utils = trpc.useUtils();
@@ -37,8 +40,21 @@ export function usePersistedSetting<T extends string | number | boolean | null>(
       staleTime: 60_000,
     },
   );
+  // The guard below clears on the saved value, so each write waits for the settings list alone:
+  // a Simulation on screen can take seconds more.
+  const movesNoFigure = options?.movesNoFigure;
+  const settingsRead = useCallback(
+    () =>
+      utils.settings.appSettings.list.invalidate(
+        undefined,
+        undefined,
+        movesNoFigure ? undefined : JOIN_REFRESH,
+      ),
+    [utils, movesNoFigure],
+  );
   const upsert = trpc.settings.appSettings.upsert.useMutation({
-    onSuccess: () => utils.settings.appSettings.list.invalidate(),
+    meta: { movesNoFigure },
+    onSuccess: settingsRead,
   });
   const writeVia = options?.writeVia;
   const fits = options?.fits ?? isSettingValue<T>;
@@ -121,10 +137,8 @@ export function usePersistedSetting<T extends string | number | boolean | null>(
       };
 
       if (writeVia) {
-        // Refresh the settings list before the guard clears, or the hook would
-        // read the stale DB value right after a successful write.
         writeVia(newValue)
-          .then(() => utils.settings.appSettings.list.invalidate())
+          .then(settingsRead)
           .then(settle, (err) => {
             settle();
             revert(err);
@@ -148,7 +162,7 @@ export function usePersistedSetting<T extends string | number | boolean | null>(
         },
       );
     },
-    [key, upsert, writeVia, utils, browserOnly, setBrowserValue],
+    [key, upsert, writeVia, settingsRead, browserOnly, setBrowserValue],
   );
 
   // A browser-only choice, else the DB value once loaded (unless a write is in

@@ -52,26 +52,20 @@ export function enforceYearRmd(
     draw,
     owed,
   );
-  const { rmdAdded, rmdShortfallAmount } = rmdResult;
+  const { rmdAdded } = rmdResult;
   totalTraditionalWithdrawal = rmdResult.totalTraditionalWithdrawal;
   totalWithdrawal = rmdResult.totalWithdrawal;
-  if (ownerRmd && rmdByPerson) {
-    for (const p of rmdByPerson) {
-      const shortfall = ownerRmd.shortfallByPerson.get(p.personId);
-      if (shortfall) p.shortfall = shortfall;
-    }
-    if (
-      !state.rmdNoOwnerWarned &&
-      rmdByPerson.some((p) => p.personId === ctx.primaryPersonId) &&
-      ctx.indAccounts
-        .filter(isHeldPart)
-        .some((ia) => ia.ownerPersonId == null && isPreTaxType(ia.taxType))
-    ) {
-      state.rmdNoOwnerWarned = true;
-      routeWarnings.push({ kind: "rmd-owner-missing" });
-    }
+  if (
+    ownerRmd &&
+    !state.rmdNoOwnerWarned &&
+    rmdByPerson?.some((p) => p.personId === ctx.primaryPersonId) &&
+    ctx.indAccounts
+      .filter(isHeldPart)
+      .some((ia) => ia.ownerPersonId == null && isPreTaxType(ia.taxType))
+  ) {
+    state.rmdNoOwnerWarned = true;
+    routeWarnings.push({ kind: "rmd-owner-missing" });
   }
-  // The row's rmdAmount is the full requirement, any shortfall included.
   const rmdAmount = ownerRmd
     ? (perPersonRmdTotal ?? 0)
     : "rmdAmount" in rmdResult
@@ -86,7 +80,6 @@ export function enforceYearRmd(
     ownerRmd,
     rmdAdded,
     rmdOverrodeRouting: rmdAdded > 0,
-    rmdShortfallAmount,
     rmdAmount,
   };
 }

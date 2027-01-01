@@ -5,19 +5,17 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { Button } from "@/components/ui/button";
 
 export default function DemoPage() {
   const router = useRouter();
-  const utils = trpc.useUtils();
   const { data } = trpc.demo.listProfiles.useQuery();
   const profiles = data?.profiles;
   const activateMut = trpc.demo.activateProfile.useMutation({
-    onSuccess: async () => {
-      // Cookie is set server-side (HttpOnly) by the mutation — just invalidate and redirect
-      await utils.invalidate();
-      router.push("/");
-    },
+    // The mutation sets the cookie server-side (HttpOnly); the page opens on the new data.
+    ...WAITS_FOR_REFRESH,
+    onSuccess: () => router.push("/"),
   });
   const [activating, setActivating] = useState<string | null>(null);
 

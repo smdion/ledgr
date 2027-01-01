@@ -19,10 +19,12 @@
  * Query data is returned by reference, so a hook's effect that depends on it
  * doesn't loop. A query registered as a function is called with the input
  * and its answer is cached per input. `useUtils()` is one stable object, as
- * in the app.
+ * in the app. A mutation that succeeds refreshes by the app's own rule
+ * (refresh-after-save.ts), recorded as the `utils` path `invalidate`.
  */
 import { vi, type Mock } from "vitest";
-import { skipToken } from "@tanstack/react-query";
+import { skipToken, type MutationMeta } from "@tanstack/react-query";
+import { refreshAfterSave } from "@/lib/refresh-after-save";
 import type { RouterOutputs } from "@/lib/trpc";
 import type { AppRouter } from "@/server/routers";
 
@@ -93,6 +95,7 @@ export interface MutationState {
 // ── State ────────────────────────────────────────────────────────────────
 
 type MutationOptions = {
+  meta?: MutationMeta;
   onSuccess?: (data: unknown, vars: unknown) => unknown;
   onError?: (error: unknown, vars: unknown) => unknown;
   onSettled?: (...args: unknown[]) => unknown;
@@ -261,11 +264,20 @@ function resultFor(path: string, vars: unknown): unknown {
     : answer;
 }
 
+/** The app's query client, as far as the refresh after a save uses it. */
+const appClient = {
+  invalidateQueries: () => {
+    mockFor(utilsMocks, "invalidate")();
+    return Promise.resolve();
+  },
+};
+
 /** Runs a call's callbacks; resolves to its result or rejects. */
 function finish(path: string, call: Call, error?: unknown): Promise<unknown> {
   const { vars } = call;
   const failed = error !== undefined;
   const result = failed ? undefined : resultFor(path, vars);
+  if (!failed) void refreshAfterSave(appClient, call.opts.meta);
   for (const o of [call.opts, call.callOpts]) {
     if (!o) continue;
     if (failed) o.onError?.(error, vars);

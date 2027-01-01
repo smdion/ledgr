@@ -14,6 +14,7 @@ import { FieldRow } from "@/components/ui/field-row";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { focusHref } from "@/lib/config/focus-topics";
+import { NO_PAY_FOR_EXTRA_CHECKS } from "@/lib/config/pay-refusals";
 import type { YearlyGrowth } from "./extra-paycheck-growth";
 import { GrowthSettings } from "./extra-paycheck-growth-settings";
 import {
@@ -46,15 +47,6 @@ import type {
   ExtraPaycheckOverride,
   ExtraPaycheckRoutingData,
 } from "@/lib/db/schema-pg";
-
-/** Routing lives on the Salary Profile entry: a routing write refreshes `savings.*`, `salaryProfile.*` and `paycheck.*`. */
-function invalidateExtraPaycheckConsumers(
-  utils: ReturnType<typeof trpc.useUtils>,
-) {
-  utils.savings.invalidate();
-  utils.salaryProfile.invalidate();
-  utils.paycheck.invalidate();
-}
 
 type Goal = { id: number; name: string };
 
@@ -100,30 +92,21 @@ function ExtraPaycheckJobPanel({
   monthDates: Date[];
   onSaved: () => void;
 }) {
-  const utils = trpc.useUtils();
   const saveMutation = trpc.savings.extraPaycheckRouting.save.useMutation({
-    onSuccess: () => {
-      invalidateExtraPaycheckConsumers(utils);
-      onSaved();
-    },
+    onSuccess: onSaved,
   });
   const saveGrowthMutation =
-    trpc.savings.extraPaycheckRouting.saveGrowth.useMutation({
-      onSuccess: () => invalidateExtraPaycheckConsumers(utils),
-    });
+    trpc.savings.extraPaycheckRouting.saveGrowth.useMutation();
   const saveOverrideMutation =
     trpc.savings.extraPaycheckRouting.saveOverride.useMutation({
       onSuccess: () => {
-        invalidateExtraPaycheckConsumers(utils);
         setOverrideMonth(null);
         setOverrideForm(null);
         setIsNewOverride(false);
       },
     });
   const setEnabledMutation =
-    trpc.savings.extraPaycheckRouting.setEnabled.useMutation({
-      onSuccess: () => invalidateExtraPaycheckConsumers(utils),
-    });
+    trpc.savings.extraPaycheckRouting.setEnabled.useMutation();
 
   const routing = job.extraPaycheckRouting;
   const rules: ExtraPaycheckRule[] = routing?.rules ?? [];
@@ -313,6 +296,9 @@ function ExtraPaycheckJobPanel({
     Math.abs(splitTotal - 100) < 0.01 &&
     hasLivePay;
 
+  if (job.payPeriod === null) {
+    return <p className="text-muted py-2 text-xs">{NO_PAY_FOR_EXTRA_CHECKS}</p>;
+  }
   if (job.payPeriod !== "biweekly") {
     return (
       <div className="text-muted py-2 text-xs">
@@ -569,11 +555,8 @@ export function ExtraPaycheckDestinationToggle({
   disabled?: boolean;
 }) {
   const canEdit = isAdmin(useUser());
-  const utils = trpc.useUtils();
   const setEnabledMutation =
-    trpc.savings.extraPaycheckRouting.setEnabled.useMutation({
-      onSuccess: () => invalidateExtraPaycheckConsumers(utils),
-    });
+    trpc.savings.extraPaycheckRouting.setEnabled.useMutation();
 
   const rules = routing?.rules ?? [];
   const budgetMode = isExtraPaycheckBudgetMode(routing);

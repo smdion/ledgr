@@ -11,11 +11,11 @@ import { render, screen, fireEvent } from "@testing-library/react";
 
 const { store } = vi.hoisted(() => ({ store: new Map<string, unknown>() }));
 
-// Stateful in-memory usePersistedSetting (via real useState) so nav
+// Stateful in-memory useViewChoice (via real useState) so nav
 // clicks actually trigger a re-render — a mock that just wrote to a plain
 // Map without useState would silently no-op every click.
-vi.mock("@/lib/hooks/use-persisted-setting", () => ({
-  usePersistedSetting: <T,>(key: string, initial: T) => {
+vi.mock("@/lib/hooks/use-view-choice", () => ({
+  useViewChoice: <T,>(key: string, initial: T) => {
     const [value, setValue] = React.useState<T>(
       (store.has(key) ? store.get(key) : initial) as T,
     );

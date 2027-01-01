@@ -47,7 +47,6 @@ import { WhatIfMakeRealPanel } from "./what-if-make-real-panel";
 
 export function WhatIfTab() {
   const canSave = isAdmin(useUser());
-  const utils = trpc.useUtils();
 
   // ── Profile lists + defaults (the active profiles) ──
   const { data: budgetProfiles } = useBudgetProfilesList();
@@ -279,7 +278,6 @@ export function WhatIfTab() {
   const [planName, setPlanName] = useState("");
   const duplicateProfile = trpc.budget.duplicateProfile.useMutation({
     onSuccess: (created) => {
-      void utils.invalidate();
       setDuplicateName("");
       toast.success(`Created budget profile "${created.name}"`);
     },
@@ -287,7 +285,6 @@ export function WhatIfTab() {
   });
   const createPlan = trpc.settings.scenarios.create.useMutation({
     onSuccess: (created) => {
-      utils.settings.scenarios.list.invalidate();
       setPlanName("");
       toast.success(`Created Plan "${created.name}"`);
     },

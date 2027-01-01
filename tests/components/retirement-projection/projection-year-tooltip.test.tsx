@@ -63,7 +63,6 @@ describe("ProjectionYearTooltip withdrawal line", () => {
             socialSecurityStarts: false,
             rmd: 0,
             rmdStarts: false,
-            rmdShortfall: 0,
             unmetNeed: null,
             strategyAction: null,
           },
@@ -89,7 +88,6 @@ describe("ProjectionYearTooltip withdrawal line", () => {
             socialSecurityStarts: false,
             rmd: 0,
             rmdStarts: false,
-            rmdShortfall: 0,
             unmetNeed: {
               amount: 12_000,
               basis: "before_tax",

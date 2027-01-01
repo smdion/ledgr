@@ -406,3 +406,61 @@ export function periodOn(
       .sort((a, b) => rank[a.basis] - rank[b.basis])[0] ?? null
   );
 }
+
+/** A linked feed's account, with the latest balance it sent. */
+type BalanceFeed = {
+  id: number;
+  performanceAccountId: number | null;
+  subKey: string | null;
+  label: string;
+  balance: number | null;
+  balanceDay: string | null;
+};
+
+/**
+ * The funds of linked feeds that send a balance and no holdings: each feed's latest balance,
+ * split by the period that applies to its account or part on the day. A feed with no period is
+ * in `withoutHoldings`, largest first: its money is known, its mix isn't.
+ */
+export function fundsFromPeriods(
+  feeds: Iterable<BalanceFeed>,
+  /** The feeds that send their own holdings. */
+  reporting: ReadonlySet<number>,
+  periods: readonly HoldingPeriod[],
+  day: string,
+) {
+  const funds: {
+    simplefinAccountId: number;
+    securityId: number;
+    asOf: string;
+    value: number;
+  }[] = [];
+  const withoutHoldings: {
+    simplefinAccountId: number;
+    label: string;
+    total: number;
+  }[] = [];
+  for (const feed of feeds) {
+    const { id, performanceAccountId, subKey, balance, balanceDay } = feed;
+    if (reporting.has(id) || performanceAccountId === null) continue;
+    if (balance === null || balance <= 0 || balanceDay === null) continue;
+    const period = periodOn(periods, performanceAccountId, subKey, day);
+    if (!period) {
+      withoutHoldings.push({
+        simplefinAccountId: id,
+        label: feed.label,
+        total: balance,
+      });
+      continue;
+    }
+    for (const [securityId, weight] of Object.entries(period.weights))
+      funds.push({
+        simplefinAccountId: id,
+        securityId: Number(securityId),
+        asOf: balanceDay,
+        value: balance * weight,
+      });
+  }
+  withoutHoldings.sort((a, b) => b.total - a.total);
+  return { funds, withoutHoldings };
+}

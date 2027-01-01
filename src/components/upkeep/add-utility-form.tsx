@@ -27,7 +27,6 @@ export function AddUtilityForm({
   existingKinds: readonly string[];
 }) {
   const admin = isAdmin(useUser());
-  const utils = trpc.useUtils();
   const available = UTILITY_KIND_VALUES.filter(
     (k) => !existingKinds.includes(k),
   );
@@ -37,7 +36,6 @@ export function AddUtilityForm({
   const [unit, setUnit] = useState<UtilityUnit | "">("");
   const add = trpc.utilities.upsertService.useMutation({
     onSuccess: () => {
-      utils.utilities.invalidate();
       setOpen(false);
       setKind("");
       setProvider("");

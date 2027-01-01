@@ -4,10 +4,9 @@
 import { useState } from "react";
 import { TriangleAlert } from "lucide-react";
 import { trpc } from "@/lib/trpc";
-import {
-  usePersistedToggle,
-  usePersistedSetting,
-} from "@/lib/hooks/use-persisted-setting";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
+import { usePersistedToggle } from "@/lib/hooks/use-persisted-setting";
+import { useViewChoice } from "@/lib/hooks/use-view-choice";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import {
   SK_DIAG_MODE,
@@ -39,7 +38,7 @@ const DEBUG_SECTIONS = [
 type DebugSectionKey = (typeof DEBUG_SECTIONS)[number]["key"];
 
 export function DebugSettings() {
-  const [section, setSection] = usePersistedSetting<DebugSectionKey>(
+  const [section, setSection] = useViewChoice<DebugSectionKey>(
     SK_SETTINGS_DEBUG_SECTION,
     "diagnostics",
   );
@@ -116,11 +115,9 @@ function DiagnosticsSection() {
 
 function DataFreshnessSection() {
   const admin = isAdmin(useUser());
-  const utils = trpc.useUtils();
   const { data } = trpc.settings.getDataFreshness.useQuery();
-  const updateMut = trpc.settings.updateDataFreshness.useMutation({
-    onSuccess: () => utils.settings.getDataFreshness.invalidate(),
-  });
+  const updateMut =
+    trpc.settings.updateDataFreshness.useMutation(WAITS_FOR_REFRESH);
 
   const [balanceDate, setBalanceDate] = useState("");
   const [performanceDate, setPerformanceDate] = useState("");
@@ -207,12 +204,10 @@ function DataFreshnessSection() {
 
 function DangerZoneSection() {
   const admin = isAdmin(useUser());
-  const utils = trpc.useUtils();
   const [showReset, setShowReset] = useState(false);
   const [resetText, setResetText] = useState("");
   const resetMut = trpc.version.resetAllData.useMutation({
     onSuccess: () => {
-      utils.invalidate();
       setShowReset(false);
       setResetText("");
     },

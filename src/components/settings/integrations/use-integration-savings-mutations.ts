@@ -5,29 +5,15 @@
  * category). A separate hook so a pending flip doesn't re-render other sections.
  */
 import { trpc } from "@/lib/trpc";
-import { useInvalidatePreview } from "./use-invalidate-preview";
 
 export function useIntegrationSavingsMutations() {
-  const invalidate = useInvalidatePreview();
-
-  const linkSavings = trpc.savings.linkGoalToApi.useMutation({
-    onSuccess: invalidate,
-  });
-  const unlinkSavings = trpc.savings.unlinkGoalFromApi.useMutation({
-    onSuccess: invalidate,
-  });
-  const renameSavingsToApi = trpc.sync.renameSavingsGoalToApi.useMutation({
-    onSuccess: invalidate,
-  });
-  const renameSavingsApiName = trpc.sync.renameSavingsGoalApiName.useMutation({
-    onSuccess: invalidate,
-  });
-  const linkReimbursement = trpc.savings.linkReimbursementCategory.useMutation({
-    onSuccess: invalidate,
-  });
-  const createGoal = trpc.savings.savingsGoals.create.useMutation({
-    onSuccess: invalidate,
-  });
+  const linkSavings = trpc.savings.linkGoalToApi.useMutation();
+  const unlinkSavings = trpc.savings.unlinkGoalFromApi.useMutation();
+  const renameSavingsToApi = trpc.sync.renameSavingsGoalToApi.useMutation();
+  const renameSavingsApiName = trpc.sync.renameSavingsGoalApiName.useMutation();
+  const linkReimbursement =
+    trpc.savings.linkReimbursementCategory.useMutation();
+  const createGoal = trpc.savings.savingsGoals.create.useMutation();
 
   return {
     linkSavings,

@@ -19,15 +19,12 @@ import { trpc } from "@/lib/trpc";
 import { formatCurrency } from "@/lib/utils/format";
 
 /** The card's form and saves. The page calls it, so they outlast a reload of its data. */
-export function useHomeEdits(invalidateAll: () => void) {
+export function useHomeEdits() {
   // Null: the form is closed.
   const [form, setForm] = useState<HomeForm | null>(null);
   // The saves are admin-only.
   const canEdit = isAdmin(useUser());
-  const onSuccess = () => {
-    invalidateAll();
-    setForm(null);
-  };
+  const onSuccess = () => setForm(null);
   const save = trpc.assets.saveHome.useMutation({ onSuccess });
   const remove = trpc.assets.removeHome.useMutation({ onSuccess });
   return { form, setForm, canEdit, save, remove };

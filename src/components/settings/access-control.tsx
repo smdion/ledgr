@@ -4,7 +4,7 @@
  * "Access Control" settings shell: a sub-nav over Auth (Authentik OIDC setup) and Roles (which
  * Authentik group is the admins'), the two steps of one setup flow. Navigation only.
  */
-import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
+import { useViewChoice } from "@/lib/hooks/use-view-choice";
 import { SK_SETTINGS_ACCESS_CONTROL_SECTION } from "@/lib/constants/settings-keys";
 import { AuthSettings } from "@/components/settings/auth-settings";
 import { RbacGroupsSettings } from "@/components/settings/rbac-groups";
@@ -23,7 +23,7 @@ type SectionKey = (typeof SECTIONS)[number]["key"];
 export const OLD_ACCESS_TAB_KEYS: readonly string[] = ["auth", "rbac"];
 
 export function AccessControlSettings() {
-  const [section, setSection] = usePersistedSetting<SectionKey>(
+  const [section, setSection] = useViewChoice<SectionKey>(
     SK_SETTINGS_ACCESS_CONTROL_SECTION,
     "auth",
   );

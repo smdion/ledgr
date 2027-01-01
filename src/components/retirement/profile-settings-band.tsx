@@ -5,6 +5,7 @@
 
 import type { ReactNode } from "react";
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import {
   ProfileLockToggle,
   EDIT_LOCK_KEYS,
@@ -99,20 +100,17 @@ export function ProfileSettingsBand({
   admin,
   children,
 }: Props) {
-  const utils = trpc.useUtils();
-  // Ages and rates reach most pages (Benchmarks, Milestones), so each query may be stale.
-  const refreshAll = { onSuccess: () => utils.invalidate() };
   const [locked, toggleLock] = useEditLock(EDIT_LOCK_KEYS.profileEditLocked);
   const editable = admin && !locked;
 
   const upsertSettingsRaw =
-    trpc.retirement.retirementSettings.upsert.useMutation(refreshAll);
+    trpc.retirement.retirementSettings.upsert.useMutation(WAITS_FOR_REFRESH);
   // tRPC infers the strategy enum union and omits null from optional strategy fields;
   // buildSettingsPatch mirrors the raw DB shape (string / string|null), as in retirement-profile-tab.tsx.
   const upsertSettings = upsertSettingsRaw as unknown as UpsertSettingsMutation; // eslint-disable-line no-restricted-syntax
   const upsertPerson =
     trpc.retirement.retirementProfilePeople.upsertPerson.useMutation(
-      refreshAll,
+      WAITS_FOR_REFRESH,
     );
 
   if (settings.profileId == null) return null;

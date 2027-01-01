@@ -76,10 +76,6 @@ const SPECS = {
   rmd: fixed(Y.rmd, today),
   rmdNominal: fixed(Y.rmd),
   rmdStarts: fixed(Y.rmdStarts),
-  rmdMet: fixed(Y.rmdMet, today),
-  rmdMetNominal: fixed(Y.rmdMet),
-  rmdShortfall: fixed(Y.rmdShortfall, today),
-  rmdShortfallNominal: fixed(Y.rmdShortfall),
   unmetNeed: fixed(Y.unmetNeed, today),
   unmetNeedNominal: fixed(Y.unmetNeed),
   unmetNeedBeforeTax: fixed(Y.unmetNeedBeforeTax, today),
@@ -186,10 +182,6 @@ function flowsOf(f: F, { today: t, nominal: n }: Views): FigureId[] {
     ...when(w.rmd > 0, () => [
       ...pair("rmd", w.rmd, nw.rmd),
       f.yesNo("rmdStarts", w.rmdStarts),
-    ]),
-    ...when(w.rmdShortfall > 0, () => [
-      ...pair("rmdMet", w.rmd - w.rmdShortfall, nw.rmd - nw.rmdShortfall),
-      ...pair("rmdShortfall", w.rmdShortfall, nw.rmdShortfall),
     ]),
     ...(w.strategyAction === null
       ? []

@@ -31,17 +31,9 @@ const worded = (fund: RawGoal): FundToWord => ({
 export function useEmergencyFundMark(
   funds: readonly RawGoal[],
 ): EmergencyFundMark {
-  const utils = trpc.useUtils();
-  // The emergency fund also feeds the milestones and the recommendations.
-  const onSuccess = () => {
-    void utils.savings.invalidate();
-    void utils.budget.computeActiveSummary.invalidate();
-    void utils.milestones.invalidate();
-    void utils.projection.readings.invalidate();
-  };
   const { savingsGoals } = trpc.savings;
-  const set = savingsGoals.setEmergencyFund.useMutation({ onSuccess });
-  const clear = savingsGoals.clearEmergencyFund.useMutation({ onSuccess });
+  const set = savingsGoals.setEmergencyFund.useMutation();
+  const clear = savingsGoals.clearEmergencyFund.useMutation();
 
   const onSet = async (fund: RawGoal) => {
     const today = funds.find((f) => f.isEmergencyFund);

@@ -2,6 +2,7 @@ import type { DollarBasis } from "@/lib/config/enum-values";
 import React, { useState } from "react";
 import { skipToken } from "@tanstack/react-query";
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { useActiveRetirementProfile } from "@/lib/hooks/use-active-retirement-profile";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
@@ -16,7 +17,6 @@ import { plannedEventFlows } from "./planned-event-flows";
 export function useBrokeragePage() {
   const user = useUser();
   const canEdit = isAdmin(user);
-  const utils = trpc.useUtils();
   // Portfolio-category brokerage accounts only — Retirement-category ones
   // (e.g. an ESPP or a "Retirement Brokerage") are Tax Buckets' scope, this
   // page's scope is specifically the accounts Tax Buckets excludes.
@@ -26,9 +26,8 @@ export function useBrokeragePage() {
     (a) =>
       tracksCostBasis(a.accountType) && isPortfolioParent(a.parentCategory),
   );
-  const updateCostBasis = trpc.performance.updateCostBasis.useMutation({
-    onSuccess: () => utils.invalidate(),
-  });
+  const updateCostBasis =
+    trpc.performance.updateCostBasis.useMutation(WAITS_FOR_REFRESH);
   // Independent Salary Profile axis (the active profile).
   const { queryInput: salaryProfileInput } = useEffectiveSalaryProfileId();
   const [activeProfileId] = useActiveContributionProfile();
@@ -91,9 +90,8 @@ export function useBrokeragePage() {
   const { data: brokerageData } = trpc.brokerage.computeSummary.useQuery();
   const { data: contributionProfiles } =
     trpc.contributionProfile.list.useQuery();
-  const saveRamp = trpc.brokerage.setContributionIncrease.useMutation({
-    onSuccess: () => utils.invalidate(),
-  });
+  const saveRamp =
+    trpc.brokerage.setContributionIncrease.useMutation(WAITS_FOR_REFRESH);
   const [isGoalsOpen, setIsGoalsOpen] = useState(false);
   const [dollarMode, setDollarMode] = useState<DollarBasis>("real");
 

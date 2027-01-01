@@ -1,6 +1,10 @@
 /**
  * RMD enforcement for every routing mode, spread over Traditional accounts: on an empty draw, the
  * RMD routing draws first (`yearRmdFloor`); on the routed draw, only an RMD past the year's target.
+ * It is always paid in full: at most half (the tables' smallest divisor is 2.0) of the prior
+ * year-end balance of the same Traditional money, which nothing draws on before it. Only a
+ * brokerage can be Portfolio money (`parentCategoryFor`), so that exclusion never narrows it.
+ * The one exception is rounding: a plan left with under $1 is emptied (`cleanupDust`).
  */
 import type { DecumulationSlot } from "./types/routing";
 import type { AccountCategory } from "../../config/account-types";
@@ -47,9 +51,6 @@ interface RmdEnforcementResult {
   rmdAdded: number;
   totalTraditionalWithdrawal: number;
   totalWithdrawal: number;
-  /** Part of `rmdAmount` that couldn't be distributed (real IRS exposure). $0 while the RMD is a
-   *  share of the same Traditional balance it is paid from. */
-  rmdShortfallAmount: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -82,7 +83,6 @@ export function enforceRmd(input: RmdEnforcementInput): RmdEnforcementResult {
 
   let rmdAmount = 0;
   let distributed = 0;
-  let rmdShortfallAmount = 0;
 
   if (
     (input.overrideRmdRequired != null && input.overrideRmdRequired > 0) ||
@@ -194,12 +194,6 @@ export function enforceRmd(input: RmdEnforcementInput): RmdEnforcementResult {
           totalTraditionalWithdrawal + distributed,
         );
         totalWithdrawal = roundToCents(totalWithdrawal + distributed);
-        if (distributed < rmdShortfall - 0.01) {
-          // What actually met the RMD: Traditional money only, not the HSA
-          // draw counted in totalTraditionalWithdrawal.
-          const met = roundToCents(routedTraditional + distributed);
-          rmdShortfallAmount = roundToCents(toDraw - met);
-        }
       }
     }
   }
@@ -209,7 +203,6 @@ export function enforceRmd(input: RmdEnforcementInput): RmdEnforcementResult {
     rmdAdded: roundToCents(distributed),
     totalTraditionalWithdrawal,
     totalWithdrawal,
-    rmdShortfallAmount,
   };
 }
 
@@ -246,14 +239,11 @@ interface OwnerRmdResult extends Omit<RmdEnforcementResult, "rmdAmount"> {
   /** Account key → the Traditional draw that account must make for its
    *  owner's RMD (`distributeWithdrawals` applies these first). */
   pins: Map<string, number>;
-  /** Each owner's part of the RMD their accounts couldn't pay. */
-  shortfallByPerson: Map<number, number>;
 }
 
 /**
- * Each person's RMD comes from their own Retirement-parented Traditional accounts, by balance:
- * ownerDraw + shortfall = rmd. Slots are reshaped to max(routed, Σ pins); what an
- * owner can't cover stays their shortfall, never a spouse's. Mutates `slots`.
+ * Each person's RMD comes from their own Retirement-parented Traditional accounts, by balance,
+ * never a spouse's. Slots are reshaped to max(routed, Σ pins). Mutates `slots`.
  */
 export function enforceOwnerRmds(input: OwnerRmdInput): OwnerRmdResult {
   const { owners, slots, accountBalance, indAccounts, indKey, indBalance } =
@@ -273,7 +263,6 @@ export function enforceOwnerRmds(input: OwnerRmdInput): OwnerRmdResult {
   );
   const pins = new Map<string, number>();
   const pinByCat = new Map<AccountCategory, number>();
-  const shortfallByPerson = new Map<number, number>();
 
   for (const { personId, required } of owners) {
     if (required <= 0) continue;
@@ -322,7 +311,6 @@ export function enforceOwnerRmds(input: OwnerRmdInput): OwnerRmdResult {
       remaining = roundToCents(remaining - passed);
       if (passed <= 0) break;
     }
-    if (remaining > 0.01) shortfallByPerson.set(personId, remaining);
   }
 
   // Reshape: each slot's Traditional = its pins + a share of the rest. Only the Traditional-
@@ -377,7 +365,6 @@ export function enforceOwnerRmds(input: OwnerRmdInput): OwnerRmdResult {
   }
 
   const deficit = Math.max(0, roundToCents(pinned - routed));
-  const shortfalls = [...shortfallByPerson.values()];
   return {
     pins,
     rmdAdded: deficit,
@@ -385,7 +372,5 @@ export function enforceOwnerRmds(input: OwnerRmdInput): OwnerRmdResult {
       input.totalTraditionalWithdrawal + deficit,
     ),
     totalWithdrawal: roundToCents(input.totalWithdrawal + deficit),
-    rmdShortfallAmount: roundToCents(shortfalls.reduce((a, b) => a + b, 0)),
-    shortfallByPerson,
   };
 }

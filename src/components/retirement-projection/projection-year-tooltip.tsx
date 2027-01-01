@@ -101,8 +101,6 @@ function FlowLines(props: {
   routingNote: string | null;
 }) {
   const { flows: f, reinvested, routingNote } = props;
-  const rmdShort = f.rmdShortfall > 0;
-  const rmdCls = rmdShort ? "text-red-400" : `${tipColorClass.amber}/70`;
   const caption = "text-caption";
   const amounts = [f.withdrawal, f.socialSecurity, f.rmd];
   if (!f.unmetNeed && !reinvested.length && amounts.every((a) => a <= 0))
@@ -152,7 +150,9 @@ function FlowLines(props: {
       )}
       {f.rmd > 0 && (
         <div
-          className={f.rmdStarts && !rmdShort ? tipColorClass.amber : rmdCls}
+          className={
+            f.rmdStarts ? tipColorClass.amber : `${tipColorClass.amber}/70`
+          }
         >
           <Row
             className={f.rmdStarts ? "font-medium" : caption}
@@ -161,17 +161,9 @@ function FlowLines(props: {
             }
             value={formatCurrency(f.rmd)}
           />
-          {!rmdShort && (
-            <div className="text-micro opacity-80">
-              Met in full by your withdrawals.
-            </div>
-          )}
-        </div>
-      )}
-      {rmdShort && (
-        <div className={`${caption} text-red-400/70`}>
-          Only {formatCurrency(f.rmd - f.rmdShortfall)} of{" "}
-          {formatCurrency(f.rmd)} required met · 25% excise tax risk
+          <div className="text-micro opacity-80">
+            Met in full by your withdrawals.
+          </div>
         </div>
       )}
       <ReinvestedLines items={reinvested} />

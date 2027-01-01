@@ -7,6 +7,7 @@
  */
 import { useState } from "react";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -81,7 +82,6 @@ function FeedPlanNotes({
 
 export function UtilityFeedCard() {
   const admin = isAdmin(useUser());
-  const utils = trpc.useUtils();
   const { data: services } = trpc.utilities.listServices.useQuery();
   const { data: cats } = trpc.utilities.listBudgetApiCategories.useQuery();
   const [reviewing, setReviewing] = useState(false);
@@ -89,14 +89,9 @@ export function UtilityFeedCard() {
     trpc.utilities.computeBudgetApiFeedPreview.useQuery(undefined, {
       enabled: reviewing,
     });
-  const update = trpc.utilities.updateService.useMutation({
-    onSuccess: () => utils.utilities.invalidate(),
-  });
+  const update = trpc.utilities.updateService.useMutation(WAITS_FOR_REFRESH);
   const apply = trpc.utilities.applyBudgetApiFeed.useMutation({
-    onSuccess: () => {
-      utils.utilities.invalidate();
-      setReviewing(false);
-    },
+    onSuccess: () => setReviewing(false),
   });
 
   if (!admin || !cats || cats.service === "none") return null;

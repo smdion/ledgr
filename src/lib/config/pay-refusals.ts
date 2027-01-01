@@ -18,6 +18,10 @@ export const noPayRecordedNote = (employer: string, profile: string) =>
 /** A page that counts pay while someone holds a job and no Salary Profile is active. */
 export const NO_SALARY_PROFILE_NOTE = `No Salary Profile is active, so pay counts as $0 here. Make one active on ${SALARY_PROFILE_PLACE}.`;
 
+/** Where extra paychecks go, for a job the active Salary Profile has no entry for, or with none
+ *  active: how often it pays isn't known. */
+export const NO_PAY_FOR_EXTRA_CHECKS = `No active Salary Profile has this job's pay, so Ledgr can't tell which months have an extra paycheck. Set it on ${SALARY_PROFILE_PLACE}.`;
+
 /** A bonus typed for a past year on the Historical page while the person has no salary for it. */
 export const bonusNeedsYearSalaryRefusal = (person: string, year: number) =>
   `${person} has no salary recorded for ${year}. Enter the salary first ($0 if there was none), then the bonus.`;

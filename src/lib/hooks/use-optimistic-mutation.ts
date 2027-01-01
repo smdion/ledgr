@@ -19,10 +19,11 @@ interface OptimisticMutationOptions<TInput, TPrevious> {
    */
   rollback: (previousData: TPrevious) => void;
   /**
-   * Called when each mutation settles (success or error), after any
-   * rollback. Typical use: invalidate queries to reconcile with the server.
+   * Called when a mutation is refused, after any rollback. Typical use:
+   * refresh the queries, as a successful one does by itself
+   * (refresh-after-save.ts).
    */
-  onSettled?: () => void;
+  onRefused?: () => void;
   /**
    * Optional Undo toast after a successful mutation; undoFn receives the
    * original input and should issue the inverse mutation.
@@ -74,7 +75,6 @@ export function useOptimisticMutation<TInput, TOutput, TPrevious>(
               const u = options.undo;
               toast.undo(u.label, () => u.undoFn(input), u.windowMs ?? 5000);
             }
-            options.onSettled?.();
           },
           () => {
             // The value before this edit: an earlier refusal may have handed it down.
@@ -90,7 +90,7 @@ export function useOptimisticMutation<TInput, TOutput, TPrevious>(
             )
               options.rollback(snapshot.previous);
             // The failure toast is the app-wide MutationCache.onError's job.
-            options.onSettled?.();
+            options.onRefused?.();
           },
         );
       };

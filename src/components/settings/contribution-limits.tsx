@@ -8,6 +8,7 @@ import { TextAction } from "@/components/ui/text-action";
 import { gainLossTextColor } from "@/lib/utils/colors";
 import { AddYearPanel } from "./tax-year-actions";
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { SettingsQueryBoundary, queryPending } from "./settings-query-boundary";
@@ -35,16 +36,15 @@ const display = (value: number, format: LimitFormat) =>
 export function ContributionLimitsSettings({ year }: { year: number }) {
   const user = useUser();
   const admin = isAdmin(user);
-  const utils = trpc.useUtils();
   const query = trpc.settings.contributionLimits.list.useQuery();
-  // Pay and the plan read these figures.
-  const refresh = { onSuccess: () => utils.invalidate() };
   const updateMut =
-    trpc.settings.contributionLimits.update.useMutation(refresh);
+    trpc.settings.contributionLimits.update.useMutation(WAITS_FOR_REFRESH);
   const deleteMut =
-    trpc.settings.contributionLimits.delete.useMutation(refresh);
+    trpc.settings.contributionLimits.delete.useMutation(WAITS_FOR_REFRESH);
   const resetMut =
-    trpc.settings.contributionLimits.resetToShipped.useMutation(refresh);
+    trpc.settings.contributionLimits.resetToShipped.useMutation(
+      WAITS_FOR_REFRESH,
+    );
 
   if (queryPending(query)) return <SettingsQueryBoundary query={query} />;
 

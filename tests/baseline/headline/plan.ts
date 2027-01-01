@@ -100,7 +100,6 @@ export function projectionFigures(result: Projection | null | undefined) {
           (person) => person.personName,
           (person) => person.amount,
         ),
-      "Required withdrawal not taken": (y) => retired(y)?.rmdShortfallAmount,
       "Required withdrawal past the need": (y) => retired(y)?.rmdExcessAmount,
       "Reinvested from required withdrawals": (y) => retired(y)?.reinvested.rmd,
       "Reinvested from Social Security": (y) =>

@@ -45,8 +45,7 @@ export function decumulationYearRow(
     flow.route;
   const { totalWithdrawal, totalRothWithdrawal, totalTraditionalWithdrawal } =
     flow.rmd;
-  const { rmdDivisor, rmdOverrodeRouting } = flow.rmd;
-  const { rmdShortfallAmount, rmdAmount } = flow.rmd;
+  const { rmdDivisor, rmdOverrodeRouting, rmdAmount } = flow.rmd;
   const { penaltyCost, ssTaxCost, grossUpFactor } = flow.parts;
   const { rothConversionAmount, rothConversionTaxCost } = flow.conversion;
   const { taxableSSWithConversion } = flow.conversion;
@@ -119,7 +118,6 @@ export function decumulationYearRow(
     rmdDivisor,
     priorYearEndTradBalance: thisYear.priorYearEndTradBalance,
     rmdOverrodeRouting,
-    rmdShortfallAmount,
     ...parts.settle,
     taxableSS: taxableSSWithConversion,
     ltcgRate: postConversionLtcgRate,

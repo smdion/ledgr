@@ -174,7 +174,6 @@ describe("projection router — computeTaxProjection", () => {
       for (const r of res.rows) {
         expect(r).toMatchObject({
           irmaaSurcharge: 0,
-          rmdShortfall: 0,
           unmetNeed: 0,
           balanceByTaxType: { hsa: 0 },
         });

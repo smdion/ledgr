@@ -4,6 +4,7 @@ import { join } from "node:path";
 import {
   accountSplits,
   deriveObservedPeriods,
+  fundsFromPeriods,
   historyHolders,
   isOrphaned,
   partKeyOf,
@@ -181,6 +182,65 @@ describe("periodOn", () => {
     expect(periodOn([p], 5, "5_taxFree__1", "2021-01-01")).toBe(p);
     expect(periodOn([p], 5, "5_taxFree__2", "2021-01-01")).toBeNull();
     expect(periodOn([p], 5, null, "2021-01-01")).toBeNull();
+  });
+});
+
+describe("fundsFromPeriods", () => {
+  const feed = {
+    id: 1,
+    performanceAccountId: 10,
+    subKey: null,
+    label: "HSA",
+    balance: 10_000,
+    balanceDay: "2026-10-09",
+  };
+  const entry = {
+    id: 1,
+    performanceAccountId: 10,
+    subKey: null,
+    basis: "user" as const,
+    start: "2026-01-01",
+    end: null,
+    weights: { 7: 0.6, 8: 0.4 },
+  };
+
+  it("splits a silent feed's balance by the entry in force, and names the feeds with none", () => {
+    const { funds, withoutHoldings } = fundsFromPeriods(
+      [
+        feed,
+        { ...feed, id: 2, performanceAccountId: 20, balance: 500 },
+        { ...feed, id: 3, performanceAccountId: 30, balance: 900 },
+      ],
+      new Set(),
+      [entry],
+      "2026-10-12",
+    );
+    expect(funds).toEqual([
+      { simplefinAccountId: 1, securityId: 7, asOf: "2026-10-09", value: 6000 },
+      { simplefinAccountId: 1, securityId: 8, asOf: "2026-10-09", value: 4000 },
+    ]);
+    expect(withoutHoldings.map((w) => [w.simplefinAccountId, w.total])).toEqual(
+      [
+        [3, 900],
+        [2, 500],
+      ],
+    );
+  });
+
+  it("leaves out a feed that reports holdings, isn't linked, or has no money", () => {
+    expect(
+      fundsFromPeriods(
+        [
+          feed,
+          { ...feed, id: 2, performanceAccountId: null },
+          { ...feed, id: 3, balance: 0 },
+          { ...feed, id: 4, balance: null },
+        ],
+        new Set([1]),
+        [entry],
+        "2026-10-12",
+      ),
+    ).toEqual({ funds: [], withoutHoldings: [] });
   });
 });
 

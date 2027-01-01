@@ -18,6 +18,9 @@ export function useFirstReached(
   const utils = trpc.useUtils();
   const { data } = trpc.milestones.getFirstReached.useQuery();
   const record = trpc.milestones.recordReached.useMutation({
+    // It runs by itself on a visit. This hook alone shows the dates here, and Compare years
+    // reads them again each time it opens.
+    meta: { movesNoFigure: true },
     onSuccess: (next) => {
       if (next) utils.milestones.getFirstReached.setData(undefined, next);
     },

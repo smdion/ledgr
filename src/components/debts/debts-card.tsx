@@ -65,19 +65,13 @@ const monthLabel = (ym: string) => formatDate(`${ym}-01`, "short");
 
 export function DebtsCard() {
   const admin = isAdmin(useUser());
-  const utils = trpc.useUtils();
   const { data: debts } = trpc.debts.list.useQuery();
   const { data: summary } = trpc.debts.computeSummary.useQuery();
   const { data: people } = trpc.people.list.useQuery();
-  const done = () => {
-    utils.debts.invalidate();
-    utils.netWorth.invalidate();
-    utils.milestones.invalidate();
-  };
-  const create = trpc.debts.create.useMutation({ onSuccess: done });
-  const update = trpc.debts.update.useMutation({ onSuccess: done });
-  const markPaidOff = trpc.debts.markPaidOff.useMutation({ onSuccess: done });
-  const remove = trpc.debts.delete.useMutation({ onSuccess: done });
+  const create = trpc.debts.create.useMutation();
+  const update = trpc.debts.update.useMutation();
+  const markPaidOff = trpc.debts.markPaidOff.useMutation();
+  const remove = trpc.debts.delete.useMutation();
 
   const [editing, setEditing] = useState<number | "new" | null>(null);
   const today = calendarDateOf(useToday());

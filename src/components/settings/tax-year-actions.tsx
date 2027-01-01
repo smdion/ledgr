@@ -4,6 +4,7 @@
  *  shows for a year it lacks) and delete it. */
 import { useState, type ReactNode } from "react";
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { FormError } from "@/components/ui/form-error";
@@ -12,10 +13,7 @@ import { FormInput } from "@/components/forms/form-input";
 
 /** Add or complete a year: every figure it lacks is copied forward, in all four tables. */
 export function useAddTaxYear() {
-  const utils = trpc.useUtils();
-  return trpc.settings.taxData.addYear.useMutation({
-    onSuccess: () => utils.invalidate(),
-  });
+  return trpc.settings.taxData.addYear.useMutation(WAITS_FOR_REFRESH);
 }
 
 /** In place of a table, for a year it has no rows for. */
@@ -89,11 +87,9 @@ export function NewYearForm({
 
 /** Deletes a year from every table, once confirmed: a year is whole, or it isn't stored. */
 export function DeleteYear({ year }: { year: number }) {
-  const utils = trpc.useUtils();
   const [confirming, setConfirming] = useState(false);
-  const deleteYear = trpc.settings.taxData.deleteYear.useMutation({
-    onSuccess: () => utils.invalidate(),
-  });
+  const deleteYear =
+    trpc.settings.taxData.deleteYear.useMutation(WAITS_FOR_REFRESH);
   if (!confirming)
     return (
       <TextAction tone="danger" onClick={() => setConfirming(true)}>

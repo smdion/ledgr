@@ -17,7 +17,6 @@ import { GrowthQuestion } from "@/components/growth/growth-question";
 import { ProfileTabLayout } from "../profile-tab-layout";
 import { RetirementProfileCreatePanel } from "./retirement-profile-create-panel";
 import { TaxLawYear, taxLawYearLabel } from "./tax-law-year";
-import { useInvalidateRetirement } from "./use-invalidate-retirement";
 
 /**
  * Profiles → Retirement: the bar and the profile list around the viewed profile's assumptions
@@ -39,7 +38,6 @@ export function RetirementProfileManager({
   children: ReactNode;
 }) {
   const admin = isAdmin(useUser());
-  const invalidate = useInvalidateRetirement();
   const [activeRetirementId, setActiveRetirementId] =
     useActiveRetirementProfile();
   const { data: profiles, isLoading } =
@@ -60,10 +58,7 @@ export function RetirementProfileManager({
   const [creatingNew, setCreatingNew] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const settled = {
-    onSuccess: () => {
-      invalidate();
-      setError(null);
-    },
+    onSuccess: () => setError(null),
     onError: (e: { message: string }) => setError(e.message),
   };
   const renameMutation =
@@ -74,10 +69,7 @@ export function RetirementProfileManager({
   // household activates the copy with one click.
   const duplicateMutation =
     trpc.retirement.retirementProfiles.duplicate.useMutation({
-      onSuccess: (created) => {
-        invalidate();
-        onViewingProfileChange(created.id);
-      },
+      onSuccess: (created) => onViewingProfileChange(created.id),
     });
   const { duplicate } = useDuplicateProfile(duplicateMutation);
 

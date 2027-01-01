@@ -55,7 +55,6 @@ type RestoreNotes = Pick<RouterOutputs["version"]["restore"], "linkNotes">;
  *  layout: it sends the server's time zone, which the backup can change, to every page. */
 export function useRestoreNotes() {
   const router = useRouter();
-  const utils = trpc.useUtils();
   const [taken, setTaken] = useState<RestoreNotes | null>(null);
   const problems = trpc.version.listStoredProblems.useQuery(undefined, {
     enabled: taken !== null,
@@ -67,7 +66,6 @@ export function useRestoreNotes() {
     },
     take: ({ linkNotes }: RestoreNotes) => {
       setTaken({ linkNotes });
-      void utils.version.listStoredProblems.invalidate();
       router.refresh();
     },
     dismiss: () => setTaken(null),

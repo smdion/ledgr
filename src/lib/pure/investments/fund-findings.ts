@@ -27,7 +27,7 @@ export type FundAccountInput = {
     securityId: number;
     name: string;
     symbol: string | null;
-    shares: number;
+    shares: number | null;
     value: number;
     avgCostPerShare: number | null;
     facts: EffectiveFacts;
@@ -42,6 +42,13 @@ export type HarvestFinding = {
   loss: number;
 };
 
+/** What a position cost; null when the feed gives no average cost or no share count. */
+function costOf(h: FundAccountInput["holdings"][number]): number | null {
+  return h.avgCostPerShare === null || h.shares === null || h.shares <= 0
+    ? null
+    : h.avgCostPerShare * h.shares;
+}
+
 export function judgeTaxLossHarvest(
   accounts: readonly FundAccountInput[],
 ): HarvestFinding[] {
@@ -49,8 +56,8 @@ export function judgeTaxLossHarvest(
   for (const a of accounts) {
     if (!isTaxableCategory(a.accountType)) continue;
     for (const h of a.holdings) {
-      if (h.avgCostPerShare === null || h.shares <= 0) continue;
-      const cost = h.avgCostPerShare * h.shares;
+      const cost = costOf(h);
+      if (cost === null) continue;
       const loss = cost - h.value;
       if (cost <= 0 || loss < TAX_LOSS_HARVEST.minLossShare * cost) continue;
       out.push({
@@ -101,6 +108,7 @@ export function judgeCheaperFunds(
   for (const a of accounts) {
     if (!canSwitchFunds(a.accountType)) continue;
     for (const h of a.holdings) {
+      const cost = costOf(h);
       const er = h.facts.expenseRatio?.value ?? null;
       if (er === null) continue;
       const gap = er - LOW_COST_EXPENSE_RATIO;
@@ -119,10 +127,7 @@ export function judgeCheaperFunds(
         sale: isTaxableCategory(a.accountType)
           ? {
               taxable: true,
-              gain:
-                h.avgCostPerShare === null || h.shares <= 0
-                  ? null
-                  : h.value - h.avgCostPerShare * h.shares,
+              gain: cost === null ? null : h.value - cost,
             }
           : { taxable: false },
       });

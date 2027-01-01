@@ -6,6 +6,7 @@ import { TABLE_FIXED_CELL } from "@/components/ui/table-frame";
 import { AFTER_TAX_ROW_TEXT } from "@/lib/config/after-tax-row-text";
 import type { AfterTaxPlan } from "@/lib/pure/contributions/after-tax-room";
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { formatCurrency } from "@/lib/utils/format";
 
 /** A row for each plan with an employer to enter it at. */
@@ -16,11 +17,8 @@ export function AfterTaxRows({
   plans: readonly AfterTaxPlan[];
   canEdit: boolean;
 }) {
-  const utils = trpc.useUtils();
-  const setAfterTax = trpc.jobs.setAfterTaxContribution.useMutation({
-    // Paycheck reads the amount too: each query may be stale.
-    onSuccess: () => utils.invalidate(),
-  });
+  const setAfterTax =
+    trpc.jobs.setAfterTaxContribution.useMutation(WAITS_FOR_REFRESH);
   return plans.map(({ jobId, employer, afterTax, room, over, limit }) => {
     if (jobId === null || employer === null) return null;
     const label = AFTER_TAX_ROW_TEXT.label(employer);

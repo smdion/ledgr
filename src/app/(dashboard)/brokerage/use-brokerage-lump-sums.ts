@@ -9,16 +9,13 @@ import type { LumpSumEvent } from "@/components/retirement-projection/types";
  * list until the first edit, then the local list.
  */
 export function useBrokerageLumpSums() {
-  const utils = trpc.useUtils();
   const brokerageLumpQuery = trpc.retirement.projectionOverrides.get.useQuery({
     overrideType: "brokerage",
   });
-  // The saved list too: the next visit builds its edits on it.
-  const refresh = { onSuccess: () => void utils.invalidate() };
   const saveBrokerageLumps =
-    trpc.retirement.projectionOverrides.save.useMutation(refresh);
+    trpc.retirement.projectionOverrides.save.useMutation();
   const clearBrokerageLumps =
-    trpc.retirement.projectionOverrides.clear.useMutation(refresh);
+    trpc.retirement.projectionOverrides.clear.useMutation();
   const [brokerageTouched, setBrokerageTouched] = useState(false);
   const [brokerageLumpSumsLocal, setBrokerageLumpSumsLocal] = useState<
     LumpSumEvent[]

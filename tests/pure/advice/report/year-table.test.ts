@@ -15,7 +15,6 @@ function decumYear(
     totalWithdrawal: 50000,
     taxCost: 5000,
     rmdOverrodeRouting: false,
-    rmdShortfallAmount: 0,
     irmaaCost: 0,
     rothConversionAmount: 0,
     ...overrides,
@@ -34,16 +33,12 @@ describe("buildYearTableRows", () => {
     });
   });
 
-  it("flags RMD-forced years distinctly from RMD shortfall years", () => {
+  it("flags an RMD-forced year", () => {
     const rows = buildYearTableRows(
-      [
-        decumYear({ year: 2041, rmdOverrodeRouting: true }),
-        decumYear({ year: 2042, rmdShortfallAmount: 1000 }),
-      ],
+      [decumYear({ rmdOverrodeRouting: true })],
       noopDeflate,
     );
     expect(rows[0]!.flags).toEqual(["Required withdrawal"]);
-    expect(rows[1]!.flags).toEqual(["Required withdrawal shortfall"]);
   });
 
   it("collects multiple flags for the same year", () => {

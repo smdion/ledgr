@@ -8,6 +8,35 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 # v0.13
 
+## [0.13.1] - 2027-01-01
+
+From v0.13.0, there is nothing to do before or after you upgrade.
+
+### Changed figures
+
+- **Benchmarks counts a linked account that sends only a balance,** once its funds are in Portfolio → Holding History. Take a made-up household with $6,000 in funds and a $10,000 HSA that sends no funds. Money counted goes from $6,000 to $16,000, US stocks from $4,000 to $8,800, and fund costs a year from $5 to $11.
+
+### Added
+
+- **Benchmarks names an account it can't count,** and links to where you enter its funds.
+
+### Removed
+
+- **The warning about a required withdrawal you couldn't meet.** It was always $0, so it never showed. The printed report no longer mentions it.
+
+### Fixed
+
+- **Every figure on the page updates after any save.** A few could stay old until you reloaded.
+- **The printed report describes the withdrawal order you chose.** It described Bracket Filling for every plan.
+- **Extra paychecks say when a job's pay is missing,** and where to set it.
+- **With no Salary Profile active, the Projection no longer also says you save nothing.**
+
+### If you run your own scripts
+
+- `projection.computeTaxProjection` rows no longer have `rmdShortfall`.
+
+---
+
 ## [0.13.0] - 2026-12-31
 
 > Rollup of everything since v0.12.0. For patch-level detail, see the v0.12.x entries below.

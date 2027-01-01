@@ -2,6 +2,7 @@
 
 /** Settings tab for managing long-term capital gains tax brackets by tax year and filing status, with inline threshold/rate editing. */
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
@@ -16,13 +17,11 @@ type LtcgEntry = { threshold: number | null; rate: number };
 
 export function LtcgBracketsSettings({ year }: { year: number }) {
   const admin = isAdmin(useUser());
-  const utils = trpc.useUtils();
   const query = trpc.settings.ltcgBrackets.list.useQuery();
-  // The plan reads this table.
-  const refresh = { onSuccess: () => utils.invalidate() };
-  const updateMutation = trpc.settings.ltcgBrackets.update.useMutation(refresh);
+  const updateMutation =
+    trpc.settings.ltcgBrackets.update.useMutation(WAITS_FOR_REFRESH);
   const resetMutation =
-    trpc.settings.ltcgBrackets.resetToShipped.useMutation(refresh);
+    trpc.settings.ltcgBrackets.resetToShipped.useMutation(WAITS_FOR_REFRESH);
 
   const rows = (query.data ?? []) as BracketRow<LtcgEntry>[];
 

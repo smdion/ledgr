@@ -8,6 +8,7 @@ import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { YearBadge } from "@/components/historical/year-badge";
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { isAdmin, useUser } from "@/lib/context/user-context";
 import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
@@ -93,13 +94,12 @@ export function HistoricalContent() {
   const summary = trpc.historical.computeSummary.useQuery(targeting);
   const { data } = summary;
 
-  const utils = trpc.useUtils();
-  const refresh = { onSuccess: () => utils.invalidate() };
-  const updateMutation = trpc.historical.update.useMutation(refresh);
-  const upsertNoteMutation = trpc.historical.upsertNote.useMutation(refresh);
+  const updateMutation = trpc.historical.update.useMutation(WAITS_FOR_REFRESH);
+  const upsertNoteMutation =
+    trpc.historical.upsertNote.useMutation(WAITS_FOR_REFRESH);
   // Each person's salary and bonus for a year have their own table.
   const upsertSalaryMutation =
-    trpc.historical.upsertSalary.useMutation(refresh);
+    trpc.historical.upsertSalary.useMutation(WAITS_FOR_REFRESH);
 
   const toggleGroup = (group: ColumnGroup) => {
     setHiddenGroups((prev) => {

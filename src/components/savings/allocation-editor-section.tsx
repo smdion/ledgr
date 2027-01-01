@@ -2,6 +2,7 @@
 
 import React from "react";
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { ContributionGrid } from "./contribution-grid";
 import { MonthOverrideModal } from "./month-override-modal";
 import type { GoalProjection } from "./types";
@@ -40,20 +41,16 @@ export function AllocationEditorSection({
   ruleMonthKeys,
   hiddenGoalIds,
 }: AllocationEditorSectionProps) {
-  const utils = trpc.useUtils();
   const basePool = pool.surplus ?? totalMonthlyAllocation;
 
-  const upsertMonth = trpc.savings.allocationOverrides.upsertMonth.useMutation({
-    onSuccess: () => utils.savings.invalidate(),
-  });
+  const upsertMonth =
+    trpc.savings.allocationOverrides.upsertMonth.useMutation(WAITS_FOR_REFRESH);
   const upsertMonthRange =
-    trpc.savings.allocationOverrides.upsertMonthRange.useMutation({
-      onSuccess: () => utils.savings.invalidate(),
-    });
+    trpc.savings.allocationOverrides.upsertMonthRange.useMutation(
+      WAITS_FOR_REFRESH,
+    );
   const deleteMonthOverrides =
-    trpc.savings.allocationOverrides.deleteMonth.useMutation({
-      onSuccess: () => utils.savings.invalidate(),
-    });
+    trpc.savings.allocationOverrides.deleteMonth.useMutation(WAITS_FOR_REFRESH);
 
   return (
     <>

@@ -43,7 +43,6 @@ function JobDuration({ job }: { job: Job }) {
 export function JobsSettings() {
   const user = useUser();
   const admin = isAdmin(user);
-  const utils = trpc.useUtils();
   const { data: people } = trpc.people.list.useQuery();
   const { data: rawData, isLoading } = trpc.jobs.list.useQuery();
   // The auto-provisioned speculative job (a peg for Salary Profile what-ifs) isn't
@@ -52,11 +51,9 @@ export function JobsSettings() {
     () => rawData?.filter((j: Job) => !j.isSpeculative),
     [rawData],
   );
-  // A job's dates decide whose pay counts, in pay, net worth and the plan.
-  const refresh = { onSuccess: () => void utils.invalidate() };
-  const deleteMut = trpc.jobs.delete.useMutation(refresh);
-  const createMut = trpc.jobs.create.useMutation(refresh);
-  const updateMut = trpc.jobs.update.useMutation(refresh);
+  const deleteMut = trpc.jobs.delete.useMutation();
+  const createMut = trpc.jobs.create.useMutation();
+  const updateMut = trpc.jobs.update.useMutation();
 
   const personName = useCallback(
     (id: number) => people?.find((p) => p.id === id)?.name ?? String(id),

@@ -6,6 +6,7 @@
 import { useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { JOIN_REFRESH } from "@/lib/refresh-after-save";
 import { Modal, ModalCancel } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { QueryBoundary } from "@/components/ui/query-boundary";
@@ -139,14 +140,11 @@ export function CloseYearWindow({
     { year },
     { gcTime: 0 },
   );
-  // The steps save the plan's starting balances, so every page is refreshed.
   const utils = trpc.useUtils();
-  const refreshYear = () => utils.invalidate();
   const closeYear = trpc.performance.finalizeYear.useMutation({
-    onSuccess: async () => {
+    onSuccess: () => {
       toast(`${year} is closed.`, "success");
       onClose();
-      await refreshYear();
     },
   });
   const [chosen, setStep] = useState<Step | null>(null);
@@ -160,7 +158,7 @@ export function CloseYearWindow({
   /** The next step's form fills once, so it opens on refreshed rows. */
   const saved = async (next: Step) => {
     setRefreshing(true);
-    await refreshYear();
+    await utils.invalidate(undefined, undefined, JOIN_REFRESH);
     setStep(next);
     setRefreshing(false);
   };

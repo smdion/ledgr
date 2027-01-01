@@ -57,7 +57,6 @@ function decumYear(
     totalWithdrawal: 50000,
     taxCost: 5000,
     rmdOverrodeRouting: false,
-    rmdShortfallAmount: 0,
     rmdExcessAmount: 0,
     rothConversionIrmaaCapped: false,
     irmaaCost: 0,

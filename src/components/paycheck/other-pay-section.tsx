@@ -49,12 +49,9 @@ export function OtherPaySection({
   /** Removing a line is household setup (admin). */
   canRemove?: boolean;
 }) {
-  const utils = trpc.useUtils();
-  // Most queries count this pay and its tax, so each may be stale.
-  const refresh = { onSuccess: () => void utils.invalidate() };
-  const create = trpc.paycheck.earnings.create.useMutation(refresh);
-  const update = trpc.paycheck.earnings.update.useMutation(refresh);
-  const remove = trpc.paycheck.earnings.delete.useMutation(refresh);
+  const create = trpc.paycheck.earnings.create.useMutation();
+  const update = trpc.paycheck.earnings.update.useMutation();
+  const remove = trpc.paycheck.earnings.delete.useMutation();
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [presetKey, setPresetKey] = useState(EARNING_PRESETS[0]!.key);

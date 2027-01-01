@@ -19,10 +19,7 @@ import { useCardEdits } from "./use-card-edits";
 
 /** The card's form, edit row, lock and saves. The page calls it, so they outlast a reload of
  *  its data. */
-export function usePropertyTaxEdits(
-  thisYear: string,
-  invalidateAll: () => void,
-) {
+export function usePropertyTaxEdits(thisYear: string) {
   const blank = { assessed: "", amount: "", note: "" };
   // A record's row is named by its year.
   const edits = useCardEdits({ year: thisYear, ...blank });
@@ -34,15 +31,12 @@ export function usePropertyTaxEdits(
   const locked = lockedByUser || !canEdit;
   const save = trpc.assets.upsertPropertyTax.useMutation({
     onSuccess: () => {
-      invalidateAll();
       edits.setAdding(false);
       edits.setEditing(null);
       edits.changeForm(blank);
     },
   });
-  const remove = trpc.assets.deletePropertyTax.useMutation({
-    onSuccess: invalidateAll,
-  });
+  const remove = trpc.assets.deletePropertyTax.useMutation();
   return { ...edits, canEdit, locked, toggleLocked, save, remove };
 }
 

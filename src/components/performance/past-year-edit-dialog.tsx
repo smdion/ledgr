@@ -59,7 +59,10 @@ export function PastYearEditDialog({
   onSaved: () => void;
 }) {
   const [chain, setChain] = useState(true);
-  const preview = trpc.performance.updateAccount.useMutation();
+  // The dialog asks for it by itself, and a dry run saves nothing.
+  const preview = trpc.performance.updateAccount.useMutation({
+    meta: { movesNoFigure: true },
+  });
   const save = trpc.performance.updateAccount.useMutation({
     onSuccess: onSaved,
   });

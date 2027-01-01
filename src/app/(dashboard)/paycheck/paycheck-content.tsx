@@ -53,7 +53,6 @@ export function PaycheckContent() {
   const setTaxYearOverride = (year: number | undefined) =>
     setTaxYearSetting(year ?? null);
   const [contributionProfileId] = useActiveContributionProfile();
-  const utils = trpc.useUtils();
 
   /** Shared profile lock (Budget page tabs, Savings page): the same profile
    *  data, so locking it anywhere locks it everywhere. */
@@ -72,15 +71,13 @@ export function PaycheckContent() {
   );
   const activeProfile = viewingProfileQuery.data;
 
-  // Most queries read the pay and contributions without naming a profile, so each may be stale.
-  const refresh = { onSuccess: () => void utils.invalidate() };
   // Field-level patches merge one sub-entry into the freshest profile row in
   // one transaction. A whole-blob `contributionProfile.update` rebuilt from a
   // stale `getById` snapshot would wipe every entry the snapshot lacked.
   const setAccountFields =
-    trpc.contributionProfile.setAccountActiveFields.useMutation(refresh);
+    trpc.contributionProfile.setAccountActiveFields.useMutation();
   const setDeductionFields =
-    trpc.contributionProfile.setDeductionActiveFields.useMutation(refresh);
+    trpc.contributionProfile.setDeductionActiveFields.useMutation();
 
   // Patch fields on one entry in the active profile's active fields. Pass an
   // object when the schema requires fields set together; `undefined` unsets a
@@ -142,8 +139,7 @@ export function PaycheckContent() {
   const lineEditable = editTarget("line").target === "setup";
   const setupEditable = editTarget("setup").target === "setup";
 
-  const patchSalaryProfileEntry =
-    trpc.salaryProfile.patchEntry.useMutation(refresh);
+  const patchSalaryProfileEntry = trpc.salaryProfile.patchEntry.useMutation();
 
   /**
    * Field-level patch of this job's entry in the displayed Salary Profile
@@ -179,16 +175,13 @@ export function PaycheckContent() {
       : [],
   );
 
-  const updateJob = trpc.jobs.update.useMutation(refresh);
-  const updateDeduction = trpc.paycheck.deductions.update.useMutation(refresh);
-  const createDeduction = trpc.paycheck.deductions.create.useMutation(refresh);
-  const deleteDeduction = trpc.paycheck.deductions.delete.useMutation(refresh);
-  const updateContribution =
-    trpc.contribution.accounts.update.useMutation(refresh);
-  const createContribution =
-    trpc.contribution.accounts.create.useMutation(refresh);
-  const deleteContribution =
-    trpc.contribution.accounts.delete.useMutation(refresh);
+  const updateJob = trpc.jobs.update.useMutation();
+  const updateDeduction = trpc.paycheck.deductions.update.useMutation();
+  const createDeduction = trpc.paycheck.deductions.create.useMutation();
+  const deleteDeduction = trpc.paycheck.deductions.delete.useMutation();
+  const updateContribution = trpc.contribution.accounts.update.useMutation();
+  const createContribution = trpc.contribution.accounts.create.useMutation();
+  const deleteContribution = trpc.contribution.accounts.delete.useMutation();
 
   if (queryPending(personViews)) {
     return (

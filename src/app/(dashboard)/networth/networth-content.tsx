@@ -44,7 +44,6 @@ import { CardBoundary } from "@/components/dashboard/utils";
 import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
 
 export function NetWorthContent() {
-  const utils = trpc.useUtils();
   const user = useUser();
   const canEdit = isAdmin(user); // the typed-figure save is admin-only
   const targeting = useYearEndTargetingInput();
@@ -61,12 +60,7 @@ export function NetWorthContent() {
     "cards",
   );
   const [chartXAxis, setChartXAxis] = useState<"year" | "age">("year");
-  const upsertSetting = trpc.settings.appSettings.upsert.useMutation({
-    onSuccess: () => {
-      utils.netWorth.invalidate();
-      utils.settings.appSettings.invalidate();
-    },
-  });
+  const upsertSetting = trpc.settings.appSettings.upsert.useMutation();
 
   const displayHistory = useMemo(() => {
     const h = historyData?.years;

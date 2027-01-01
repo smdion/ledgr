@@ -206,7 +206,8 @@ describe("OnboardingWizard Admin step", () => {
     ).toBeInTheDocument();
     await waitFor(() => expect(heading("Retirement")).toBeInTheDocument());
     expect(screen.getByLabelText(/Retirement age/)).toHaveValue(65);
-    expect(utilsCalls("settings.getFirstRunState.invalidate")).toHaveLength(1);
+    // The new admin refreshed the page, so setup knows none is needed any more.
+    expect(utilsCalls("invalidate")).toHaveLength(1);
 
     click("See your first answer");
     settleMutation(SAVE);

@@ -42,7 +42,6 @@ export function useWhatIfMakeReal(
   sandbox: ReturnType<typeof useSandboxState>,
   contributionProfileId: number | null,
 ) {
-  const utils = trpc.useUtils();
   const [pendingId, setPendingId] = useState<number | null>(null);
   const [makeRealAddition, setMakeRealAddition] =
     useState<ContributionAddition | null>(null);
@@ -80,8 +79,6 @@ export function useWhatIfMakeReal(
         `"${row.name}" was added, but its amount wasn't saved. Your draft is still here: "Save amount" tries again.`,
         10_000,
       );
-    // A stored row counts on most pages, so each query may be stale.
-    void utils.invalidate();
   };
   const makeReal = async (step: MakeReal) => {
     const { localId } = step.draft;

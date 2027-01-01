@@ -153,7 +153,7 @@ export function renderTooltip(data: TooltipData): React.ReactNode {
       {d.rmd && (
         <div className="space-y-0.5">
           <div
-            className={`flex justify-between gap-4 font-medium ${d.rmd.shortfallAmount > 0 ? tipColorClass.red : tipColorClass.amber}`}
+            className={`flex justify-between gap-4 font-medium ${tipColorClass.amber}`}
           >
             <span>
               {d.rmd.isStartYear
@@ -162,19 +162,11 @@ export function renderTooltip(data: TooltipData): React.ReactNode {
             </span>
             <span className="tabular-nums">{formatCurrency(d.rmd.amount)}</span>
           </div>
-          {d.rmd.shortfallAmount > 0 && (
-            <div className={`${tipColorClass.red}/70 text-caption`}>
-              Only {formatCurrency(d.rmd.amount - d.rmd.shortfallAmount)} of{" "}
-              {formatCurrency(d.rmd.amount)} required met · 25% excise tax risk
+          {d.rmd.excessAmount <= 0 && (
+            <div className={`${tipColorClass.amber}/70 text-caption`}>
+              Met in full by your withdrawals.
             </div>
           )}
-          {d.rmd.satisfiedNotably &&
-            d.rmd.shortfallAmount <= 0 &&
-            d.rmd.excessAmount <= 0 && (
-              <div className={`${tipColorClass.amber}/70 text-caption`}>
-                Met in full by your withdrawals.
-              </div>
-            )}
           {d.rmd.divisorDetail && (
             <div className={`${tipColorClass.gray} text-caption`}>
               {d.rmd.divisorDetail}

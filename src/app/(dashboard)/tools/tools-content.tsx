@@ -111,19 +111,9 @@ export function ToolsContent() {
   const [saveScenarioName, setSaveScenarioName] = useState("");
 
   const scenariosQuery = trpc.projection.relocationScenarios.list.useQuery();
-  const utils = trpc.useUtils();
-  const saveMutation = trpc.projection.relocationScenarios.save.useMutation({
-    onSuccess: () => {
-      utils.projection.relocationScenarios.list.invalidate();
-    },
-  });
+  const saveMutation = trpc.projection.relocationScenarios.save.useMutation();
   const deleteMutation = trpc.projection.relocationScenarios.delete.useMutation(
-    {
-      onSuccess: () => {
-        utils.projection.relocationScenarios.list.invalidate();
-        setSelectedScenarioId(null);
-      },
-    },
+    { onSuccess: () => setSelectedScenarioId(null) },
   );
 
   const budgetProfilesQuery = useBudgetProfilesList();

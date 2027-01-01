@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { isAdmin, useUser } from "@/lib/context/user-context";
 import { Card } from "@/components/ui/card";
 import { formatCurrency, formatDate, formatNumber } from "@/lib/utils/format";
@@ -20,7 +21,6 @@ export function WhatIfSection({
   whatIfResults: WhatIfResultRow[];
   whatIfScenarios: WhatIfScenarioRow[];
 }) {
-  const utils = trpc.useUtils();
   const canEdit = isAdmin(useUser()); // every scenario save is admin-only
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -30,7 +30,6 @@ export function WhatIfSection({
 
   const createMut = trpc.mortgage.mortgageWhatIfScenarios.create.useMutation({
     onSuccess: () => {
-      utils.mortgage.computeActiveSummary.invalidate();
       setAdding(false);
       resetForm();
     },
@@ -38,19 +37,16 @@ export function WhatIfSection({
 
   const updateMut = trpc.mortgage.mortgageWhatIfScenarios.update.useMutation({
     onSuccess: () => {
-      utils.mortgage.computeActiveSummary.invalidate();
       setEditingId(null);
       resetForm();
     },
   });
 
-  const deleteMut = trpc.mortgage.mortgageWhatIfScenarios.delete.useMutation({
-    onSuccess: () => utils.mortgage.computeActiveSummary.invalidate(),
-  });
+  const deleteMut =
+    trpc.mortgage.mortgageWhatIfScenarios.delete.useMutation(WAITS_FOR_REFRESH);
 
-  const reorderMut = trpc.mortgage.mortgageWhatIfScenarios.update.useMutation({
-    onSuccess: () => utils.mortgage.computeActiveSummary.invalidate(),
-  });
+  const reorderMut =
+    trpc.mortgage.mortgageWhatIfScenarios.update.useMutation(WAITS_FOR_REFRESH);
 
   function resetForm() {
     setLabel("");

@@ -4,6 +4,7 @@
 
 import React, { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
 import { PageHeader } from "@/components/ui/page-header";
 import { CoastFireNote } from "@/components/contributions/coast-fire-note";
@@ -52,7 +53,6 @@ export function ContributionsContent() {
   const { viewMode } = useScenario();
   // setPriorYearAmount and setAfterTaxContribution are admin-only.
   const canEditPriorYear = isAdmin(useUser());
-  const utils = trpc.useUtils();
   const { data: profiles } = trpc.contributionProfile.list.useQuery();
   const [period, setPeriod] = useState<ContributionPeriod>("annual");
   const [activeProfileId] = useActiveContributionProfile();
@@ -63,10 +63,9 @@ export function ContributionsContent() {
   );
   const { data } = summary;
   const setPriorYear =
-    trpc.contribution.accounts.setPriorYearAmount.useMutation({
-      // Paycheck and the plan read the amount too: each query may be stale.
-      onSuccess: () => utils.invalidate(),
-    });
+    trpc.contribution.accounts.setPriorYearAmount.useMutation(
+      WAITS_FOR_REFRESH,
+    );
   const [selectedProfileId, setSelectedProfileId] = useState<
     number | undefined
   >(activeProfileId ?? undefined);

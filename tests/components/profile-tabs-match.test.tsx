@@ -263,10 +263,7 @@ describe("Savings, by role", () => {
     expect(mutationCalls("savings.goalProfileAllocations.upsert")).toHaveLength(
       1,
     );
-    expect(utilsCalledPaths()).toEqual([
-      "budget.computeProfileTotals.invalidate",
-      "savings.invalidate",
-    ]);
+    expect(utilsCalledPaths()).toEqual(["invalidate"]);
   });
 
   it("offers a viewer no create and no make active", () => {

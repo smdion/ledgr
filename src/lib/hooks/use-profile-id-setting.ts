@@ -6,6 +6,7 @@ import { storedInteger, storedRowId } from "@/lib/utils/stored-integer";
 type Write<T> = {
   writeVia?: (value: T) => Promise<unknown>;
   browserOnly?: boolean;
+  movesNoFigure?: true;
 };
 
 /** An integer setting (a budget column or a width) read however it was

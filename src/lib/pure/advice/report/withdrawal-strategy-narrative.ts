@@ -7,11 +7,29 @@ import type { WithdrawalSourceKind } from "@/lib/pure/engine";
 import { formatCurrency } from "@/lib/utils/format";
 import { REQUIRED_WITHDRAWALS_BEGIN } from "@/lib/config/display-labels/plain-names";
 import { isRothType } from "@/lib/config/account-types";
+import {
+  DEFAULT_WITHDRAWAL_ROUTING_MODE,
+  type WithdrawalRoutingMode,
+} from "@/lib/config/withdrawal-routing";
 import type { ReportWithdrawalStrategySection } from "./types";
 import {
   describeBracketTargetChoice,
   describeDiscretionaryCapacityMath,
 } from "./bracket-target-narrative";
+
+/** What the routing modes that don't look at tax do with a year's withdrawal. */
+const SET_ORDER_NARRATIVE: Record<
+  Exclude<WithdrawalRoutingMode, "bracket_filling">,
+  string
+> = {
+  waterfall:
+    "Your withdrawal strategy takes each year's money from your accounts in the order you set, emptying one before it moves to the next.",
+  percentage:
+    "Your withdrawal strategy splits each year's money across your accounts by the percentages you set. When one runs short, the others cover the rest.",
+};
+
+const RMD_SENTENCE =
+  "Once you reach the age the IRS requires distributions, those are factored in automatically.";
 
 const TIER_SOURCE_LABEL: Record<WithdrawalSourceKind, string> = {
   roth: "Roth",
@@ -201,9 +219,14 @@ export function buildWithdrawalStrategyNarrative(
   // Names the target rate (`rothBracketTarget`) and why, via the shared
   // describeBracketTargetChoice the table tooltip also calls; numeric when the
   // optimizer result exists, qualitative otherwise.
-  const bracketTargetYear = decumulationYears.find(
-    (y) => y.config.rothBracketTarget != null,
-  );
+  // Only Bracket Filling draws to that target; the other modes keep the setting and don't use it.
+  const routingMode =
+    decumulationYears[0]?.config.withdrawalRoutingMode ??
+    DEFAULT_WITHDRAWAL_ROUTING_MODE;
+  const bracketTargetYear =
+    routingMode === "bracket_filling"
+      ? decumulationYears.find((y) => y.config.rothBracketTarget != null)
+      : undefined;
   const bracketTarget = bracketTargetYear?.config.rothBracketTarget;
   const bracketTargetSentence =
     bracketTarget != null
@@ -241,12 +264,15 @@ export function buildWithdrawalStrategyNarrative(
       : undefined;
 
   let narrative: string;
-  if (hasRmdYears && hasDiscretionaryYears) {
+  if (routingMode !== "bracket_filling") {
+    narrative = hasRmdYears
+      ? `${SET_ORDER_NARRATIVE[routingMode]} ${RMD_SENTENCE}`
+      : SET_ORDER_NARRATIVE[routingMode];
+  } else if (hasRmdYears && hasDiscretionaryYears) {
     narrative =
       "Your withdrawal strategy fills your target tax bracket from Traditional accounts first, then draws " +
       "any remaining need from whichever account costs the least in taxes — Roth basis and brokerage gains " +
-      "in your 0% capital-gains room first, then the next-cheapest source. Once you reach the age the IRS " +
-      "requires distributions, those are factored in automatically.";
+      `in your 0% capital-gains room first, then the next-cheapest source. ${RMD_SENTENCE}`;
   } else if (hasDiscretionaryYears) {
     narrative =
       "Your withdrawal strategy fills your target tax bracket from Traditional accounts first, then draws " +

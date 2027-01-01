@@ -4,6 +4,7 @@
 
 import { useState, useRef } from "react";
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
@@ -55,19 +56,15 @@ export function VersionsContent() {
 
   const createMutation = trpc.version.create.useMutation({
     onSuccess: () => {
-      utils.version.list.invalidate();
       setShowCreateForm(false);
       setCreateName("");
       setCreateDescription("");
     },
   });
-  const deleteMutation = trpc.version.delete.useMutation({
-    onSuccess: () => utils.version.list.invalidate(),
-  });
+  const deleteMutation = trpc.version.delete.useMutation(WAITS_FOR_REFRESH);
   const restoreMutation = trpc.version.restore.useMutation({
     onSuccess: (restored) => {
       restoreNotes.take(restored);
-      utils.version.list.invalidate();
       setRestoreTarget(null);
       setRestoreConfirmText("");
     },
@@ -158,7 +155,8 @@ export function VersionsContent() {
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Import failed");
       restoreNotes.take(json);
-      utils.version.list.invalidate();
+      // A file upload is no tRPC mutation, so the app's refresh after a save doesn't see it.
+      void utils.invalidate();
       setShowImportConfirm(false);
       setImportFile(null);
       setImportConfirmText("");

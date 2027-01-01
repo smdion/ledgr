@@ -15,7 +15,6 @@ function decumYear(
     year: 2040,
     age: 65,
     phase: "decumulation",
-    rmdShortfallAmount: 0,
     irmaaCost: 0,
     ...overrides,
   } as unknown as EngineDecumulationYear;
@@ -30,24 +29,12 @@ describe("buildWatchlist", () => {
     expect(w.narrative).toMatch(/no medicare surcharges \(IRMAA\)/i);
   });
 
-  it("flags an RMD shortfall as a warning (real 25% excise tax exposure)", () => {
-    const w = buildWatchlist(
-      [decumYear({ rmdShortfallAmount: 5000 })],
-      noopDeflate,
-    );
-    expect(w.items).toHaveLength(1);
-    expect(w.items[0]!.startYear).toBe(2040);
-    expect(w.items[0]!.endYear).toBe(2040);
-    expect(w.items[0]!.severity).toBe("warning");
-    expect(w.items[0]!.detail).toMatch(/excise tax/i);
-    expect(w.items[0]!.detail).toMatch(/\$5,000/);
-  });
-
-  it("flags a nonzero IRMAA surcharge as informational", () => {
+  it("flags a nonzero IRMAA surcharge, and names it with its short form in the summary", () => {
     const w = buildWatchlist([decumYear({ irmaaCost: 1200 })], noopDeflate);
     expect(w.items).toHaveLength(1);
-    expect(w.items[0]!.severity).toBe("info");
-    expect(w.items[0]!.detail).toMatch(/Medicare surcharge/);
+    expect(w.items[0]).toMatchObject({ startYear: 2040, endYear: 2040 });
+    expect(w.items[0]!.detail).toMatch(/Medicare surcharge of \$1,200/);
+    expect(w.narrative).toMatch(/1 year with a Medicare surcharge \(IRMAA\)/);
   });
 
   // $5,400 in 2046, deflated 20 years at 3%, is about $2,990 of today's.
@@ -60,19 +47,6 @@ describe("buildWatchlist", () => {
     );
     expect(w.items[0]!.detail).toMatch(/\$2,9\d\d/);
     expect(w.items[0]!.detail).not.toMatch(/\$5,400/);
-  });
-
-  it("aggregates distinct concerns across years into one summary narrative", () => {
-    const w = buildWatchlist(
-      [
-        decumYear({ year: 2040, rmdShortfallAmount: 1000 }),
-        decumYear({ year: 2041, irmaaCost: 500 }),
-      ],
-      noopDeflate,
-    );
-    expect(w.items).toHaveLength(2);
-    expect(w.narrative).toMatch(/required withdrawal \(RMD\) shortfall/);
-    expect(w.narrative).toMatch(/Medicare surcharge \(IRMAA\)/);
   });
 
   it("collapses a long run of consecutive same-condition years into one ranged entry, not one line per year", () => {
@@ -98,18 +72,6 @@ describe("buildWatchlist", () => {
     expect(w.items).toHaveLength(2);
     expect(w.items[0]).toMatchObject({ startYear: 2044, endYear: 2045 });
     expect(w.items[1]).toMatchObject({ startYear: 2047, endYear: 2047 });
-  });
-
-  it("groups two different concurrent kinds independently, each into its own range", () => {
-    const years = [
-      decumYear({ year: 2044, rmdShortfallAmount: 1000, irmaaCost: 500 }),
-      decumYear({ year: 2045, rmdShortfallAmount: 1200, irmaaCost: 500 }),
-    ];
-    const w = buildWatchlist(years, noopDeflate);
-    expect(w.items).toHaveLength(2);
-    const details = w.items.map((i) => i.detail);
-    expect(details.some((d) => /^Required withdrawal/.test(d))).toBe(true);
-    expect(details.some((d) => /^Medicare surcharge/.test(d))).toBe(true);
   });
 });
 

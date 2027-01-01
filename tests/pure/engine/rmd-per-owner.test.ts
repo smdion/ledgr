@@ -1,8 +1,6 @@
 /**
  * Each person's RMD comes from that person's own Retirement accounts,
- * never a spouse's (enforceOwnerRmds). Per person, each year:
- *
- *   ownerDraw + shortfall = rmd
+ * never a spouse's (enforceOwnerRmds).
  */
 import { describe, it, expect } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
@@ -52,7 +50,6 @@ describe("per-owner RMDs through the engine", () => {
       0,
     );
     expect(first!.rmdOverrodeRouting).toBe(false);
-    expect(first!.rmdShortfallAmount).toBe(0);
     // The household total is what the need took, not need + RMD.
     expect(first!.totalTraditionalWithdrawal).toBe(first!.targetWithdrawal);
     expect(first!.rmdExcessAmount).toBe(0);

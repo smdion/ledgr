@@ -6,7 +6,6 @@ import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-pro
 import { useDuplicateProfile } from "@/components/budget/use-duplicate-profile";
 
 export function useProfileManagerState() {
-  const utils = trpc.useUtils();
   const planNamesUsing = usePlanNamesUsing();
   const [activeContributionId, setActiveContributionId] =
     useActiveContributionProfile();
@@ -23,38 +22,23 @@ export function useProfileManagerState() {
   const [viewMode, setViewMode] = useState<"profiles" | "compare">("profiles");
   const [addingAccount, setAddingAccount] = useState(false);
 
-  // Most queries read the contributions without naming a profile, so each may be stale.
-  const refreshAll = () => void utils.invalidate();
-
   const createContributionAccount =
     trpc.contribution.accounts.create.useMutation({
-      onSuccess: () => {
-        refreshAll();
-        setAddingAccount(false);
-      },
+      onSuccess: () => setAddingAccount(false),
     });
   const updateContributionAccount =
     trpc.contribution.accounts.update.useMutation({
-      onSuccess: () => {
-        refreshAll();
-        setAddingAccount(false);
-      },
+      onSuccess: () => setAddingAccount(false),
     });
 
   const deleteMutation = trpc.contributionProfile.delete.useMutation({
     onSuccess: () => {
-      refreshAll();
       if (selectedProfileId) setSelectedProfileId(null);
     },
   });
-  const renameMutation = trpc.contributionProfile.update.useMutation({
-    onSuccess: refreshAll,
-  });
+  const renameMutation = trpc.contributionProfile.update.useMutation();
   const duplicateMutation = trpc.contributionProfile.duplicate.useMutation({
-    onSuccess: (created) => {
-      refreshAll();
-      setSelectedProfileId(created.id);
-    },
+    onSuccess: (created) => setSelectedProfileId(created.id),
   });
   const { duplicate } = useDuplicateProfile(duplicateMutation);
 
@@ -87,7 +71,6 @@ export function useProfileManagerState() {
     setViewMode,
     addingAccount,
     setAddingAccount,
-    refreshAll,
     createContributionAccount,
     updateContributionAccount,
     deleteMutation,

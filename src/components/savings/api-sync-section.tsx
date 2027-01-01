@@ -2,6 +2,7 @@
 
 import React, { useState, useCallback } from "react";
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { toast } from "@/lib/hooks/use-toast";
 import {
   formatSyncResultToast,
@@ -132,17 +133,14 @@ export function ApiSyncSection({
   setPendingLockInIncome,
   lockInMutation,
 }: ApiSyncSectionProps) {
-  const utils = trpc.useUtils();
-
   // Same single-service assumption as useApiSync's onUnlinkFromApi above —
   // this page has no per-service selector, so the currently active service
   // is the only correct, non-ambiguous target for a new link.
   const { data: activeService } = trpc.sync.getActiveBudgetApi.useQuery();
 
   // ── Mutations ──
-  const linkGoalToApi = trpc.savings.linkGoalToApi.useMutation({
-    onSuccess: () => utils.savings.invalidate(),
-  });
+  const linkGoalToApi =
+    trpc.savings.linkGoalToApi.useMutation(WAITS_FOR_REFRESH);
   const pushItems =
     pushPreviewItems &&
     settledPushPreview(pushPreviewItems, apiBalanceMap, pendingPushGoalId);
@@ -277,13 +275,10 @@ export function useApiSync() {
   // The server resolves this page's balances against the same active service.
   const { data: activeService } = trpc.sync.getActiveBudgetApi.useQuery();
 
-  const unlinkGoalFromApi = trpc.savings.unlinkGoalFromApi.useMutation({
-    onSuccess: () => utils.savings.invalidate(),
-  });
-  const convertToBudgetItem = trpc.savings.convertGoalToBudgetItem.useMutation({
-    // The new line is spending in the plan.
-    onSuccess: () => void utils.invalidate(),
-  });
+  const unlinkGoalFromApi =
+    trpc.savings.unlinkGoalFromApi.useMutation(WAITS_FOR_REFRESH);
+  const convertToBudgetItem =
+    trpc.savings.convertGoalToBudgetItem.useMutation();
   // Single instance, also passed to ApiSyncSection as `pushMutation`, so the
   // toolbar button and the modal's confirm button share one pending state.
   const pushToApi = trpc.savings.pushContributionsToApi.useMutation({
@@ -291,7 +286,6 @@ export function useApiSync() {
     // The global toast says what happened.
     onError: () => utils.savings.invalidate(),
     onSuccess: (data) => {
-      utils.savings.invalidate();
       const result = formatSyncResultToast(
         data.pushed,
         "push",
@@ -311,15 +305,13 @@ export function useApiSync() {
       }
     },
   });
-  const deleteOverride = trpc.savings.allocationOverrides.delete.useMutation({
-    onSuccess: () => utils.savings.invalidate(),
-  });
+  const deleteOverride =
+    trpc.savings.allocationOverrides.delete.useMutation(WAITS_FOR_REFRESH);
   // Single instance — shared between the page's bulk "Pull In New Pay →"
   // button and FundManagementSection's per-goal buttons via a prop (same
   // reason as pushToApi above).
   const recalculateAllocation = trpc.savings.recalculateAllocation.useMutation({
     onSuccess: (result) => {
-      void utils.invalidate();
       toast.success(
         result.updated > 0
           ? `Pulled in new pay for ${result.updated} goal${result.updated !== 1 ? "s" : ""}.`
@@ -333,7 +325,6 @@ export function useApiSync() {
   const lockInAllocationPercent =
     trpc.savings.lockInAllocationPercent.useMutation({
       onSuccess: (result) => {
-        void utils.invalidate();
         toast.success(
           result.updated > 0
             ? `Updated % for ${result.updated} goal${result.updated !== 1 ? "s" : ""} — dollar amounts unchanged.`

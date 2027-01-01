@@ -44,26 +44,20 @@ export function useContributionAccountsMutations({
    *  here instead of the raw account row. */
   activeContributionProfileId?: number | null;
 }) {
-  const utils = trpc.useUtils();
-  // Most queries read the accounts or what goes into them, so each may be stale.
-  const refresh = { onSuccess: () => void utils.invalidate() };
-
   const setContributionProfileFieldsMut =
-    trpc.contributionProfile.setAccountActiveFields.useMutation(refresh);
+    trpc.contributionProfile.setAccountActiveFields.useMutation();
   const updatePerfMut =
-    trpc.performance.performanceAccounts.update.useMutation(refresh);
+    trpc.performance.performanceAccounts.update.useMutation();
   const createPerfMut =
-    trpc.performance.performanceAccounts.create.useMutation(refresh);
+    trpc.performance.performanceAccounts.create.useMutation();
   const deletePerfMut =
-    trpc.performance.performanceAccounts.delete.useMutation(refresh);
-  const updateContributionMut =
-    trpc.contribution.accounts.update.useMutation(refresh);
-  const createContributionMut =
-    trpc.contribution.accounts.create.useMutation(refresh);
+    trpc.performance.performanceAccounts.delete.useMutation();
+  const updateContributionMut = trpc.contribution.accounts.update.useMutation();
+  const createContributionMut = trpc.contribution.accounts.create.useMutation();
   const updatePortfolioAccountMut =
-    trpc.netWorth.portfolioSnapshots.updateAccount.useMutation(refresh);
+    trpc.netWorth.portfolioSnapshots.updateAccount.useMutation();
   const createPortfolioAccountMut =
-    trpc.netWorth.portfolioSnapshots.createAccount.useMutation(refresh);
+    trpc.netWorth.portfolioSnapshots.createAccount.useMutation();
 
   // ---- Partial-updater helpers ----
 

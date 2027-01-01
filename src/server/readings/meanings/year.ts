@@ -142,21 +142,13 @@ export const YEAR_MEANINGS = {
   },
   rmd: money(
     REQUIRED_WITHDRAWAL,
-    "The withdrawal the IRS requires from Traditional money this year. The year's withdrawal meets it in full unless a required withdrawal shortfall is sent.",
+    "The withdrawal the IRS requires from Traditional money this year. The year's withdrawal meets it in full.",
   ),
   rmdStarts: {
     label: REQUIRED_WITHDRAWALS_BEGIN,
     means: "Yes in the first year the IRS requires a withdrawal.",
     calculation: "ENG-45",
   },
-  rmdMet: money(
-    "Required withdrawal met",
-    "The part of this year's required withdrawal the withdrawals met, sent when they met only part of it.",
-  ),
-  rmdShortfall: money(
-    "Required withdrawal shortfall",
-    "Required withdrawal that couldn't be taken this year: it risks the IRS excise tax on a missed required withdrawal.",
-  ),
   unmetNeed: money("Unmet need", "Spending left unfunded this year."),
   unmetNeedBeforeTax: money(
     `Unmet need${unmetBasisNote("before_tax")}`,

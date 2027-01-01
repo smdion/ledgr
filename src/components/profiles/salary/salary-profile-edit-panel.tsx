@@ -20,14 +20,12 @@ import { salaryEntryActions } from "./salary-profile-edit-actions";
 export function ProfileEditPanel({
   profileId,
   isActiveProfile,
-  onSaved,
 }: {
   profileId: number;
   /** Extra-paycheck routing reads/writes only the ACTIVE Salary Profile
    *  (writeJobExtraPaycheckRouting), so its editor renders only for that
    *  profile; others show a note. */
   isActiveProfile: boolean;
-  onSaved: () => void;
 }) {
   const { data: profile } = trpc.salaryProfile.getById.useQuery({
     id: profileId,
@@ -41,26 +39,17 @@ export function ProfileEditPanel({
   const [jobOverride, setJobOverride] = useState<Record<number, number>>({});
 
   const updateMutation = trpc.salaryProfile.update.useMutation({
-    onSuccess: () => {
-      setError(null);
-      onSaved();
-    },
+    onSuccess: () => setError(null),
     onError: (e) => setError(e.message),
   });
   // Field-level server patches that merge inside a transaction, so quick
   // successive commits can't overwrite each other with a stale snapshot.
   const patchEntryMutation = trpc.salaryProfile.patchEntry.useMutation({
-    onSuccess: () => {
-      setError(null);
-      onSaved();
-    },
+    onSuccess: () => setError(null),
     onError: (e) => setError(e.message),
   });
   const removeEntryMutation = trpc.salaryProfile.removeEntry.useMutation({
-    onSuccess: () => {
-      setError(null);
-      onSaved();
-    },
+    onSuccess: () => setError(null),
     onError: (e) => setError(e.message),
   });
 

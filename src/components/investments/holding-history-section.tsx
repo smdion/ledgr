@@ -7,6 +7,7 @@
  */
 import { useState } from "react";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { isAdmin, useUser } from "@/lib/context/user-context";
 import { errorText } from "@/lib/utils/mutation-error";
 import { Button } from "@/components/ui/button";
@@ -201,10 +202,8 @@ export function HoldingHistorySection() {
 
 /** Move an orphaned period to one of its account's holders (re-validated). */
 function MovePeriod({ p, targets }: { p: Period; targets: Holder[] }) {
-  const utils = trpc.useUtils();
-  const move = trpc.investments.saveHoldingPeriod.useMutation({
-    onSuccess: () => utils.investments.invalidate(),
-  });
+  const move =
+    trpc.investments.saveHoldingPeriod.useMutation(WAITS_FOR_REFRESH);
   if (p.id === null || targets.length === 0) return null;
   return (
     <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
@@ -257,10 +256,8 @@ function PeriodRow({
   /** null: not editable here (an orphaned period is moved instead). */
   onEdit: (() => void) | null;
 }) {
-  const utils = trpc.useUtils();
-  const remove = trpc.investments.deleteHoldingPeriod.useMutation({
-    onSuccess: () => utils.investments.invalidate(),
-  });
+  const remove =
+    trpc.investments.deleteHoldingPeriod.useMutation(WAITS_FOR_REFRESH);
   const [factsFor, setFactsFor] = useState<number | null>(null);
   const fundById = new Map(funds.map((f) => [f.id, f]));
   return (
@@ -343,15 +340,10 @@ function PeriodForm({
   setDraft: (d: Draft | null) => void;
   funds: Data["funds"];
 }) {
-  const utils = trpc.useUtils();
   const [ticker, setTicker] = useState("");
   const [fundName, setFundName] = useState("");
-  const refresh = () => utils.investments.invalidate();
   const save = trpc.investments.saveHoldingPeriod.useMutation({
-    onSuccess: () => {
-      refresh();
-      setDraft(null);
-    },
+    onSuccess: () => setDraft(null),
   });
   const addRow = (securityId: number) =>
     setDraft({
@@ -363,14 +355,12 @@ function PeriodForm({
     });
   const byTicker = trpc.investments.addFundByTicker.useMutation({
     onSuccess: ({ id }) => {
-      refresh();
       addRow(id);
       setTicker("");
     },
   });
   const byName = trpc.investments.addFundByName.useMutation({
     onSuccess: ({ id }) => {
-      refresh();
       addRow(id);
       setFundName("");
     },

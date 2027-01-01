@@ -130,6 +130,17 @@ describe("ExtraPaycheckRulesEditor smoke", () => {
     );
   });
 
+  it("a job with no pay in an active Salary Profile says so, not that it isn't biweekly", () => {
+    setQuery("savings.extraPaycheckRouting.list", [
+      { ...jobs[0]!, payPeriod: null, netPay: noNetPay },
+    ]);
+    renderEditor();
+    expect(
+      screen.getByText(/No active Salary Profile has this job's pay/),
+    ).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/biweekly/i);
+  });
+
   it("a failed load says so with a Retry, never 'No jobs found.'", () => {
     setQuery("savings.extraPaycheckRouting.list", undefined);
     setQueryState("savings.extraPaycheckRouting.list", {
