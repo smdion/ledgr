@@ -18,6 +18,7 @@ import {
   storedProblemsOf,
 } from "@/lib/utils/mutation-error";
 import { demoSessionEndedMessage } from "@/lib/utils/demo-session";
+import { refreshAfterSave } from "@/lib/refresh-after-save";
 import { DemoSessionEndedNotice } from "@/components/layout/demo-session-ended";
 
 function getBaseUrl() {
@@ -49,6 +50,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
           },
         }),
         mutationCache: new MutationCache({
+          onSuccess: (_data, _variables, _result, mutation, { client }) =>
+            refreshAfterSave(client, mutation.meta),
           onError: (error, _variables, _result, _mutation, { client }) => {
             const ended = demoSessionEndedMessage(error);
             if (ended) return setDemoEnded(ended);

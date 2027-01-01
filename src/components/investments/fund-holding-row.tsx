@@ -10,6 +10,7 @@ import { TickerLink } from "./ticker-link";
 import { adviseStandIn } from "@/lib/pure/advice/standin-advice";
 import { useState } from "react";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { isAdmin, useUser } from "@/lib/context/user-context";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
@@ -99,7 +100,6 @@ export function FactsForm({
   /** After a save (not a cancel) — e.g. stop using a stand-in the household replaced. */
   onSaved?: () => void;
 }) {
-  const utils = trpc.useUtils();
   const [er, setEr] = useState(
     holding.facts.expenseRatio
       ? String(+(holding.facts.expenseRatio.value * 100).toFixed(4))
@@ -118,15 +118,11 @@ export function FactsForm({
   const save = trpc.investments.setUserFacts.useMutation({
     onSuccess: () => {
       onSaved?.();
-      utils.investments.invalidate();
       onDone();
     },
   });
   const clear = trpc.investments.clearUserFacts.useMutation({
-    onSuccess: () => {
-      utils.investments.invalidate();
-      onDone();
-    },
+    onSuccess: onDone,
   });
   const mixTotal = sumBy(COMPOSITION_BUCKET_VALUES, (b) => Number(mix[b]) || 0);
   const hasMix = COMPOSITION_BUCKET_VALUES.some((b) => mix[b] !== "");
@@ -253,18 +249,13 @@ export function HoldingRow({
   /** Show an admin's controls (Portfolio); read-only elsewhere. */
   editable: boolean;
 }) {
-  const utils = trpc.useUtils();
   const canAnswer = isAdmin(useUser());
   const [editing, setEditing] = useState(false);
   const [replacingStandIn, setReplacingStandIn] = useState(false);
-  const refresh = () => utils.investments.invalidate();
-  const confirm = trpc.investments.confirmStandIn.useMutation({
-    onSuccess: refresh,
-  });
-  const reject = trpc.investments.rejectStandIn.useMutation({
-    onSuccess: refresh,
-  });
-  const find = trpc.investments.findStandIn.useMutation({ onSuccess: refresh });
+  const confirm =
+    trpc.investments.confirmStandIn.useMutation(WAITS_FOR_REFRESH);
+  const reject = trpc.investments.rejectStandIn.useMutation(WAITS_FOR_REFRESH);
+  const find = trpc.investments.findStandIn.useMutation(WAITS_FOR_REFRESH);
   const privacy = isPrivacyMode();
   const er = h.facts.expenseRatio;
   const mixSource = sourceLabel(h, h.facts.composition, "mix");
@@ -387,10 +378,7 @@ function StandInPrompt({
   onEnterOwn: () => void;
   busy: boolean;
 }) {
-  const utils = trpc.useUtils();
-  const check = trpc.investments.checkStandIn.useMutation({
-    onSuccess: () => utils.investments.invalidate(),
-  });
+  const check = trpc.investments.checkStandIn.useMutation(WAITS_FOR_REFRESH);
   const preview = h.standInPreview;
   const advice = adviseStandIn(preview);
   const mix = preview?.mix

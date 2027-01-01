@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from "react";
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { toast } from "@/lib/hooks/use-toast";
 import { FundCard } from "./fund-card";
 import { FundTimelineDetail } from "./fund-timeline-detail";
@@ -190,25 +191,20 @@ export function FundManagementSection({
   createGoalMutate,
   createGoalPending,
 }: FundManagementSectionProps) {
-  const utils = trpc.useUtils();
   const emergencyFundMark = useEmergencyFundMark(rawGoals);
 
   // ── Mutations ──
-  // A goal or its funding changes each budget profile's Unspent too.
-  const refresh = { onSuccess: () => void utils.invalidate() };
-  const updateGoal = trpc.savings.savingsGoals.update.useMutation(refresh);
+  const updateGoal = trpc.savings.savingsGoals.update.useMutation();
   // Funding (monthlyContribution/allocationPercent) lives on
   // savings_goal_profile_allocations, not savings_goals — see
   // activeProfileId's docblock above for which profile these write to.
   const upsertAllocation =
-    trpc.savings.goalProfileAllocations.upsert.useMutation(refresh);
-  const deleteGoal = trpc.savings.savingsGoals.delete.useMutation(refresh);
-  const createTx = trpc.savings.plannedTransactions.create.useMutation({
-    onSuccess: () => utils.savings.invalidate(),
-  });
-  const deleteTxMut = trpc.savings.plannedTransactions.delete.useMutation({
-    onSuccess: () => utils.savings.invalidate(),
-  });
+    trpc.savings.goalProfileAllocations.upsert.useMutation();
+  const deleteGoal = trpc.savings.savingsGoals.delete.useMutation();
+  const createTx =
+    trpc.savings.plannedTransactions.create.useMutation(WAITS_FOR_REFRESH);
+  const deleteTxMut =
+    trpc.savings.plannedTransactions.delete.useMutation(WAITS_FOR_REFRESH);
   const { onUpdateTx: updateTxFn, isPending: updateTxPendingFlag } =
     useUpdatePlannedTx();
 
@@ -239,12 +235,10 @@ export function FundManagementSection({
     },
     [plannedTransactions, deleteTxMut, createTx],
   );
-  const deleteTransfer = trpc.savings.transfers.delete.useMutation({
-    onSuccess: () => utils.savings.invalidate(),
-  });
-  const settleTxMut = trpc.savings.plannedTransactions.settle.useMutation({
-    onSuccess: () => utils.savings.invalidate(),
-  });
+  const deleteTransfer =
+    trpc.savings.transfers.delete.useMutation(WAITS_FOR_REFRESH);
+  const settleTxMut =
+    trpc.savings.plannedTransactions.settle.useMutation(WAITS_FOR_REFRESH);
   const settleTx = useCallback(
     (params: { plannedTxId: PlannedTxId; occurrenceMonth: string }) =>
       settleTxMut.mutate(params),

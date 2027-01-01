@@ -109,7 +109,6 @@ export function OnboardingWizard({
       isAdminValid,
       createLocalAdmin,
       firstRun,
-      utils,
       people,
       filingStatus,
       savings,

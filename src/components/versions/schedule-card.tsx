@@ -4,6 +4,7 @@
 
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DEFAULT_AUTO_VERSION_SCHEDULE } from "@/lib/config/app-setting-defaults";
@@ -13,11 +14,9 @@ const NO_CRON_SECRET =
 
 /** `canEdit`: an admin; a viewer sees the schedule and can't change it. */
 export function ScheduleCard({ canEdit }: { canEdit: boolean }) {
-  const utils = trpc.useUtils();
   const { data: scheduleData } = trpc.version.getSchedule.useQuery();
-  const setScheduleMutation = trpc.version.setSchedule.useMutation({
-    onSuccess: () => utils.version.getSchedule.invalidate(),
-  });
+  const setScheduleMutation =
+    trpc.version.setSchedule.useMutation(WAITS_FOR_REFRESH);
   const [cronExpression, setCronExpression] = useState("");
   return (
     <Card title="Auto Schedule">

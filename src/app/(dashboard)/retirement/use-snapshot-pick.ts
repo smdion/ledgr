@@ -6,20 +6,13 @@ import { SK_RETIREMENT_SNAPSHOT_ID } from "@/lib/constants/settings-keys";
 import { isUnreadableRowId } from "@/lib/utils/stored-integer";
 
 export function useSnapshotPick() {
-  const utils = trpc.useUtils();
   const upsert = trpc.settings.appSettings.upsert.useMutation();
   const [saved, setSnapshotId] = usePersistedSetting<number | null>(
     SK_RETIREMENT_SNAPSHOT_ID,
     null,
     {
-      writeVia: async (value) => {
-        await upsert.mutateAsync({ key: SK_RETIREMENT_SNAPSHOT_ID, value });
-        // A pick that can't be read sends the request "Latest" sends, so the runs it stopped
-        // have to be asked for again. The others get a new request with the new pick.
-        void utils.projection.invalidate(undefined, {
-          predicate: (query) => query.state.status === "error",
-        });
-      },
+      writeVia: (value) =>
+        upsert.mutateAsync({ key: SK_RETIREMENT_SNAPSHOT_ID, value }),
     },
   );
   return { unreadable: isUnreadableRowId(saved), setSnapshotId };

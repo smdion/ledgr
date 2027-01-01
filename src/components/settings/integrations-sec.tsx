@@ -15,29 +15,21 @@ import {
 } from "./integrations/connection-card";
 
 export function SecCard() {
-  const utils = trpc.useUtils();
   const [contactEmail, setContactEmail] = useState("");
   const [showUpdate, setShowUpdate] = useState(false);
 
   const { data: status } = trpc.sec.getStatus.useQuery();
   const isConnected = status?.credentials === "ok";
-  const invalidate = () => {
-    utils.sec.getStatus.invalidate();
-    utils.investments.invalidate();
-  };
 
   const saveMut = trpc.sec.saveContact.useMutation({
     onSuccess: () => {
-      invalidate();
       setContactEmail("");
       setShowUpdate(false);
     },
   });
   const testMut = trpc.sec.testConnection.useMutation();
-  const refreshMut = trpc.sec.refreshNow.useMutation({ onSuccess: invalidate });
-  const removeMut = trpc.sec.removeConnection.useMutation({
-    onSuccess: invalidate,
-  });
+  const refreshMut = trpc.sec.refreshNow.useMutation();
+  const removeMut = trpc.sec.removeConnection.useMutation();
   const handleRemove = async () => {
     const ask = "Remove the SEC connection? Stored fund facts are kept.";
     if (await confirm(ask, "Remove connection")) removeMut.mutate();

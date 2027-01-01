@@ -21,7 +21,6 @@ const PortfolioChart = dynamic(
 
 export type PortfolioPanelsProps = {
   canEdit: boolean;
-  refreshAll: () => void;
   liveSinceSnapshot:
     RouterOutputs["investments"]["getLiveSinceSnapshot"] | undefined;
   setShowNewSnapshot: Dispatch<SetStateAction<boolean>>;
@@ -33,7 +32,6 @@ export type PortfolioPanelsProps = {
 
 export function PortfolioPanels({
   canEdit,
-  refreshAll,
   liveSinceSnapshot,
   setShowNewSnapshot,
   showChart,
@@ -60,10 +58,7 @@ export function PortfolioPanels({
         >
           <NewSnapshotForm
             onClose={() => setShowNewSnapshot(false)}
-            onSaved={() => {
-              setShowNewSnapshot(false);
-              refreshAll();
-            }}
+            onSaved={() => setShowNewSnapshot(false)}
           />
         </SlidePanel>
       )}

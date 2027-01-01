@@ -32,7 +32,7 @@ function setup({
   const rollback = vi.fn((previous: string) => {
     view.shown = previous;
   });
-  const onSettled = vi.fn();
+  const onRefused = vi.fn();
   const optimisticUpdate = (input: Edit) => {
     const previous = view.shown;
     view.shown = input.value;
@@ -56,7 +56,7 @@ function setup({
               }
             : optimisticUpdate,
           rollback,
-          onSettled,
+          onRefused,
           undo: undoFn ? { label: "Changed", undoFn } : undefined,
         },
       ),
@@ -70,15 +70,14 @@ function setup({
     act(() => result.current.mutate({ value }));
     await waitFor(() => expect(server).toHaveLength(sent + 1));
   };
-  const settled = onSettled.mock.calls;
-  const answer = async (index: number, error?: Error) => {
-    const before = settled.length;
-    act(() =>
-      error ? server[index]!.reject(error) : server[index]!.resolve(),
-    );
-    await waitFor(() => expect(settled).toHaveLength(before + 1));
-  };
-  return { view, rollback, onSettled, edit, answer, server };
+  const answer = (index: number, error?: Error) =>
+    act(async () => {
+      if (error) server[index]!.reject(error);
+      else server[index]!.resolve();
+      // Lets the answer reach the hook.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  return { view, rollback, onRefused, edit, answer, server };
 }
 
 const refused = new Error("Must be from -10% to 20%");
@@ -93,6 +92,7 @@ describe("useOptimisticMutation", () => {
     await s.answer(0);
     expect(s.view.shown).toBe("A");
     expect(s.rollback).not.toHaveBeenCalled();
+    expect(s.onRefused).not.toHaveBeenCalled();
   });
 
   it("a single refused edit shows the value from before it", async () => {
@@ -100,7 +100,7 @@ describe("useOptimisticMutation", () => {
     await s.edit("A");
     await s.answer(0, refused);
     expect(s.view.shown).toBe("stored");
-    expect(s.onSettled).toHaveBeenCalledTimes(1);
+    expect(s.onRefused).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -115,7 +115,7 @@ describe("useOptimisticMutation", () => {
       for (const index of order)
         await s.answer(index, index ? undefined : refused);
       expect(s.view.shown).toBe("B");
-      expect(s.onSettled).toHaveBeenCalledTimes(2);
+      expect(s.onRefused).toHaveBeenCalledTimes(1);
     },
   );
 
@@ -130,7 +130,7 @@ describe("useOptimisticMutation", () => {
       await s.edit("B");
       for (const index of order) await s.answer(index, refused);
       expect(s.view.shown).toBe("stored");
-      expect(s.onSettled).toHaveBeenCalledTimes(2);
+      expect(s.onRefused).toHaveBeenCalledTimes(2);
     },
   );
 

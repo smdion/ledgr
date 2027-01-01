@@ -54,7 +54,6 @@ export function PerformanceContent() {
   const performance = trpc.performance.computeSummary.useQuery();
   const { data } = performance;
   const { data: freshness } = trpc.settings.getDataFreshness.useQuery();
-  const utils = trpc.useUtils();
   const [activeCategory, setActiveCategory] = useState(PERF_CATEGORY_ALL);
   const [expandedYears, setExpandedYears] = useState<Set<number>>(new Set());
   // The year whose window is open: the close itself moves `currentYear` on.
@@ -81,14 +80,11 @@ export function PerformanceContent() {
   );
   const filter = usePerformanceFilter();
 
-  // Paycheck reads this year's contributions, and the plan the basis.
-  const refreshAll = () => void utils.invalidate();
-  const refresh = { onSuccess: refreshAll };
-  const updateAnnual = trpc.performance.updateAnnual.useMutation(refresh);
-  const updateAccount = trpc.performance.updateAccount.useMutation(refresh);
-  const updateCostBasis = trpc.performance.updateCostBasis.useMutation(refresh);
+  const updateAnnual = trpc.performance.updateAnnual.useMutation();
+  const updateAccount = trpc.performance.updateAccount.useMutation();
+  const updateCostBasis = trpc.performance.updateCostBasis.useMutation();
   // Tax Buckets' own mutation: this table and Tax Buckets edit the same figure.
-  const updateRothBasis = trpc.taxBuckets.updateRothBasis.useMutation(refresh);
+  const updateRothBasis = trpc.taxBuckets.updateRothBasis.useMutation();
   const [notesAccountId, setNotesAccountId] = useState<number | null>(null);
   const [pastEdit, setPastEdit] = useState<{
     account: AccountRow;
@@ -258,10 +254,7 @@ export function PerformanceContent() {
             currentYear={currentYear}
             accountRows={accountRows}
             onClose={() => setShowUpdatePerformance(false)}
-            onSaved={() => {
-              setShowUpdatePerformance(false);
-              refreshAll();
-            }}
+            onSaved={() => setShowUpdatePerformance(false)}
           />
         </SlidePanel>
       )}
@@ -276,10 +269,7 @@ export function PerformanceContent() {
             currentYear={currentYear}
             accountRows={accountRows}
             onClose={() => setShowUpdateBasis(false)}
-            onSaved={() => {
-              setShowUpdateBasis(false);
-              refreshAll();
-            }}
+            onSaved={() => setShowUpdateBasis(false)}
           />
         </SlidePanel>
       )}
@@ -368,10 +358,7 @@ export function PerformanceContent() {
           field={pastEdit.field}
           value={pastEdit.value}
           onClose={() => setPastEdit(null)}
-          onSaved={() => {
-            setPastEdit(null);
-            refreshAll();
-          }}
+          onSaved={() => setPastEdit(null)}
         />
       )}
       {notesAccount ? (
@@ -381,7 +368,6 @@ export function PerformanceContent() {
             (r) => r.year === notesAccount.year && r.nothingTyped,
           )}
           onClose={() => setNotesAccountId(null)}
-          onChanged={refreshAll}
         />
       ) : null}
       {closing && (

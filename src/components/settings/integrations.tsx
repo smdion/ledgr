@@ -11,7 +11,7 @@ import { confirm } from "@/components/ui/confirm-dialog";
 import { Tabs } from "@/components/ui/tabs";
 import { FormField, FormInput, FormSelect } from "@/components/forms";
 import { useUser, isAdmin } from "@/lib/context/user-context";
-import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
+import { useViewChoice } from "@/lib/hooks/use-view-choice";
 import { useDeepLinkParam } from "@/components/settings/use-deep-link-param";
 import {
   INTEGRATIONS_SECTIONS,
@@ -54,7 +54,6 @@ function ServiceCard({
   savedActualExternalUrl?: string | null;
 }) {
   const isConnected = status?.credentials === "ok";
-  const utils = trpc.useUtils();
 
   // Form state
   const [showUpdateKey, setShowUpdateKey] = useState(false);
@@ -77,29 +76,12 @@ function ServiceCard({
     setShowEditExternalUrl(true);
   };
 
-  const invalidateAll = () => {
-    utils.sync.getConnection.invalidate();
-    utils.sync.getSyncStatus.invalidate();
-    utils.sync.getActiveBudgetApi.invalidate();
-    utils.sync.getActiveBudgetApiLink.invalidate();
-    utils.sync.getPreview.invalidate();
-    utils.savings.invalidate();
-    utils.budget.invalidate();
-    utils.assets.invalidate();
-  };
-
   const saveConnectionMut = trpc.sync.saveConnection.useMutation({
-    onSuccess: () => {
-      invalidateAll();
-      setShowUpdateKey(false);
-    },
+    onSuccess: () => setShowUpdateKey(false),
   });
   const testConnectionMut = trpc.sync.testConnection.useMutation();
   const updateExternalUrlMut = trpc.sync.updateActualExternalUrl.useMutation({
-    onSuccess: () => {
-      invalidateAll();
-      setShowEditExternalUrl(false);
-    },
+    onSuccess: () => setShowEditExternalUrl(false),
   });
   const fetchBudgetsMut = trpc.sync.fetchYnabBudgets.useMutation({
     onSuccess: (data) => {
@@ -113,18 +95,9 @@ function ServiceCard({
       }
     },
   });
-  const deleteConnectionMut = trpc.sync.deleteConnection.useMutation({
-    onSuccess: invalidateAll,
-  });
-  const syncAllMut = trpc.sync.syncAll.useMutation({
-    onSuccess: () => {
-      invalidateAll();
-      utils.sync.getPreview.invalidate({ service });
-    },
-  });
-  const setActiveMut = trpc.sync.setActiveBudgetApi.useMutation({
-    onSuccess: invalidateAll,
-  });
+  const deleteConnectionMut = trpc.sync.deleteConnection.useMutation();
+  const syncAllMut = trpc.sync.syncAll.useMutation();
+  const setActiveMut = trpc.sync.setActiveBudgetApi.useMutation();
 
   // Preview query — only runs when connected
   const { data: preview } = trpc.sync.getPreview.useQuery(
@@ -513,7 +486,7 @@ export function IntegrationsSettings() {
   const [section, setSection] = useDeepLinkParam(
     SETTINGS_SECTION_PARAM,
     SECTION_KEYS,
-    usePersistedSetting<IntegrationsSectionKey>(
+    useViewChoice<IntegrationsSectionKey>(
       SK_SETTINGS_INTEGRATIONS_SECTION,
       "ynab",
     ),

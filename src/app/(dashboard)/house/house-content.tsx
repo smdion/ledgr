@@ -41,19 +41,11 @@ export function HouseContent() {
   const { data: activeBudgetApi } = trpc.sync.getActiveBudgetApi.useQuery();
   const { data: linkableLoans } = trpc.simplefin.listLinkableLoans.useQuery();
   const taxes = trpc.assets.listPropertyTaxes.useQuery();
-  const utils = trpc.useUtils();
   const thisYear = String(useToday().getFullYear());
 
-  const invalidateAll = () => {
-    utils.assets.invalidate();
-    utils.mortgage.invalidate();
-    utils.historical.invalidate();
-    utils.netWorth.invalidate();
-  };
-
-  const homeEdits = useHomeEdits(invalidateAll);
-  const homeImprovementEdits = useHomeImprovementEdits(thisYear, invalidateAll);
-  const propertyTaxEdits = usePropertyTaxEdits(thisYear, invalidateAll);
+  const homeEdits = useHomeEdits();
+  const homeImprovementEdits = useHomeImprovementEdits(thisYear);
+  const propertyTaxEdits = usePropertyTaxEdits(thisYear);
 
   const queries = [assets, homeQuery, mortgage, taxes];
   if (queryPending(queries)) return <HouseQueryBoundary query={queries} />;

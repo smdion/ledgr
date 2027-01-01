@@ -52,7 +52,7 @@ export function usePortfolioPage() {
     sortCol: sortCol ?? undefined,
     sortDir: sortDir,
   });
-  const { deleteSnapshot, resyncPush, updateAccountBalance, refreshAll } =
+  const { deleteSnapshot, resyncPush, updateAccountBalance } =
     usePortfolioSnapshotMutations();
 
   const {
@@ -119,7 +119,6 @@ export function usePortfolioPage() {
     paginatedSnapshots,
     deleteSnapshot,
     resyncPush,
-    refreshAll,
     budgetApiConnected,
     syncServiceLabel,
     clearSyncPending,

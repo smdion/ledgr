@@ -39,7 +39,6 @@ export function ContributionProfileManager({
     setViewMode,
     addingAccount,
     setAddingAccount,
-    refreshAll,
     createContributionAccount,
     updateContributionAccount,
     deleteMutation,
@@ -141,7 +140,6 @@ export function ContributionProfileManager({
           <ProfileDetailSlot
             creatingNew={creatingNew}
             setCreatingNew={setCreatingNew}
-            refreshAll={refreshAll}
             setSelectedProfileId={setSelectedProfileId}
             effectiveSelectedId={effectiveSelectedId}
             readOnly={readOnly}

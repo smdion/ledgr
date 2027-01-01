@@ -65,7 +65,6 @@ describe("AccountNotesDialog", () => {
         account={account}
         nothingTyped={false}
         onClose={vi.fn()}
-        onChanged={vi.fn()}
       />,
     );
     expect(screen.getByRole("dialog")).toHaveAccessibleName(
@@ -86,12 +85,7 @@ describe("AccountNotesDialog", () => {
 
   it("offers no gain difference to accept in a year nobody typed into", () => {
     render(
-      <AccountNotesDialog
-        account={account}
-        nothingTyped
-        onClose={vi.fn()}
-        onChanged={vi.fn()}
-      />,
+      <AccountNotesDialog account={account} nothingTyped onClose={vi.fn()} />,
     );
     expect(screen.queryByText(/Gain entered as/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Accept" })).toBeNull();
@@ -103,7 +97,6 @@ describe("AccountNotesDialog", () => {
         account={account}
         nothingTyped={false}
         onClose={vi.fn()}
-        onChanged={vi.fn()}
       />,
     );
     fireEvent.change(
@@ -123,13 +116,11 @@ describe("AccountNotesDialog", () => {
 
   it("saves the note and the still-estimated figures, then closes", () => {
     const onClose = vi.fn();
-    const onChanged = vi.fn();
     render(
       <AccountNotesDialog
         account={account}
         nothingTyped={false}
         onClose={onClose}
-        onChanged={onChanged}
       />,
     );
     fireEvent.click(
@@ -149,7 +140,6 @@ describe("AccountNotesDialog", () => {
         estimatedFields: ["endingBalance"],
       },
     ]);
-    expect(onChanged).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

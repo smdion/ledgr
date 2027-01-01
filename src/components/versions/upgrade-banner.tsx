@@ -3,16 +3,15 @@
 /** After an upgrade: where the backup taken before it was saved, until dismissed. */
 
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { Button } from "@/components/ui/button";
 import { isAdmin, useUser } from "@/lib/context/user-context";
 
 export function UpgradeBanner() {
   const canDismiss = isAdmin(useUser());
-  const utils = trpc.useUtils();
   const { data: upgradeBanner } = trpc.version.getUpgradeBanner.useQuery();
-  const dismissBannerMutation = trpc.version.dismissUpgradeBanner.useMutation({
-    onSuccess: () => utils.version.getUpgradeBanner.invalidate(),
-  });
+  const dismissBannerMutation =
+    trpc.version.dismissUpgradeBanner.useMutation(WAITS_FOR_REFRESH);
   if (!upgradeBanner) return null;
   return (
     <div className="mb-4 rounded-lg border border-blue-200 bg-blue-50 p-4">

@@ -54,8 +54,6 @@ export function TaxOptimizationContent() {
     [effectiveRetirementProfileId],
   );
 
-  const utils = trpc.useUtils();
-
   // Settings / per-person settings for the Profile settings band, without the
   // engine run: the same query the Retirement page uses.
   const metaQuery = trpc.projection.getProjectionMetadata.useQuery(selection, {
@@ -134,10 +132,7 @@ export function TaxOptimizationContent() {
         perPersonSettings={meta.perPersonSettings}
         profiles={retirementProfiles}
         activeProfileId={effectiveRetirementProfileId}
-        onActivate={(id) => {
-          setActiveRetirementId(id);
-          utils.projection.invalidate();
-        }}
+        onActivate={setActiveRetirementId}
         admin={admin}
       />
 

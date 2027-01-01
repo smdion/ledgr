@@ -13,28 +13,19 @@ import { useCardEdits } from "./use-card-edits";
 
 /** The card's form, edit row and saves. The page calls it, so they outlast a reload of its
  *  data. */
-export function useHomeImprovementEdits(
-  thisYear: string,
-  invalidateAll: () => void,
-) {
+export function useHomeImprovementEdits(thisYear: string) {
   const edits = useCardEdits({ year: thisYear, desc: "", cost: "" });
   // Every save here is admin-only.
   const canEdit = isAdmin(useUser());
   const add = trpc.assets.addHomeImprovement.useMutation({
     onSuccess: () => {
-      invalidateAll();
       edits.setAdding(false);
       edits.changeForm({ desc: "", cost: "" });
     },
   });
-  const remove = trpc.assets.deleteHomeImprovement.useMutation({
-    onSuccess: invalidateAll,
-  });
+  const remove = trpc.assets.deleteHomeImprovement.useMutation();
   const update = trpc.assets.updateHomeImprovement.useMutation({
-    onSuccess: () => {
-      invalidateAll();
-      edits.setEditing(null);
-    },
+    onSuccess: () => edits.setEditing(null),
   });
   return { ...edits, canEdit, add, remove, update };
 }

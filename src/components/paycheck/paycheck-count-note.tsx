@@ -2,6 +2,7 @@
 
 /** The note on a year with an unusual number of checks, and for an admin the pick of its count. */
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { Callout } from "@/components/ui/callout";
 import { FieldRow } from "@/components/ui/field-row";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -55,11 +56,7 @@ function CountPicker({
   checks: YearPaycheckCount;
   january: NonNullable<YearPaycheckCount["january"]>;
 }) {
-  const utils = trpc.useUtils();
-  // The count is in every page's figures.
-  const save = trpc.jobs.setFirstCheckEarly.useMutation({
-    onSuccess: () => utils.invalidate(),
-  });
+  const save = trpc.jobs.setFirstCheckEarly.useMutation(WAITS_FOR_REFRESH);
   const { year, count, usual } = checks;
   return (
     <FieldRow

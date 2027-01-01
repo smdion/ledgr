@@ -2,15 +2,14 @@
 
 /** Auto-sync-on-page-load settings, extracted verbatim from IntegrationsSettings so it can be its own left-nav section in the Integrations shell. */
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { Card } from "@/components/ui/card";
 import { DEFAULT_SYNC_STALE_HOURS } from "@/lib/config/app-setting-defaults";
 
 export function SyncBehaviorSettings() {
   const { data: syncStatus } = trpc.sync.getSyncStatus.useQuery();
-  const utils = trpc.useUtils();
-  const upsertSetting = trpc.settings.appSettings.upsert.useMutation({
-    onSuccess: () => utils.sync.getSyncStatus.invalidate(),
-  });
+  const upsertSetting =
+    trpc.settings.appSettings.upsert.useMutation(WAITS_FOR_REFRESH);
 
   const autoEnabled = syncStatus?.autoSync.enabled ?? true;
   const staleHours =

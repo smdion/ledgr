@@ -49,8 +49,9 @@ const LAYERS = {
   apiRoutes: "^src/app/api/",
   serverPages: serverPageFiles().map((f) => `^${escape(f)}$`),
   // Client components under app/ (every app file that isn't a server page
-  // or an API route), components/, hooks, context and the tRPC client.
-  ui: "^src/(components/|app/|lib/(hooks|context)/|lib/(trpc|privacy-text-guard)\\.ts$)",
+  // or an API route), components/, hooks, context, the tRPC client
+  // and the rule for what a save refreshes.
+  ui: "^src/(components/|app/|lib/(hooks|context)/|lib/(trpc|refresh-after-save|privacy-text-guard)\\.ts$)",
   worker: "^src/workers/",
   scripts: "^(scripts/|db-migrate\\.ts$)",
 };

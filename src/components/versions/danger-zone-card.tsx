@@ -9,12 +9,10 @@ import { Card } from "@/components/ui/card";
 import { DATA_RESET_WARNING } from "@/lib/config/display-labels/data-reset";
 
 export function DangerZoneCard() {
-  const utils = trpc.useUtils();
   const [showResetConfirm, setShowResetConfirm] = useState(false);
   const [resetConfirmText, setResetConfirmText] = useState("");
   const resetMutation = trpc.version.resetAllData.useMutation({
     onSuccess: () => {
-      utils.invalidate();
       setShowResetConfirm(false);
       setResetConfirmText("");
     },

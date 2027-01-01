@@ -22,7 +22,6 @@ import { ReaddedAccountsNotice } from "./simplefin-readded-prompt";
 import { groupAccountsByOrg } from "./simplefin-account-groups";
 
 export function SimplefinCard() {
-  const utils = trpc.useUtils();
   const [setupToken, setSetupToken] = useState("");
   const [showUpdateToken, setShowUpdateToken] = useState(false);
 
@@ -36,46 +35,23 @@ export function SimplefinCard() {
       enabled: isConnected,
     });
 
-  const invalidate = () => {
-    utils.simplefin.getStatus.invalidate();
-    utils.simplefin.listBalanceHistory.invalidate();
-    utils.simplefin.listAccounts.invalidate();
-    utils.simplefin.listReaddedAccounts.invalidate();
-  };
-
-  const setAccountIncludedMut = trpc.simplefin.setAccountIncluded.useMutation({
-    onSuccess: invalidate,
-  });
+  const setAccountIncludedMut = trpc.simplefin.setAccountIncluded.useMutation();
   const { data: linkableLoans } = trpc.simplefin.listLinkableLoans.useQuery();
-  const setLoanLinkMut = trpc.simplefin.setLoanLink.useMutation({
-    onSuccess: () => {
-      utils.simplefin.invalidate();
-      utils.mortgage.invalidate();
-      utils.assets.invalidate();
-    },
-  });
-  const setAccountMappingMut = trpc.simplefin.setAccountMapping.useMutation({
-    onSuccess: invalidate,
-  });
-  const acceptSuggestionsMut = trpc.simplefin.acceptLinkSuggestions.useMutation(
-    { onSuccess: invalidate },
-  );
+  const setLoanLinkMut = trpc.simplefin.setLoanLink.useMutation();
+  const setAccountMappingMut = trpc.simplefin.setAccountMapping.useMutation();
+  const acceptSuggestionsMut =
+    trpc.simplefin.acceptLinkSuggestions.useMutation();
   const suggestionCount = (accounts ?? []).filter((a) => a.suggestion).length;
 
   const saveTokenMut = trpc.simplefin.saveToken.useMutation({
     onSuccess: () => {
-      invalidate();
       setSetupToken("");
       setShowUpdateToken(false);
     },
   });
   const testConnectionMut = trpc.simplefin.testConnection.useMutation();
-  const syncNowMut = trpc.simplefin.syncNow.useMutation({
-    onSuccess: invalidate,
-  });
-  const removeConnectionMut = trpc.simplefin.removeConnection.useMutation({
-    onSuccess: invalidate,
-  });
+  const syncNowMut = trpc.simplefin.syncNow.useMutation();
+  const removeConnectionMut = trpc.simplefin.removeConnection.useMutation();
 
   const handleConnect = () => {
     if (!setupToken) return;

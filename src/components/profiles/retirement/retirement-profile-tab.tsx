@@ -64,7 +64,6 @@ export function RetirementProfileTab({
   const user = useUser();
   const editable = isAdmin(user) && !locked;
   const { data: appSettings } = trpc.settings.appSettings.list.useQuery();
-  const utils = trpc.useUtils();
   const [contributionProfileId, setContributionProfileId] =
     useActiveContributionProfile();
   const contributionProfilesQuery = trpc.contributionProfile.list.useQuery();
@@ -123,13 +122,7 @@ export function RetirementProfileTab({
     }, 1000);
   }, []);
 
-  const afterPersonWrite = {
-    onSuccess: () => {
-      // Benchmarks reads the retirement age too: each query may be stale.
-      void utils.invalidate();
-      notifyRecalcQueued();
-    },
-  };
+  const afterPersonWrite = { onSuccess: notifyRecalcQueued };
   // Per-person fields (`retirement_profile_people`) and each person's raise rate.
   const upsertProfilePerson =
     trpc.retirement.retirementProfilePeople.upsertPerson.useMutation(

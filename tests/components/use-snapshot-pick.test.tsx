@@ -38,23 +38,13 @@ describe("useSnapshotPick", () => {
     }
   });
 
-  it("asks again for the runs the pick stopped, and only those, once it is saved", async () => {
+  it("asks again for the runs the pick stopped, once it is saved", async () => {
     savedPick("abc");
     const { result } = renderHook(() => useSnapshotPick());
     act(() => result.current.setSnapshotId(null));
-    await waitFor(() =>
-      expect(utilsCalls("projection.invalidate")).toHaveLength(1),
-    );
+    await waitFor(() => expect(utilsCalls("invalidate")).toHaveLength(1));
     expect(mutationCalls("settings.appSettings.upsert")).toEqual([
       { key: SK_RETIREMENT_SNAPSHOT_ID, value: null },
     ]);
-    const [, filters] = utilsCalls("projection.invalidate")[0] as [
-      undefined,
-      { predicate: (query: { state: { status: string } }) => boolean },
-    ];
-    const refetched = ["error", "success", "pending"].filter((status) =>
-      filters.predicate({ state: { status } }),
-    );
-    expect(refetched).toEqual(["error"]);
   });
 });

@@ -24,14 +24,9 @@ const PLAN_INFLATION_LABEL = "Plan's inflation";
 
 export function IrsLimitGrowthSetting() {
   const admin = isAdmin(useUser());
-  const utils = trpc.useUtils();
   const { data: appSettings } = trpc.settings.appSettings.list.useQuery();
   const upsertSetting = trpc.settings.appSettings.upsert.useMutation({
-    onSuccess: () => {
-      // The plan reads this rate, and pay does for a year with no limits stored.
-      void utils.invalidate();
-      setError(null);
-    },
+    onSuccess: () => setError(null),
   });
   const [error, setError] = useState<string | null>(null);
   const row = appSettings?.find((s) => s.key === SK_IRS_LIMIT_GROWTH_RATE);

@@ -1,5 +1,6 @@
 import type { SetStateAction, Dispatch } from "react";
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { useEffectiveContributionProfileId } from "@/lib/hooks/use-effective-contrib-profile-id";
 import { useEffectiveSalaryProfileId } from "@/lib/hooks/use-effective-salary-profile-id";
 import { profileSelectionFrom } from "@/lib/pure/household/profile-selection";
@@ -10,7 +11,6 @@ export function useTaxBucketsProjection(
   view: FocusStateValue<"taxBucketsView">,
   setShowBulkBasis: Dispatch<SetStateAction<boolean>>,
 ) {
-  const utils = trpc.useUtils();
   const { queryInput: contributionPick } = useEffectiveContributionProfileId();
   const { queryInput: salaryPick } = useEffectiveSalaryProfileId();
   // Fetched only for "At Retirement", so "now" never pays for the projection.
@@ -21,18 +21,12 @@ export function useTaxBucketsProjection(
       },
       { enabled: view === "atRetirement" },
     );
-  // The plan reads the basis and the separation date.
-  const refresh = { onSuccess: () => utils.invalidate() };
-  const updateRothBasis = trpc.taxBuckets.updateRothBasis.useMutation(refresh);
+  const updateRothBasis =
+    trpc.taxBuckets.updateRothBasis.useMutation(WAITS_FOR_REFRESH);
   const updateSeparationDate =
-    trpc.taxBuckets.updateSeparationDate.useMutation(refresh);
+    trpc.taxBuckets.updateSeparationDate.useMutation(WAITS_FOR_REFRESH);
   const batchUpdateRothBasis = trpc.taxBuckets.batchUpdateRothBasis.useMutation(
-    {
-      onSuccess: () => {
-        setShowBulkBasis(false);
-        return utils.invalidate();
-      },
-    },
+    { onSuccess: () => setShowBulkBasis(false) },
   );
 
   return {

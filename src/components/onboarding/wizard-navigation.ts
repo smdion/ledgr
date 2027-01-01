@@ -25,7 +25,6 @@ type WizardNavigationParts = {
     RouterOutputs["settings"]["getFirstRunState"],
     RouterError
   >;
-  utils: ReturnType<typeof trpc.useUtils>;
   people: PersonDraft[];
   filingStatus: ReturnFilingStatus | null;
   savings: SavingsDraft;
@@ -57,7 +56,6 @@ export function wizardNavigation({
   isAdminValid,
   createLocalAdmin,
   firstRun,
-  utils,
   people,
   filingStatus,
   savings,
@@ -114,7 +112,6 @@ export function wizardNavigation({
   const leaveAdmin = async () => {
     if (!(await createAdmin()) || (await saveAll(retirementSkipped))) return;
     setCurrentStep("Retiring");
-    await utils.settings.getFirstRunState.invalidate();
   };
 
   /** What keeps the current step from being left, in words. */

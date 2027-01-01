@@ -198,7 +198,6 @@ function SavingsAllocationTable({
     value: number | null,
   ) => void;
 }) {
-  const utils = trpc.useUtils();
   const { data: rows, isLoading } =
     trpc.savings.goalProfileAllocations.list.useQuery({ profileId });
 
@@ -208,18 +207,11 @@ function SavingsAllocationTable({
     clearDraft: clearRawDraft,
   } = useDraftCommit();
 
-  const invalidate = () => {
-    utils.savings.invalidate();
-    utils.budget.computeProfileTotals.invalidate();
-  };
-
   const upsert = trpc.savings.goalProfileAllocations.upsert.useMutation({
-    onSuccess: invalidate,
     onError: (err) => toast.error(err.message || "Failed to save allocation"),
   });
   const resetAllToZero =
     trpc.savings.goalProfileAllocations.resetAllToZero.useMutation({
-      onSuccess: invalidate,
       onError: (err) =>
         toast.error(err.message || "Failed to reset allocations"),
     });

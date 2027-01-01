@@ -34,7 +34,7 @@ describe("AddUtilityForm", () => {
         usageUnit: "ccf",
       },
     ]);
-    expect(utilsCalls("utilities.invalidate")).not.toHaveLength(0);
+    expect(utilsCalls("invalidate")).toHaveLength(1);
   });
 
   it("offers only the kinds not added yet", () => {

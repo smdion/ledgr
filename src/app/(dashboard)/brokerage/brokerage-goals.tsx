@@ -54,25 +54,19 @@ function GoalsQueryBoundary({ query }: { query: BoundaryQuery }) {
 export function BrokerageGoalsSection() {
   const emptyGoalForm = emptyFormFrom(useToday());
   const canEdit = isAdmin(useUser());
-  const utils = trpc.useUtils();
   const goalsQuery = trpc.brokerage.listGoals.useQuery();
   const { data: goals } = goalsQuery;
-  // The plan takes a goal's money out of the brokerage account in its year.
-  const refreshAll = () => void utils.invalidate();
   const createGoal = trpc.brokerage.createGoal.useMutation({
     onSuccess: () => {
-      refreshAll();
       setShowCreate(false);
       setForm(emptyGoalForm);
     },
     onError: (e) => toast.error(e.message || "Failed to create goal"),
   });
   const updateGoal = trpc.brokerage.updateGoal.useMutation({
-    onSuccess: refreshAll,
     onError: (e) => toast.error(e.message || "Failed to update goal"),
   });
   const deleteGoal = trpc.brokerage.deleteGoal.useMutation({
-    onSuccess: refreshAll,
     onError: (e) => toast.error(e.message || "Failed to delete goal"),
   });
 

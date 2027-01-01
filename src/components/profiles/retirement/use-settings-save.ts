@@ -2,7 +2,7 @@
 
 /** The tab's `retirementSettings.upsert`: the edit shows at once, a refused
  *  save puts the settings from before it back (the app-wide error toast says
- *  why), and a saved one re-reads every query. */
+ *  why). */
 import { trpc, type RouterInputs } from "@/lib/trpc";
 import { useOptimisticMutation } from "@/lib/hooks/use-optimistic-mutation";
 import { definedFields } from "@/lib/utils/defined-fields";
@@ -17,10 +17,7 @@ export function useSettingsSave(
   const utils = trpc.useUtils();
   const metadata = utils.projection.getProjectionMetadata;
   const upsert = trpc.retirement.retirementSettings.upsert.useMutation({
-    onSuccess: () => {
-      void utils.invalidate();
-      onSaved();
-    },
+    onSuccess: onSaved,
   });
   const save = useOptimisticMutation(upsert, {
     optimisticUpdate: async (newSettings) => {

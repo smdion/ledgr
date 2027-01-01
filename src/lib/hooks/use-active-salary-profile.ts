@@ -1,6 +1,7 @@
 "use client";
 
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import {
   activeProfileChoice,
   type ActiveProfileChoice,
@@ -9,11 +10,7 @@ import {
 /** The active Salary Profile, from the profiles' list; null clears it. Independent of the
  *  contribution axis (useActiveContributionProfile). */
 export function useActiveSalaryProfile(): ActiveProfileChoice<number | null> {
-  const utils = trpc.useUtils();
-  const setActive = trpc.salaryProfile.setActive.useMutation({
-    // Every query may be stale (see useActiveContributionProfile).
-    onSuccess: () => utils.invalidate(),
-  });
+  const setActive = trpc.salaryProfile.setActive.useMutation(WAITS_FOR_REFRESH);
   const { data: profiles } = trpc.salaryProfile.list.useQuery();
   return activeProfileChoice(profiles, setActive);
 }

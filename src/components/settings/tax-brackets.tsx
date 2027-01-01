@@ -3,6 +3,7 @@
 /** Settings tab for managing federal income tax withholding brackets (IRS Pub 15-T) by tax year, filing status, and W-4 checkbox, with inline editing. */
 import { AddYearPanel } from "./tax-year-actions";
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { Card } from "@/components/ui/card";
 import { InlineEdit } from "@/components/ui/inline-edit";
@@ -45,13 +46,11 @@ function storedValue(field: keyof BracketEntry, typed: number): number {
 export function TaxBracketsSettings({ year }: { year: number }) {
   const user = useUser();
   const admin = isAdmin(user);
-  const utils = trpc.useUtils();
   const query = trpc.settings.taxBrackets.list.useQuery();
-  // Pay reads this table.
-  const refresh = { onSuccess: () => utils.invalidate() };
-  const updateMutation = trpc.settings.taxBrackets.update.useMutation(refresh);
+  const updateMutation =
+    trpc.settings.taxBrackets.update.useMutation(WAITS_FOR_REFRESH);
   const resetMutation =
-    trpc.settings.taxBrackets.resetToShipped.useMutation(refresh);
+    trpc.settings.taxBrackets.resetToShipped.useMutation(WAITS_FOR_REFRESH);
 
   if (queryPending(query)) return <SettingsQueryBoundary query={query} />;
 

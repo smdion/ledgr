@@ -8,6 +8,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
@@ -25,17 +26,13 @@ function showValue(v: number | null, format: string): string {
 
 /** A waiting community update: what it changes, Approve / Dismiss. */
 function CommunityUpdate({ admin }: { admin: boolean }) {
-  const utils = trpc.useUtils();
   const { data: sync } = trpc.settings.taxDataSync.getStatus.useQuery();
   const [open, setOpen] = useState(false);
   const { data: preview, error } =
     trpc.settings.taxDataSync.computePreview.useQuery(undefined, {
       enabled: open && !!sync?.pending,
     });
-  const done = () => {
-    void utils.invalidate();
-    setOpen(false);
-  };
+  const done = () => setOpen(false);
   const approve = trpc.settings.taxDataSync.approve.useMutation({
     onSuccess: done,
   });
@@ -205,12 +202,9 @@ function HowItWorks() {
 }
 
 export function TaxDataUpdates({ admin }: { admin: boolean }) {
-  const utils = trpc.useUtils();
   const { data } = trpc.settings.taxData.getStatus.useQuery();
   const { data: sync } = trpc.settings.taxDataSync.getStatus.useQuery();
-  const confirm = trpc.settings.taxData.confirm.useMutation({
-    onSuccess: () => utils.settings.taxData.getStatus.invalidate(),
-  });
+  const confirm = trpc.settings.taxData.confirm.useMutation(WAITS_FOR_REFRESH);
   const [showCarried, setShowCarried] = useState(false);
 
   const behind = data?.sections.filter((s) => s.behind) ?? [];

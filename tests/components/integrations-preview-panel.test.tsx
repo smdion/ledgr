@@ -1,10 +1,8 @@
 /**
  * The integrations preview panel's writes, one per section: each control
- * sends the same procedure with the same input, and every write invalidates
- * the preview and nothing else, except a contribution link, which refreshes
- * everything. Pins the plumbing between the panel, its five sections and their
- * mutation hooks, so moving where a hook is called can't change what is sent
- * or refetched.
+ * sends the same procedure with the same input, and every write refreshes the
+ * page. Pins the plumbing between the panel, its five sections and their
+ * mutation hooks, so moving where a hook is called can't change what is sent.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, fireEvent, screen } from "@testing-library/react";
@@ -180,10 +178,10 @@ function renderPanel() {
   );
 }
 
-/** Every write so far invalidated the preview once, and nothing else. */
-function expectOnlyPreviewInvalidated(writes: number) {
-  expect(utilsCalledPaths()).toEqual(["sync.getPreview.invalidate"]);
-  expect(utilsCalls("sync.getPreview.invalidate")).toHaveLength(writes);
+/** Every write so far refreshed the page once. */
+function expectRefreshes(writes: number) {
+  expect(utilsCalledPaths()).toEqual(["invalidate"]);
+  expect(utilsCalls("invalidate")).toHaveLength(writes);
 }
 
 async function settle() {
@@ -206,7 +204,7 @@ describe("PreviewPanel — drift banner writes", () => {
     expect(mutationCalls("sync.syncAllNames")).toEqual([
       { service: "ynab", direction: "pull" },
     ]);
-    expectOnlyPreviewInvalidated(1);
+    expectRefreshes(1);
   });
 
   it("the profile and mode pickers set the linked profile and column", () => {
@@ -223,7 +221,7 @@ describe("PreviewPanel — drift banner writes", () => {
     expect(mutationCalls("sync.setLinkedColumn")).toEqual([
       { service: "ynab", columnIndex: 1 },
     ]);
-    expectOnlyPreviewInvalidated(2);
+    expectRefreshes(2);
   });
 });
 
@@ -240,7 +238,7 @@ describe("PreviewPanel — budget section writes", () => {
         syncDirection: "pull",
       },
     ]);
-    expectOnlyPreviewInvalidated(1);
+    expectRefreshes(1);
   });
 
   it("'Skip' skips the API-only category", () => {
@@ -249,7 +247,7 @@ describe("PreviewPanel — budget section writes", () => {
     expect(mutationCalls("sync.skipCategory")).toEqual([
       { service: "ynab", categoryId: "cat-gym" },
     ]);
-    expectOnlyPreviewInvalidated(1);
+    expectRefreshes(1);
   });
 
   it("'+ Budget item' creates the item, then links it", async () => {
@@ -271,7 +269,7 @@ describe("PreviewPanel — budget section writes", () => {
         syncDirection: "pull",
       },
     ]);
-    expectOnlyPreviewInvalidated(2);
+    expectRefreshes(2);
   });
 
   it("'+ Sinking fund' creates a goal through the savings hook, then links it", async () => {
@@ -292,7 +290,7 @@ describe("PreviewPanel — budget section writes", () => {
         apiCategoryName: "Gym",
       },
     ]);
-    expectOnlyPreviewInvalidated(2);
+    expectRefreshes(2);
   });
 
   it("linking an API-only category to an existing goal goes through the savings hook", () => {
@@ -313,7 +311,7 @@ describe("PreviewPanel — budget section writes", () => {
       },
     ]);
     expect(mutationCalls("budget.linkToApi")).toEqual([]);
-    expectOnlyPreviewInvalidated(1);
+    expectRefreshes(1);
   });
 });
 
@@ -329,7 +327,7 @@ describe("PreviewPanel — savings section writes", () => {
         apiCategoryName: "Roof",
       },
     ]);
-    expectOnlyPreviewInvalidated(1);
+    expectRefreshes(1);
   });
 });
 
@@ -346,8 +344,7 @@ describe("PreviewPanel — contribution section writes", () => {
     expect(mutationCalls("budget.unlinkContributionAccount")).toEqual([
       { budgetItemId: 12 },
     ]);
-    // A linked line takes its contribution's amount, so the plan's spending can move.
-    expect(utilsCalledPaths()).toEqual(["invalidate"]);
+    expectRefreshes(2);
   });
 });
 
@@ -363,7 +360,7 @@ describe("PreviewPanel — portfolio section writes", () => {
         remoteAccountId: "remote-1",
       },
     ]);
-    expectOnlyPreviewInvalidated(1);
+    expectRefreshes(1);
   });
 
   it("linking to an existing account saves the mapping", () => {
@@ -389,6 +386,6 @@ describe("PreviewPanel — portfolio section writes", () => {
         ],
       },
     ]);
-    expectOnlyPreviewInvalidated(1);
+    expectRefreshes(1);
   });
 });

@@ -26,6 +26,7 @@ import { HsaCashBuffer } from "./hsa-cash-buffer";
 import { WhatItCostsCard } from "./what-it-costs-card";
 import { NotCountedHoldings } from "./not-counted-holdings";
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { isAdmin, useUser } from "@/lib/context/user-context";
 import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
@@ -288,11 +289,9 @@ function MixBarRow({
  * categories shows its target once, on a combined line after them.
  */
 function AllocationCard({ data }: { data: Overview }) {
-  const utils = trpc.useUtils();
   const canEdit = isAdmin(useUser());
-  const link = trpc.investments.linkCompositionBucket.useMutation({
-    onSuccess: () => utils.investments.invalidate(),
-  });
+  const link =
+    trpc.investments.linkCompositionBucket.useMutation(WAITS_FOR_REFRESH);
   const { unknown, rows, unmapped, categories } = data.allocation;
   const { mix } = data;
   const targetKey = data.targetGlidePath.key;

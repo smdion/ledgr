@@ -1,5 +1,4 @@
 import { trpc } from "@/lib/trpc";
-import { useInvalidateRetirement } from "./use-invalidate-retirement";
 
 /** The tax law a profile's projections are priced under; no year follows the newest. */
 export function taxLawYearLabel(taxParamsYear: number | null): string {
@@ -16,17 +15,13 @@ export function TaxLawYear({
   canEdit: boolean;
   onError: (message: string | null) => void;
 }) {
-  const invalidate = useInvalidateRetirement();
   // The years come from tax_brackets, the reference table with the broadest coverage.
   const { data: taxBracketRows } = trpc.settings.taxBrackets.list.useQuery();
   const years = Array.from(
     new Set((taxBracketRows ?? []).map((r) => r.taxYear)),
   ).sort((a, b) => b - a);
   const updateMutation = trpc.retirement.retirementProfiles.update.useMutation({
-    onSuccess: () => {
-      invalidate();
-      onError(null);
-    },
+    onSuccess: () => onError(null),
     onError: (e) => onError(e.message),
   });
 

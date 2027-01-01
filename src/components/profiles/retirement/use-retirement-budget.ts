@@ -20,14 +20,9 @@ export function useRetirementBudget(
   metadata: RouterOutputs["projection"]["getProjectionMetadata"] | undefined,
   onSaved: () => void,
 ) {
-  const utils = trpc.useUtils();
   const profiles = trpc.retirement.retirementProfiles.list.useQuery();
   const update = trpc.retirement.retirementProfiles.update.useMutation({
-    onSuccess: () => {
-      // Milestones and Historical read the FI target too: each query may be stale.
-      void utils.invalidate();
-      onSaved();
-    },
+    onSuccess: onSaved,
   });
   const viewed = metadata && "settings" in metadata ? metadata : undefined;
   const save = (patch: Patch) => {

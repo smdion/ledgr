@@ -1,6 +1,7 @@
 "use client";
 
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { parsePositiveInt } from "@/lib/utils/math";
 import { type PlannedTxForm } from "./types";
 
@@ -10,10 +11,8 @@ function parseRecurrence(form: PlannedTxForm): number | null {
 }
 
 export function useUpdatePlannedTx() {
-  const utils = trpc.useUtils();
-  const mut = trpc.savings.plannedTransactions.update.useMutation({
-    onSuccess: () => utils.savings.invalidate(),
-  });
+  const mut =
+    trpc.savings.plannedTransactions.update.useMutation(WAITS_FOR_REFRESH);
 
   const onUpdateTx = async (id: number, form: PlannedTxForm): Promise<void> => {
     await mut.mutateAsync({

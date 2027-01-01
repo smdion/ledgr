@@ -15,14 +15,10 @@ const EMPTY_FUND: NewFundForm = {
 /** The Manage tab's new-fund form. The page calls it, so a half-filled form outlasts a tab
  *  change. */
 export function useNewFund() {
-  const utils = trpc.useUtils();
   const [showNewFund, setShowNewFund] = useState(false);
   const [newFund, setNewFund] = useState<NewFundForm>(EMPTY_FUND);
   const createGoal = trpc.savings.savingsGoals.create.useMutation({
-    onSuccess: () => {
-      utils.savings.invalidate();
-      setShowNewFund(false);
-    },
+    onSuccess: () => setShowNewFund(false),
   });
   /** Saves the form as the fund after the `priority` there are. */
   const createFund = (priority: number) => {

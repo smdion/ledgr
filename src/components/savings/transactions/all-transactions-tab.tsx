@@ -8,6 +8,7 @@ import { useToday } from "@/lib/hooks/use-today";
 import { useLocalBoolean } from "@/lib/hooks/use-local-storage";
 import { useHistoryWindow } from "../use-history-window";
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { formatCurrency } from "@/lib/utils/format";
 import { FUND_COLORS } from "@/lib/utils/colors";
 import {
@@ -54,7 +55,6 @@ export function AllTransactionsTab({
   projectionEndDate?: Date;
   hiddenGoalIds?: Set<number>;
 }) {
-  const utils = trpc.useUtils();
   const [adding, setAdding] = useState(false);
   const [addMode, setAddMode] = useState<"transaction" | "transfer">(
     "transaction",
@@ -89,7 +89,6 @@ export function AllTransactionsTab({
 
   const createTx = trpc.savings.plannedTransactions.create.useMutation({
     onSuccess: () => {
-      utils.savings.invalidate();
       setAdding(false);
       setAddForm({
         ...defaultAddForm,
@@ -99,7 +98,6 @@ export function AllTransactionsTab({
   });
   const createTransfer = trpc.savings.transfers.create.useMutation({
     onSuccess: () => {
-      utils.savings.invalidate();
       setAdding(false);
       setTransferForm({
         ...defaultTransferForm,
@@ -109,29 +107,24 @@ export function AllTransactionsTab({
   });
   const updateTx = trpc.savings.plannedTransactions.update.useMutation({
     onSuccess: () => {
-      utils.savings.invalidate();
       setEditingId(null);
       setEditForm(null);
     },
   });
   const deleteTx = trpc.savings.plannedTransactions.delete.useMutation({
     onSuccess: () => {
-      utils.savings.invalidate();
       setActiveCell(null);
     },
   });
   const deleteTransfer = trpc.savings.transfers.delete.useMutation({
     onSuccess: () => {
-      utils.savings.invalidate();
       setActiveCell(null);
     },
   });
-  const settleTx = trpc.savings.plannedTransactions.settle.useMutation({
-    onSuccess: () => utils.savings.invalidate(),
-  });
-  const settleMany = trpc.savings.plannedTransactions.settleMany.useMutation({
-    onSuccess: () => utils.savings.invalidate(),
-  });
+  const settleTx =
+    trpc.savings.plannedTransactions.settle.useMutation(WAITS_FOR_REFRESH);
+  const settleMany =
+    trpc.savings.plannedTransactions.settleMany.useMutation(WAITS_FOR_REFRESH);
   const { data: suggestionsData } =
     trpc.savings.plannedTransactions.getSettlementSuggestions.useQuery();
   const [dismissedSuggestions, setDismissedSuggestions] = useState<Set<string>>(

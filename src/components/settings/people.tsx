@@ -3,6 +3,7 @@
 /** Settings tab for managing household members (name, date of birth, primary flag) using the generic DataTable with an inline person form. */
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { FormField, FormInput } from "@/components/forms";
 import { Toggle } from "@/components/ui/toggle";
@@ -22,13 +23,10 @@ import { PeopleReturnSetup } from "./people-return";
 export function PeopleSettings() {
   const user = useUser();
   const admin = isAdmin(user);
-  const utils = trpc.useUtils();
   const { data, isLoading } = trpc.people.list.useQuery();
-  // A person's age or primary mark feeds most pages' figures.
-  const onSuccess = () => utils.invalidate();
-  const deleteMut = trpc.people.delete.useMutation({ onSuccess });
-  const createMut = trpc.people.create.useMutation({ onSuccess });
-  const updateMut = trpc.people.update.useMutation({ onSuccess });
+  const deleteMut = trpc.people.delete.useMutation(WAITS_FOR_REFRESH);
+  const createMut = trpc.people.create.useMutation(WAITS_FOR_REFRESH);
+  const updateMut = trpc.people.update.useMutation(WAITS_FOR_REFRESH);
   const [returnOpen, setReturnOpen] = useState(false);
   const people = data ?? [];
   const primary = getPrimaryPerson(people);

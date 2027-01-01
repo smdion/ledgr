@@ -1,6 +1,6 @@
 /**
  * Readings: each headline built once on the server, for every surface to word (RULES § How Ledgr
- * calculates 1). Under `projection` so every save that invalidates projections refreshes them.
+ * calculates 1).
  */
 import { z } from "zod/v4";
 import { zInt4, zYear } from "@/lib/utils/zod-fields";
@@ -127,7 +127,7 @@ export const readingsRouter = createTRPCRouter({
       withdrawalReading(ctx),
     ),
     /** The asset mix against the target, as Benchmarks shows it, with the rebalance check.
-     *  No page reads it: investment saves don't invalidate it. */
+     *  No page reads it. */
     getAssetMix: protectedProcedure.query(({ ctx }) =>
       assetMixReading(ctx.db, ctx.scope.asOf, ctx.scope),
     ),

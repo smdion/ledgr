@@ -12,21 +12,15 @@ import {
   parseChildBirthYears,
 } from "@/lib/pure/tax/child-birth-years";
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 
 const HELP =
   "The birth year of each child you claim, such as 2015, 2018. Type None if you have no children. The child tax credit counts a child who is under 17 at the end of the year, so it stops by itself in the year they turn 17.";
 
 export function ChildrenRow({ birthYears }: { birthYears: number[] | null }) {
   const user = useUser();
-  const utils = trpc.useUtils();
-  const upsert = trpc.settings.appSettings.upsert.useMutation({
-    onSuccess: () =>
-      Promise.all([
-        utils.settings.appSettings.invalidate(),
-        utils.paycheck.invalidate(),
-        utils.projection.invalidate(),
-      ]),
-  });
+  const upsert =
+    trpc.settings.appSettings.upsert.useMutation(WAITS_FOR_REFRESH);
   const save = (text: string) => {
     const value = parseChildBirthYears(text);
     if (value === undefined)

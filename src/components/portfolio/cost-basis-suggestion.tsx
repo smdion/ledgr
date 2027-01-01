@@ -2,6 +2,7 @@
 
 import { TextAction } from "@/components/ui/text-action";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { formatCurrency, formatDate } from "@/lib/utils/format";
 
@@ -17,11 +18,8 @@ export function CostBasisSuggestion({
   performanceAccountId: number;
   c: CostBasis;
 }) {
-  const utils = trpc.useUtils();
   const canSave = isAdmin(useUser());
-  const save = trpc.performance.updateCostBasis.useMutation({
-    onSuccess: () => utils.invalidate(),
-  });
+  const save = trpc.performance.updateCostBasis.useMutation(WAITS_FOR_REFRESH);
   const differs = Math.abs(c.suggested - c.stored) >= 1;
   const costBasis = c.suggested.toFixed(2);
   return (

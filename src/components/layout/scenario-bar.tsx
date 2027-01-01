@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from "react";
 import { useScenario } from "@/lib/context/scenario-context";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { confirm, confirmWithDiff } from "@/components/ui/confirm-dialog";
 import { diffContributionProfileSwap } from "@/lib/pure/contributions/contrib-profile-diff";
 import Link from "next/link";
@@ -82,21 +83,16 @@ export function ScenarioBar() {
     return () => document.removeEventListener("keydown", onKey);
   }, [dropdownOpen]);
 
-  const utils = trpc.useUtils();
-  const refreshPlans = () => utils.settings.scenarios.list.invalidate();
   const createMut = trpc.settings.scenarios.create.useMutation({
     onSuccess: () => {
-      refreshPlans();
       setNewName("");
       setCreating(false);
     },
   });
-  const updateMut = trpc.settings.scenarios.update.useMutation({
-    onSuccess: refreshPlans,
-  });
-  const deleteMut = trpc.settings.scenarios.delete.useMutation({
-    onSuccess: refreshPlans,
-  });
+  const updateMut =
+    trpc.settings.scenarios.update.useMutation(WAITS_FOR_REFRESH);
+  const deleteMut =
+    trpc.settings.scenarios.delete.useMutation(WAITS_FOR_REFRESH);
 
   // Profile lists
   const { data: budgetProfiles } = useBudgetProfilesList();
@@ -111,10 +107,7 @@ export function ScenarioBar() {
   const [, setActiveSalaryId] = useActiveSalaryProfile();
   const [, setActiveRetirementId] = useActiveRetirementProfile();
 
-  // Queries read the active budget profile without naming it, so each may be stale.
-  const activateBudget = trpc.budget.setActiveProfile.useMutation({
-    onSuccess: () => void utils.invalidate(),
-  });
+  const activateBudget = trpc.budget.setActiveProfile.useMutation();
 
   // Warn before a swap silently drops an account's active value, as the
   // contribution profile manager's "Make active" does.

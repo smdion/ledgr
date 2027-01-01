@@ -36,6 +36,8 @@ export function useRecommendationDismissals() {
   // transaction, so two admins (or two quick clicks) never overwrite each
   // other.
   const save = trpc.settings.appSettings.setDismissal.useMutation({
+    // It hides a card; the recommendation itself stays worked out as before.
+    meta: { movesNoFigure: true },
     onSuccess: () => void utils.settings.appSettings.list.invalidate(),
     onError: (e) => toast.error(e.message),
   });

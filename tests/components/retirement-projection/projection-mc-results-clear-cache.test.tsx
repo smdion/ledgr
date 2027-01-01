@@ -1,20 +1,14 @@
 /**
- * Regression test for a live-household bug: the "Clear
- * Cache" button in McResultsSection wiped the SERVER-side
- * `projection_cache` table (confirmed working, via `clearProjectionCache`)
- * but never invalidated the BROWSER's own client-side `computeProjection`
- * query cache — so a household that changed `rothBracketTarget` and hit
- * "Clear Cache" kept seeing the old projection numbers in their already-
- * open tab, because nothing told that tab to actually refetch. The
- * server would have recomputed fresh on its NEXT request; the bug was
- * that the client never made one.
+ * McResultsSection's buttons and warnings. "Clear Cache" asks first, then wipes
+ * the server's cached projections; the page runs them again through the app's
+ * refresh after a save (providers-refresh-after-save.test.tsx).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { McResultsSection } from "@/components/retirement-projection/simulation/projection-mc-results";
 import type { ProjectionState } from "@/components/retirement-projection/projection-table-types";
 import { socialSecurityMark } from "@/lib/config/display-labels/retirement-projection";
-import { resetTrpcMock, utilsCalls } from "../trpc-mock";
+import { resetTrpcMock } from "../trpc-mock";
 
 vi.mock("@/lib/hooks/use-high-income-line", () => ({
   useHighIncomeLine: () => ({
@@ -81,7 +75,7 @@ function baseState(overrides: Partial<ProjectionState> = {}): ProjectionState {
   return state as ProjectionState;
 }
 
-describe("McResultsSection — Clear Cache client-invalidation", () => {
+describe("McResultsSection", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
   });
@@ -124,7 +118,7 @@ describe("McResultsSection — Clear Cache client-invalidation", () => {
     expect(screen.queryByText(/Social Security not entered/)).toBeNull();
   });
 
-  it("invalidates the client-side projection query cache once the server-side clear succeeds", () => {
+  it("clears the cached projections once the user confirms", () => {
     vi.stubGlobal(
       "confirm",
       vi.fn(() => true),
@@ -134,19 +128,10 @@ describe("McResultsSection — Clear Cache client-invalidation", () => {
 
     fireEvent.click(screen.getByText("Clear Cache"));
 
-    // The mutation's own success handler is what triggers invalidation --
-    // simulate the mutation resolving successfully, same as the real
-    // clearProjectionCacheMutation would after clearProjectionCache()
-    // deletes the server-side rows.
-    const [, options] = (
-      state.clearProjectionCacheMutation.mutate as ReturnType<typeof vi.fn>
-    ).mock.calls[0]!;
-    options.onSuccess({ cleared: 5 });
-
-    expect(utilsCalls("projection.invalidate")).toHaveLength(1);
+    expect(state.clearProjectionCacheMutation.mutate).toHaveBeenCalledTimes(1);
   });
 
-  it("doesn't clear anything (or invalidate) when the user cancels the confirm dialog", () => {
+  it("doesn't clear anything when the user cancels the confirm dialog", () => {
     vi.stubGlobal(
       "confirm",
       vi.fn(() => false),
@@ -157,6 +142,5 @@ describe("McResultsSection — Clear Cache client-invalidation", () => {
     fireEvent.click(screen.getByText("Clear Cache"));
 
     expect(state.clearProjectionCacheMutation.mutate).not.toHaveBeenCalled();
-    expect(utilsCalls("projection.invalidate")).toHaveLength(0);
   });
 });

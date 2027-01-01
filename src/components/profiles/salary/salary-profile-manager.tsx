@@ -28,7 +28,6 @@ export function SalaryProfileManager({
    *  useEditLock(EDIT_LOCK_KEYS.profileEditLocked) call. */
   locked: boolean;
 }) {
-  const utils = trpc.useUtils();
   const [activeSalaryId, setActiveSalaryId] = useActiveSalaryProfile();
   const profilesQuery = trpc.salaryProfile.list.useQuery();
   const { data: profiles } = profilesQuery;
@@ -38,12 +37,8 @@ export function SalaryProfileManager({
   const [creatingNew, setCreatingNew] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  // Most queries read the pay without naming a Salary Profile, so each may be stale.
-  const refreshAll = () => void utils.invalidate();
-
   const deleteMutation = trpc.salaryProfile.delete.useMutation({
     onSuccess: () => {
-      refreshAll();
       setSelectedProfileId(null);
       setDeleteError(null);
     },
@@ -51,18 +46,13 @@ export function SalaryProfileManager({
   });
 
   const duplicateMutation = trpc.salaryProfile.duplicate.useMutation({
-    onSuccess: (created) => {
-      refreshAll();
-      setSelectedProfileId(created.id);
-    },
+    onSuccess: (created) => setSelectedProfileId(created.id),
   });
   const { duplicate } = useDuplicateProfile(duplicateMutation);
 
   // Rename lives on the profile list row (click-to-edit) — the single
   // rename gesture every profile manager now shares.
-  const renameMutation = trpc.salaryProfile.update.useMutation({
-    onSuccess: refreshAll,
-  });
+  const renameMutation = trpc.salaryProfile.update.useMutation();
 
   // Local selection, else the active profile.
   const { profileId: effectiveSelectedId, source: effectiveSelectedSource } =
@@ -135,7 +125,6 @@ export function SalaryProfileManager({
         creatingNew={creatingNew}
         effectiveSelectedId={effectiveSelectedId}
         globalActiveSalaryId={activeSalaryId}
-        refreshAll={refreshAll}
         setCreatingNew={setCreatingNew}
         setSelectedProfileId={setSelectedProfileId}
       />

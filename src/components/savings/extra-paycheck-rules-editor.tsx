@@ -48,15 +48,6 @@ import type {
   ExtraPaycheckRoutingData,
 } from "@/lib/db/schema-pg";
 
-/** Routing lives on the Salary Profile entry: a routing write refreshes `savings.*`, `salaryProfile.*` and `paycheck.*`. */
-function invalidateExtraPaycheckConsumers(
-  utils: ReturnType<typeof trpc.useUtils>,
-) {
-  utils.savings.invalidate();
-  utils.salaryProfile.invalidate();
-  utils.paycheck.invalidate();
-}
-
 type Goal = { id: number; name: string };
 
 type JobEntry = JobDays &
@@ -101,30 +92,21 @@ function ExtraPaycheckJobPanel({
   monthDates: Date[];
   onSaved: () => void;
 }) {
-  const utils = trpc.useUtils();
   const saveMutation = trpc.savings.extraPaycheckRouting.save.useMutation({
-    onSuccess: () => {
-      invalidateExtraPaycheckConsumers(utils);
-      onSaved();
-    },
+    onSuccess: onSaved,
   });
   const saveGrowthMutation =
-    trpc.savings.extraPaycheckRouting.saveGrowth.useMutation({
-      onSuccess: () => invalidateExtraPaycheckConsumers(utils),
-    });
+    trpc.savings.extraPaycheckRouting.saveGrowth.useMutation();
   const saveOverrideMutation =
     trpc.savings.extraPaycheckRouting.saveOverride.useMutation({
       onSuccess: () => {
-        invalidateExtraPaycheckConsumers(utils);
         setOverrideMonth(null);
         setOverrideForm(null);
         setIsNewOverride(false);
       },
     });
   const setEnabledMutation =
-    trpc.savings.extraPaycheckRouting.setEnabled.useMutation({
-      onSuccess: () => invalidateExtraPaycheckConsumers(utils),
-    });
+    trpc.savings.extraPaycheckRouting.setEnabled.useMutation();
 
   const routing = job.extraPaycheckRouting;
   const rules: ExtraPaycheckRule[] = routing?.rules ?? [];
@@ -573,11 +555,8 @@ export function ExtraPaycheckDestinationToggle({
   disabled?: boolean;
 }) {
   const canEdit = isAdmin(useUser());
-  const utils = trpc.useUtils();
   const setEnabledMutation =
-    trpc.savings.extraPaycheckRouting.setEnabled.useMutation({
-      onSuccess: () => invalidateExtraPaycheckConsumers(utils),
-    });
+    trpc.savings.extraPaycheckRouting.setEnabled.useMutation();
 
   const rules = routing?.rules ?? [];
   const budgetMode = isExtraPaycheckBudgetMode(routing);

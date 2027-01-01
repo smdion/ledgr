@@ -57,32 +57,20 @@ export function AssetsContent() {
   const targeting = useYearEndTargetingInput();
   const summary = trpc.assets.computeSummary.useQuery(targeting);
   const { data } = summary;
-  const utils = trpc.useUtils();
 
   const [addingAsset, setAddingAsset] = useState(false);
   const [newAssetName, setNewAssetName] = useState("");
   const [newAssetValue, setNewAssetValue] = useState("");
 
-  const invalidateAll = () => {
-    utils.assets.invalidate();
-    utils.historical.invalidate();
-    utils.netWorth.invalidate();
-  };
-
-  const updateMutation = trpc.assets.updateAsset.useMutation({
-    onSuccess: invalidateAll,
-  });
+  const updateMutation = trpc.assets.updateAsset.useMutation();
   const upsertOAMutation = trpc.assets.upsertOtherAsset.useMutation({
     onSuccess: () => {
-      invalidateAll();
       setAddingAsset(false);
       setNewAssetName("");
       setNewAssetValue("");
     },
   });
-  const deleteOAMutation = trpc.assets.deleteOtherAsset.useMutation({
-    onSuccess: invalidateAll,
-  });
+  const deleteOAMutation = trpc.assets.deleteOtherAsset.useMutation();
 
   if (queryPending(summary)) {
     return (

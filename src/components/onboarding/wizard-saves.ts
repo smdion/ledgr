@@ -58,11 +58,11 @@ export function useHouseholdSave(
           { staleTime: 0 },
         );
         if (!complete) throw e;
+        // The app saw a failed save, so it refreshed nothing: the Dashboard under the wizard
+        // still holds an empty household. Not awaited: the answer step runs its own query.
+        void utils.invalidate();
       }
       saved = true;
-      // The Dashboard under the wizard loaded an empty household. Not awaited: the answer
-      // step runs its own query.
-      void utils.invalidate();
       // Awaited: the buttons stay off until the wizard has moved on.
       await onSaved();
     } catch (e) {

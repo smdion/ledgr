@@ -1,8 +1,7 @@
 "use client";
 
 /**
- * YNAB/API sync mutations. Pull and push (even a failed push) refresh every query: a pull can
- * change the budget the plan reads.
+ * YNAB/API sync mutations. A failed push refreshes every query too: it can stop partway.
  */
 
 import { trpc } from "@/lib/trpc";
@@ -23,7 +22,6 @@ export function useBudgetSyncMutations() {
 
   const syncFromApi = trpc.budget.syncBudgetFromApi.useMutation({
     onSuccess: (data) => {
-      void utils.invalidate();
       toast.success(
         withStaleLink(
           withUnwritableItems(
@@ -45,7 +43,6 @@ export function useBudgetSyncMutations() {
     // The global toast says what happened.
     onError: () => void utils.invalidate(),
     onSuccess: (data) => {
-      void utils.invalidate();
       toast.success(
         withStaleLink(
           withUnreadableItems(

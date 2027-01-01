@@ -1,20 +1,10 @@
 "use client";
 
-/**
- * Snapshot-level mutations for the Portfolio page, and the refresh every path runs after one
- * (`refreshAll`): the plan starts from the latest snapshot, and it makes and ends the year's
- * Performance records.
- */
+/** Snapshot-level mutations for the Portfolio page. */
 import { trpc } from "@/lib/trpc";
 
 export function usePortfolioSnapshotMutations() {
-  const utils = trpc.useUtils();
-
-  const refreshAll = () => void utils.invalidate();
-
-  const deleteSnapshot = trpc.netWorth.portfolioSnapshots.delete.useMutation({
-    onSuccess: refreshAll,
-  });
+  const deleteSnapshot = trpc.netWorth.portfolioSnapshots.delete.useMutation();
 
   const resyncPush = trpc.sync.resyncPortfolioPush.useMutation();
 
@@ -22,14 +12,11 @@ export function usePortfolioSnapshotMutations() {
    *  the server rejects otherwise). The server re-derives that year's performance
    *  and resyncs to the budget API (`apiSyncResult`). */
   const updateAccountBalance =
-    trpc.netWorth.portfolioSnapshots.updateAccount.useMutation({
-      onSuccess: refreshAll,
-    });
+    trpc.netWorth.portfolioSnapshots.updateAccount.useMutation();
 
   return {
     deleteSnapshot,
     resyncPush,
     updateAccountBalance,
-    refreshAll,
   };
 }

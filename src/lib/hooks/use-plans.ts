@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo } from "react";
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import {
   PLAN_PROFILE_COLUMN,
   PLAN_PROFILE_KIND_TITLES,
@@ -48,11 +49,10 @@ export function usePlanNamesUsing(): (
 /**
  * The active profile of each kind, which Plan (if any) they match, and how
  * to apply a Plan. Applying writes the Plan's profiles as the active ones
- * for the whole household, then refreshes every query.
+ * for the whole household.
  */
 export function usePlans() {
   const plans = usePlanList();
-  const utils = trpc.useUtils();
   const [contribution] = useActiveContributionProfile();
   const [salary] = useActiveSalaryProfile();
   const [retirement] = useActiveRetirementProfile();
@@ -80,11 +80,7 @@ export function usePlans() {
   // Saving the set in use again would duplicate that Plan.
   const sameAsActive = planInUse;
 
-  const apply = trpc.settings.scenarios.activate.useMutation({
-    // Applying changes every kind of active profile at once, so every
-    // profile-dependent query is stale — one refresh of all of them.
-    onSuccess: () => utils.invalidate(),
-  });
+  const apply = trpc.settings.scenarios.activate.useMutation(WAITS_FOR_REFRESH);
 
   return {
     plans,

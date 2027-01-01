@@ -8,7 +8,7 @@ import { formatNumber } from "@/lib/utils/format";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { useUser, isAdmin } from "@/lib/context/user-context";
-import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
+import { useViewChoice } from "@/lib/hooks/use-view-choice";
 import { SK_DATA_BROWSER_TABLE } from "@/lib/constants/settings-keys";
 import {
   QueryBoundary,
@@ -103,7 +103,7 @@ export function DataBrowserContent() {
   const admin = isAdmin(user);
   // A browser-cached table can be one this version doesn't list: ask for it once the list loads.
   const [selectedTable, setSelectedTable, settingsLoaded] =
-    usePersistedSetting<string>(SK_DATA_BROWSER_TABLE, "");
+    useViewChoice<string>(SK_DATA_BROWSER_TABLE, "");
   const tableReady = admin && settingsLoaded && !!selectedTable;
   const [tableFilter, setTableFilter] = useState("");
   const [page, setPage] = useState(0);

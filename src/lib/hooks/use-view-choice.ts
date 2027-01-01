@@ -13,14 +13,18 @@ function useViewChoiceBrowserOnly(): boolean {
 
 /** A pure view choice (a tab, a column toggle): an admin's is saved for the
  *  household, anyone else's stays in their browser. A choice that moves
- *  figures is not one. A server that reads one gets the household's. */
+ *  figures is not one: its save refreshes none. */
 export function useViewChoice<T extends string | number | boolean | null>(
   key: string,
   defaultValue: T,
   options?: { fits?: StoredFits<T> },
 ): [T, (value: T) => void, boolean] {
   const browserOnly = useViewChoiceBrowserOnly();
-  return usePersistedSetting<T>(key, defaultValue, { ...options, browserOnly });
+  return usePersistedSetting<T>(key, defaultValue, {
+    ...options,
+    browserOnly,
+    movesNoFigure: true,
+  });
 }
 
 /** An integer view choice (a width), read as useIntegerSetting reads it. */
@@ -29,5 +33,5 @@ export function useIntegerViewChoice(
   unset: number,
 ): [number, (value: number) => void, boolean] {
   const browserOnly = useViewChoiceBrowserOnly();
-  return useIntegerSetting(key, unset, { browserOnly });
+  return useIntegerSetting(key, unset, { browserOnly, movesNoFigure: true });
 }

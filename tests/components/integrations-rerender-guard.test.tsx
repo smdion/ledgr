@@ -8,8 +8,7 @@
  *
  * Each hook returns a flat `{ mutationName: UseMutationResult, ... }` object
  * per CONTRIBUTING.md's Mutation Hook Convention (no `{ mutations: {...},
- * invalidate }` wrapper — `invalidate` is used internally as each
- * mutation's own `onSuccess` and is not part of the public return). This
+ * invalidate }` wrapper). This
  * test asserts each hook's flat key set so that a future refactor that
  * reintroduces the wrapper, drops a mutation, or regroups the 5 hooks into
  * one mega-hook fails here rather than silently.
@@ -25,10 +24,7 @@ import {
   type MutationPath,
 } from "./trpc-mock";
 
-// Mock tRPC before importing the hooks. trpc-mock's useUtils() returns one
-// stable object across renders, as tRPC's real one does: the
-// useCallback-based invalidate hook relies on that for its dependency
-// array, and a fresh object each call would break the guard below.
+// Mock tRPC before importing the hooks.
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
@@ -103,23 +99,7 @@ describe("integrations per-section mutation hooks — re-render guard", () => {
     expect(keys).toEqual(["createAssetAndMap", "updateMappings"].sort());
   });
 
-  it("useInvalidatePreview returns a stable callback across re-renders", async () => {
-    const { useInvalidatePreview } =
-      await import("@/components/settings/integrations/use-invalidate-preview");
-    const { result, rerender } = renderHook(() => useInvalidatePreview());
-    const first = result.current;
-    rerender();
-    const second = result.current;
-    // Reference stability protects `onSuccess` identity in the per-section
-    // hooks — if this flips, every mutation passed to useMutation would get a
-    // new onSuccess each render, which is the tRPC anti-pattern we're
-    // guarding against.
-    expect(second).toBe(first);
-    first();
-    expect(utilsCalls("sync.getPreview.invalidate")).toHaveLength(1);
-  });
-
-  it("every mutation calls its procedure and refreshes what it moves", async () => {
+  it("every mutation calls its procedure and refreshes the page", async () => {
     const [drift, budget, savings, contrib, portfolio] = await Promise.all([
       import("@/components/settings/integrations/use-integration-drift-mutations"),
       import("@/components/settings/integrations/use-integration-budget-mutations"),
@@ -189,13 +169,8 @@ describe("integrations per-section mutation hooks — re-render guard", () => {
         };
         act(() => mutation.mutate({} as never));
         expect(mutationCalls(path), `${key} → ${path}`).toHaveLength(1);
-        // A contribution link moves the plan's spending; the others only the preview.
-        const refreshed =
-          hook === contrib.useIntegrationContributionAccountMutations
-            ? "invalidate"
-            : "sync.getPreview.invalidate";
-        expect(utilsCalledPaths(), key).toEqual([refreshed]);
-        expect(utilsCalls(refreshed), key).toHaveLength(1);
+        expect(utilsCalledPaths(), key).toEqual(["invalidate"]);
+        expect(utilsCalls("invalidate"), key).toHaveLength(1);
       }
     }
   });

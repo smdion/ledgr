@@ -27,15 +27,12 @@ export function AccountNotesDialog({
   account,
   nothingTyped,
   onClose,
-  onChanged,
 }: {
   /** Kept fresh by the page (looked up by id), so accepting updates it. */
   account: AccountRow;
   /** Nobody typed into its year, so its gain is missing and has no difference to accept. */
   nothingTyped: boolean;
   onClose: () => void;
-  /** Called after any change — the page refreshes its data. */
-  onChanged: () => void;
 }) {
   const [note, setNote] = useState(account.note ?? "");
   const [estimated, setEstimated] = useState<Set<PerfField>>(
@@ -44,9 +41,7 @@ export function AccountNotesDialog({
   const [reasons, setReasons] = useState<
     Partial<Record<PerfCheckKind, string>>
   >({});
-  const annotate = trpc.performance.annotateAccount.useMutation({
-    onSuccess: onChanged,
-  });
+  const annotate = trpc.performance.annotateAccount.useMutation();
   const name = accountDisplayName({
     ...account,
     accountType: account.accountType ?? undefined,

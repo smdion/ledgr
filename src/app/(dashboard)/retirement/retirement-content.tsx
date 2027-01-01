@@ -117,7 +117,6 @@ function showsProfileBand(pageTab: FocusStateValue<"retirementTab">) {
 
 export function RetirementContent() {
   const admin = isAdmin(useUser());
-  const utils = trpc.useUtils();
   // Links to Projection Health or a projection year open their tab.
   const [pageTab, setPageTab] = useFocusedState("retirementTab", "projection");
   const [dollarMode, setDollarMode] = useState<DollarBasis>("real");
@@ -311,10 +310,7 @@ export function RetirementContent() {
                   perPersonSettings={perPersonSettings}
                   profiles={retirementProfiles}
                   activeProfileId={effectiveRetirementProfileId}
-                  onActivate={(id) => {
-                    setActiveRetirementId(id);
-                    utils.projection.invalidate();
-                  }}
+                  onActivate={setActiveRetirementId}
                   admin={admin}
                   growth={bandGrowth}
                 />

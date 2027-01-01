@@ -4,17 +4,16 @@
 
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { TextAction } from "@/components/ui/text-action";
 
 /** `canEdit`: an admin; a viewer sees the count and can't change it. */
 export function RetentionCard({ canEdit }: { canEdit: boolean }) {
-  const utils = trpc.useUtils();
   const { data: retentionData } = trpc.version.getRetention.useQuery();
-  const setRetentionMutation = trpc.version.setRetention.useMutation({
-    onSuccess: () => utils.version.getRetention.invalidate(),
-  });
+  const setRetentionMutation =
+    trpc.version.setRetention.useMutation(WAITS_FOR_REFRESH);
   const [editingRetention, setEditingRetention] = useState(false);
   const [retentionValue, setRetentionValue] = useState(30);
   return (

@@ -64,7 +64,6 @@ function FirstSettingsForm({
   const [values, setValues] = useState(FIRST_RETIREMENT_VALUES);
   const [problem, setProblem] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const utils = trpc.useUtils();
   const saveFirstRetirement = useFirstRetirementSave();
 
   const save = async () => {
@@ -78,8 +77,6 @@ function FirstSettingsForm({
       // The app's failed-save toast says why.
     }
     setSaving(false);
-    // All of it: the save also makes the new profile the active one.
-    await utils.invalidate();
   };
 
   return (

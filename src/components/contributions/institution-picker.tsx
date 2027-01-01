@@ -29,14 +29,11 @@ export function InstitutionPicker({
 }) {
   const [creating, setCreating] = useState(false);
   const canCreate = isAdmin(useUser());
-  const utils = trpc.useUtils();
   const { data: accounts } =
     trpc.performance.performanceAccounts.list.useQuery();
   const { data: people } = trpc.people.list.useQuery();
   const createPerf = trpc.performance.performanceAccounts.create.useMutation({
     onSuccess: (created) => {
-      // The plan and Performance list the new account too: each query may be stale.
-      void utils.invalidate();
       setCreating(false);
       onChange(created.id);
     },

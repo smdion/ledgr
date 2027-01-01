@@ -33,37 +33,21 @@ export function MortgageSettings() {
   const extraId = useId();
   const user = useUser();
   const admin = isAdmin(user);
-  const utils = trpc.useUtils();
-  // Net worth and the plan's payoff year read the loans and their extra payments.
-  const refreshAll = () => void utils.invalidate();
   const { data, isLoading } = trpc.mortgage.mortgageLoans.list.useQuery();
   const { data: home, isLoading: homeLoading } = trpc.assets.getHome.useQuery();
   const { data: extraPayments } =
     trpc.mortgage.mortgageExtraPayments.list.useQuery();
   const createLoan = trpc.mortgage.mortgageLoans.create.useMutation({
-    onSuccess: () => {
-      refreshAll();
-      setAdding(false);
-    },
+    onSuccess: () => setAdding(false),
   });
   const updateLoan = trpc.mortgage.mortgageLoans.update.useMutation({
-    onSuccess: () => {
-      refreshAll();
-      setEditingId(null);
-    },
+    onSuccess: () => setEditingId(null),
   });
-  const deleteLoan = trpc.mortgage.mortgageLoans.delete.useMutation({
-    onSuccess: refreshAll,
-  });
+  const deleteLoan = trpc.mortgage.mortgageLoans.delete.useMutation();
   const createExtra = trpc.mortgage.mortgageExtraPayments.create.useMutation({
-    onSuccess: () => {
-      refreshAll();
-      setAddingExtra(false);
-    },
+    onSuccess: () => setAddingExtra(false),
   });
-  const deleteExtra = trpc.mortgage.mortgageExtraPayments.delete.useMutation({
-    onSuccess: refreshAll,
-  });
+  const deleteExtra = trpc.mortgage.mortgageExtraPayments.delete.useMutation();
 
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<number | null>(null);

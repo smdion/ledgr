@@ -4,6 +4,7 @@
 
 import { useState } from "react";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
+import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { Card, Metric } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { Button } from "@/components/ui/button";
@@ -82,8 +83,6 @@ function UtilityCard({
   toggled: Set<string>;
   toggleYear: (key: string) => void;
 }) {
-  const utils = trpc.useUtils();
-  const invalidate = () => utils.utilities.invalidate();
   const unit = svc.usageUnit ?? "unit";
 
   const [locked, toggleLocked] = useEditLock(
@@ -106,7 +105,6 @@ function UtilityCard({
 
   const upsertReading = trpc.utilities.upsertReading.useMutation({
     onSuccess: () => {
-      invalidate();
       setAdding(false);
       setNewCost("");
       setNewUsage("");
@@ -114,14 +112,10 @@ function UtilityCard({
     },
   });
   const updateReading = trpc.utilities.updateReading.useMutation({
-    onSuccess: () => {
-      invalidate();
-      setEditingId(null);
-    },
+    onSuccess: () => setEditingId(null),
   });
-  const deleteReading = trpc.utilities.deleteReading.useMutation({
-    onSuccess: invalidate,
-  });
+  const deleteReading =
+    trpc.utilities.deleteReading.useMutation(WAITS_FOR_REFRESH);
 
   const yearsDesc = svc.years.slice().sort((a, b) => b.year - a.year);
 

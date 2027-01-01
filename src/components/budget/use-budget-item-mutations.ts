@@ -1,9 +1,8 @@
 "use client";
 
 /**
- * Budget item mutations. Each refreshes every query: the plan's spending, pay and net worth read the
- * budget. updateCell/deleteItem/essential toggles are optimistic via useOptimisticMutation.
- * `selectedColumn` is a ref so mutations don't re-bind on column change.
+ * Budget item mutations. updateCell/deleteItem/essential toggles are optimistic via
+ * useOptimisticMutation. `selectedColumn` is a ref so mutations don't re-bind on column change.
  */
 
 import type { MutableRefObject } from "react";
@@ -19,8 +18,8 @@ type Options = {
 
 export function useBudgetItemMutations({ selectedColumnRef }: Options) {
   const utils = trpc.useUtils();
+  // A refused edit leaves the last answer on screen, and its cancel() stopped any newer one.
   const refreshAll = () => void utils.invalidate();
-  const refresh = { onSuccess: refreshAll };
 
   // --- Optimistic mutations ---
 
@@ -71,7 +70,7 @@ export function useBudgetItemMutations({ selectedColumnRef }: Options) {
           utils.budget.computeActiveSummary.setData(queryInput, previous);
         }
       },
-      onSettled: refreshAll,
+      onRefused: refreshAll,
     },
   );
 
@@ -98,7 +97,7 @@ export function useBudgetItemMutations({ selectedColumnRef }: Options) {
           utils.budget.computeActiveSummary.setData(queryInput, previous);
         }
       },
-      onSettled: refreshAll,
+      onRefused: refreshAll,
     },
   );
 
@@ -127,7 +126,7 @@ export function useBudgetItemMutations({ selectedColumnRef }: Options) {
           utils.budget.computeActiveSummary.setData(queryInput, previous);
         }
       },
-      onSettled: refreshAll,
+      onRefused: refreshAll,
     },
   );
 
@@ -156,21 +155,19 @@ export function useBudgetItemMutations({ selectedColumnRef }: Options) {
           utils.budget.computeActiveSummary.setData(queryInput, previous);
         }
       },
-      onSettled: refreshAll,
+      onRefused: refreshAll,
     },
   );
 
-  // --- Mutations that wait for the refresh ---
+  // --- Mutations that show with the refresh ---
 
-  const updateBatch = trpc.budget.updateItemAmounts.useMutation(refresh);
-  const moveItem = trpc.budget.moveItem.useMutation(refresh);
-  const reorderItem = trpc.budget.reorderItem.useMutation(refresh);
-  const reorderCategory = trpc.budget.reorderCategory.useMutation(refresh);
-  const updateItemsCountsAs =
-    trpc.budget.updateItemsCountsAs.useMutation(refresh);
-  const createItem = trpc.budget.createItem.useMutation(refresh);
-  const convertToGoal =
-    trpc.savings.convertBudgetItemToGoal.useMutation(refresh);
+  const updateBatch = trpc.budget.updateItemAmounts.useMutation();
+  const moveItem = trpc.budget.moveItem.useMutation();
+  const reorderItem = trpc.budget.reorderItem.useMutation();
+  const reorderCategory = trpc.budget.reorderCategory.useMutation();
+  const updateItemsCountsAs = trpc.budget.updateItemsCountsAs.useMutation();
+  const createItem = trpc.budget.createItem.useMutation();
+  const convertToGoal = trpc.savings.convertBudgetItemToGoal.useMutation();
 
   return {
     updateCell,

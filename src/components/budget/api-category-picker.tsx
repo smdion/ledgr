@@ -22,22 +22,13 @@ export function ApiCategoryPicker({
   anchorRect,
   onClose,
 }: ApiCategoryPickerProps) {
-  const utils = trpc.useUtils();
   const { data } = trpc.budget.listApiCategories.useQuery();
   // Links against the active budget service (no per-service selector here);
   // item.apiCategoryId is resolved against that same service server-side.
   const { data: activeService } = trpc.sync.getActiveBudgetApi.useQuery();
-  const linkMut = trpc.budget.linkToApi.useMutation({
-    onSuccess: () => {
-      utils.budget.computeActiveSummary.invalidate();
-      onClose();
-    },
-  });
+  const linkMut = trpc.budget.linkToApi.useMutation({ onSuccess: onClose });
   const unlinkMut = trpc.budget.unlinkFromApi.useMutation({
-    onSuccess: () => {
-      utils.budget.computeActiveSummary.invalidate();
-      onClose();
-    },
+    onSuccess: onClose,
   });
 
   const [syncDirection, setSyncDirection] = useState<"pull" | "push" | "both">(

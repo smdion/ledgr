@@ -53,6 +53,7 @@ File and function size, long sentences, the commit's type prefix and its body on
 - **`_shared.ts`** holds what two or more files of one router folder use. Nothing outside the folder imports it.
 - **Components never import from `server/`,** types included. They read through tRPC hooks. A result's type is `RouterOutputs[...]` from `@/lib/trpc`, never a copy.
 - **State** is either React Query (server state) or `useState` (a form, an open panel). There is no form library.
+- **A save refreshes every loaded query by itself** (`src/lib/refresh-after-save.ts`), so a mutation never lists the queries to refresh. That file has the two options: wait for the new figures, or opt out because no figure can move.
 
 ```typescript
 // Wrong, in a pure module: server code, which pulls in the database

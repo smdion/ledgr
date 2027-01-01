@@ -4,6 +4,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
+import { JOIN_REFRESH } from "@/lib/refresh-after-save";
 import {
   CHAT_EFFORT_LABELS,
   CHAT_EFFORTS,
@@ -63,8 +64,10 @@ function ModelSettings({
     retry: false,
     staleTime: 5 * 60_000,
   });
-  // Pending until the settings are read again: a next tick starts from them.
-  const onSuccess = () => utils.chat.getSettings.invalidate();
+  // Pending until the settings are read again: a next tick starts from them. Only the settings:
+  // the model list comes from Anthropic, and a pick doesn't wait for it.
+  const onSuccess = () =>
+    utils.chat.getSettings.invalidate(undefined, undefined, JOIN_REFRESH);
   const setAllowed = trpc.chat.setAllowedModels.useMutation({ onSuccess });
   const setModel = trpc.chat.setModel.useMutation({ onSuccess });
   const setEffort = trpc.chat.setEffort.useMutation({ onSuccess });
@@ -164,27 +167,20 @@ function ModelSettings({
 }
 
 export function ChatCard() {
-  const utils = trpc.useUtils();
   const [apiKey, setApiKey] = useState("");
   const [showUpdateKey, setShowUpdateKey] = useState(false);
   const { data: status } = trpc.chat.getStatus.useQuery();
   const { data: settings } = trpc.chat.getSettings.useQuery();
   const keySet = status?.credentials === "ok";
 
-  const invalidate = () => {
-    void utils.chat.invalidate();
-  };
   const saveKey = trpc.chat.saveKey.useMutation({
     onSuccess: () => {
-      invalidate();
       setApiKey("");
       setShowUpdateKey(false);
     },
   });
-  const removeKey = trpc.chat.removeKey.useMutation({ onSuccess: invalidate });
-  const upsert = trpc.settings.appSettings.upsert.useMutation({
-    onSuccess: invalidate,
-  });
+  const removeKey = trpc.chat.removeKey.useMutation();
+  const upsert = trpc.settings.appSettings.upsert.useMutation();
   const save = (key: string, value: boolean | number | string) =>
     upsert.mutate({ key, value });
   const saveCount = (key: string) => (raw: string) => {

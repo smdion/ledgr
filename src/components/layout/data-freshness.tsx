@@ -12,7 +12,6 @@ import type { BudgetApiService } from "@/lib/config/budget-apps";
 import { useDataSourceStatuses } from "@/lib/hooks/use-data-source-statuses";
 
 export function DataFreshness({ compact }: { compact?: boolean }) {
-  const utils = trpc.useUtils();
   const {
     loaded,
     statuses,
@@ -25,26 +24,8 @@ export function DataFreshness({ compact }: { compact?: boolean }) {
   const hasFiredAutoSync = useRef(false);
   const mayRunSync = isAdmin(useUser());
 
-  const syncAllMut = trpc.sync.syncAll.useMutation({
-    onSuccess: () => {
-      utils.sync.getSyncStatus.invalidate();
-      utils.sync.getConnection.invalidate();
-      utils.sync.getPreview.invalidate();
-      utils.savings.invalidate();
-      utils.budget.invalidate();
-      utils.assets.invalidate();
-      utils.mortgage.invalidate();
-      utils.netWorth.invalidate();
-    },
-  });
-  const simplefinSyncMut = trpc.simplefin.syncNow.useMutation({
-    onSuccess: () => {
-      utils.simplefin.getStatus.invalidate();
-      utils.simplefin.listAccounts.invalidate();
-      utils.simplefin.listBalanceHistory.invalidate();
-      utils.simplefin.listReaddedAccounts.invalidate();
-    },
-  });
+  const syncAllMut = trpc.sync.syncAll.useMutation();
+  const simplefinSyncMut = trpc.simplefin.syncNow.useMutation();
 
   // Auto-sync on mount when data is stale. Fires at most once per mount.
   useEffect(() => {

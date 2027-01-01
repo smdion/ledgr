@@ -5,15 +5,17 @@ import {
   SK_SAVINGS_PROJECTION_YEARS,
 } from "@/lib/constants/settings-keys";
 import { isWholeNumber } from "@/lib/hooks/browser-storage";
-import { useViewChoice } from "@/lib/hooks/use-view-choice";
+import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
+import { isAdmin, useUser } from "@/lib/context/user-context";
 
 /** The years the Savings page projects: every upcoming savings figure counts
- *  the planned spending in these years. A viewer's own choice, like a tab. The
- *  chat judges a goal's status on the household's saved one. */
+ *  the planned spending in these years. A viewer's own choice stays in their
+ *  browser, like a tab, but the household's saved one moves figures: the
+ *  server judges a goal's status on it. */
 export function useSavingsProjectionYears() {
-  return useViewChoice<number>(
+  return usePersistedSetting<number>(
     SK_SAVINGS_PROJECTION_YEARS,
     DEFAULT_SAVINGS_PROJECTION_YEARS,
-    { fits: isWholeNumber },
+    { fits: isWholeNumber, browserOnly: !isAdmin(useUser()) },
   );
 }

@@ -15,28 +15,20 @@ import {
 } from "./integrations/connection-card";
 
 export function TiingoCard() {
-  const utils = trpc.useUtils();
   const [apiKey, setApiKey] = useState("");
   const [showUpdateKey, setShowUpdateKey] = useState(false);
 
   const { data: status } = trpc.tiingo.getStatus.useQuery();
   const isConnected = status?.credentials === "ok";
 
-  const invalidate = () => {
-    utils.tiingo.getStatus.invalidate();
-  };
-
   const saveKeyMut = trpc.tiingo.saveKey.useMutation({
     onSuccess: () => {
-      invalidate();
       setApiKey("");
       setShowUpdateKey(false);
     },
   });
   const testConnectionMut = trpc.tiingo.testConnection.useMutation();
-  const removeConnectionMut = trpc.tiingo.removeConnection.useMutation({
-    onSuccess: invalidate,
-  });
+  const removeConnectionMut = trpc.tiingo.removeConnection.useMutation();
 
   const handleSave = () => {
     if (!apiKey) return;
