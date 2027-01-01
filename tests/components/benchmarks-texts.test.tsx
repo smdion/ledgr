@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { renderWithApp } from "../helpers/render-with-app";
 import { resetTrpcMock, setQuery, type MockOutput } from "./trpc-mock";
 
@@ -91,6 +91,7 @@ const overview = (composition: object | null) => ({
   cost: { expenseRatio: null, yearlyCost: 0, coveredShare: 0 },
   accountFees: [],
   unlinkedAccounts: [],
+  withoutHoldings: [],
   unvalued: [],
   secConnected: true,
   expectedReturn: null,
@@ -132,6 +133,46 @@ describe("Benchmarks texts", () => {
     renderWithApp(<HoldingsSection />, { role: "viewer" });
     expect(screen.getByText(/vs 49\.5% target/)).toBeInTheDocument();
     expect(screen.queryByText(/isn't included yet/)).toBeNull();
+  });
+
+  it("names a linked account whose funds aren't known, even with nothing else held", () => {
+    setQuery("investments.getHoldingsOverview", {
+      ...overview(null),
+      accounts: [],
+      withoutHoldings: [
+        { simplefinAccountId: 9, label: "Kai's HSA", total: 30_000 },
+      ],
+    } as MockOutput<"investments.getHoldingsOverview">);
+    renderWithApp(<HoldingsSection />, { role: "viewer" });
+    expect(
+      screen.getByText(/Not counted: 1 account \(\$30,000\.00\)/),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Kai's HSA ($30,000.00)")).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Portfolio → Holding History" }),
+    ).toBeInTheDocument();
+  });
+
+  it("a fund from Holding History shows where its value is from, and no share count", () => {
+    const held = overview(null);
+    setQuery("investments.getHoldingsOverview", {
+      ...held,
+      accounts: held.accounts.map((a) => ({
+        ...a,
+        holdings: a.holdings.map((h) => ({
+          ...h,
+          shares: null,
+          valueBasis: "entered",
+          valuedOn: "2026-10-09",
+        })),
+      })),
+    } as MockOutput<"investments.getHoldingsOverview">);
+    renderWithApp(<HoldingsSection />, { role: "viewer" });
+    fireEvent.click(
+      screen.getByRole("button", { expanded: false, name: /1 fund/ }),
+    );
+    expect(screen.getByText(/From your Holding History/)).toBeInTheDocument();
+    expect(screen.queryByText(/\bsh\b/)).toBeNull();
   });
 
   it("keeps the missing-mix line for a fund with no mix", () => {

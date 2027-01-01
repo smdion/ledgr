@@ -42,7 +42,12 @@ import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { readLatestMarketCloses } from "@/server/services/investments/market-prices";
 import { getSecContact } from "@/lib/sec/connection";
 import { toFactRows } from "@/server/data/fund-facts";
-import { loadAccounts, loadLatestHoldings } from "@/server/data/investments";
+import {
+  loadAccounts,
+  loadEnteredPeriods,
+  loadLatestHoldings,
+} from "@/server/data/investments";
+import { periodOn } from "@/lib/pure/investments/holding-periods";
 import { listCorrelationPairs } from "@/server/data/asset-class-correlations";
 import { loadMarkedPrimaryPerson } from "@/server/data/people";
 import { loadActiveMix } from "@/server/services/simulation/active-growth-model";
@@ -123,14 +128,103 @@ async function targetByAssetClass(
   };
 }
 
+type ReportedHolding = Awaited<ReturnType<typeof loadLatestHoldings>>[number];
+
+/** A fund held: as the feed reports it, or from Holding History, which has no share count. */
+type HeldFund = Omit<ReportedHolding, "shares"> & { shares: number | null };
+
 /**
- * Latest holdings valued today (shares × latest close when the ticker is
- * priced, else the institution's reported value) with each fund's facts.
- * A holding with neither is `unvalued`: its value is absent, never $0.
+ * The funds of linked feeds that send a balance and no holdings: each feed's latest balance,
+ * split by the Holding History entry in force today for its account or part. A feed with no
+ * entry is in `withoutHoldings`: its money is known, its mix isn't.
  */
-export async function valueHoldings(
+async function enteredHoldings(
   db: Db,
-  holdings: Awaited<ReturnType<typeof loadLatestHoldings>>,
+  accounts: Awaited<ReturnType<typeof loadAccounts>>,
+  reported: readonly ReportedHolding[],
+  today: string,
+) {
+  const reporting = new Set(reported.map((h) => h.simplefinAccountId));
+  const silent = [...accounts.values()].flatMap((a) =>
+    a.performanceAccountId !== null &&
+    a.balance !== null &&
+    a.balance > 0 &&
+    a.balanceDay !== null &&
+    !reporting.has(a.id)
+      ? [
+          {
+            id: a.id,
+            performanceAccountId: a.performanceAccountId,
+            subKey: a.subKey,
+            label: a.label,
+            balance: a.balance,
+            balanceDay: a.balanceDay,
+          },
+        ]
+      : [],
+  );
+  if (silent.length === 0) return { entered: [], withoutHoldings: [] };
+  const periods = await loadEnteredPeriods(db);
+  const split = silent.map((a) => ({
+    ...a,
+    weights:
+      periodOn(periods, a.performanceAccountId, a.subKey, today)?.weights ??
+      null,
+  }));
+  const funds = split.flatMap((a) =>
+    Object.entries(a.weights ?? {}).map(([id, weight]) => ({
+      simplefinAccountId: a.id,
+      securityId: Number(id),
+      asOf: a.balanceDay,
+      value: a.balance * weight,
+    })),
+  );
+  const s = schema.securities;
+  const securities = funds.length
+    ? await db
+        .select({
+          id: s.id,
+          ticker: s.ticker,
+          sourceSymbol: s.sourceSymbol,
+          name: s.name,
+          kind: s.kind,
+        })
+        .from(s)
+        .where(inArray(s.id, [...new Set(funds.map((f) => f.securityId))]))
+    : [];
+  const entered = funds.flatMap(({ value, ...f }): HeldFund[] =>
+    securities
+      .filter((security) => security.id === f.securityId)
+      .map(({ id: _, ...security }) => ({
+        ...f,
+        ...security,
+        balanceDate: null,
+        shares: null,
+        reportedMarketValue: value,
+        avgCostPerShare: null,
+      })),
+  );
+  return {
+    entered,
+    withoutHoldings: split
+      .filter((a) => a.weights === null)
+      .map((a) => ({
+        simplefinAccountId: a.id,
+        label: a.label,
+        total: a.balance,
+      }))
+      .sort((x, y) => y.total - x.total),
+  };
+}
+
+/**
+ * Holdings valued today with each fund's facts: shares × latest close when the ticker is
+ * priced, else the institution's reported value; a Holding History fund (no share count) at its
+ * part of the balance. A holding with neither is `unvalued`: its value is absent, never $0.
+ */
+export async function valueHoldings<H extends HeldFund>(
+  db: Db,
+  holdings: readonly H[],
   asOf: Date,
 ) {
   const securityIds = [...new Set(holdings.map((h) => h.securityId))];
@@ -161,11 +255,14 @@ export async function valueHoldings(
     ...new Set(holdings.map((h) => h.ticker).filter((t): t is string => !!t)),
   ]);
 
-  const unvalued: typeof holdings = [];
+  const unvalued: H[] = [];
   const valued = holdings.flatMap((h) => {
-    const close = h.ticker ? closes.get(h.ticker) : null;
+    const { shares } = h;
+    const close =
+      h.ticker && shares !== null ? (closes.get(h.ticker) ?? null) : null;
     const security = securityById.get(h.securityId);
-    const value = close ? h.shares * close.close : h.reportedMarketValue;
+    const value =
+      close && shares !== null ? shares * close.close : h.reportedMarketValue;
     if (value === null) {
       unvalued.push(h);
       return [];
@@ -173,7 +270,11 @@ export async function valueHoldings(
     return {
       ...h,
       value,
-      valueBasis: close ? ("priced" as const) : ("reported" as const),
+      valueBasis: close
+        ? ("priced" as const)
+        : shares === null
+          ? ("entered" as const)
+          : ("reported" as const),
       valuedOn: close ? close.date : h.asOf,
       facts: factsBySecurity.get(h.securityId)!,
       factsBasis: security?.factsBasis ?? null,
@@ -193,19 +294,21 @@ export async function valueHoldings(
 /**
  * Cash not in any reported position (HSA cash, brokerage settlement): feed balance less the
  * positions as the institution valued them, only when both are same-day. null = can't tell,
- * as when one of its holdings has no value.
+ * as when one of its holdings has no value, or its funds come from Holding History.
  */
 function uninvestedCash(
   account: { balance: number | null; balanceDay: string | null } | undefined,
   rows: readonly {
     asOf: string;
     value: number;
+    valueBasis: "priced" | "reported" | "entered";
     reportedMarketValue: number | null;
   }[],
   holdsUnvalued: boolean,
 ): number | null {
   if (!account || account.balance === null || rows.length === 0) return null;
-  if (holdsUnvalued) return null;
+  if (holdsUnvalued || rows.some((r) => r.valueBasis === "entered"))
+    return null;
   if (rows.some((r) => r.asOf !== account.balanceDay)) return null;
   const reported = sumBy(rows, (r) => r.reportedMarketValue ?? r.value);
   return Math.max(0, account.balance - reported);
@@ -246,9 +349,15 @@ export async function loadHoldingsOverview(db: Db, asOf: Date, reads: Reads) {
       .where(eq(schema.assetClassParams.isActive, true))
       .orderBy(schema.assetClassParams.sortOrder),
   ]);
+  const { entered, withoutHoldings } = await enteredHoldings(
+    db,
+    accounts,
+    holdings,
+    calendarDateOf(asOf),
+  );
   const [{ valued: allValued, unvalued: allUnvalued }, links, target] =
     await Promise.all([
-      valueHoldings(db, holdings, asOf),
+      valueHoldings<HeldFund>(db, [...holdings, ...entered], asOf),
       loadBucketLinks(db),
       targetByAssetClass(db, asOf, reads, assetClasses),
     ]);
@@ -303,15 +412,25 @@ export async function loadHoldingsOverview(db: Db, asOf: Date, reads: Reads) {
       }))
       .filter((a) => a.total > 0)
       .sort((x, y) => y.total - x.total),
+    /** Linked accounts whose feed sends a balance and no holdings, with no Holding History entry
+     *  for today: left out of everything below. */
+    withoutHoldings,
     /** Linked holdings with no price and no reported value: absent, left out of everything below. */
-    unvalued: unvalued.map((h) => ({
-      simplefinAccountId: h.simplefinAccountId,
-      securityId: h.securityId,
-      symbol: h.ticker ?? h.sourceSymbol,
-      name: h.name,
-      shares: h.shares,
-      label: accounts.get(h.simplefinAccountId)?.label ?? "",
-    })),
+    unvalued: unvalued.flatMap((h) =>
+      // A Holding History fund (no share count) always has its part of the balance.
+      h.shares === null
+        ? []
+        : [
+            {
+              simplefinAccountId: h.simplefinAccountId,
+              securityId: h.securityId,
+              symbol: h.ticker ?? h.sourceSymbol,
+              name: h.name,
+              shares: h.shares,
+              label: accounts.get(h.simplefinAccountId)?.label ?? "",
+            },
+          ],
+    ),
     accounts: [...byAccount.entries()]
       .map(([id, rows]) => {
         const a = accounts.get(id);
@@ -337,6 +456,7 @@ export async function loadHoldingsOverview(db: Db, asOf: Date, reads: Reads) {
               /** SEC confirmed it's a public ticker (safe to link). */
               symbolConfirmed: r.ticker !== null,
               name: r.name,
+              /** Null for a fund from Holding History. */
               shares: r.shares,
               /** The institution's average cost per share (null when not reported). */
               avgCostPerShare: r.avgCostPerShare,

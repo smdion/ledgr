@@ -196,12 +196,13 @@ export function valueByClass(
  * first row (any row carries the fund's own facts).
  */
 export function combineHoldings<
-  H extends { securityId: number; shares: number; value: number },
+  H extends { securityId: number; shares: number | null; value: number },
 >(
   accounts: readonly { label: string; holdings: readonly H[] }[],
 ): {
   holding: H;
-  shares: number;
+  /** Null when an account holding it gives no share count (Holding History). */
+  shares: number | null;
   value: number;
   /** Of the value of everything held. */
   share: number;
@@ -211,7 +212,7 @@ export function combineHoldings<
     number,
     {
       holding: H;
-      shares: number;
+      shares: number | null;
       value: number;
       accounts: { label: string; value: number }[];
     }
@@ -226,7 +227,8 @@ export function combineHoldings<
         value: 0,
         accounts: [],
       };
-      f.shares += h.shares;
+      f.shares =
+        f.shares === null || h.shares === null ? null : f.shares + h.shares;
       f.value += h.value;
       f.accounts.push({ label: a.label, value: h.value });
       byFund.set(h.securityId, f);

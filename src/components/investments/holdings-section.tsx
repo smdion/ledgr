@@ -101,7 +101,8 @@ function FundRow({
         </span>
       </div>
       <p className="text-caption text-faint mt-0.5">
-        {isPrivacyMode() ? "•••• sh" : `${formatNumber(f.shares, 3)} sh`} ·{" "}
+        {f.shares !== null &&
+          `${isPrivacyMode() ? "••••" : formatNumber(f.shares, 3)} sh · `}
         {f.accounts
           .map((a) =>
             f.accounts.length > 1
@@ -518,6 +519,7 @@ export function HoldingsSection() {
           <SettingsLink tab="integrations" section="simplefin" />; institutions
           that report holdings appear here after the next sync.
         </p>
+        <NotCountedHoldings data={data} />
       </Card>
     );
   const cost = data.cost;

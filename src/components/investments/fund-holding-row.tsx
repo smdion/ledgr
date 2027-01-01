@@ -48,6 +48,13 @@ export const BUCKET_COLORS: Record<CompositionBucket, string> = {
 const shortDay = (day: string) =>
   formatDate(day, "medium").replace(`, ${new Date().getFullYear()}`, "");
 
+/** Where a holding's value comes from, by the day it's from. */
+const VALUE_BASIS: Record<Holding["valueBasis"], (day: string) => string> = {
+  priced: (day) => `${day} close`,
+  reported: (day) => `As reported ${day}`,
+  entered: (day) => `From your Holding History, at the ${day} balance`,
+};
+
 export function MixBar({ facts }: { facts: Holding["facts"] }) {
   const c = facts.composition;
   if (!c) return <span className="text-faint text-caption">Mix unknown</span>;
@@ -284,10 +291,9 @@ export function HoldingRow({
       </div>
       <div className="text-caption text-faint mt-0.5 flex flex-wrap gap-x-2">
         <span>
-          {privacy ? "•••• sh" : `${formatNumber(h.shares, 3)} sh`} ·{" "}
-          {h.valueBasis === "priced"
-            ? `${shortDay(h.valuedOn)} close`
-            : `As reported ${shortDay(h.valuedOn)}`}
+          {h.shares !== null &&
+            `${privacy ? "••••" : formatNumber(h.shares, 3)} sh · `}
+          {VALUE_BASIS[h.valueBasis](shortDay(h.valuedOn))}
         </span>
         {mixSource && <span>· Mix: {mixSource}</span>}
         {feeSource && <span>· Fee: {feeSource}</span>}

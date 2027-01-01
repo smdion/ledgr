@@ -2147,7 +2147,7 @@
         "authority": "Arithmetic; holdings from SEC Form N-PORT",
         "status": "Arithmetic",
         "tests": "1 test case worked out by hand passes.",
-        "gaps": "none known"
+        "gaps": "A linked feed that sends a balance and no holdings counts at its latest balance × the percentages of the Holding History entry in force today; with no entry, Benchmarks names it as not counted"
       },
       {
         "id": "HH-16",
@@ -2156,7 +2156,7 @@
         "authority": "Ledgr's own rule (thresholds)",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",
-        "gaps": "Wash sales not modelled. Balance-only feeds skipped. A cheaper fund needs 90% of the whole fund known to be in one class. Cash drag compares the whole portfolio's cash with its target, over every account that reports holdings. Money in a fund with no known mix counts as not cash, so cash inside it is missed. Cash outside a position is missed when the feed can't tell it. The mix against target on Benchmarks divides by the known part and leaves that cash out, so its cash share can differ. An HSA's cash is judged by its own buffer only. A holding with no value is left out. A cheaper fund in a taxable account names the gain a sale realizes (value less average cost × shares); its tax is not estimated"
+        "gaps": "Wash sales not modelled. Balance-only feeds with no Holding History entry for today skipped. A cheaper fund needs 90% of the whole fund known to be in one class. Cash drag compares the whole portfolio's cash with its target, over every account that reports holdings. Money in a fund with no known mix counts as not cash, so cash inside it is missed. Cash outside a position is missed when the feed can't tell it. The mix against target on Benchmarks divides by the known part and leaves that cash out, so its cash share can differ. An HSA's cash is judged by its own buffer only. A holding with no value is left out. A cheaper fund in a taxable account names the gain a sale realizes (value less average cost × shares); its tax is not estimated"
       },
       {
         "id": "HH-17",
