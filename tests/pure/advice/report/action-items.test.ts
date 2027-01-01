@@ -66,7 +66,6 @@ function decumYear(
     year: 2040,
     age: 65,
     phase: "decumulation",
-    rmdShortfallAmount: 0,
     ...overrides,
   } as unknown as EngineDecumulationYear;
 }
@@ -106,15 +105,6 @@ describe("buildActionItems", () => {
     expect(result.items.some((i) => /penalty-free money/i.test(i.title))).toBe(
       false,
     );
-  });
-
-  it("recommends reviewing RMD capacity when a real shortfall year exists", () => {
-    const result = buildActionItems(projectionResult(), mcResult(), [
-      decumYear({ rmdShortfallAmount: 5000 }),
-    ]);
-    expect(
-      result.items.some((i) => /required withdrawals/i.test(i.title)),
-    ).toBe(true);
   });
 
   it("passes engine warnings through verbatim as disclosures, not parsed into recommendations", () => {

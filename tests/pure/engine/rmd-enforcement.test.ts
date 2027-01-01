@@ -37,7 +37,7 @@ describe("enforceRmd", () => {
     expect(result.totalTraditionalWithdrawal).toBeCloseTo(4065.04, 2);
   });
 
-  it("rmdShortfallAmount is 0 when the RMD is fully forced through", () => {
+  it("draws the whole RMD from a category with more than it asks", () => {
     const accountBalance = makeAccountBalances({ preTax: 0, afterTax: 0 });
     accountBalance["401k"] = {
       structure: "roth_traditional",
@@ -49,31 +49,6 @@ describe("enforceRmd", () => {
     );
     expect(result.rmdAmount).toBe(5000);
     expect(result.totalTraditionalWithdrawal).toBe(5000);
-    expect(result.rmdShortfallAmount).toBe(0);
-  });
-
-  it("an HSA draw doesn't shrink a reported shortfall either", () => {
-    // All the Traditional money is out of reach (held outside the plan), so
-    // the HSA's $25,000 mustn't read as paying part of the $45,454.55.
-    const accountBalance = makeAccountBalances({ preTax: 0, afterTax: 0 });
-    const slots = [
-      {
-        category: "hsa",
-        withdrawal: 25000,
-        traditionalWithdrawal: 25000,
-        rothWithdrawal: 0,
-      } as DecumulationSlot,
-    ];
-    const result = enforceRmd(
-      baseInput({
-        overrideRmdRequired: 45454.55,
-        slots,
-        totalTraditionalWithdrawal: 25000,
-        totalWithdrawal: 25000,
-        accountBalance,
-      }),
-    );
-    expect(result.rmdShortfallAmount).toBe(45454.55);
   });
 
   it("an HSA draw in the total doesn't meet the RMD", () => {
@@ -109,8 +84,8 @@ describe("enforceRmd", () => {
 
   it("D1: an RMD with no Traditional money in reach adds nothing to the draw", () => {
     // 45,454.55 required, no Traditional balance: nothing is distributed.
-    // The shortfall is reported, but the draw is routing's own (D1: only
-    // dollars the RMD adds can be RMD money past the need).
+    // The draw is routing's own (D1: only dollars the RMD adds can be RMD
+    // money past the need).
     const accountBalance = makeAccountBalances({ preTax: 0, afterTax: 0 });
     const result = enforceRmd(
       baseInput({
@@ -121,23 +96,21 @@ describe("enforceRmd", () => {
     );
     expect(result.rmdAdded).toBe(0);
     expect(result.totalWithdrawal).toBe(60000);
-    expect(result.rmdShortfallAmount).toBe(45454.55);
   });
 
-  it("rmdShortfallAmount is 0 when nothing is owed (no override, age under RMD start)", () => {
+  it("owes nothing under the RMD start age", () => {
     const result = enforceRmd(baseInput({ age: 60, rmdStartAge: 73 }));
     expect(result.rmdAmount).toBe(0);
-    expect(result.rmdShortfallAmount).toBe(0);
   });
 
   // -------------------------------------------------------------------
-  // nonRetirement capacity scoping + rmdShortfallAmount
+  // nonRetirement capacity scoping
   // -------------------------------------------------------------------
 
-  it("caps the shortfall's distribution capacity to Retirement-only balance, leaving a real rmdShortfallAmount when that's insufficient", () => {
+  it("caps the RMD's draw to the Retirement-only balance", () => {
     const accountBalance = makeAccountBalances({ preTax: 0, afterTax: 0 });
     // $100k blended 401k balance, but $80k of it is Portfolio-parented --
-    // only $20k is actually available to satisfy a forced RMD shortfall.
+    // only $20k is actually available to pay the RMD.
     accountBalance["401k"] = {
       structure: "roth_traditional",
       traditional: 100000,
@@ -154,7 +127,6 @@ describe("enforceRmd", () => {
     );
     expect(result.rmdAmount).toBe(30000); // requirement itself unaffected
     expect(result.totalTraditionalWithdrawal).toBe(20000); // capped to Retirement-only capacity
-    expect(result.rmdShortfallAmount).toBe(10000); // 30000 - 20000
   });
 
   it("the RMD REQUIREMENT itself stays computed off the full blended balance, not scoped by nonRetirement", () => {
@@ -205,7 +177,6 @@ describe("enforceRmd", () => {
     });
     const result = enforceRmd(input);
     expect(result.totalTraditionalWithdrawal).toBe(30000);
-    expect(result.rmdShortfallAmount).toBe(0);
     // @ts-expect-error -- the exclusion is always the year's, never absent
     input.nonRetirement = undefined;
   });
@@ -234,8 +205,7 @@ describe("enforceRmd", () => {
       baseInput({ overrideRmdRequired: 50000, accountBalance, nonRetirement }),
     );
     // Retirement-only capacity: 401k 30000 + ira 40000 = 70000, well over
-    // the 50000 shortfall -- fully satisfiable, no rmdShortfallAmount.
+    // the 50000 required.
     expect(result.totalTraditionalWithdrawal).toBe(50000);
-    expect(result.rmdShortfallAmount).toBe(0);
   });
 });

@@ -71,10 +71,6 @@ export function totalWithdrawalTooltip(
     : hasSs
       ? `Incl. SS income — ${formatCurrency(deflate(dyr.ssIncome, yearRow.year))}/yr${ssDetail ? ` (${ssDetail})` : ""}`
       : undefined;
-  // Full RMD status (checkmark/shortfall/excess wording), matching the chart
-  // tooltip (tooltip-renderer.tsx); the checkmark shows whenever the RMD was met.
-  const { rmdShortfallAmount, rmdExcessAmount } = dyr;
-  const rmdSatisfied = rmdShortfallAmount <= 0;
   const part = (amount: number | undefined) =>
     amount !== undefined && amount > 0
       ? deflate(amount, yearRow.year)
@@ -95,9 +91,7 @@ export function totalWithdrawalTooltip(
       ? {
           amount: deflate(dyr.rmdAmount, yearRow.year),
           isStartYear: isRmdStartRow,
-          satisfiedNotably: rmdSatisfied,
-          shortfallAmount: deflate(rmdShortfallAmount, yearRow.year),
-          excessAmount: deflate(rmdExcessAmount, yearRow.year),
+          excessAmount: deflate(dyr.rmdExcessAmount, yearRow.year),
           divisorDetail: formatRmdDivisorDetail(dyr, deflate, yearRow.year),
         }
       : undefined,

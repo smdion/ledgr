@@ -107,7 +107,6 @@ function routedTotals(
     ownerRmd: null,
     rmdAdded: 0,
     rmdOverrodeRouting: false,
-    rmdShortfallAmount: 0,
     rmdAmount: 0,
   };
 }

@@ -166,7 +166,6 @@ export function runGapYearDraw(
     excess && {
       amount: taken.rmd.rmdAmount,
       byPerson: rmds.owed.rmdByPerson ?? [],
-      shortfallAmount: taken.rmd.rmdShortfallAmount,
       excessAmount: excess.rmd,
       reinvested: excess.rmdReinvested,
     };

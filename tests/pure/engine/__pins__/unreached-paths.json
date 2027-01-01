@@ -27,7 +27,6 @@
     }
    ],
    "rmdOverrodeRouting": true,
-   "rmdShortfallAmount": 0,
    "rmdExcessAmount": 20210.72,
    "rothConversionAmount": 0,
    "rothConversionTaxCost": 0,
@@ -102,7 +101,6 @@
     }
    ],
    "rmdOverrodeRouting": false,
-   "rmdShortfallAmount": 0,
    "rmdExcessAmount": 0,
    "rothConversionAmount": 0,
    "rothConversionTaxCost": 0,
@@ -191,7 +189,6 @@
     }
    ],
    "rmdOverrodeRouting": false,
-   "rmdShortfallAmount": 0,
    "rmdExcessAmount": 0,
    "rothConversionAmount": 0,
    "rothConversionTaxCost": 0,
@@ -265,7 +262,6 @@
    "rmdAmount": 0,
    "rmdByPerson": [],
    "rmdOverrodeRouting": false,
-   "rmdShortfallAmount": 0,
    "rmdExcessAmount": 0,
    "rothConversionAmount": 495000,
    "rothConversionTaxCost": 163434.25,
@@ -344,7 +340,6 @@
    "rmdAmount": 0,
    "rmdByPerson": [],
    "rmdOverrodeRouting": false,
-   "rmdShortfallAmount": 0,
    "rmdExcessAmount": 0,
    "rothConversionAmount": 0,
    "rothConversionTaxCost": 0,
@@ -731,7 +726,6 @@
     }
    ],
    "rmdOverrodeRouting": false,
-   "rmdShortfallAmount": 0,
    "rmdExcessAmount": 0,
    "rothConversionAmount": 0,
    "rothConversionTaxCost": 0,

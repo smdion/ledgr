@@ -928,11 +928,11 @@
       {
         "id": "RET-07",
         "section": "Retirement rules",
-        "computes": "RMD shortfall and its excise tax",
+        "computes": "Excise tax rate on a missed RMD",
         "authority": "IRC § 4974(a), (e)",
         "status": "Verified",
-        "tests": "2 test cases worked out by hand pass.",
-        "gaps": "Named, not charged; the 10% corrected-shortfall rate isn't shown"
+        "tests": "A test compares it with an expected value worked out apart from Ledgr.",
+        "gaps": "Shown in Settings → Reference Data, never charged: the plan always pays an RMD in full. The 10% corrected-shortfall rate isn't shown"
       },
       {
         "id": "RET-10",
@@ -1882,7 +1882,7 @@
       {
         "id": "SIM-21",
         "section": "Simulation",
-        "computes": "Plan verdict, report verdict and risk narrative",
+        "computes": "Plan verdict, report verdict, risk narrative and action items",
         "authority": "Ledgr's own rule. The worst-5% sentence names the whole age by which 5% of all trials fail, and no age while fewer fail. A success rate prints rounded down, so a rate below the bar never reads as the bar",
         "status": "Ledgr's own rule",
         "tests": "2 test cases worked out by hand pass.",
@@ -3387,7 +3387,7 @@
       "heading": "Tested against outside sources",
       "text": [
         "- 100 calculations follow a law or publication that was read and checked against the rule. 8 more cite a source that is not checked yet.",
-        "- 91 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 694 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
+        "- 90 calculations that follow a law or publication have test cases worked out by hand from it, not by running Ledgr. Of those cases, 692 pass and 4 are known to fail today. Each failing case names the change that fixes it.",
         "- A rule checked against its source tells you the rule is right, not that the code follows it."
       ]
     },

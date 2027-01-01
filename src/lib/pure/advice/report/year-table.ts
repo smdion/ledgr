@@ -19,7 +19,6 @@ export function taxYearFlags(
   y: Pick<
     EngineDecumulationYear,
     | "rmdOverrodeRouting"
-    | "rmdShortfallAmount"
     | "irmaaCost"
     | "rothConversionAmount"
     | "rothConversionIrmaaCapped"
@@ -27,7 +26,6 @@ export function taxYearFlags(
 ): string[] {
   const flags: string[] = [];
   if (y.rmdOverrodeRouting) flags.push("Required withdrawal");
-  if (y.rmdShortfallAmount > 0) flags.push("Required withdrawal shortfall");
   if (y.irmaaCost > 0) flags.push("Medicare surcharge");
   if (y.rothConversionAmount > 0) flags.push("Roth conversion");
   if (y.rothConversionIrmaaCapped)

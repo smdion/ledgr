@@ -1,9 +1,8 @@
-/** Risk-watchlist section of the advisor report: RMD shortfall/excise
- *  exposure and IRMAA surcharges, aggregated across years — see
- *  lib/pure/advice/report/watchlist.ts. Presentational only. */
+/** Risk-watchlist section of the advisor report: IRMAA surcharges,
+ *  aggregated across years — see lib/pure/advice/report/watchlist.ts.
+ *  Presentational only. */
 import type { WatchlistSection } from "@/lib/pure/advice/report/watchlist";
 import { maskAmountsInText } from "@/lib/utils/format";
-import { STATUS_COLORS } from "@/lib/utils/colors";
 
 export function ReportRiskWatchlistSection({
   watchlist,
@@ -28,15 +27,7 @@ export function ReportRiskWatchlistSection({
                   ? item.startYear
                   : `${item.startYear}–${item.endYear}`}
               </span>
-              <span
-                className={
-                  item.severity === "warning"
-                    ? STATUS_COLORS.amber.text
-                    : undefined
-                }
-              >
-                {maskAmountsInText(item.detail)}
-              </span>
+              <span>{maskAmountsInText(item.detail)}</span>
             </li>
           ))}
         </ul>

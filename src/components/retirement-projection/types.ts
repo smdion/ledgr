@@ -48,14 +48,11 @@ export type TooltipData =
       meta2?: string;
       /** The year's reinvested-money lines (`reinvestedItems`), as the chart shows them. */
       reinvested?: TooltipLineItem[];
-      /** RMD status, matching the chart tooltip: `satisfiedNotably` adds a
-       *  checkmark when met; `shortfallAmount > 0` earns a red IRS excise-tax
-       *  line. */
+      /** The year's RMD, matching the chart tooltip: with no excess, a line says
+       *  the withdrawals met it. */
       rmd?: {
         amount: number;
         isStartYear: boolean;
-        satisfiedNotably: boolean;
-        shortfallAmount: number;
         excessAmount: number;
         /** "Why is my RMD this amount": per-person divisor × balance text,
          *  pre-formatted by the caller from `rmdByPerson` (or the household

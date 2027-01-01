@@ -387,7 +387,6 @@ describe("the household's lines in a retirement year", () => {
       ssIncome: 2000,
       rmdAmount: 3000,
       rmdExcessAmount: 700,
-      rmdShortfallAmount: 200,
       reinvested: { rmd: 700, socialSecurity: 0 },
       unmetNeedMaterial: true,
       unmetNeed: 900,
@@ -413,7 +412,6 @@ describe("the household's lines in a retirement year", () => {
     expect(tooltip.meta).toBe("Incl. SS income — $200.00/yr");
     expect(tooltip.rmd).toMatchObject({
       amount: 300,
-      shortfallAmount: 20,
       excessAmount: 70,
     });
     expect(lines(tooltip.reinvested)).toEqual([70]);

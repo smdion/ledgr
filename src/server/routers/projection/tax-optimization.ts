@@ -161,7 +161,6 @@ type TaxYearRow = {
   cumulativeTax: number;
   retirementBalance: number;
   balanceByTaxType: EngineDecumulationYear["balanceByTaxType"];
-  rmdShortfall: number;
   rmdExcess: number;
   unmetNeed: number;
   rothConversionIrmaaCapped?: boolean;
@@ -197,7 +196,6 @@ function toTaxYearRow(
     cumulativeTax,
     retirementBalance: y.retirementBalance,
     balanceByTaxType: y.balanceByTaxType,
-    rmdShortfall: y.rmdShortfallAmount,
     rmdExcess: y.rmdExcessAmount,
     unmetNeed: y.unmetNeedMaterial ? (y.unmetNeed ?? 0) : 0,
     rothConversionIrmaaCapped: y.rothConversionIrmaaCapped,

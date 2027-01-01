@@ -56,7 +56,6 @@ const DECUM_FIELDS = [
   "rmdAmount",
   "rmdByPerson",
   "rmdOverrodeRouting",
-  "rmdShortfallAmount",
   "rmdExcessAmount",
   "rothConversionAmount",
   "rothConversionTaxCost",

@@ -19,8 +19,7 @@
  *   own accounts at that owner's age (IRC 401(a)(9)(A); Reg. 1.408-8(a),
  *   (e)(1)(i)); IRAs aggregate per owner; Roth money is excluded during
  *   life (Reg. -5(b)(3); 1.408-8(b)(1)(ii)); no credit for an earlier
- *   year's excess (Reg. -5(a)(6)). Excise 25% of the shortfall (IRC
- *   4974(a)).
+ *   year's excess (Reg. -5(a)(6)).
  *
  * Divisors cited from Pub 590-B (2025) Table III: 73 → 26.5, 74 → 25.5,
  * 75 → 24.6, 76 → 23.7, 78 → 22.0, 80 → 20.2, 90 → 12.2, 120 and over
@@ -42,6 +41,8 @@
  * - ret/R1 (born before 7/1/1949: 70½), ret/R8, ret/R10 (the still-working
  *   deferral): not as printed (verdict); Ledgr has no still-working input
  *   and no one born before 1949 reaches a first RMD in a projection.
+ * - ret/R28, ret/R31 (the 25% excise tax on a missed RMD): a projection
+ *   always pays the RMD in full (rmd-enforcement.ts), so it is never owed.
  * - ret/R23 (a much younger spouse dies: the table changes the next year):
  *   not covered by the switch for a partner's death.
  * - ret/R32 (the rest of a dead owner's RMD): the same rule as ret/D3, which
@@ -80,7 +81,6 @@ import type {
 } from "@/lib/pure/engine/types";
 import { acct, household } from "../fixtures/two-person-household";
 import { noPortfolioMoney } from "../fixtures/no-held-ledger";
-import { RMD_EXCISE_TAX_RATE } from "@/lib/constants";
 
 // ---------------------------------------------------------------------------
 // Inputs: invented owners
@@ -311,7 +311,7 @@ describe("answer key: the RMD amount", () => {
     // (e)(2)(i); spec RMD-23). Taken as routed, H would be short
     // 14,851.49. Ledgr pins each owner's RMD to that owner's own IRA:
     // H 14,851.49, W 4,545.45, and the household draw stays 19,396.94
-    // (moved between owners, no added income), with no shortfall.
+    // (moved between owners, no added income).
     const h = acct("H IRA", "ira", 300_000, 1);
     const w = acct("W IRA", "ira", 100_000, 2);
     const r = ownerRmds(
@@ -325,7 +325,6 @@ describe("answer key: the RMD amount", () => {
     cents(r.pins.get("H IRA")!, 14_851.49);
     cents(r.pins.get("W IRA")!, 4_545.45);
     cents(r.totalTraditionalWithdrawal, 19_396.94);
-    cents(r.rmdShortfallAmount, 0);
   });
 
   it("ret/R15 [RET-04] 75 with two IRAs, 60,000 and 40,000: 4,065.04, from either", () => {
@@ -333,7 +332,7 @@ describe("answer key: the RMD amount", () => {
     // 1,626.02, 4,065.04 together, and the total may come from any of the
     // owner's IRAs (Reg. 1.408-8(e)(1)(i); Pub 590-B p.12). Routing that
     // drew it all from the IRA category meets it: no override, no extra
-    // draw, no shortfall.
+    // draw.
     cents(computeRmdAmount(60_000, 75, null)!, 2_439.02);
     cents(computeRmdAmount(40_000, 75, null)!, 1_626.02);
     cents(computeRmdAmount(100_000, 75, null)!, 4_065.04);
@@ -344,7 +343,6 @@ describe("answer key: the RMD amount", () => {
     );
     cents(r.rmdAdded, 0);
     cents(r.totalTraditionalWithdrawal, 4_065.04);
-    cents(r.rmdShortfallAmount, 0);
   });
 
   it("ret/R18 [RET-02] owner 80, spouse 69, sole beneficiary: 47,846.89, and through the engine", () => {
@@ -444,24 +442,6 @@ describe("answer key: the RMD amount", () => {
     // 15,611.81, not 15,611.81 − 13,739.84 = 1,871.97.
     cents(computeRmdAmount(400_000, 75, null)!, 16_260.16);
     cents(computeRmdAmount(370_000, 76, null)!, 15_611.81);
-  });
-
-  it("ret/R28 [RET-07] shortfall 10,000: excise 2,500", () => {
-    // 25% of the shortfall (IRC 4974(a)): 2,500. An owner due 10,000 with
-    // no account to pay it from is short 10,000.
-    const r = ownerRmds([{ personId: 1, required: 10_000 }], [], 0);
-    cents(r.rmdShortfallAmount, 10_000);
-    cents(r.rmdShortfallAmount * RMD_EXCISE_TAX_RATE, 2_500);
-  });
-
-  it("ret/R31 [RET-07] shortfall 0: excise 0", () => {
-    // The IRA pays the whole 4,065.04: nothing short, no excise.
-    const r = ownerRmds(
-      [{ personId: 1, required: 4_065.04 }],
-      [acct("IRA", "ira", 100_000, 1)],
-      0,
-    );
-    cents(r.rmdShortfallAmount, 0);
   });
 });
 
