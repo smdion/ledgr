@@ -14,6 +14,7 @@ import { FieldRow } from "@/components/ui/field-row";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { focusHref } from "@/lib/config/focus-topics";
+import { NO_PAY_FOR_EXTRA_CHECKS } from "@/lib/config/pay-refusals";
 import type { YearlyGrowth } from "./extra-paycheck-growth";
 import { GrowthSettings } from "./extra-paycheck-growth-settings";
 import {
@@ -313,6 +314,9 @@ function ExtraPaycheckJobPanel({
     Math.abs(splitTotal - 100) < 0.01 &&
     hasLivePay;
 
+  if (job.payPeriod === null) {
+    return <p className="text-muted py-2 text-xs">{NO_PAY_FOR_EXTRA_CHECKS}</p>;
+  }
   if (job.payPeriod !== "biweekly") {
     return (
       <div className="text-muted py-2 text-xs">

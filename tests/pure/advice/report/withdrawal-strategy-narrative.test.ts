@@ -145,6 +145,29 @@ describe("buildWithdrawalStrategyNarrative", () => {
     expect(section.highlights.length).toBeGreaterThan(0);
   });
 
+  it.each([
+    ["waterfall", /in the order you set/],
+    ["percentage", /by the percentages you set/],
+  ] as const)(
+    "says what %s routing does, never that it fills a tax bracket",
+    (withdrawalRoutingMode, says) => {
+      const years = [
+        decumYear({
+          config: { withdrawalRoutingMode, rothBracketTarget: 0.22 },
+          rmdDivisor: 25.5,
+          priorYearEndTradBalance: 200000,
+        }),
+      ];
+      const { narrative } = buildWithdrawalStrategyNarrative(
+        years,
+        noopDeflate,
+      );
+      expect(narrative).toMatch(says);
+      expect(narrative).toMatch(/IRS requires distributions/);
+      expect(narrative).not.toMatch(/bracket/i);
+    },
+  );
+
   it("does not mention RMDs for a pre-RMD-age household (no RMD years at all)", () => {
     const years = [decumYear({ year: 2040 })];
     const section = buildWithdrawalStrategyNarrative(years, noopDeflate);
