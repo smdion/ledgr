@@ -201,4 +201,3 @@ leaves this list in the change that makes it true.
   A few reads have no full order, so the two databases can list rows differently. A mortgage payment counts from
   12:00 UTC on its day. A negative balance, or a budget amount that isn't a number, counts as $0
   with a note.
-- **Tests.** No test follows a household from typing to the answer.
