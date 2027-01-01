@@ -47,7 +47,7 @@ import {
   loadEnteredPeriods,
   loadLatestHoldings,
 } from "@/server/data/investments";
-import { periodOn } from "@/lib/pure/investments/holding-periods";
+import { fundsFromPeriods } from "@/lib/pure/investments/holding-periods";
 import { listCorrelationPairs } from "@/server/data/asset-class-correlations";
 import { loadMarkedPrimaryPerson } from "@/server/data/people";
 import { loadActiveMix } from "@/server/services/simulation/active-growth-model";
@@ -133,51 +133,18 @@ type ReportedHolding = Awaited<ReturnType<typeof loadLatestHoldings>>[number];
 /** A fund held: as the feed reports it, or from Holding History, which has no share count. */
 type HeldFund = Omit<ReportedHolding, "shares"> & { shares: number | null };
 
-/**
- * The funds of linked feeds that send a balance and no holdings: each feed's latest balance,
- * split by the Holding History entry in force today for its account or part. A feed with no
- * entry is in `withoutHoldings`: its money is known, its mix isn't.
- */
+/** `fundsFromPeriods` over the entries in Holding History, each fund with its name and ticker. */
 async function enteredHoldings(
   db: Db,
   accounts: Awaited<ReturnType<typeof loadAccounts>>,
   reported: readonly ReportedHolding[],
   today: string,
 ) {
-  const reporting = new Set(reported.map((h) => h.simplefinAccountId));
-  const silent = [...accounts.values()].flatMap((a) =>
-    a.performanceAccountId !== null &&
-    a.balance !== null &&
-    a.balance > 0 &&
-    a.balanceDay !== null &&
-    !reporting.has(a.id)
-      ? [
-          {
-            id: a.id,
-            performanceAccountId: a.performanceAccountId,
-            subKey: a.subKey,
-            label: a.label,
-            balance: a.balance,
-            balanceDay: a.balanceDay,
-          },
-        ]
-      : [],
-  );
-  if (silent.length === 0) return { entered: [], withoutHoldings: [] };
-  const periods = await loadEnteredPeriods(db);
-  const split = silent.map((a) => ({
-    ...a,
-    weights:
-      periodOn(periods, a.performanceAccountId, a.subKey, today)?.weights ??
-      null,
-  }));
-  const funds = split.flatMap((a) =>
-    Object.entries(a.weights ?? {}).map(([id, weight]) => ({
-      simplefinAccountId: a.id,
-      securityId: Number(id),
-      asOf: a.balanceDay,
-      value: a.balance * weight,
-    })),
+  const { funds, withoutHoldings } = fundsFromPeriods(
+    accounts.values(),
+    new Set(reported.map((h) => h.simplefinAccountId)),
+    await loadEnteredPeriods(db),
+    today,
   );
   const s = schema.securities;
   const securities = funds.length
@@ -204,17 +171,7 @@ async function enteredHoldings(
         avgCostPerShare: null,
       })),
   );
-  return {
-    entered,
-    withoutHoldings: split
-      .filter((a) => a.weights === null)
-      .map((a) => ({
-        simplefinAccountId: a.id,
-        label: a.label,
-        total: a.balance,
-      }))
-      .sort((x, y) => y.total - x.total),
-  };
+  return { entered, withoutHoldings };
 }
 
 /**
