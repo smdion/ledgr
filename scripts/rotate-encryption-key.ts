@@ -53,12 +53,11 @@ interface RotationPlan {
   counts: RotationCounts;
 }
 
-/** Thrown when a credential decrypts with neither key, or isn't encrypted; nothing is written. */
+/** Thrown when a credential decrypts with neither key; nothing is written. */
 export class RotationRefused extends Error {}
 
 type Rotated =
   | { kind: "rotated"; value: unknown }
-  | { kind: "plaintext" }
   | { kind: "alreadyNew" }
   | { kind: "refused" };
 
@@ -88,7 +87,7 @@ function rotateValue(value: unknown, keys: RotationKeys): Rotated {
       ? { kind: "rotated", value: JSON.stringify(inner.value) }
       : inner;
   }
-  if (!isEncryptedEnvelope(value)) return { kind: "plaintext" };
+  if (!isEncryptedEnvelope(value)) return { kind: "refused" };
   let plaintext: string;
   try {
     plaintext = decryptStringWithKey(keys.oldKey, value);
@@ -110,7 +109,6 @@ function planRotation(
   keys: RotationKeys,
 ): RotationPlan {
   const refusals: string[] = [];
-  const plaintext: string[] = [];
   const counts: RotationCounts = {
     connections: 0,
     versionCredentials: 0,
@@ -119,7 +117,6 @@ function planRotation(
   const rotate = (value: unknown, where: string): Rotated => {
     const result = rotateValue(value, keys);
     if (result.kind === "refused") refusals.push(where);
-    else if (result.kind === "plaintext") plaintext.push(where);
     else if (result.kind === "alreadyNew") counts.alreadyNew++;
     return result;
   };
@@ -157,11 +154,6 @@ function planRotation(
   if (refusals.length > 0) {
     throw new RotationRefused(
       `${refusals.length} stored credential(s) decrypt with neither ENCRYPTION_KEY nor ENCRYPTION_KEY_NEW: ${refusals.join("; ")}. Nothing was changed.`,
-    );
-  }
-  if (plaintext.length > 0) {
-    throw new RotationRefused(
-      `${plaintext.length} stored credential(s) are not encrypted: ${plaintext.join("; ")}. Nothing was changed. Start Ledgr once with ENCRYPTION_KEY so its migration encrypts them, then rotate.`,
     );
   }
   return {

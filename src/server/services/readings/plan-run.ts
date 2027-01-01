@@ -12,7 +12,6 @@ import {
 } from "@/server/services/projection/projection-metadata";
 import { projectionResultFor } from "@/server/services/projection/projection-result";
 import { projectionWarnings } from "@/server/services/projection/compute-projection";
-import { snapshotPickRunNotes } from "@/server/services/profiles/active-profile-notes";
 import {
   withExtraSaving,
   type PlanChange,
@@ -33,15 +32,14 @@ async function runBaseline(
   input: PortfolioRunInput,
   whatIf?: PlanChange,
 ) {
-  const { data, payload } = await prepareProjectionRun(ctx, {
+  const { payload } = await prepareProjectionRun(ctx, {
     selection: input.selection,
     snapshotId: input.snapshotId,
     whatIf,
   });
-  const notes = snapshotPickRunNotes(data);
-  if (!payload) return { result: null, notes };
+  if (!payload) return { result: null, notes: [] };
   if (payload.notConfigured)
-    return { result: null, notes, notConfigured: payload.notConfigured };
+    return { result: null, notes: [], notConfigured: payload.notConfigured };
   const saved = await prepareEngineInput(ctx, payload, input);
   const engineInput = whatIf?.extraSaving
     ? {
@@ -62,7 +60,7 @@ async function runBaseline(
   const mark = socialSecurityMark(household.perPersonSettings);
   return {
     // Every reading of the plan carries the mark, not only those that send the warnings.
-    notes: mark === null ? notes : [...notes, mark],
+    notes: mark === null ? [] : [mark],
     warnings: projectionWarnings(accounts, result.warnings),
     result,
     settings: projectionSettings(payload),

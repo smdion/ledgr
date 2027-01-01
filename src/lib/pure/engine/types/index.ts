@@ -11,8 +11,8 @@ export type * from "./projection-result";
 export type * from "./year-overrides";
 export type { SpendingSourceFacts } from "./year-account-view";
 export {
+  accumulationOverrideArraySchema,
   decumulationOverrideArraySchema,
-  lumpSumSchema,
   storedWithdrawalOrderSchema,
   storedWithdrawalSplitsSchema,
 } from "./overrides.schema";

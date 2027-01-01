@@ -108,9 +108,6 @@ export const SK_TAX_DATA_LAST_CHECK = "tax_data_last_check";
 export const SK_SIMULATION_RUN_SETTINGS = "simulation_run_settings";
 
 // ── Chat (shapes and defaults: server/data/chat-settings.ts) ────────
-/** Every chat key's start: a backup file that left them out keeps today's by it
- *  (installation-rows.ts). */
-export const CHAT_SETTINGS_PREFIX = "chat_";
 export const SK_CHAT_ENABLED = "chat_enabled";
 /** The model in use, the models allowed and the effort: written only by
  *  the chat router, which checks them against each other. */
@@ -138,6 +135,10 @@ export const DATA_SETTING_KEYS: readonly string[] = [
   "mc_asset_class_overrides", // asset-class ids, emptied with the classes
   "active_budget_api",
   "current_other_liabilities",
+  // The ids that named the active profiles before the upgrade moved them, kept unread for a repair.
+  "converted_active_contrib_profile_id",
+  "converted_active_salary_profile_id",
+  "converted_active_retirement_profile_id",
   "performance_last_updated",
   "basis_last_updated",
   "simplefin_fill_ledger",

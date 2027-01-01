@@ -91,7 +91,6 @@ export function TaxBucketsContent() {
       />
       <TaxBucketsRetirementNotes query={atRetirementQuery} view={view} />
       <StoredDataNotes notes={data.notes.unknownType} />
-      <StoredDataNotes notes={data.notes.owner} />
       <StoredDataNotes notes={data.notes.basis} />
 
       {view === "now" ? (

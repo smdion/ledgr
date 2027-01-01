@@ -1,7 +1,7 @@
 /** The Profile settings band's Growth choice chip: text while locked, a picker of the six choices
  *  that saves to the profile while editing. Invented data only. */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import {
   mutationCalls,
   resetTrpcMock,
@@ -39,7 +39,6 @@ const model: ProfileGrowthModel = {
   stocksNowPercent: 62.6,
   mixIssue: "none",
   rates: [],
-  notes: [],
   revision: "r",
   returns: { source: "history", unusedBecause: null },
 };
@@ -106,12 +105,6 @@ describe("ProfileGrowthChips", () => {
     expect(choice).toHaveDisplayValue("Not chosen yet");
     expect(choice.querySelectorAll("option:not([disabled])")).toHaveLength(6);
   });
-
-  it("shows the growth model's notes", () => {
-    setQuery("growthModel.get", { ...model, notes: ["A note to read."] });
-    render(<Chips editable={false} />);
-    expect(screen.getByRole("note")).toHaveTextContent("A note to read.");
-  });
 });
 
 describe("ProfileGrowthChips while editing", () => {
@@ -135,16 +128,7 @@ describe("ProfileGrowthChips while editing", () => {
     expect(mutationCalls("growthModel.setGrowthChoice")).toEqual([
       { retirementProfileId: 3, growthChoice: "aggressive" },
     ]);
-    await waitFor(() =>
-      expect(utilsCalledPaths()).toEqual(
-        expect.arrayContaining([
-          "growthModel.get.invalidate",
-          "growthModel.listUnanswered.invalidate",
-          "systemGlidePaths.list.invalidate",
-          "projection.invalidate",
-        ]),
-      ),
-    );
+    expect(utilsCalledPaths()).toEqual(["invalidate"]);
   });
 
   it("offers the two returns and saves a pick to the profile; greys them while the run doesn't take them", () => {

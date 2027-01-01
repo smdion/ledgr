@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
   householdFilingStatus,
-  readProfileFilingStatus,
   returnFilerSetting,
 } from "@/lib/pure/tax/filing-status";
 import { SK_TAX_RETURN_FILER } from "@/lib/constants/settings-keys";
@@ -45,24 +44,5 @@ describe("returnFilerSetting", () => {
     expect(returnFilerSetting([])).toBeNull();
     for (const value of [null, "7", 0, -2, 1.5, { id: 7 }])
       expect(returnFilerSetting(stored(value))).toBeNull();
-  });
-});
-
-describe("readProfileFilingStatus", () => {
-  it("reads null as Auto and a known status as itself, with no note", () => {
-    expect(readProfileFilingStatus(null)).toEqual({ value: null, notes: [] });
-    expect(readProfileFilingStatus("HOH")).toEqual({
-      value: "HOH",
-      notes: [],
-    });
-  });
-
-  it("reads a stored value outside the four as Auto, with a note naming it", () => {
-    expect(readProfileFilingStatus("MFS")).toEqual({
-      value: null,
-      notes: [
-        "The Retirement Profile's saved filing status \"MFS\" isn't one this version knows, so the projection uses Auto (this year's status). Update Ledgr, or an admin can pick a filing status.",
-      ],
-    });
   });
 });

@@ -156,7 +156,7 @@ describe("extra paychecks sent to savings", () => {
   it("follow the money already in a 401(k) that reaches its limit", async () => {
     const { jobId, accountId } = await household("1500");
     const tracked = seedPerformanceAccount(ctx.db, {
-      accountLabel: "Alex 401k",
+      displayName: "Alex 401k",
     });
     ctx.db
       .update(schema.contributionAccounts)

@@ -1,18 +1,18 @@
 /**
  * A person's birth year is the one in `people`: the engine gates each
- * account on its owner's, notes an account whose owner isn't there, and
+ * account on its owner's, runs one whose owner isn't there with no age, and
  * refuses an input whose other copies of a person's age disagree with it
  * (`input-validation.ts`, `context.ts`).
  */
 import { describe, expect, it } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
+import { validateEngineInputs } from "@/lib/pure/engine/input-validation";
 import type {
   EngineDecumulationYear,
   ProjectionInput,
 } from "@/lib/pure/engine/types";
 import { acct, household } from "../fixtures/two-person-household";
 import { onePerson } from "../../fixtures/engine-people";
-import { noteTexts } from "../../helpers/note-texts";
 
 /** Ann and Bo, both 50 in 2026 (born 1976), Ann's Roth IRA all growth. */
 const couple = (overrides: Partial<ProjectionInput> = {}) =>
@@ -79,7 +79,7 @@ describe("one birth year per person", () => {
     expect(first(stated)).toEqual(first(input));
   });
 
-  it("an account whose owner isn't among the people runs with no owner's age, and a note names it", () => {
+  it("an account whose owner isn't among the people runs with no owner's age", () => {
     // Bo alone: Ann's Roth IRA still names Ann (person 1) as its owner.
     const input = couple({
       people: onePerson(1976, 2),
@@ -88,11 +88,6 @@ describe("one birth year per person", () => {
       socialSecurityEntries: couple().socialSecurityEntries?.slice(1),
     });
     const result = calculateProjection(input);
-    expect(
-      noteTexts(result.warnings).filter((w) => w.includes("Ann Roth IRA")),
-    ).toEqual([
-      `Account "Ann Roth IRA" names an owner who isn't among the household's people. No person's age rules apply to it: early-withdrawal age and required withdrawals (RMD). Its money still counts in the household's figures. Set its owner so its age rules apply.`,
-    ]);
     const firstRetired = result.projectionByYear.find(
       (y): y is EngineDecumulationYear => y.phase === "decumulation",
     )!;
@@ -104,7 +99,7 @@ describe("one birth year per person", () => {
     expect(roth?.draw?.eligibilityLocked).not.toBe(true);
   });
 
-  it("no person's RMD counts an account whose owner isn't among the people, and its parts share one note", () => {
+  it("no person's RMD counts an account whose owner isn't among the people", () => {
     // Ann alone, 78: her IRA is due an RMD; Cy (person 3) isn't a person.
     const input = household(
       [
@@ -127,9 +122,6 @@ describe("one birth year per person", () => {
       },
     );
     const result = calculateProjection(input);
-    expect(
-      noteTexts(result.warnings).filter((w) => w.includes("Cy IRA")),
-    ).toHaveLength(1);
     const firstYear = result.projectionByYear.find(
       (y): y is EngineDecumulationYear => y.phase === "decumulation",
     )!;
@@ -194,8 +186,8 @@ describe("one birth year per person", () => {
       "perPersonBirthYears 1976, 1980 disagree with the people's birth years 1976, 1976",
     ],
   ])("refuses %s", (_case, overrides, message) => {
-    expect(() => calculateProjection({ ...couple(), ...overrides })).toThrow(
-      message,
-    );
+    expect(() =>
+      validateEngineInputs({ ...couple(), ...overrides }, []),
+    ).toThrow(message);
   });
 });

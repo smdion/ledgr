@@ -76,7 +76,8 @@ export function SimulationBar({
         : null;
     })
     .filter((l): l is string => l !== null);
-  const { unusedBecause } = si.returns;
+  // The Simulation stops on a returns choice Ledgr can't use, so a run has one.
+  const { source, unusedBecause } = si.returns;
   return (
     <ControlZone tone="results" {...SIMULATION_BAR_LABELS.zone}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -95,7 +96,8 @@ export function SimulationBar({
           <Dot />
           <span>
             {unusedBecause === null
-              ? `${RETURNS_PICK_LABELS.returns}: ${RETURNS_PICK_LABELS.sources[si.returns.source]}`
+              ? source &&
+                `${RETURNS_PICK_LABELS.returns}: ${RETURNS_PICK_LABELS.sources[source]}`
               : RETURNS_PICK_LABELS.centredOn[unusedBecause]}
           </span>
           {si.taxMode === "advanced" && (

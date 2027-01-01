@@ -29,9 +29,6 @@ const backupDataSchema = z.object({
   // Optional (older backups lack it); declared so validation keeps it and
   // importBackupPg can tell PG jsonb strings from SQLite-serialized ones.
   sourceDialect: z.enum(["postgres", "sqlite"]).optional(),
-  // An older backup, exported by someone who wasn't an admin: it holds no credentials or
-  // chat settings, so today's stay (installation-rows.ts).
-  householdOnly: z.literal(true).optional(),
 });
 
 /** Recursively check that no string exceeds MAX_STRING_LENGTH and depth doesn't exceed MAX_JSON_DEPTH. */

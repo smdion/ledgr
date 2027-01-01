@@ -39,7 +39,7 @@ describe("the household's home", () => {
   beforeEach(async () => {
     ctx = await createTestCaller();
     const account = seedPerformanceAccount(ctx.db, {
-      accountLabel: "Retirement",
+      displayName: "Retirement",
       institution: "Example Bank",
       accountType: "401k",
     });

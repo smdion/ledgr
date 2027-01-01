@@ -356,9 +356,23 @@ describe("TaxesSection — Withdrawal Order / Splits (persisted defaults)", () =
   it("clears the order column to null via the reset action", () => {
     const { mutate } = renderTaxesSection({
       withdrawalOrder: ["hsa", "brokerage", "ira", "403b", "401k"],
+      savedRouting: { order: true, splits: false },
     });
     fireEvent.click(screen.getByText("Reset to default order"));
     expect(mutate.mock.calls[0]![0].withdrawalOrder).toBeNull();
+  });
+
+  it("resets a saved order and splits that can't be read, under any routing", () => {
+    const { mutate } = renderTaxesSection({
+      withdrawalRoutingMode: "waterfall",
+      savedRouting: { order: true, splits: true },
+    });
+    fireEvent.click(screen.getByText("Reset to default order"));
+    fireEvent.click(screen.getByText("Reset to default splits"));
+    expect(mutate.mock.calls.map(([patch]) => patch)).toEqual([
+      expect.objectContaining({ withdrawalOrder: null }),
+      expect.objectContaining({ withdrawalSplits: null }),
+    ]);
   });
 
   it("hides the splits grid unless routing mode is percentage", () => {
@@ -399,23 +413,28 @@ describe("TaxesSection — labels", () => {
 });
 
 describe("TaxesSection — tax multiplier", () => {
-  it("says how the projection reads a stored multiplier outside 0–3×", () => {
-    renderTaxesSection({ taxMultiplier: "5" });
-    expect(
-      screen.getByText("higher rates expected, read as 3×"),
-    ).toBeInTheDocument();
-  });
-
-  it("shows stored text that isn't a number as missing, read as 1×", () => {
-    renderTaxesSection({ taxMultiplier: "abc" });
-    expect(screen.getByText("—")).toBeInTheDocument();
-    expect(screen.getByText("current rates, read as 1×")).toBeInTheDocument();
-    expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();
-  });
-
-  it("adds nothing to a multiplier inside the range", () => {
+  it("says which way it moves the rates", () => {
     renderTaxesSection({ taxMultiplier: "1.5" });
     expect(screen.getByText("higher rates expected")).toBeInTheDocument();
-    expect(screen.queryByText(/read as/)).not.toBeInTheDocument();
+  });
+
+  it("shows stored text that isn't a number as missing", () => {
+    renderTaxesSection({ taxMultiplier: "abc" });
+    expect(screen.getByText("—")).toBeInTheDocument();
+    expect(screen.queryByText(/NaN|current rates/)).not.toBeInTheDocument();
+  });
+});
+
+describe("TaxesSection — filing status", () => {
+  it("shows a saved status Ledgr doesn't have as itself, so Auto can be chosen", () => {
+    const { mutate } = renderTaxesSection({
+      filingStatusExplicit: String("abc") as "Single",
+    });
+    const select = screen.getByLabelText<HTMLSelectElement>("Filing status");
+    expect(select.selectedOptions[0]!.textContent).toBe("Unknown (abc)");
+    fireEvent.change(select, { target: { value: "" } });
+    expect(mutate).toHaveBeenCalledWith(
+      expect.objectContaining({ filingStatus: null }),
+    );
   });
 });

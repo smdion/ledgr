@@ -28,6 +28,7 @@ import {
   applyContribActiveFields,
   applyDeductionActiveFields,
 } from "@/server/services/contributions/profile";
+import { refuseContributionProblems } from "@/server/services/stored-values/profile-problems";
 import { buildContribAccounts } from "@/lib/pure/contributions/paycheck-accounts";
 import { toNumber } from "@/lib/utils/numbers";
 import { buildBracketInput } from "@/lib/pure/paycheck/withholding";
@@ -143,11 +144,15 @@ export async function computeJobNetPayPerCheck(
     byType.personal,
     accountActiveFields,
   );
+  await refuseContributionProblems(db, contribProfile, [
+    ...jobContribs,
+    ...personalContribs,
+  ]);
   const jobDeductions = applyDeductionActiveFields(
     rawJobDeductions,
     contribActiveFieldsRoot.deductions,
   );
-  const read = await jobReadNotes(db, contribProfile, rawJobDeductions, {
+  const read = await jobReadNotes(db, contribProfile, {
     reads,
     asOf: asOfDate,
   });

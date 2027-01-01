@@ -1,9 +1,8 @@
 /**
  * A Contribution Profile whose contribution_active_fields holds a JSON null
- * (a hand edit since the stored-JSON migration, which stores `{}`) reads as
- * setting nothing in net pay per check and the IRS-limit check, and the
- * removal of a deleted row's entries leaves it as stored; an object root
- * reads as before.
+ * (a hand edit since the stored-JSON migration, which stores `{}`) stops net
+ * pay per check, sets nothing in the IRS-limit check, and the removal of a
+ * deleted row's entries leaves it as stored; an object root reads as before.
  */
 import "./setup-mocks";
 import { describe, expect, it, vi } from "vitest";
@@ -50,16 +49,10 @@ async function underRoot(root: "null" | "{}") {
         "UPDATE contribution_profiles SET contribution_active_fields = ? WHERE id = ?",
       )
       .run(root, profileId);
-    let netPayNotes: string[] = [];
     return {
-      netPay: await outcome(async () => {
-        const { leftOut, ...figures } = requireJobNetPay(
-          await computeJobNetPayPerCheck(rawDb, jobId, AS_OF),
-        );
-        netPayNotes = leftOut;
-        return figures;
-      }),
-      netPayNotes,
+      netPay: await outcome(async () =>
+        requireJobNetPay(await computeJobNetPayPerCheck(rawDb, jobId, AS_OF)),
+      ),
       capCheck: await outcome(() =>
         assertWithinIrsLimits(
           rawDb,
@@ -75,19 +68,16 @@ async function underRoot(root: "null" | "{}") {
 }
 
 describe("a JSON-null contribution_active_fields root", () => {
-  it("reads as setting nothing in net pay and the IRS-limit check, as an empty root does", async () => {
+  it("stops net pay, and sets nothing in the IRS-limit check, as an empty root does", async () => {
     const empty = await underRoot("{}");
     const nullRoot = await underRoot("null");
-    expect(nullRoot.netPay).toEqual(empty.netPay);
-    // A root this version can't read is named, so the net pay isn't stored.
-    expect(empty.netPayNotes).toEqual([]);
-    expect(nullRoot.netPayNotes).toEqual([
-      expect.stringMatching(
-        /^The saved contributions and deductions in Contribution Profile "Hand edited" can't be read/,
+    expect(empty.netPay).toMatchObject({ value: { leftOut: [] } });
+    expect(nullRoot.netPay).toEqual({
+      error: expect.stringContaining(
+        'Contribution Profile "Hand edited": its contributions and deductions are saved in a form Ledgr can\'t read',
       ),
-    ]);
+    });
     expect(nullRoot.capCheck).toEqual(empty.capCheck);
-    expect(nullRoot.netPay).toHaveProperty("value");
   });
 });
 

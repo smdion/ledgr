@@ -1,12 +1,10 @@
 "use client";
 
-/** The plan's inflation rate on Profiles → Retirement: the stored rate, with the note when the
- *  plan is held to another. */
+/** The plan's inflation rate on Profiles → Retirement. */
 import { HelpTip } from "@/components/ui/help-tip";
 import { INFLATION_TIP } from "@/lib/config/display-labels/retirement-help";
 import { InlineEdit } from "@/components/ui/inline-edit";
-import { storedInflationPercent } from "@/components/retirement/sections/helpers";
-import { InflationHeldNote } from "@/components/retirement/sections/inflation-chip";
+import { decimalToWhole } from "@/components/retirement/sections/helpers";
 import type { Settings } from "@/components/retirement/sections/types";
 import { formatPercent } from "@/lib/utils/format";
 
@@ -27,7 +25,7 @@ export function InflationField({
       </span>
       <div className="font-medium">
         <InlineEdit
-          value={storedInflationPercent(settings)}
+          value={decimalToWhole(settings.annualInflation)}
           onSave={onSave}
           formatDisplay={(v) => formatPercent(Number(v) / 100, 2)}
           type="number"
@@ -35,7 +33,6 @@ export function InflationField({
           isEditable={isEditable}
         />
       </div>
-      <InflationHeldNote settings={settings} />
     </div>
   );
 }

@@ -34,7 +34,7 @@ describe("investments.computeBuyingMonths", () => {
       .values({
         institution: "Example Bank",
         accountType: "ira",
-        accountLabel: "Example IRA",
+        displayName: "Example IRA",
         ownershipType: "individual",
         parentCategory: "Retirement",
       })

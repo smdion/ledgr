@@ -47,7 +47,7 @@ describe("ingestInvestmentData", () => {
         .values({
           institution: "Example Brokerage",
           accountType,
-          accountLabel: label,
+          displayName: label,
           ownershipType: "individual",
           parentCategory: "Retirement",
         })

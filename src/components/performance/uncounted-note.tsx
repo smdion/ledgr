@@ -3,6 +3,7 @@
 /** Names a category row holding money that no account row of its year
  *  counts: on the Performance year row and in the closing review. */
 import { Badge } from "@/components/ui/badge";
+import { Tooltip } from "@/components/ui/tooltip";
 import {
   UNCOUNTED_ROW_HELP,
   UNCOUNTED_ROW_LABEL,
@@ -15,8 +16,12 @@ export function UncountedNote({
 }) {
   if (!row?.uncountedByAccounts) return null;
   return (
-    <Badge color="amber" className="rounded-full" title={UNCOUNTED_ROW_HELP}>
-      {UNCOUNTED_ROW_LABEL}
-    </Badge>
+    <Tooltip content={UNCOUNTED_ROW_HELP}>
+      <span className="cursor-help">
+        <Badge color="amber" className="rounded-full">
+          {UNCOUNTED_ROW_LABEL}
+        </Badge>
+      </span>
+    </Tooltip>
   );
 }

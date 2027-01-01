@@ -9,7 +9,6 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
-import { LUMP_SUM_SHAPE_CONVERTER } from "@/lib/db/migrate/v0128-lump-sum-shape";
 import {
   createTestCallerFor,
   seedPerformanceAccount,
@@ -21,6 +20,10 @@ import {
   prepareEngineInput,
   resolveProjectionOverrides,
 } from "@/server/services/projection/projection-run";
+import {
+  savedSetRows,
+  unreadableYear,
+} from "@/server/services/projection/saved-override-rows";
 import { retirementRouter } from "@/server/routers/retirement";
 import {
   createReadMemo,
@@ -130,37 +133,25 @@ describe("prepareEngineInput", () => {
   });
 });
 
-describe("buildDecumulationDefaults, a saved routing mode this version doesn't know", () => {
-  it("runs it as Bracket Filling, as every page shows, with a setup note", () => {
-    vi.spyOn(console, "log").mockImplementation(() => {});
-    const notes: string[] = [];
-    const out = buildDecumulationDefaults(
-      { ...SETTINGS, withdrawalRoutingMode: "glide_path" },
-      RATES,
-      notes,
-    );
-    expect(out.withdrawalRoutingMode).toBe("bracket_filling");
-    expect(notes).toEqual([expect.stringMatching(/"glide_path"/)]);
-    vi.restoreAllMocks();
+describe("buildDecumulationDefaults", () => {
+  it("uses the saved routing, order and splits", () => {
+    const saved = {
+      withdrawalRoutingMode: "percentage",
+      withdrawalOrder: ["ira", "401k"],
+      withdrawalSplits: { ira: 0.25, "401k": 0.75 },
+    };
+    expect(
+      buildDecumulationDefaults({ ...SETTINGS, ...saved }, RATES),
+    ).toMatchObject(saved);
   });
 
-  it("still uses the saved order and splits beside it", () => {
-    vi.spyOn(console, "log").mockImplementation(() => {});
-    try {
-      const out = buildDecumulationDefaults(
-        {
-          ...SETTINGS,
-          withdrawalRoutingMode: "glide_path",
-          withdrawalOrder: ["ira", "401k"],
-          withdrawalSplits: { ira: 0.25, "401k": 0.75 },
-        },
+  it("never runs on a routing it doesn't have", () => {
+    expect(() =>
+      buildDecumulationDefaults(
+        { ...SETTINGS, withdrawalRoutingMode: "glide_path" },
         RATES,
-      );
-      expect(out.withdrawalOrder).toEqual(["ira", "401k"]);
-      expect(out.withdrawalSplits).toMatchObject({ ira: 0.25, "401k": 0.75 });
-    } finally {
-      vi.restoreAllMocks();
-    }
+      ),
+    ).toThrow();
   });
 });
 
@@ -204,148 +195,31 @@ describe('the saved "Changes by year" with per-category fields', () => {
   });
 });
 
-describe("resolveProjectionOverrides", () => {
-  it("drops a saved set its schema refuses, with one warning (owner W4)", async () => {
-    const ctx = await createTestCaller();
-    const logged = vi.spyOn(console, "log").mockImplementation(() => {});
-    try {
-      // Stored by an older version: the save path refuses this set now.
-      ctx.db
-        .insert(schema.projectionOverrides)
-        .values({
-          profileId: ctx.plan.retirementProfileId,
-          overrideType: "decumulation",
-          overrides: [{ year: "2040", withdrawalRoutingMode: "waterfall" }],
-        })
-        .run();
-      await ctx.caller.retirement.projectionOverrides.save({
-        overrideType: "accumulation",
-        profileId: ctx.plan.retirementProfileId,
-        overrides: SAVED,
-      });
-      const read = () =>
-        resolveProjectionOverrides(requestCtx(ctx.rawDb), ctx.plan, {});
-      const first = await read();
-      await read();
-      expect(first).toEqual({
-        accumulationOverrides: SAVED,
-        decumulationOverrides: [],
-      });
-      const warnings = logged.mock.calls
-        .map((c) => JSON.parse(String(c[0])) as Record<string, unknown>)
-        .filter((e) => e.event === "stored_value_unexpected_shape");
-      expect(warnings).toEqual([
-        expect.objectContaining({
-          source: "projection_overrides.decumulation",
-        }),
-      ]);
-    } finally {
-      logged.mockRestore();
-      ctx.cleanup();
-    }
-  });
-});
-
-describe("resolveProjectionOverrides, one refused part of a saved set", () => {
-  it("leaves out only the refused field, lump sum or row, names each, and runs the rest", async () => {
-    const ctx = await createTestCaller();
-    vi.spyOn(console, "log").mockImplementation(() => {});
-    try {
-      // A newer Ledgr's mode, a preference value, a lump sum with a text
-      // amount, an element that isn't a row and a row whose year is text.
-      const stored = [
-        {
-          year: 2040,
-          withdrawalRoutingMode: "glide",
-          rothConversionTarget: 0.1,
-        },
-        { year: 2041, withdrawalTaxPreference: { "401k": "after_tax" } },
-        {
-          year: 2042,
-          lumpSums: [
-            { amount: "5000", targetAccount: "401k" },
-            { amount: 1000, targetAccount: "ira" },
-          ],
-        },
-        "2043",
-        { year: "2044", rothBracketTarget: 0.22 },
-        { year: 2045, rothBracketTarget: 0.12 },
-      ];
-      ctx.db
-        .insert(schema.projectionOverrides)
-        .values({
-          profileId: ctx.plan.retirementProfileId,
-          overrideType: "decumulation",
-          // The column's type holds rows only; this set is as stored.
-          overrides: JSON.parse(JSON.stringify(stored)),
-        })
-        .run();
-      const notes: string[] = [];
-      const read = await resolveProjectionOverrides(
-        requestCtx(ctx.rawDb),
-        ctx.plan,
-        {},
-        notes,
-      );
-      expect(read.decumulationOverrides).toEqual([
-        { year: 2040, rothConversionTarget: 0.1 },
-        { year: 2041 },
-        { year: 2042, lumpSums: [{ amount: 1000, targetAccount: "ira" }] },
-        { year: 2045, rothBracketTarget: 0.12 },
-      ]);
-      expect(notes).toEqual([
-        expect.stringMatching(/2040.*withdrawal routing mode.*"glide"/),
-        expect.stringMatching(/2041.*withdrawal tax preference/),
-        expect.stringMatching(
-          /lump sum of \$5,000 in Changes by year for 2042/,
-        ),
-        expect.stringMatching(/"2043"/),
-        expect.stringMatching(/"2044"/),
-      ]);
-    } finally {
-      vi.restoreAllMocks();
-      ctx.cleanup();
-    }
-  });
-});
-
-describe("resolveProjectionOverrides, one refused part of a saved accumulation set", () => {
-  it("leaves out a refused cap beside valid splits, and the whole row of a refused reset", async () => {
-    const ctx = await createTestCaller();
-    vi.spyOn(console, "log").mockImplementation(() => {});
-    try {
-      ctx.db
-        .insert(schema.projectionOverrides)
-        .values({
-          profileId: ctx.plan.retirementProfileId,
-          overrideType: "accumulation",
-          overrides: [
-            { year: 2031, contributionRate: "x", taxSplits: { "401k": 1 } },
-            // A reset row reverts and ignores the rest: never half of it.
-            { year: 2032, reset: "yes", contributionRate: 0.1 },
-            { year: 2033, contributionRate: 0.2 },
-          ],
-        })
-        .run();
-      const notes: string[] = [];
-      const read = await resolveProjectionOverrides(
-        requestCtx(ctx.rawDb),
-        ctx.plan,
-        {},
-        notes,
-      );
-      expect(read.accumulationOverrides).toEqual([
-        { year: 2031, taxSplits: { "401k": 1 } },
-        { year: 2033, contributionRate: 0.2 },
-      ]);
-      expect(notes).toEqual([
-        expect.stringMatching(/2031.*contribution rate.*"x"/),
-        expect.stringMatching(/"reset":"yes".*its year, or its reset/),
-      ]);
-    } finally {
-      vi.restoreAllMocks();
-      ctx.cleanup();
-    }
+describe("savedSetRows", () => {
+  it("reads an entry whole or not at all: a bad field, lump sum, year or reset leaves out its year", () => {
+    const good = { year: 2045, rothBracketTarget: 0.12 };
+    const bad = [
+      {
+        year: 2040,
+        withdrawalRoutingMode: "glide",
+        rothConversionTarget: 0.1,
+      },
+      { year: 2041, withdrawalTaxPreference: { "401k": "after_tax" } },
+      { year: 2042, lumpSums: [{ amount: "5000", targetAccount: "401k" }] },
+      "2043",
+      { year: "2044", rothBracketTarget: 0.22 },
+    ];
+    const read = savedSetRows("decumulation", [...bad, good]);
+    expect(read).toEqual({ rows: [good], unreadable: bad });
+    expect(read.unreadable.map(unreadableYear)).toEqual([
+      "2040",
+      "2041",
+      "2042",
+      "a year",
+      "2044",
+    ]);
+    const reset = { year: 2032, reset: "yes", contributionRate: 0.1 };
+    expect(savedSetRows("accumulation", [reset]).unreadable).toEqual([reset]);
   });
 });
 
@@ -426,7 +300,7 @@ describe("projectionOverrides.save", () => {
     }
   });
 
-  it("stores each lump sum whole, so the old-shapes tag finds nothing to add", async () => {
+  it("stores each lump sum whole: every key, null where none was picked", async () => {
     const ctx = await createTestCaller();
     try {
       const { save } = ctx.caller.retirement.projectionOverrides;
@@ -449,15 +323,6 @@ describe("projectionOverrides.save", () => {
             ],
           },
         ]);
-      expect(
-        LUMP_SUM_SHAPE_CONVERTER.convert({
-          projection_overrides: rows.map((r) => ({
-            id: r.id,
-            override_type: r.overrideType,
-            overrides: r.overrides,
-          })),
-        }).updates,
-      ).toEqual([]);
     } finally {
       ctx.cleanup();
     }

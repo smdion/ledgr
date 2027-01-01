@@ -33,7 +33,7 @@ Estimates from the figures and assumptions you entered. Not financial, tax or le
 Savings Goals
 Monthly pool$0.00/mo
 Living Costs
-Add a job on the Paycheck page to calculate living cost ratios.
+Add a job on the Historical page to calculate living cost ratios.
 Contributions
 Per paycheck
 Monthly

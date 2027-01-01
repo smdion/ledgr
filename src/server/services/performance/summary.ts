@@ -13,7 +13,6 @@ import {
 import { accountNameFields } from "@/lib/utils/account-name";
 import { PERF_CATEGORY_ALL } from "@/lib/config/display-labels";
 import { buildPerfAccountLookups } from "@/lib/pure/investments/annual-rollups";
-import { readablePerformanceRows } from "@/lib/pure/investments/gone-rows";
 import { loadPerformanceChecks } from "@/server/services/performance/performance-checks";
 import { withGainsBehind } from "@/lib/pure/investments/performance-checks";
 import { performanceTotals } from "@/lib/pure/investments/performance-totals";
@@ -37,7 +36,7 @@ import {
 } from "@/lib/pure/investments/performance-account-rows";
 
 export async function computePerformanceSummary(db: Db, reads: RequestScope) {
-  const [closedYears, history, stored, perfAccounts, people, basisRows] =
+  const [closedYears, history, accounts, perfAccounts, people, basisRows] =
     await Promise.all([
       listClosedYears(db),
       listPerformanceHistory(db),
@@ -47,12 +46,6 @@ export async function computePerformanceSummary(db: Db, reads: RequestScope) {
       listAccountBasis(db),
     ]);
   const peopleMap = new Map(people.map((p) => [p.id, p.name]));
-  const { accounts, notes } = readablePerformanceRows(
-    stored,
-    perfAccounts,
-    basisRows,
-    peopleMap,
-  );
   const perfLookups = buildPerfAccountLookups(perfAccounts);
   // Exact (account, owner, year) match: each year shows its own; no row = blank.
   const basisByKey = new Map(
@@ -177,7 +170,6 @@ export async function computePerformanceSummary(db: Db, reads: RequestScope) {
     lastSnapshotDate,
     performanceLastUpdated,
     balanceMismatch,
-    notes,
     lifetimeTotals: latestPortfolio?.lifetime
       ? {
           gains: lifetime(latestPortfolio.lifetime.lifetimeGains),

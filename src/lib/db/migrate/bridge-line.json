@@ -1,0 +1,172 @@
+[
+  {
+    "tag": "0000_v0114_initial_schema",
+    "pg": "8e4813b90ca2227ab05ee835f74fcd03071c0f1624b9906689caeba120ea2fcf",
+    "sqlite": "438d3950e29cc71fea03c03cd0aa0819196d4b2e52288b3829d96909531e319d"
+  },
+  {
+    "tag": "0001_v0114_drop_is_immutable",
+    "pg": "e190cc8decf5c4c69b43141ab04282911e138cf002699b2fbd99eec09496d27d",
+    "sqlite": "ef8b8e920adaef184014d0fc123477bc88fe0fa7e856a97e455578a3454e21d8"
+  },
+  {
+    "tag": "0002_v0114_drop_retirement_scenarios",
+    "pg": "d6476eb07424164c63fc6d84932e1f130fa382db13b20515dbee813847cd0446",
+    "sqlite": "997b9cb3a89830285e54a9395061403350e759e9098d1789b2318ca9d10043b5"
+  },
+  {
+    "tag": "0003_v0114_drop_default_trials",
+    "pg": "790b0010f7624eb483c873b48f1bba20e56507963711d4800867d7710b684b24",
+    "sqlite": "73ebe8cb85091e4def1f025668ea5b4b2d02a27cc940d3c3beffe50be2f0ecea"
+  },
+  {
+    "tag": "0004_v0114_drop_withdrawal_rate",
+    "pg": "53b6afcbbdce043b0733fc6a966849982d3df58b3c7ba12c10c1d9de37144843",
+    "sqlite": "bc265a30dc9f666ce83446b67b3099e312ee57e07b2f3e001932f1d7aeb5ec56"
+  },
+  {
+    "tag": "0005_v0114_unknown_gross_income",
+    "pg": "cb4d5c1aaa72a346522f118009f3d5860b4f96252b95cf0dd98ee2f8e0008fa6",
+    "sqlite": "eb85078b4a226a7b57b1ae4a2253b5a09e3beb47f3e98c7ecde86942dca8ce77"
+  },
+  {
+    "tag": "0006_v0114_property_tax_years",
+    "pg": "21788b4a7ad38754f7051ebc9f010cbd6b819f52b5e9a6e7c974159731e7d435",
+    "sqlite": "2acc709bd2408fef0d87cd479af1e647d127a72967107068d34d365b46fa24b2"
+  },
+  {
+    "tag": "0007_v0114_correlation_source",
+    "pg": "1aba80863118518196d82327a2ac7d9cb8802ae258e305c85060bf698cc72572",
+    "sqlite": "f113220f00a8d84a5a8b50c5b6928ca633cbb009e09f7c41355da2e8b66fabec"
+  },
+  {
+    "tag": "0008_v0114_return_source",
+    "pg": "a1f2f9086eb2429273d0651c30544045bdc74f520d0257ec76642303c285a4c9",
+    "sqlite": "f448c72734375d26468f6e5f313757ee6832b96e4c1e564bd7b1ba7323ab0470"
+  },
+  {
+    "tag": "0009_v012_intl_history",
+    "pg": "d921fcddae3361105362a7ade7aabaca1cb38f2e47dc3b66c545b339dd48bf46",
+    "sqlite": "d921fcddae3361105362a7ade7aabaca1cb38f2e47dc3b66c545b339dd48bf46"
+  },
+  {
+    "tag": "0010_v012_year_close_records",
+    "pg": "74e86e2b89f4bcafc655259c4f1ffca5016b02601fa1fb1babf69fba145b92fe",
+    "sqlite": "053527014499415290ba2a937dff6062286f20d7d555b102c5dfde4e08468402"
+  },
+  {
+    "tag": "0011_v0121_after_tax_contribution",
+    "pg": "0efc0a834c7ac118c2b5510fee27fadc753a67b98d99551f3940e1dd2f55db42",
+    "sqlite": "01e6c8d8f00f91760834c2dcbe7110293f147e85fc83a450672c7a8c9fb1e3fc"
+  },
+  {
+    "tag": "0012_v0122_one_social_security_amount",
+    "pg": "a86d5168d154fff5381e80204df8c7fcab639b8c0bf7e5feec21ecfd66fcf08d",
+    "sqlite": "d751ae9726a62e9c204ab52bada0ad8c28f93cc6974f1a1fdb4a15a9699e2733"
+  },
+  {
+    "tag": "0013_v0123_social_security_not_entered",
+    "pg": "3719af12085e1a0112bb387c4c1a36e73469bdb4f7c4bedefdf3895971d3697e",
+    "sqlite": "cd3580d34d525df4c8723a3e4336caa2718222572d34d9f0a08fb50d18fa9a40"
+  },
+  {
+    "tag": "0014_v0124_figures_through",
+    "pg": "dd569aca9757fc8c6a26ff461b61b4ddb2b3e0fd98d0a559fd6507e391be20ab",
+    "sqlite": "579cd90ce575005e7f009271ad48f16c9a3e447400ac9f79eebc27dae0cfc1ed"
+  },
+  {
+    "tag": "0015_v0124_medicare_start",
+    "pg": "9a15268d4a113c495045847e4c3aca4b48a4ece62f6edb04a1c507b019133365",
+    "sqlite": "e29f7b250cd26fe52e606d6b18c29c6f827ccf6ee08d0544043b12100c30c501"
+  },
+  {
+    "tag": "0016_v0124_limited_account_scaling",
+    "pg": "5fadce79f3dcb625234a1459f14c8d44f3893f7179272bfc2068816f1841c792",
+    "sqlite": "5fadce79f3dcb625234a1459f14c8d44f3893f7179272bfc2068816f1841c792"
+  },
+  {
+    "tag": "0017_v0124_first_check_early",
+    "pg": "c684162b9b2543aa8af8b9c7f79ddf98d971262c904dcc46119a098df3303fd4",
+    "sqlite": "815fdd33a919e0e66e04113fb3930e55bfa99716ce2791c5427572c00536beca"
+  },
+  {
+    "tag": "0018_v0125_growth_choice",
+    "pg": "ab040e121d00b1601f0e8551a93cc50d98166f1e460b42fe57afa9a80fb08b84",
+    "sqlite": "ec18d024c1967ca848380b6b3a0b9946452e2a51babf4c84fc674fefe9e64690"
+  },
+  {
+    "tag": "0019_v0125_budget_line_counts_as",
+    "pg": "f3af69de6b79a37e27be5378d70a3056b90725b7b07b64d9c7e9f4f4a5bdb7bc",
+    "sqlite": "6fc29c8eebd3703adee13daf94c3fff23577414379710d8f53f60bde5b097508"
+  },
+  {
+    "tag": "0020_v0126_portfolio_brokerage_only",
+    "pg": "828e2c28fbf24fedcd9fc8ca5af2bed18c18184c75e8193ca58b93e3f75691bf",
+    "sqlite": "828e2c28fbf24fedcd9fc8ca5af2bed18c18184c75e8193ca58b93e3f75691bf"
+  },
+  {
+    "tag": "0021_v0128_performance_history",
+    "pg": "73b3c6899990ccd23f337a41cdb7365998ffef6e1d7a00a1f29925834ce41dd0",
+    "sqlite": "2ddb8add37febed359737efd5b6756b9a7a0ad30b3e64a110236f43ba34929d3"
+  },
+  {
+    "tag": "0022_v0128_drop_stored_totals",
+    "pg": "cafc7408ad9ba1da4c2fa87bc3af07057c98a0d87d1f96fbb850535d800dc498",
+    "sqlite": "2135e814ac7cce4e285e3e78ab693a51677d536336cdfe8ff61c1800f15d4cba"
+  },
+  {
+    "tag": "0023_v0128_drop_unread",
+    "pg": "01d1ef1732a863225e6f6f6fdcc7ff89e415db44a3259249ef452c9c060fed36",
+    "sqlite": "30f89465e5f0d671eefc3b355995615d05b7c0a144e9e38c61968f33592c9b43"
+  },
+  {
+    "tag": "0024_v0128_one_value",
+    "pg": "df02743cdacc51b9eacd231ad065b489cec60f23c80e49f778d75d46bc887b3a",
+    "sqlite": "3d426db07b6d281fb2b3be3e1c96fa247125fd9ab5c0d3f436cc3120aca91bdf"
+  },
+  {
+    "tag": "0025_v0128_changes_by_profile",
+    "pg": "763eb5d153c35ab310a6d5950a6913fa4fcf17a036c5c04db0cb9643512d5c89",
+    "sqlite": "0d76bf47800e838630a27b642d1b16e7c3fbb6e1298493ec14a5d961274dbf8d"
+  },
+  {
+    "tag": "0026_v0128_home",
+    "pg": "7fd020c25a4adec601227fe455c9bc5f7cc6d47aae18beeedba04c27f50e76cc",
+    "sqlite": "40aa9730e8c6439e9be307c3851217358764743082d2d7e387414014eb26f188"
+  },
+  {
+    "tag": "0027_v0128_drop_loan_home_values",
+    "pg": "d027fc4d8574d91b53d5e2ab1a2b62c5ef23966e7794ae34fc51f61ad112a5a9",
+    "sqlite": "62f8525b3facfd68e7dedc4ec3a7596d6f731f9273fd28678a6bd606ff90a262"
+  },
+  {
+    "tag": "0028_v0128_old_shapes",
+    "pg": "ae5f6c394242ce07993ae88f6227f1de0883a6370ea65986893905d51f78ce0a",
+    "sqlite": "ae5f6c394242ce07993ae88f6227f1de0883a6370ea65986893905d51f78ce0a"
+  },
+  {
+    "tag": "0029_v0128_held_values",
+    "pg": "6485c033f0272011f3b050b23313683daec9a1c1aab3152f9484564810322d22",
+    "sqlite": "6485c033f0272011f3b050b23313683daec9a1c1aab3152f9484564810322d22"
+  },
+  {
+    "tag": "0030_v0128_one_settings_row",
+    "pg": "823d8ee6d63a2763c440cba1348e09f9d490e13d51628de182863bc67d92d2d7",
+    "sqlite": "161bde6c8df38e3cf0fa8ccf07d5036daef3b82953a2e4c95cf1c13f66ac016f"
+  },
+  {
+    "tag": "0031_v0128_active_profiles",
+    "pg": "869f2b9241dd164487f3304a30300c662a66a5aec1aedf448ebb3c6e4ff4bc47",
+    "sqlite": "c63baf424838f29b73e8f6b5f81888bf8eeb6c20bcc63a272492ec1469eb33ea"
+  },
+  {
+    "tag": "0032_v0128_first_check_on_time",
+    "pg": "6d7af905236055a15f7c28fd32e2f33d3831aec078cd0aec5dcd05dae96aeebb",
+    "sqlite": "465f4d6483770efa5bf19f5d811fe0a007a3abae04886ae168dda50082896d1e"
+  },
+  {
+    "tag": "0033_v0128_bridge",
+    "pg": "dc4821c058047c663571e5ad9cd611477a982966d5256757fb4643ef3e8493d7",
+    "sqlite": "dc4821c058047c663571e5ad9cd611477a982966d5256757fb4643ef3e8493d7"
+  }
+]

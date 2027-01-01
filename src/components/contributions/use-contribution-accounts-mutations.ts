@@ -45,76 +45,25 @@ export function useContributionAccountsMutations({
   activeContributionProfileId?: number | null;
 }) {
   const utils = trpc.useUtils();
+  // Most queries read the accounts or what goes into them, so each may be stale.
+  const refresh = { onSuccess: () => void utils.invalidate() };
 
   const setContributionProfileFieldsMut =
-    trpc.contributionProfile.setAccountActiveFields.useMutation({
-      onSuccess: () => {
-        utils.contributionProfile.invalidate();
-        utils.paycheck.invalidate();
-        utils.retirement.invalidate();
-        utils.projection.invalidate();
-      },
-    });
-
-  const updatePerfMut = trpc.performance.performanceAccounts.update.useMutation(
-    {
-      onSuccess: () => {
-        utils.performance.performanceAccounts.invalidate();
-        // A contribution counts by this account's sub-type (contributionSubType).
-        utils.contribution.invalidate();
-        utils.paycheck.invalidate();
-        utils.retirement.invalidate();
-        utils.projection.invalidate();
-        utils.netWorth.invalidate();
-      },
-    },
-  );
-
-  const createPerfMut = trpc.performance.performanceAccounts.create.useMutation(
-    {
-      onSuccess: () => {
-        utils.performance.performanceAccounts.invalidate();
-      },
-    },
-  );
-
-  const deletePerfMut = trpc.performance.performanceAccounts.delete.useMutation(
-    {
-      onSuccess: () => utils.performance.performanceAccounts.invalidate(),
-    },
-  );
-
-  const updateContributionMut = trpc.contribution.accounts.update.useMutation({
-    onSuccess: () => {
-      utils.contribution.accounts.invalidate();
-      utils.retirement.invalidate();
-      utils.projection.invalidate();
-    },
-  });
-
-  const createContributionMut = trpc.contribution.accounts.create.useMutation({
-    onSuccess: () => {
-      utils.contribution.accounts.invalidate();
-      utils.retirement.invalidate();
-      utils.projection.invalidate();
-    },
-  });
-
+    trpc.contributionProfile.setAccountActiveFields.useMutation(refresh);
+  const updatePerfMut =
+    trpc.performance.performanceAccounts.update.useMutation(refresh);
+  const createPerfMut =
+    trpc.performance.performanceAccounts.create.useMutation(refresh);
+  const deletePerfMut =
+    trpc.performance.performanceAccounts.delete.useMutation(refresh);
+  const updateContributionMut =
+    trpc.contribution.accounts.update.useMutation(refresh);
+  const createContributionMut =
+    trpc.contribution.accounts.create.useMutation(refresh);
   const updatePortfolioAccountMut =
-    trpc.netWorth.portfolioSnapshots.updateAccount.useMutation({
-      onSuccess: () => {
-        utils.netWorth.portfolioSnapshots.getLatest.invalidate();
-        utils.netWorth.invalidate();
-      },
-    });
-
+    trpc.netWorth.portfolioSnapshots.updateAccount.useMutation(refresh);
   const createPortfolioAccountMut =
-    trpc.netWorth.portfolioSnapshots.createAccount.useMutation({
-      onSuccess: () => {
-        utils.netWorth.portfolioSnapshots.getLatest.invalidate();
-        utils.netWorth.invalidate();
-      },
-    });
+    trpc.netWorth.portfolioSnapshots.createAccount.useMutation(refresh);
 
   // ---- Partial-updater helpers ----
 

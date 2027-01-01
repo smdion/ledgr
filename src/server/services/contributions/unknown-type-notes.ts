@@ -1,6 +1,6 @@
 /** Stored contribution accounts the readers outside the projection note, each named: one of a type
- *  this version doesn't know (left out), a joint one with no job on Payroll Deduction (read as
- *  outside payroll), one into a closed account and one with no pay to run on (read as $0). */
+ *  this version doesn't know (left out), one into a closed account and one with no pay to run on
+ *  (read as $0). */
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 import type { ContributionMethod } from "@/lib/config/enum-values";
@@ -16,14 +16,12 @@ import {
 import { contributionAccountName } from "@/server/services/contributions/account-name";
 import {
   endedJobAccountNote,
-  jointPayrollReadNote,
   closedAccountNote,
   jointPercentReadNote,
   noPayScheduleNote,
   noSalaryNote,
 } from "@/lib/config/display-labels";
 import {
-  isJointPayrollRow,
   isJointPercentRow,
   rowPaySchedule,
 } from "@/lib/pure/contributions/row-pay";
@@ -59,8 +57,8 @@ async function accountTexts(
 
 /** The known active accounts that count on the scope's day, in id order, as a page that reads
  *  them itself (Contributions, Paycheck) takes them, and the note for each unknown one and
- *  each joint one with no job on Payroll Deduction (isJointPayrollRow). Also every account,
- *  inactive ones too, and the active ones the page leaves out. Shared by the request. */
+ *  each into a closed account. Also every account, inactive ones too, and the active ones the
+ *  page leaves out. Shared by the request. */
 export function loadPageContributionAccounts(
   db: DbOrTx,
   scope: Pick<RequestScope, "asOf" | "share" | "load">,
@@ -75,11 +73,7 @@ export function loadPageContributionAccounts(
         unknown,
         unknownTypeContributionNote,
       );
-      const jointPayroll = known.filter(isJointPayrollRow);
-      notes.push(
-        ...(await accountTexts(db, jointPayroll, jointPayrollReadNote)),
-        ...(await accountTexts(db, closed, closedAccountNote)),
-      );
+      notes.push(...(await accountTexts(db, closed, closedAccountNote)));
       return { known, notes, everyRow, leftOut: [...unknown, ...closed] };
     },
   );
@@ -102,7 +96,8 @@ function endedAccountRows<R extends { performanceAccountId: number | null }>(
 
 /** The notes for the active rows, as a page reads them, with no pay to run on at `asOf`
  *  (noPayThisYear): a joint percent row, a per-check row with no single schedule, or a person's
- *  percent row with no job's pay (`noPay`). And one for each ended job's account. */
+ *  percent row with no job's pay (`noPay`). And one for each ended job's account. With
+ *  `lacksSalaryProfile` the page says that once, in place of the per-check and percent notes. */
 export async function incompleteRowNotes(
   db: DbOrTx,
   rows: readonly (ContributionAccountRow & {
@@ -110,6 +105,7 @@ export async function incompleteRowNotes(
   })[],
   jobs: Parameters<typeof jointRowAmounts>[1],
   asOf: Date,
+  lacksSalaryProfile: boolean,
 ): Promise<string[]> {
   const activeJobs = filterActiveJobs(jobs, asOf);
   const endedJobs = new Set(
@@ -122,8 +118,9 @@ export async function incompleteRowNotes(
   const scheduleOf = (r: (typeof active)[number]) =>
     rowPaySchedule(r, activeJobs);
   const joint = active.filter(isJointPercentRow);
-  const percent = active.filter((r) => scheduleOf(r).noPay);
-  const perCheck = active.filter(
+  const needsPay = lacksSalaryProfile ? [] : active;
+  const percent = needsPay.filter((r) => scheduleOf(r).noPay);
+  const perCheck = needsPay.filter(
     (r) => scheduleOf(r).incomplete && !isJointPercentRow(r),
   );
   return [

@@ -1,8 +1,6 @@
 /**
  * One budget item's amount in one column, and a column's monthly sum. Every
- * budget item holds one amount per column of its profile (tag 0018 converted
- * every install and every writer keeps it). Imports by path: the migrator
- * bundles this file (v0128-held-values.ts).
+ * budget item holds one amount per column of its profile: every writer keeps it.
  */
 import { sumBy } from "../../utils/math";
 import { storedInteger } from "../../utils/stored-integer";

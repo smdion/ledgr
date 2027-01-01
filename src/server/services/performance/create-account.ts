@@ -3,7 +3,8 @@ import { z } from "zod/v4";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 import { fitsColumnsOf } from "@/lib/db/column-bounds";
-import { buildAccountLabel } from "@/lib/utils/format";
+import { ownAccountName } from "@/lib/utils/account-name";
+import { writtenRow } from "@/server/data/written-row";
 import {
   accountCategoryEnum,
   parentCategoryEnum,
@@ -15,7 +16,6 @@ import {
   CONTRIBUTION_SCALING_VALUES,
 } from "@/lib/config/enum-values";
 import { contributionScalingFor } from "@/lib/config/contribution-scaling";
-import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 import { zId, zInt4, zNonNegativeDecimal } from "@/lib/utils/zod-fields";
 import { personForSave } from "@/server/services/household/person-for-save";
 
@@ -43,8 +43,7 @@ export const performanceAccountInput = z.object({
 /** Each number within its column, for a create and an update. */
 export const accountBounds = fitsColumnsOf(schema.performanceAccounts);
 
-/** Inserts the account, its label built from owner, type and institution. Refused for an owner
- *  not among the people. */
+/** Inserts the account and returns it, named. Refused for an owner not among the people. */
 export async function createPerformanceAccount(
   db: DbOrTx,
   input: z.output<typeof performanceAccountInput>,
@@ -54,16 +53,7 @@ export async function createPerformanceAccount(
     { sent: input.ownerPersonId },
     "this account",
   );
-  // The label names the owner; a joint account's says "Joint".
-  const ownerName = input.ownershipType === "joint" ? JOINT_OWNER_LABEL : owner;
-  const accountLabel = buildAccountLabel({
-    ownerName,
-    accountType: input.accountType,
-    subType: input.subType ?? null,
-    label: input.label ?? null,
-    institution: input.institution,
-  });
-  const [created] = await db
+  const created = await db
     .insert(schema.performanceAccounts)
     .values({
       ...input,
@@ -71,7 +61,6 @@ export async function createPerformanceAccount(
         input.accountType,
         input.contributionScaling,
       ),
-      accountLabel,
       parentCategory: parentCategoryFor(
         input.accountType,
         input.parentCategory,
@@ -80,6 +69,7 @@ export async function createPerformanceAccount(
       subType: input.subType ?? null,
       label: input.label ?? null,
     })
-    .returning();
-  return created;
+    .returning()
+    .then(writtenRow("Account"));
+  return { ...created, accountLabel: ownAccountName(created, owner) };
 }

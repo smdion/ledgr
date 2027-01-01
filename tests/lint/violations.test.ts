@@ -2210,7 +2210,7 @@ const BUILT_AT_LOAD = [
   "src/server/routers/net-worth/portfolio-snapshot-input.ts portfolioSnapshotInput",
   "src/server/routers/net-worth/snapshot-accounts.ts snapshotAccountInput",
   "src/server/services/performance/create-account.ts performanceAccountInput",
-  "src/server/services/projection/projection-run.ts accumulationOverrideArraySchema",
+  "src/lib/pure/engine/types/overrides.schema.ts accumulationOverrideArraySchema",
   "src/server/routers/projection/tax-optimization.ts withdrawalStrategyChoiceSchema",
   "src/server/routers/contribution/accounts.ts contributionAccountInput",
 ];

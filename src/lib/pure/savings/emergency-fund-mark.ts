@@ -1,5 +1,4 @@
-/** The emergency fund mark: which savings fund holds it, and which funds can. Imports by path: the
- *  migrator bundles this file (v0128-held-values.ts). */
+/** The emergency fund mark: which savings fund holds it, and which funds can. */
 import type { EmergencyFundRefusal } from "../../config/enum-values";
 
 /** A savings fund as the mark's rules read it. */

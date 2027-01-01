@@ -36,12 +36,12 @@ A self-hosted personal finance dashboard for tracking income, budgets, investmen
 ### Platform
 
 - **Tax engine** — Federal tax with each shipped year's brackets (2025 to 2027) checked against the IRS's published figures (Publication 15-T and the year's Rev. Proc.), FICA, Additional Medicare Tax, LTCG graduated rates (progressive stacking), NIIT surtax, SECURE 2.0 super catch-up contributions, and Social Security taxation. Contribution limits, tax brackets, LTCG brackets, IRMAA brackets, and Federal Poverty Level figures live in the database with year and filing-status versioning, editable from Settings. A CI freshness check fails the build if the calendar year moves past the latest pinned tax year without a deliberate override.
-- **Credential encryption at rest** — YNAB, Actual Budget, and SimpleFIN tokens are encrypted with AES-256-GCM before being stored. Rows stored as plaintext by older versions are encrypted by the upgrade's migration.
+- **Credential encryption at rest** — YNAB, Actual Budget, and SimpleFIN tokens are encrypted with AES-256-GCM before being stored.
 - **SSRF protection** — YNAB, SimpleFIN, Tiingo and SEC requests must be `https` to a public host, checked both before sending and at the address connected (RFC1918, loopback, link-local and single-label hosts are refused). The Actual Budget server URL is used as entered (§ Integrations), so only an admin can save or test a budget connection (YNAB or Actual): it can point Ledgr's requests at a host on its network. Redirects stay on the same host for every service, so credentials never reach another one.
 - **Two roles** — An admin edits; a viewer looks. A local admin is always an admin. With Authentik OIDC, the people in one group are admins and everyone else is a viewer. Only an admin opens the pages that hold keys and connections, runs a sync, or exports and restores a backup.
 - **Onboarding wizard & demo mode** — Guided first-run setup. A read-only demo runs as its own server (`DEMO_ONLY`), with a profile chooser and no login.
 - **Dark mode & accessibility** — Full dark/light theming with semantic design tokens and a CI-enforced theme audit. WCAG AA-aligned contrast, `prefers-reduced-motion` support, keyboard skip-to-content, focus trapping in dialogs, screen-reader error announcements, and ARIA coverage on inline icons and table semantics.
-- **Versioning & backup** — Scheduled database snapshots (daily by default), plus a backup before an upgrade's migrations. Cross-version backup import transforms data from any older schema era (v0.2 onward) to the current shape. Only an admin exports, imports or restores. A backup holds no local admins, and an import or restore never changes who can sign in: this server's local admins and Authentik Admin group stay. `pnpm backup:export` / `pnpm backup:import` for headless use, and `scripts/encrypted-backup.sh` encrypts a `pnpm backup:export` file with `age`.
+- **Versioning & backup** — Scheduled database snapshots (daily by default), plus a backup before an upgrade's migrations. A backup made by v0.12.8 or later can be imported; an older one goes through v0.12.8 first ([Upgrading](#upgrading-from-v012-or-older)). Only an admin exports, imports or restores. A backup holds no local admins, and an import or restore never changes who can sign in: this server's local admins and Authentik Admin group stay. `pnpm backup:export` / `pnpm backup:import` for headless use, and `scripts/encrypted-backup.sh` encrypts a `pnpm backup:export` file with `age`.
 - **Raw Data Browser** — Admin-only live database table viewer with row counts, column metadata, pagination, and JSON export.
 - **Help & Guide** — A walkthrough of every feature by section, plus an in-app glossary for finance jargon.
 - **Health checks** — `/api/health` for container orchestration; `/api/health/detailed` (gated by `CRON_SECRET`) exposes pool stats, integration status and each scheduled job's last result.
@@ -266,7 +266,22 @@ docker compose restart ledgr
 
 ### Schema migrations
 
-Migrations are managed by Drizzle Kit: each release line starts from a squashed baseline (`0000_v<N>_initial_schema`) and adds incremental migrations. On startup `db-migrate.ts` writes a pre-upgrade JSON backup, applies pending migrations, then reconciles the reference tax data. An install from an older release line is recognised by its baseline and re-baselined without data loss.
+Migrations are managed by Drizzle Kit: each release line starts from a squashed baseline (`0000_v<N>_initial_schema`) and adds incremental migrations. On startup `db-migrate.ts` writes a pre-upgrade JSON backup, applies pending migrations, then reconciles the reference tax data. A database that v0.12.8 has converted moves onto this version's baseline in one step. Any other is refused before anything changes.
+
+### Upgrading from v0.12 or older
+
+**Start v0.12.8 once before you upgrade to v0.13.0.** v0.12.8 converts your data. v0.13.0 opens only databases and backups that v0.12.8 or a later v0.12 has converted.
+
+1. Back up your data, as you do before any upgrade.
+2. Upgrade to **v0.12.8** and start it once. It converts your database and your saved versions when it starts. **Wait until a page opens:** then it is done.
+3. Look in the server's log for `saved_version_not_converted`. v0.13.0 will refuse each saved version it names. Its original is in the backup folder, as a file whose name begins with `saved-version-`.
+4. Upgrade to **v0.13.0**.
+
+If you are on v0.11.2 or older, start v0.11.3 first; v0.12.8 will tell you so.
+
+**If you skip v0.12.8,** v0.13.0 stops with a message in the server's log and leaves your data as it was. Go back to the version you were running, or start v0.12.8, and follow the steps above.
+
+**A backup file made by a version older than v0.12.8** can't be restored directly. Start v0.12.8 on an empty database, import the backup there, then upgrade that database to v0.13.0. Keep a copy of v0.12.8 if you hold old backups you may want to open later.
 
 ### Authentik OIDC setup
 

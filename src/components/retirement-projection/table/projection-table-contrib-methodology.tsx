@@ -22,6 +22,7 @@ import {
 import { runningRoutingMode } from "@/lib/config/withdrawal-routing";
 import { portfolioTaxTypeOf } from "@/lib/config/tax-treatment-buckets";
 import { taxTypeLabel } from "@/lib/config/display-labels";
+import { notesBesideMark } from "@/lib/config/display-labels/retirement-projection";
 import type { ProjectionState } from "../projection-table-types";
 import { specsShown } from "./parts-shown.model";
 
@@ -148,7 +149,13 @@ export function ContributionMethodologySection({
         )}
       </div>
 
-      <WarningBox warnings={result.warnings} className="mt-3" />
+      <WarningBox
+        warnings={notesBesideMark(
+          result.warnings,
+          state.enginePerPersonSettings,
+        )}
+        className="mt-3"
+      />
     </>
   );
 }

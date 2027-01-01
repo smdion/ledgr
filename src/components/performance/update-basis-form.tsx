@@ -10,12 +10,6 @@ import {
 } from "@/lib/utils/format";
 import type { AccountRow } from "./types";
 import {
-  belowZeroNote,
-  BelowZeroNote,
-  type BasisField,
-} from "./basis-below-zero";
-import type { BasisBelowZero } from "@/lib/pure/accounts/stored-roth-basis";
-import {
   basisEntryOf,
   enteredBasis,
   type BasisEntry,
@@ -31,7 +25,6 @@ type BasisFormRow = {
   original: BasisEntry;
   /** False when no basis row is stored yet: a save sends every field. */
   recorded: boolean;
-  belowZero?: BasisBelowZero;
 } & BasisEntry;
 
 /** Bulk Roth basis entry: UpdatePerformanceForm's batch-save shape for the
@@ -89,7 +82,6 @@ export function UpdateBasisForm({
         ...basisEntryOf(o),
         original: basisEntryOf(o),
         recorded: o.recorded !== false,
-        belowZero: o.belowZero,
       })),
     ),
   );
@@ -125,7 +117,7 @@ export function UpdateBasisForm({
         }
         record.baselines[s.accountBasisId] = s.baseline;
         Object.assign(record.counted, s.counted);
-        const untouched = (field: BasisField) =>
+        const untouched = (field: keyof BasisEntry) =>
           (parseFloat(r[field]) || 0) === (parseFloat(r.original[field]) || 0);
         const kept =
           !untouched("contributionBasis") || !untouched("conversionBasis");
@@ -144,7 +136,6 @@ export function UpdateBasisForm({
             s.leftOut &&
               `Left out ${formatCurrency(s.leftOut.amount)} of deposits that look like money from ${s.leftOut.from} already recorded in Performance under Rollovers.`,
             kept && "Kept the figures you'd already edited.",
-            s.belowZero && belowZeroNote(s.belowZero),
           ]
             .filter(Boolean)
             .join(" "),
@@ -220,7 +211,6 @@ export function UpdateBasisForm({
             <div className="text-primary text-sm font-medium">
               {row.displayName}
             </div>
-            <BelowZeroNote below={row.belowZero} />
             {fillNotes?.get(rowKey(row)) && (
               <p className="text-caption text-muted">
                 {fillNotes.get(rowKey(row))}

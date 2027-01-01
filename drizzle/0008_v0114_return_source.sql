@@ -1,1 +1,0 @@
-ALTER TABLE "retirement_profiles" ADD COLUMN "return_source" varchar(10) DEFAULT 'history' NOT NULL;

@@ -90,9 +90,7 @@ function decumulationDefaultsFor(
     withdrawalRate: defaults.withdrawalRate,
     withdrawalRoutingMode: defaults.withdrawalRoutingMode ?? "bracket_filling",
     withdrawalOrder: [...defaults.withdrawalOrder],
-    withdrawalSplits: {
-      ...(defaults.withdrawalSplits ?? buildCategoryRecord(() => 0)),
-    },
+    withdrawalSplits: { ...defaults.withdrawalSplits },
     withdrawalTaxPreference: Object.fromEntries(
       getAllCategories().map((cat) => [
         cat,

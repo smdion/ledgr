@@ -67,7 +67,7 @@ describe("applyContribActiveFields", () => {
     expect(result).toHaveLength(0);
   });
 
-  it("reads an unknown stored match type as no match and flags the account", () => {
+  it("marks an unknown stored match type, which stops the pages that compute on it", () => {
     const odd = {
       ...baseRow,
       employerMatchType: "legacy",
@@ -77,7 +77,7 @@ describe("applyContribActiveFields", () => {
     });
     expect(row).toMatchObject({
       employerMatchType: "none",
-      matchTypeUnrecognised: true,
+      unknownMatchType: "legacy",
     });
   });
 

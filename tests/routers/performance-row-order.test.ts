@@ -53,7 +53,7 @@ function accountRow(
 ): number {
   const performanceAccountId = seedPerformanceAccount(t.db, {
     institution,
-    accountLabel,
+    displayName: accountLabel,
     ownerPersonId,
     ownershipType: ownerPersonId == null ? "joint" : "individual",
   });

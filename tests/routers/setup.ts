@@ -641,13 +641,11 @@ export function seedPerformanceAccount(
   db: BetterSQLite3Database<typeof sqliteSchema>,
   overrides: Partial<typeof sqliteSchema.performanceAccounts.$inferInsert> = {},
 ): number {
-  const institution = overrides.institution ?? "Fidelity";
   const result = db
     .insert(sqliteSchema.performanceAccounts)
     .values({
-      institution,
+      institution: "Fidelity",
       accountType: "401k",
-      accountLabel: `${institution} 401k Account`,
       ownershipType: "individual",
       parentCategory: "Retirement",
       ...overrides,

@@ -4,8 +4,11 @@ import {
   EditableCell,
   EditableRateCell,
   NoteButton,
+  PerfEndBalanceCell,
   ReadOnlyLineItemCell,
 } from "@/components/historical/cells";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { press } from "./pointer";
 
 // First direct coverage for these two cells. Written alongside their
 // migration onto useInlineNumberEdit — each previously
@@ -32,6 +35,29 @@ describe("EditableCell", () => {
     expect(title()).toBe("Double-click to edit. Leave blank if not known.");
     rerender(<EditableCell {...cell} />);
     expect(title()).toBe("Double-click to edit");
+  });
+
+  it("opens a cell's note, and a snapshot balance's ?, on a tap", () => {
+    render(
+      <TooltipProvider>
+        <EditableCell
+          {...baseProps}
+          value={100}
+          onSave={vi.fn()}
+          notes={{ "2024:cost": "Includes the roof." }}
+        />
+        <PerfEndBalanceCell
+          value={500}
+          perfLastUpdated="2026-03-01"
+          snapshotDate="2026-03-09"
+        />
+      </TooltipProvider>,
+    );
+    const mark = screen.getByText("$100.00").nextElementSibling;
+    press(mark as HTMLElement, "touch");
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Includes the roof.");
+    press(screen.getByText("?"), "touch");
+    expect(screen.getByText("End Bal uses latest snapshot")).toBeVisible();
   });
 
   it("double-click enters edit mode seeded with the current value", () => {

@@ -1,5 +1,4 @@
-/** Why a relocation year adjustment can't be spent. Imports by path: the migrator bundles this file
- *  (v0128-held-relocation.ts). */
+/** Why a relocation year adjustment can't be spent. */
 import type { RelocationYearAdjustment } from "./relocation.types";
 import type { YearAdjustmentGap } from "../../config/relocation-reasons";
 import { yearAdjustmentBudget } from "./year-adjustment-budget";

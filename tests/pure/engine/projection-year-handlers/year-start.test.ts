@@ -5,7 +5,6 @@
  * into a brokerage held as Portfolio money. 0% return.
  */
 import { describe, expect, it } from "vitest";
-import { validateEngineInputs } from "@/lib/pure/engine/input-validation";
 import { resolveLumpSums } from "@/lib/pure/engine/lump-sum-targets";
 import { buildProjectionContext } from "@/lib/pure/engine/projection-year-handlers/context";
 import { buildProjectionState } from "@/lib/pure/engine/projection-year-handlers/state";
@@ -42,7 +41,7 @@ function start2027(workMonths: number) {
   });
   const lumpSums = resolveLumpSums(input);
   const ctx = {
-    ...buildProjectionContext(input, validateEngineInputs(input, [])),
+    ...buildProjectionContext(input),
     lumpSumTargets: lumpSums.targets,
     lumpSumsByYear: lumpSums.byYear,
   };

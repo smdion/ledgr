@@ -121,7 +121,7 @@ describe.each(["ynab", "actual"] as const)("with %s", (service) => {
       })
       .run();
     const performanceAccountId = seedPerformanceAccount(ctx.db, {
-      accountLabel: "Retirement",
+      displayName: "Retirement",
       institution: "Example Bank",
       accountType: "401k",
     });

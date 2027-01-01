@@ -1,14 +1,22 @@
 "use client";
 
 /** What a restore or import does to the household's data: the tables it
- *  empties, the values it set to their column's default and the links it
+ *  empties, the saved values it leaves to be set again and the links it
  *  cleared. */
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import type { RouterOutputs } from "@/lib/trpc";
+import { trpc, type RouterOutputs } from "@/lib/trpc";
+import {
+  fixOf,
+  problemText,
+  restoredTitle,
+  stepText,
+  type StoredProblem,
+} from "@/lib/config/stored-problems";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
+import { FixPlace } from "@/components/ui/stored-values-notice";
 
 /** Warns that a restore would empty tables the backup predates. */
 export function DataLossWarning({
@@ -39,65 +47,82 @@ export function DataLossWarning({
   );
 }
 
-/** What a restore or import changed in the backup's rows: values set to their column's
- *  default, and links to rows the backup lacks cleared. */
-export type RestoreNotes = Pick<
-  RouterOutputs["version"]["restore"],
-  "valueNotes" | "linkNotes"
->;
-const NO_RESTORE_NOTES: RestoreNotes = { valueNotes: [], linkNotes: [] };
+/** The links to rows the backup lacks that a restore or import cleared. */
+type RestoreNotes = Pick<RouterOutputs["version"]["restore"], "linkNotes">;
 
-/** The notes the Versions page shows: `take` keeps a restore's or an
- *  import's, `dismiss` clears them. `take` also redraws the layout: it sends
- *  the server's time zone, which the backup can change, to every page. */
+/** What the Versions page shows once a backup has gone in: the links it cleared, and the saved
+ *  values its plan can't use. `take` keeps them, `dismiss` clears them. `take` also redraws the
+ *  layout: it sends the server's time zone, which the backup can change, to every page. */
 export function useRestoreNotes() {
   const router = useRouter();
-  const [shown, setShown] = useState<RestoreNotes>(NO_RESTORE_NOTES);
+  const utils = trpc.useUtils();
+  const [taken, setTaken] = useState<RestoreNotes | null>(null);
+  const problems = trpc.version.listStoredProblems.useQuery(undefined, {
+    enabled: taken !== null,
+  });
   return {
-    shown,
-    take: ({ valueNotes, linkNotes }: RestoreNotes) => {
-      setShown({ valueNotes, linkNotes });
+    shown: {
+      linkNotes: taken?.linkNotes ?? [],
+      problems: (taken && problems.data) ?? [],
+    },
+    take: ({ linkNotes }: RestoreNotes) => {
+      setTaken({ linkNotes });
+      void utils.version.listStoredProblems.invalidate();
       router.refresh();
     },
-    dismiss: () => setShown(NO_RESTORE_NOTES),
+    dismiss: () => setTaken(null),
   };
 }
 
 const rowCount = (rows: number) => `${rows} ${rows === 1 ? "row" : "rows"}`;
 
-/** Lists what the last restore or import changed in the backup's rows. */
-export function ValueNotes({
-  notes: { valueNotes, linkNotes },
+/** The saved values the restored plan can't use, each with where it is set again. */
+function SettingsToFix({ problems }: { problems: readonly StoredProblem[] }) {
+  const [only, ...more] = problems;
+  if (!only) return null;
+  if (more.length === 0)
+    return (
+      <p>
+        {problemText(only)} The plan&rsquo;s pages wait until you{" "}
+        {fixOf(only).step} <FixPlace problem={only} admin />.
+      </p>
+    );
+  return (
+    <>
+      <p>The plan&rsquo;s pages wait until each is set again:</p>
+      <ul className="my-1 list-disc pl-4">
+        {problems.map((problem) => (
+          <li key={`${problem.record}|${problem.problem}`}>
+            {problemText(problem)} {stepText(problem, true)}{" "}
+            <FixPlace problem={problem} admin />.
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+/** What the last restore or import needs from an admin, and the links it cleared. */
+export function RestoredNotes({
+  notes: { problems, linkNotes },
   onDismiss,
 }: {
-  notes: RestoreNotes;
+  notes: ReturnType<typeof useRestoreNotes>["shown"];
   onDismiss: () => void;
 }) {
-  if (valueNotes.length + linkNotes.length === 0) return null;
+  if (problems.length + linkNotes.length === 0) return null;
   return (
-    <Callout tone="warn" className="mb-4">
+    <Callout
+      tone="warn"
+      className="mb-4"
+      title={problems.length > 0 ? restoredTitle(problems.length) : undefined}
+    >
       <div className="flex justify-end">
         <Button variant="ghost" size="xs" onClick={onDismiss}>
           Dismiss
         </Button>
       </div>
-      {valueNotes.length > 0 && (
-        <>
-          <p className="mb-1 font-medium">
-            The backup held values this version of Ledgr doesn&rsquo;t have.
-            These were set to their defaults:
-          </p>
-          <ul className="list-disc pl-4">
-            {valueNotes.map((n) => (
-              <li key={`${n.table}.${n.column}.${JSON.stringify(n.value)}`}>
-                {n.table.replace(/_/g, " ")}, {n.column.replace(/_/g, " ")}:{" "}
-                <code>{JSON.stringify(n.value)}</code> became{" "}
-                <code>{n.defaultedTo}</code> ({rowCount(n.rows)})
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      <SettingsToFix problems={problems} />
       {linkNotes.length > 0 && (
         <>
           <p className="mt-2 mb-1 font-medium">

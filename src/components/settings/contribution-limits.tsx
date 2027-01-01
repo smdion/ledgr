@@ -37,15 +37,14 @@ export function ContributionLimitsSettings({ year }: { year: number }) {
   const admin = isAdmin(user);
   const utils = trpc.useUtils();
   const query = trpc.settings.contributionLimits.list.useQuery();
-  const updateMut = trpc.settings.contributionLimits.update.useMutation({
-    onSuccess: () => utils.settings.contributionLimits.list.invalidate(),
-  });
-  const deleteMut = trpc.settings.contributionLimits.delete.useMutation({
-    onSuccess: () => utils.settings.contributionLimits.list.invalidate(),
-  });
-  const resetMut = trpc.settings.contributionLimits.resetToShipped.useMutation({
-    onSuccess: () => utils.settings.contributionLimits.list.invalidate(),
-  });
+  // Pay and the plan read these figures.
+  const refresh = { onSuccess: () => utils.invalidate() };
+  const updateMut =
+    trpc.settings.contributionLimits.update.useMutation(refresh);
+  const deleteMut =
+    trpc.settings.contributionLimits.delete.useMutation(refresh);
+  const resetMut =
+    trpc.settings.contributionLimits.resetToShipped.useMutation(refresh);
 
   if (queryPending(query)) return <SettingsQueryBoundary query={query} />;
 

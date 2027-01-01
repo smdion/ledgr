@@ -35,9 +35,6 @@ import {
 } from "@/server/services/profiles/retirement-profile-people";
 import { personForSave } from "@/server/services/household/person-for-save";
 import { firstRow } from "@/lib/utils/first-row";
-import { lockedRow } from "@/server/data/lock-row";
-import { isRecord } from "@/lib/utils/is-record";
-import { withStoredUnknownEntries } from "@/server/services/projection/saved-override-rows";
 import {
   DEFAULT_IRMAA_ON_TOP_OF_BUDGET,
   type RetirementSettingsInsert,
@@ -108,37 +105,6 @@ export const retirementSettingsInput = z.object({
   gapYearStopSaving: z.boolean().optional(),
   filingStatus: returnFilingStatusSchema.nullable().optional(),
 });
-
-type SavedRouting = Partial<
-  Pick<RetirementSettingsInsert, "withdrawalOrder" | "withdrawalSplits">
->;
-
-/** The sent order and splits, each with the stored row's (read under its
- *  lock) entries for types this version doesn't know merged back. An omitted
- *  one is kept as stored; `null` (Reset to default) clears them with it. */
-function withStoredRouting(
-  sent: SavedRouting,
-  stored: SavedRouting,
-): SavedRouting {
-  const fields = (["withdrawalOrder", "withdrawalSplits"] as const).filter(
-    (field) => sent[field] != null,
-  );
-  const { withdrawalOrder: order, withdrawalSplits: splits } =
-    withStoredUnknownEntries(sent, stored, fields);
-  // Only a sent one is a list or record here (another is left as sent).
-  return {
-    ...(Array.isArray(order) && {
-      withdrawalOrder: order.filter((e): e is string => typeof e === "string"),
-    }),
-    ...(isRecord(splits) && {
-      withdrawalSplits: Object.fromEntries(
-        Object.entries(splits).filter(
-          (e): e is [string, number] => typeof e[1] === "number",
-        ),
-      ),
-    }),
-  };
-}
 
 /** A save that starts a row sends its inflation rate; an edit can leave it out. */
 function newRowFields({
@@ -229,12 +195,8 @@ export async function upsertRetirementSettings(
       socialSecurityPia,
       ...inputFields
     } = input;
-    const stored =
-      existing[0] &&
-      (await lockedRow(tx, schema.retirementSettings, existing[0].id));
     const resolvedInput = {
       ...inputFields,
-      ...withStoredRouting(inputFields, stored ?? {}),
       profileId: resolvedProfileId,
       filingStatus:
         input.filingStatus === undefined

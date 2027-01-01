@@ -12,7 +12,6 @@ import {
 import type { ProjectionResult } from "@/lib/pure/engine/types/index";
 import { typedRetirementYear } from "@/lib/pure/household/household-timeline";
 import { runDeflator, type PlanPrices } from "@/lib/pure/simulation/dollars";
-import { clampPostRetirementRaise } from "@/lib/pure/simulation/inflation-rate";
 import type {
   ProjectionNotConfigured,
   SimulationNotConfigured,
@@ -211,10 +210,7 @@ export function planSettingsReadingOf(
       })),
       inflation,
       // What the Retirement budget grows by under every strategy: "inflation" when none is set.
-      spendingRaise:
-        raise === null
-          ? ("inflation" as const)
-          : clampPostRetirementRaise(raise),
+      spendingRaise: raise ?? ("inflation" as const),
       returnNow: returnRates.currentRate,
       returnInRetirement: returnRates.postRetirementRates,
       returnTable: returnRates.schedule,

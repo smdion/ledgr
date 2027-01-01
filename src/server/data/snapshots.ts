@@ -3,6 +3,7 @@ import { eq, desc, asc } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { parentCategoryFor } from "@/lib/config/account-types";
 import { getLastSnapshotRow } from "@/server/data/snapshot-rows";
+import { ownAccountName } from "@/lib/utils/account-name";
 import { toNumber } from "@/lib/utils/numbers";
 import type { Db, DbOrTx } from "@/lib/db";
 import type { TaxBucketSnapshotAccount } from "@/lib/pure/accounts/tax-buckets/tax-buckets";
@@ -46,10 +47,10 @@ export async function getLatestSnapshot(
       amount: schema.portfolioAccounts.amount,
       ownerPersonId: schema.portfolioAccounts.ownerPersonId,
       performanceAccountId: schema.portfolioAccounts.performanceAccountId,
-      accountLabel: schema.performanceAccounts.accountLabel,
       trackedLabel: schema.performanceAccounts.label,
       displayName: schema.performanceAccounts.displayName,
-      trackedParentCategory: schema.performanceAccounts.parentCategory,
+      tracked: schema.performanceAccounts,
+      trackedOwnerName: schema.people.name,
     })
     .from(schema.portfolioAccounts)
     .leftJoin(
@@ -58,6 +59,10 @@ export async function getLatestSnapshot(
         schema.portfolioAccounts.performanceAccountId,
         schema.performanceAccounts.id,
       ),
+    )
+    .leftJoin(
+      schema.people,
+      eq(schema.performanceAccounts.ownerPersonId, schema.people.id),
     )
     .where(eq(schema.portfolioAccounts.snapshotId, snapshot.id))
     // Stable insertion order — matches the Snapshot History panel
@@ -68,11 +73,12 @@ export async function getLatestSnapshot(
   // Where the row's type leaves it open, the performance account's parentCategory is
   // authoritative; the row's copy is used only when none is linked (an untracked account).
   const accounts: TaxBucketSnapshotAccount[] = rawAccounts.map(
-    ({ trackedParentCategory, ...a }) => ({
+    ({ tracked, trackedOwnerName, ...a }) => ({
       ...a,
+      accountLabel: tracked && ownAccountName(tracked, trackedOwnerName),
       parentCategory: parentCategoryFor(
         a.accountType,
-        trackedParentCategory ?? a.parentCategory,
+        tracked?.parentCategory ?? a.parentCategory,
       ),
       amount: toNumber(a.amount),
     }),

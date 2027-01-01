@@ -27,18 +27,12 @@ describe("retirementSpendingGrowth", () => {
     ).toBe(0.03);
   });
 
-  it("holds a stored rate to the engine's bounds, as runInflationPath does", () => {
+  it("holds the inflation rate to the engine's bounds, as runInflationPath does", () => {
     expect(retirementSpendingGrowth({ inflationRate: 0.3 })).toBe(0.2);
-    expect(
-      retirementSpendingGrowth({
-        inflationRate: 0.03,
-        postRetirementRaise: -0.5,
-      }),
-    ).toBe(-0.1);
     const asOfDate = new Date(2026, 0, 1);
     const held = runInflationPath(
       { asOfDate, inflationShocks: [0, 0.01] },
-      { inflationRate: 0.3, postRetirementRaise: 0.25 },
+      { inflationRate: 0.3, postRetirementRaise: 0.2 },
     );
     expect(held.rate(1)).toBeCloseTo(0.21, 12);
     expect(held.postRate(5)).toBe(0.2);

@@ -43,15 +43,9 @@ export const EMPLOYER_MATCH_LABELS: Record<string, string> = {
   fixed_annual: "Fixed annual",
 };
 
-/** A contribution card's no-match option: "not recognised" when the stored match
- *  type is outside the set (read as no match). */
-export function noEmployerMatchLabel(
-  row: { matchTypeUnrecognised?: true },
-  matchedElsewhere: boolean,
-): string {
-  if (row.matchTypeUnrecognised) return "Match type not recognised";
-  return matchedElsewhere ? "No match config of its own" : "No employer match";
-}
+/** A contribution card's no-match option. */
+export const noEmployerMatchLabel = (matchedElsewhere: boolean): string =>
+  matchedElsewhere ? "No match config of its own" : "No employer match";
 
 /** How forms name an account's employer money, by what it is (`employerContribKind`): the word
  *  after its amount, its fields, and the percent field's example. */
@@ -126,7 +120,8 @@ export function switchedOffLineLabel(card: string): string {
 
 /** Beside money so far that counts the plan since the last day its account is known through. */
 export const ESTIMATED_MARK = "estimated";
-/** Beside money so far that leaves out a contribution Ledgr has no figure for. */
+/** Beside a total that leaves out a part Ledgr has no figure for: a contribution's money so far, or
+ *  a hidden savings fund's past month. */
 export const PART_NOT_RECORDED_MARK = "part not recorded";
 
 /** The Roth IRA advice's step in a few words: the dashboard line. */
@@ -162,12 +157,6 @@ export const JOINT_PERCENT_REFUSED = {
 /** Why a joint account with no job refuses Payroll Deduction: it has no paycheck. */
 export const JOINT_PAYROLL_REFUSED =
   'A joint account with no job has no paycheck to take it from: turn off "Payroll Deduction", or tie it to a job.';
-
-/** The note on a stored joint account with no job set to Payroll Deduction:
- *  it reads as outside payroll. */
-export function jointPayrollReadNote(account: string): string {
-  return `${account} is a joint account with no job, saved with "Payroll Deduction" on. It has no paycheck, so its yearly contribution counts as paid outside payroll. Turn off "Payroll Deduction" on ${CONTRIBUTION_SETTINGS_PLACE}, or tie it to a job there.`;
-}
 
 /** The note on an account set per paycheck that no single pay schedule applies to: it counts as $0. */
 export function noPayScheduleNote(account: string): string {

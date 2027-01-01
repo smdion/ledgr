@@ -3,7 +3,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { demoSessionEndedMessage } from "@/lib/utils/demo-session";
-import { serverSentence } from "@/lib/utils/mutation-error";
+import { serverSentence, storedProblemsOf } from "@/lib/utils/mutation-error";
+import { StoredValuesNotice } from "./stored-values-notice";
 
 /** How long a load runs before the "still loading" line shows. */
 export const SLOW_LOAD_MS = 20_000;
@@ -95,6 +96,10 @@ export function QueryBoundary({
   const [first] = failed;
   useLogLoadFailure(first?.error, what);
   if (first) {
+    const problems = storedProblemsOf(first.error);
+    // Nothing to retry: the pages stop until the value is set again.
+    if (problems.length > 0)
+      return frame(<StoredValuesNotice problems={problems} />);
     const ended = demoSessionEndedMessage(first.error);
     const retrying = failed.some((q) => q.isFetching);
     return frame(

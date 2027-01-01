@@ -6,7 +6,6 @@ import type { AccountBalance } from "@/lib/config/account-types.types";
 import type { PortfolioTaxType } from "@/lib/config/enum-values";
 import type { EligibilityReason } from "@/lib/config/eligibility-reason";
 import type { SeparationSource } from "@/lib/pure/accounts/separation-year";
-import type { BasisBelowZero } from "@/lib/pure/accounts/stored-roth-basis";
 import type { Birth } from "@/lib/pure/household/age";
 
 /** One account part's identity in the engine's ledger and on its per-account
@@ -18,8 +17,6 @@ export type RothBasisMeta = {
   contributionBasis: number;
   conversionBasis: number;
   isSeeded: boolean;
-  /** The stored figures below zero that read as 0 (`readStoredRothBasis`). */
-  belowZero?: BasisBelowZero;
   /** `Date` server-side, ISO `string` once serialized to the client (no superjson);
    *  nothing in this module or the projection reads it. */
   updatedAt: Date | string;

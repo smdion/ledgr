@@ -99,9 +99,8 @@ describe("earlyAccessInputs", () => {
   });
 });
 
-// A stored Roth basis figure below zero reads as 0 at this one read, so the
-// draw's tax split and the Tax Buckets slices agree.
-describe("earlyAccessInputs → a stored Roth basis figure below zero", () => {
+// The draw's tax split and the Tax Buckets slices read the same stored figures.
+describe("earlyAccessInputs → a stored Roth basis row", () => {
   const people = [{ id: 1, name: "Sam", birthYear: 1976 }];
   const rothIraEntry = (contributionBasis: string, conversionBasis: string) => {
     const inputs = earlyAccessInputs({
@@ -155,15 +154,14 @@ describe("earlyAccessInputs → a stored Roth basis figure below zero", () => {
     return entry!;
   };
 
-  it("a negative conversion basis: a 1,000 draw at 50 is all contribution basis, no taxable growth", () => {
-    const entry = rothIraEntry("5000", "-500");
+  it("no conversion basis: a 1,000 draw at 50 is all contribution basis, no taxable growth", () => {
+    const entry = rothIraEntry("5000", "0");
     expect(entry.rothBasisMeta).toMatchObject({
       contributionBasis: 5000,
       conversionBasis: 0,
-      belowZero: { conversionBasis: -500 },
     });
     const state = initRothBasisState(entry.rothBasisMeta, 2026);
-    expect(isBasisUncertain(state)).toBe(true);
+    expect(isBasisUncertain(state)).toBe(false);
     const draw = drawFromBasis({
       state,
       orderingRule: "basis_first",
@@ -183,13 +181,8 @@ describe("earlyAccessInputs → a stored Roth basis figure below zero", () => {
     );
   });
 
-  it("a negative contribution basis with a stored and a projected conversion: a 4,000 draw is all converted money, which is locked", () => {
-    const entry = rothIraEntry("-500", "3000");
-    expect(entry.rothBasisMeta).toMatchObject({
-      contributionBasis: 0,
-      conversionBasis: 3000,
-      belowZero: { contributionBasis: -500 },
-    });
+  it("no contribution basis, with a stored and a projected conversion: a 4,000 draw is all converted money, which is locked", () => {
+    const entry = rothIraEntry("0", "3000");
     const state = addConversionBasis(
       initRothBasisState(entry.rothBasisMeta, 2026),
       2000,
@@ -212,14 +205,6 @@ describe("earlyAccessInputs → a stored Roth basis figure below zero", () => {
         ["Growth", 17_000, false],
       ],
     );
-  });
-
-  it("a row with no figure below zero carries no belowZero and stays certain", () => {
-    const entry = rothIraEntry("5000", "500");
-    expect(entry.rothBasisMeta).not.toHaveProperty("belowZero");
-    expect(
-      isBasisUncertain(initRothBasisState(entry.rothBasisMeta, 2026)),
-    ).toBe(false);
   });
 });
 

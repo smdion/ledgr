@@ -24,9 +24,8 @@ export function useRetirementBudget(
   const profiles = trpc.retirement.retirementProfiles.list.useQuery();
   const update = trpc.retirement.retirementProfiles.update.useMutation({
     onSuccess: () => {
-      utils.retirement.invalidate();
-      utils.projection.invalidate();
-      utils.netWorth.invalidate();
+      // Milestones and Historical read the FI target too: each query may be stale.
+      void utils.invalidate();
       onSaved();
     },
   });

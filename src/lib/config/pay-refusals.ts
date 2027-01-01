@@ -1,5 +1,6 @@
 // What the server says when pay it needs isn't known: the note beside a total that leaves a job out,
 // and the refusals of a save. Apart from display-labels, which every page loads.
+import { SALARY_PROFILE_PLACE } from "./profile-tabs";
 
 /** Why a job's net pay for extra-paycheck routing is refused: the job has no
  *  active Salary Profile entry, or no tax brackets for its W-4 filing status. */
@@ -10,9 +11,12 @@ export const NET_PAY_REFUSALS = {
     `No tax brackets are stored for the W-4 filing status the active Salary Profile sets for the job at ${employer}.`,
 };
 
-/** A job held now with no entry in the Salary Profile a page reads (null: there is no profile). */
-export const noPayRecordedNote = (employer: string, profile: string | null) =>
-  `The job at ${employer} has no salary in ${profile === null ? "a Salary Profile" : `the Salary Profile "${profile}"`}, so its pay counts as $0 here. Add its salary in Profiles → Salary.`;
+/** A job held now with no entry in the Salary Profile a page reads. */
+export const noPayRecordedNote = (employer: string, profile: string) =>
+  `The job at ${employer} has no salary in the Salary Profile "${profile}", so its pay counts as $0 here. Add its salary in ${SALARY_PROFILE_PLACE}.`;
+
+/** A page that counts pay while someone holds a job and no Salary Profile is active. */
+export const NO_SALARY_PROFILE_NOTE = `No Salary Profile is active, so pay counts as $0 here. Make one active on ${SALARY_PROFILE_PLACE}.`;
 
 /** A bonus typed for a past year on the Historical page while the person has no salary for it. */
 export const bonusNeedsYearSalaryRefusal = (person: string, year: number) =>

@@ -44,6 +44,7 @@ import { useActiveSalaryProfile } from "@/lib/hooks/use-active-salary-profile";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
 import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
+import { profilesHref, SALARY_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 
 type BudgetSummaryData = NonNullable<
   RouterOutputs["budget"]["computeActiveSummary"]
@@ -183,13 +184,23 @@ function LivingCostsCardImpl() {
   const incomeLabel = useGross ? "gross" : "net";
 
   if (!budget || incomeBase <= 0) {
+    const [href, text] = !budget
+      ? [
+          "/budget",
+          "Add a budget profile, or make one active, to compare spending against recommended ranges.",
+        ]
+      : paycheckData?.lacksSalaryProfile
+        ? [
+            profilesHref("salary"),
+            `Make a Salary Profile active on ${SALARY_PROFILE_PLACE} to calculate living cost ratios.`,
+          ]
+        : [
+            "/historical",
+            "Add a job on the Historical page to calculate living cost ratios.",
+          ];
     return (
-      <Card title="Living Costs" href={!budget ? "/budget" : "/paycheck"}>
-        <p className="text-faint text-sm">
-          {!budget
-            ? "Add or activate a budget profile to compare spending against recommended ranges."
-            : "Add a job on the Paycheck page to calculate living cost ratios."}
-        </p>
+      <Card title="Living Costs" href={href}>
+        <p className="text-faint text-sm">{text}</p>
       </Card>
     );
   }

@@ -34,6 +34,7 @@ import {
 import { yearNotices } from "./year-notices.model";
 import { YearNoticesBadge } from "./year-notices-badge";
 import { SpendingCells } from "./spending-cells";
+import { YEAR_CELL, yearRowClass } from "./year-column";
 import type { ProjectionState } from "../projection-table-types";
 import {
   renderSimulationCell,
@@ -178,19 +179,19 @@ export function AccumulationRow({
     <tr
       ref={rowRef}
       key={yr.year}
-      className={`border-subtle hover:bg-surface-elevated/60 border-b transition-colors ${
+      className={yearRowClass(
         isPhaseTransition
           ? "bg-blue-50 font-medium"
           : hasOverride
             ? "bg-emerald-50"
-            : ""
-      }`}
+            : "",
+      )}
     >
       <Tooltip
         content={yearAgesTooltip(state.planYearOf(yr.year), renderTooltip)}
         side="top"
       >
-        <td className="py-1.5 pr-2 whitespace-nowrap">
+        <td className={`whitespace-nowrap ${YEAR_CELL}`}>
           {yr.year}
           {yr.proRateFraction != null && (
             <Tooltip

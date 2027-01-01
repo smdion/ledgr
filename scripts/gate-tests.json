@@ -74,11 +74,15 @@
       ]
     },
     {
-      "why": "The line migrations are bundled with the migrator.",
-      "paths": ["src/lib/db/migrate/v09-line-migrations.json"],
+      "why": "The bridge's migrations are bundled with the migrator, which opens only a database that recorded them all.",
+      "paths": [
+        "src/lib/db/migrate/bridge-line.json",
+        "tests/fixtures/bridge/*"
+      ],
       "tests": [
         "tests/db/migrator-bundle.test.ts",
-        "tests/db/squashed-lines.test.ts"
+        "tests/db/install-state.test.ts",
+        "tests/db/bridge-upgrade.test.ts"
       ]
     },
     {
@@ -118,16 +122,8 @@
     },
     {
       "why": "Single fixture files, each with its tests.",
-      "paths": [
-        "tests/fixtures/known-schema-versions-v0.10.0.json",
-        "tests/fixtures/profile-lifecycle-rows.json",
-        "tests/fixtures/v08-migration-hashes-v0.10.1.json"
-      ],
-      "tests": [
-        "tests/db/known-schema-versions.test.ts",
-        "tests/routers/profile-lifecycle-rows.test.ts",
-        "tests/db/squashed-lines.test.ts"
-      ]
+      "paths": ["tests/fixtures/profile-lifecycle-rows.json"],
+      "tests": ["tests/routers/profile-lifecycle-rows.test.ts"]
     },
     {
       "why": "The engine's reviewed pins.",

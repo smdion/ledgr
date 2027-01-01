@@ -26,7 +26,7 @@ A version is deployed before it is released, so a deploy problem is fixed on the
 ## Backups
 
 - **On startup** the migrator writes a JSON backup before applying any migration, in the data volume (`/app/data`, or `LEDGR_BACKUP_DIR`).
-- **After an upgrade** the server converts each saved version an older release wrote before it takes a request, and first writes the original to the same folder (`saved-version-<id>-<when it was saved>-<its schema version>.json`, which the Versions page can import). One it can't convert stays as it was, with a `saved_version_not_converted` line in the log.
+- **A backup or a saved version from before v0.12.8** is refused, with nothing changed. Start v0.12.8 on an empty database, import the backup there, then upgrade that database. A saved version is in the older form only if v0.12.8 couldn't convert it: its log says `saved_version_not_converted`, and the original is in the backup folder (`saved-version-<id>-<when it was saved>-<its schema version>.json`).
 - **On demand:** the Versions page exports and imports backups; `pnpm backup:export` / `pnpm backup:import` do the same headless (`--dry-run` to check an import first). They and `pnpm db:migrate` read `.env` from the working directory (a variable already set wins). An export stops, writing nothing, when the database isn't on the checkout's version: the file would be labelled with the wrong one. It fails, naming the table, when a table can't be read; backup files are written owner-only (`0600`).
 - **In a container:** the image has no `pnpm` or scripts, so export from the Versions page (or run `pnpm backup:export` from a checkout pointed at the same database).
 - **Keep `ENCRYPTION_KEY` with the backups.** A backup holds the integration credentials encrypted under the key in use when it was made; restored under another key, they don't decrypt and each integration must be set up again.
@@ -40,7 +40,7 @@ A version is deployed before it is released, so a deploy problem is fixed on the
 
 1. Stop Ledgr, so nothing writes a credential under the old key while the tool runs.
 2. Generate the new key (`openssl rand -base64 32`) and dry-run: `ENCRYPTION_KEY_NEW=<new key> pnpm encryption:rotate --dry-run`. It prints what it would re-encrypt and changes nothing.
-3. Run it: `ENCRYPTION_KEY_NEW=<new key> pnpm encryption:rotate`. A credential that decrypts with neither key stops it with nothing changed; a re-run after an interrupted one finishes a mixed state. An unencrypted credential stops it too, with nothing changed: start Ledgr once with `ENCRYPTION_KEY` so its migration encrypts every one, then rotate.
+3. Run it: `ENCRYPTION_KEY_NEW=<new key> pnpm encryption:rotate`. A credential that decrypts with neither key stops it with nothing changed; a re-run after an interrupted one finishes a mixed state.
 4. Set `ENCRYPTION_KEY` to the new key in `.env`.
 5. Start Ledgr and check an integration still connects.
 
@@ -81,7 +81,7 @@ Each release checks the Simulation's asset class figures against Vanguard's newe
 1. Open `https://corporate.vanguard.com/content/corporatesite/us/en/corp/vemo/vemo-return-forecasts.html`. Select 30 years, then Table.
 2. Read each class's 50th percentile and median volatility. Read the run's date. `src/lib/config/class-forecasts.ts` gives Vanguard's name for each class.
 3. If the run is newer, change the figures and the date in that file and in `reference-data/simulation-presets.json`. A test holds the two equal. Both methodology pages read the first.
-4. Add a migration tag with a converter. It moves only a row that holds the last run's figures and names that run as its source. Do not copy the check on `kind` in `v0113-vanguard-returns.ts`: every shipped row is now compounded. No migration ships between the bridge and v0.13.0.
+4. Add a migration tag with a converter. It moves only a row that holds the last run's figures and names that run as its source. It doesn't check `kind`: every shipped row is compounded.
 5. Change `docs/CALCULATIONS.md` SIM-06 and the answer-key cases `sim/SM5`.
 6. Give the owner the before and after success rates. The owner signs them before the release.
 
@@ -100,10 +100,9 @@ tag) — never from a schema that includes the new release's changes, whose
 `ADD COLUMN`s a replay against an existing table would silently skip. The
 new release's own migrations stay incremental after the baseline. Rules:
 
-- Carry the baseline's hand-written seed forward. It also holds every row the
-  squashed converters write on a fresh install (`squash-baseline.test.ts`
-  checks that they have nothing left to write). Carry no other data
-  statement. The seed writes only where no person exists.
+- Carry the baseline's hand-written seed forward (`squash-baseline.test.ts`),
+  with every row the squashed converters wrote on a fresh install. Carry no
+  other data statement. The seed writes only where no person exists.
 - The generated snapshot must equal the old line's last snapshot apart from
   `id`/`prevId`; `drizzle-kit check` and `generate` report no changes.
 - Only an install that recorded every migration of the squashed line, by file
@@ -115,15 +114,18 @@ new release's own migrations stay incremental after the baseline. Rules:
   already exists, and checks the schema. It then applies the new release's
   migrations strictly and checks again. A failure stops startup with nothing
   changed, the old record included.
-- Until v0.13.0, keep the old tags, hashes and converters: the bridge and its
-  restores run them. v0.13.0 deletes them.
-- v0.13.0 asks for exactly v0.12.8's migrations, the last one `0033_v0128_bridge`.
-  So v0.12.8's migration files never change, and once v0.13.0 is released no v0.12
-  release adds one: a wrong conversion is repaired in v0.13.x. Keep v0.12.8's image
-  and release for good, because old backups need them.
+- The old line's migration files, snapshots, converters and restore steps go
+  in the same change. What stays of it is the hash of each of its migrations
+  (`src/lib/db/migrate/bridge-line.json`) and its last tag, because its backups
+  carry that label.
+- The line in force is v0.12.8's: v0.13 asks for exactly its migrations, the
+  last one `0033_v0128_bridge`. So no v0.12 release adds a migration: a wrong
+  conversion is repaired in v0.13.x. Keep v0.12.8's image and release for good,
+  because old databases and backups need them.
 - The release that squashes the line also drops a table or column of its own
-  baseline (`v0114-drops.test.ts` checks it). The line's last release then
-  refuses the upgraded database instead of replaying its old line on it.
+  baseline (v0.13.0: `performance_accounts.account_label`). The line's last
+  release then refuses the upgraded database instead of replaying its old line
+  on it.
 - Verify on a restored prod dump, a fresh install from the new chain and one
   from the old chain (`pg_dump -s`, by name, and the rows), both dialects,
   plus a refused older install.

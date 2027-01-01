@@ -1,8 +1,8 @@
 "use client";
 
 /**
- * YNAB/API sync mutations. Pull and push (even a failed push) invalidate
- * computeActiveSummary so local amounts and actuals refetch.
+ * YNAB/API sync mutations. Pull and push (even a failed push) refresh every query: a pull can
+ * change the budget the plan reads.
  */
 
 import { trpc } from "@/lib/trpc";
@@ -15,16 +15,15 @@ import {
   withUnwritableItems,
 } from "@/components/ui/sync-result-toast";
 import { budgetApiServiceLabel } from "@/lib/config/display-labels";
-import { useInvalidateBudget } from "./use-invalidate-budget";
 
 export function useBudgetSyncMutations() {
-  const { invalidateSummary } = useInvalidateBudget();
+  const utils = trpc.useUtils();
   const { data: activeBudgetApi } = trpc.sync.getActiveBudgetApi.useQuery();
   const canTake = isAdmin(useUser());
 
   const syncFromApi = trpc.budget.syncBudgetFromApi.useMutation({
     onSuccess: (data) => {
-      invalidateSummary();
+      void utils.invalidate();
       toast.success(
         withStaleLink(
           withUnwritableItems(
@@ -44,9 +43,9 @@ export function useBudgetSyncMutations() {
   const syncToApi = trpc.budget.syncBudgetToApi.useMutation({
     // A push can stop partway; reload so the page shows what was written.
     // The global toast says what happened.
-    onError: () => invalidateSummary(),
+    onError: () => void utils.invalidate(),
     onSuccess: (data) => {
-      invalidateSummary();
+      void utils.invalidate();
       toast.success(
         withStaleLink(
           withUnreadableItems(

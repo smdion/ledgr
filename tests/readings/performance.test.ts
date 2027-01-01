@@ -160,7 +160,6 @@ const reading = (
   lastSnapshotDate: null,
   lifetimeTotals: null,
   years,
-  notes: [],
   ...over,
 });
 

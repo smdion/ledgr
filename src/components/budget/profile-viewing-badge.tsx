@@ -14,7 +14,7 @@ export function ProfileViewingBadge({
   profileName: string | null | undefined;
   activeProfileName?: string | null;
   isViewingNonActive: boolean;
-  /** Shown as a visible "Activate" button (not hover-only) while viewing a
+  /** Shown as a visible "Make active" button (not hover-only) while viewing a
    *  non-active profile, so switching doesn't require finding the row in
    *  the sidebar. Omit to hide the button entirely (e.g. read-only views). */
   onActivate?: () => void;
@@ -36,7 +36,7 @@ export function ProfileViewingBadge({
             size="xs"
             onClick={onActivate}
           >
-            Activate
+            Make active
           </Button>
         )}
       </span>

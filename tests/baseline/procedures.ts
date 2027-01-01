@@ -509,6 +509,8 @@ export const SKIPPED: Record<string, string> = {
     "needs a saved version; the baseline seeds none",
   "version.listImportDataLoss":
     "compares a backup file being imported; the baseline imports none",
+  "version.listStoredProblems":
+    "names saved values Ledgr can't use; no household here holds one; routers/stored-values-stop.test.ts covers it",
   "dataBrowser.listTables":
     "admin table browser: raw PostgreSQL SQL, echoes rows the seeder wrote",
   "dataBrowser.getColumns":
@@ -517,8 +519,8 @@ export const SKIPPED: Record<string, string> = {
     "admin table browser: raw PostgreSQL SQL, echoes rows the seeder wrote",
   "simplefin.listReaddedAccounts":
     "no household here has a bank connection; routers/simplefin-readded.test.ts covers it",
-  "retirement.projectionOverrides.listUnknownTypeNotes":
-    "no household here saves an account type this version doesn't know; routers/unknown-account-type.test.ts covers it",
+  "retirement.projectionOverrides.listUnreadableYears":
+    "no household here saves a year Ledgr can't read; routers/stored-values-stop.test.ts covers it",
   "netWorth.portfolioSnapshots.getYearStartQuestion":
     "what a form asks, no household figure; routers/year-records.test.ts covers it",
   "chat.listDataTables":

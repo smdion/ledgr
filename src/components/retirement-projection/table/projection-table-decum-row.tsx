@@ -24,6 +24,7 @@ import type { TooltipLineItem } from "../types";
 import { rowTotal } from "@/lib/pure/retirement/row-total";
 import { isDepleted } from "../projection-display";
 import { lumpSumTotal } from "./lump-sums";
+import { YEAR_CELL, yearRowClass } from "./year-column";
 import {
   colKeyParts,
   computeAccountSplits,
@@ -215,7 +216,7 @@ export function DecumulationRow({
     <tr
       ref={rowRef}
       key={yearRow.year}
-      className={`border-subtle hover:bg-surface-elevated/60 border-b transition-colors ${
+      className={yearRowClass(
         isPhaseTransition
           ? "bg-blue-50 font-medium"
           : hasOverride
@@ -226,14 +227,14 @@ export function DecumulationRow({
                 ? "bg-teal-50"
                 : isRmdStartRow
                   ? "bg-amber-50"
-                  : ""
-      }`}
+                  : "",
+      )}
     >
       <Tooltip
         content={yearAgesTooltip(state.planYearOf(yearRow.year), renderTooltip)}
         side="top"
       >
-        <td className="py-1.5 pr-2">{yearRow.year}</td>
+        <td className={YEAR_CELL}>{yearRow.year}</td>
       </Tooltip>
       <td className="px-2 py-1.5">
         <span className="text-caption font-medium text-amber-800">DRAW</span>

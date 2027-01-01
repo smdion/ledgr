@@ -116,6 +116,9 @@ export function WhatIfTab() {
     sandboxContribAdditions: sandbox.sandboxContribAdditions,
   });
   const { views, isLoading, rawData } = whatIf;
+  const noPayText = rawData?.lacksSalaryProfile
+    ? "No Salary Profile is active, so there is no pay to preview."
+    : "No active jobs to preview.";
   const shown = viewMode === "ytd" ? real : whatIf;
   const { contributions } = shown;
 
@@ -276,7 +279,7 @@ export function WhatIfTab() {
   const [planName, setPlanName] = useState("");
   const duplicateProfile = trpc.budget.duplicateProfile.useMutation({
     onSuccess: (created) => {
-      utils.budget.invalidate();
+      void utils.invalidate();
       setDuplicateName("");
       toast.success(`Created budget profile "${created.name}"`);
     },
@@ -360,6 +363,7 @@ export function WhatIfTab() {
         salaryProfileName={salaryProfileName}
         sandbox={sandbox}
         views={views}
+        noPayText={noPayText}
         shownPay={shown.views}
         viewMode={viewMode}
         pickedYear={taxYear}
@@ -379,6 +383,7 @@ export function WhatIfTab() {
         paycheckLoading={isLoading}
         sandbox={sandbox}
         views={views}
+        noPayText={noPayText}
       />
 
       {/* ── Step 3: Budget vs. net income ── */}

@@ -14,7 +14,7 @@ export type SalaryProfilePaneProps = {
   creatingNew: boolean;
   effectiveSelectedId: number | null;
   globalActiveSalaryId: number | null;
-  invalidateProfileDeps: () => void;
+  refreshAll: () => void;
   setCreatingNew: Dispatch<SetStateAction<boolean>>;
   setSelectedProfileId: Dispatch<SetStateAction<number | null>>;
 };
@@ -25,7 +25,7 @@ export function SalaryProfilePane({
   creatingNew,
   effectiveSelectedId,
   globalActiveSalaryId,
-  invalidateProfileDeps,
+  refreshAll,
   setCreatingNew,
   setSelectedProfileId,
 }: SalaryProfilePaneProps) {
@@ -35,7 +35,7 @@ export function SalaryProfilePane({
         onCancel={() => setCreatingNew(false)}
         onSaved={(newId) => {
           setCreatingNew(false);
-          invalidateProfileDeps();
+          refreshAll();
           if (newId !== undefined) setSelectedProfileId(newId);
         }}
       />
@@ -51,7 +51,7 @@ export function SalaryProfilePane({
     <ProfileEditPanel
       profileId={effectiveSelectedId}
       isActiveProfile={effectiveSelectedId === globalActiveSalaryId}
-      onSaved={() => invalidateProfileDeps()}
+      onSaved={refreshAll}
     />
   );
 }

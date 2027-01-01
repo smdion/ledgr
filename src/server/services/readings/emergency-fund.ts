@@ -78,7 +78,6 @@ export async function emergencyFundReading(ctx: {
     snapshotDate: buckets.snapshotData?.snapshot.snapshotDate ?? null,
     notes: [
       ...page.unknownTypeNotes,
-      ...page.ownerNotes,
       ...page.basisNotes,
       ...(priced.status === "rejected" ? [NO_PAY_GROWTH] : []),
     ],

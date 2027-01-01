@@ -31,7 +31,6 @@ export const performanceAccounts = sqliteTable(
     accountType: text("account_type").notNull(),
     subType: text("sub_type"),
     label: text("label"),
-    accountLabel: text("account_label").notNull(),
     displayName: text("display_name"),
     ownerPersonId: integer("owner_person_id").references(() => people.id, {
       onDelete: "restrict",
@@ -64,10 +63,6 @@ export const performanceAccounts = sqliteTable(
       table.subType,
       table.label,
       table.ownerPersonId,
-    ),
-    index("idx_perf_accounts_inst_label").on(
-      table.institution,
-      table.accountLabel,
     ),
     index("performance_accounts_owner_id_idx").on(table.ownerPersonId),
     index("performance_accounts_category_idx").on(table.parentCategory),

@@ -57,7 +57,7 @@ const SAVED_ORDER_SUM = 0.1 + 0.2 + 0.3;
 
 async function seeded() {
   const t = await createTestCaller(adminSession);
-  const k401 = seedPerformanceAccount(t.db, { accountLabel: "Invented 401k" });
+  const k401 = seedPerformanceAccount(t.db, { displayName: "Invented 401k" });
   const snapshotId = seedSnapshot(
     t.db,
     "2024-12-31",

@@ -50,7 +50,7 @@ describe("home improvements in cost basis, none dated this year", () => {
       .run();
     // A snapshot this year, so today's year-end row exists.
     const account = seedPerformanceAccount(ctx.db, {
-      accountLabel: "Retirement",
+      displayName: "Retirement",
       institution: "Example Bank",
       accountType: "401k",
     });
@@ -120,7 +120,7 @@ describe.each([
       .values([{ year: asOfYear - 2, description: "Deck", cost: "5000" }])
       .run();
     const account = seedPerformanceAccount(ctx.db, {
-      accountLabel: "Retirement",
+      displayName: "Retirement",
       institution: "Example Bank",
       accountType: "401k",
     });

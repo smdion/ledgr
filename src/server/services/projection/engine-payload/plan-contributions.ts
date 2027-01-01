@@ -85,8 +85,10 @@ export async function planContributions(
   );
 
   const { profileSwitchOverrides, salaryProfileActiveMap } = household;
-  const { switchProfileMap, switchSalaryProfileMap, switchWarnings } =
-    await loadSwitchProfiles(db, profileSwitchOverrides, data.allJobs);
+  const { switchProfileMap, switchSalaryProfileMap } = await loadSwitchProfiles(
+    db,
+    profileSwitchOverrides,
+  );
   const { profileSwitches: typedSwitches, perPersonSalaryAdds } =
     buildProfileSwitches({
       profileSwitchOverrides,
@@ -163,9 +165,6 @@ export async function planContributions(
     profileSwitches,
     /** The pay each Salary Profile switched to sets, by person and year. */
     perPersonSalaryAdds,
-    notes: [
-      ...switchWarnings,
-      ...contributionProfileNotes(data, switchProfileMap),
-    ],
+    notes: contributionProfileNotes(data, switchProfileMap),
   };
 }

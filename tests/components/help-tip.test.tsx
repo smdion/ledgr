@@ -3,6 +3,7 @@ import { render, screen, fireEvent, act } from "@testing-library/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { HelpTip } from "@/components/ui/help-tip";
 import { pressKey } from "./keyboard";
+import { press } from "./pointer";
 
 function mount() {
   render(
@@ -65,16 +66,6 @@ describe("HelpTip inside another control", () => {
     expect(tip()).not.toBeNull();
   });
 });
-
-/** One tap or click, in the order a browser fires it: focus comes with the compat mousedown,
- *  after pointerup on touch and before it with a mouse. */
-function press(target: HTMLElement, pointerType: "touch" | "mouse") {
-  fireEvent.pointerDown(target, { pointerType, button: 0 });
-  if (pointerType === "mouse") act(() => target.focus());
-  fireEvent.pointerUp(target, { pointerType, button: 0 });
-  if (pointerType === "touch") act(() => target.focus());
-  fireEvent.click(target);
-}
 
 describe("HelpTip on touch", () => {
   it("one tap opens it, a tap again closes it, a third opens it", () => {

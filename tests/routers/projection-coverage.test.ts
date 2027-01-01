@@ -470,7 +470,7 @@ describe("projection router — computeProjection edge cases", () => {
 
       // Add a Roth contribution account
       const rothPerfAcctId = seedPerformanceAccount(db, {
-        accountLabel: "Roth 401k",
+        displayName: "Roth 401k",
         institution: "Vanguard",
         accountType: "401k",
         parentCategory: "Retirement",
@@ -528,7 +528,7 @@ describe("projection router — computeProjection edge cases", () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       const { personId } = seedFullProjectionData(db);
       const hsaPerformanceAccountId = seedPerformanceAccount(db, {
-        accountLabel: "HSA",
+        displayName: "HSA",
         institution: "Example HSA Bank",
         accountType: "hsa",
         parentCategory: "Retirement",
@@ -579,7 +579,7 @@ describe("projection router — computeProjection edge cases", () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       const { personId } = seedFullProjectionData(db);
       const hsaPerformanceAccountId = seedPerformanceAccount(db, {
-        accountLabel: "HSA",
+        displayName: "HSA",
         institution: "Example HSA Bank",
         accountType: "hsa",
         parentCategory: "Retirement",

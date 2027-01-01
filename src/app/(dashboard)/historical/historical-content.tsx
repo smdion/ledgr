@@ -27,6 +27,7 @@ import {
   HISTORICAL_COLUMN_GROUPS as COLUMN_GROUPS,
   HISTORICAL_TIPS,
 } from "@/lib/config/display-labels/historical";
+import { ScrollEdges } from "@/components/ui/scroll-edges";
 import { Tooltip } from "@/components/ui/tooltip";
 // JobsSettings renders salary trend charts so it carries the recharts payload;
 // loads on historical page mount instead of bundling into the page chunk.
@@ -47,6 +48,7 @@ import {
   ColHeader,
   StickyLeftHeader,
   StickyLeftCell,
+  YEAR_COLUMN,
   NumCell,
   NoteableValue,
   ReadOnlyLineItemCell,
@@ -58,7 +60,6 @@ import {
 } from "@/components/historical/cells";
 import type { HIItem, OAItem } from "@/components/historical/cells";
 import { PayCells, type PayEditing } from "@/components/historical/pay-cells";
-import { useInvalidateYearEnd } from "@/lib/hooks/use-invalidate-year-end";
 import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import {
@@ -92,18 +93,13 @@ export function HistoricalContent() {
   const summary = trpc.historical.computeSummary.useQuery(targeting);
   const { data } = summary;
 
-  const invalidateAll = useInvalidateYearEnd();
-
-  const updateMutation = trpc.historical.update.useMutation({
-    onSuccess: invalidateAll,
-  });
-  const upsertNoteMutation = trpc.historical.upsertNote.useMutation({
-    onSuccess: invalidateAll,
-  });
+  const utils = trpc.useUtils();
+  const refresh = { onSuccess: () => utils.invalidate() };
+  const updateMutation = trpc.historical.update.useMutation(refresh);
+  const upsertNoteMutation = trpc.historical.upsertNote.useMutation(refresh);
   // Each person's salary and bonus for a year have their own table.
-  const upsertSalaryMutation = trpc.historical.upsertSalary.useMutation({
-    onSuccess: invalidateAll,
-  });
+  const upsertSalaryMutation =
+    trpc.historical.upsertSalary.useMutation(refresh);
 
   const toggleGroup = (group: ColumnGroup) => {
     setHiddenGroups((prev) => {
@@ -371,12 +367,14 @@ function HistoricalTable({
     : null;
 
   return (
-    <div className="overflow-x-auto">
+    <ScrollEdges fadeBelow="lg">
       <table className="w-full border-collapse text-xs whitespace-nowrap">
         <thead>
           {/* Group headers — sticky Year, then scrollable groups */}
           <tr className="border-strong border-b">
-            <th className="bg-surface-primary border-strong sticky left-0 z-20 border-r px-1 py-1" />
+            <th
+              className={`${YEAR_COLUMN} border-strong z-20 border-r px-1 py-1`}
+            />
             {showNW && (
               <th
                 className="text-faint border-l px-1 py-1 text-center font-medium"
@@ -491,9 +489,7 @@ function HistoricalTable({
           </tr>
           {/* Column headers — sticky Year, then scrollable */}
           <tr className="border-b">
-            <StickyLeftHeader offset={0} borderRight>
-              Year
-            </StickyLeftHeader>
+            <StickyLeftHeader borderRight>Year</StickyLeftHeader>
             {showNW && (
               <>
                 <ColHeader border>Net Worth</ColHeader>
@@ -568,7 +564,7 @@ function HistoricalTable({
                   row.isCurrent ? "bg-blue-50/30" : ""
                 }`}
               >
-                <StickyLeftCell offset={0} borderRight>
+                <StickyLeftCell borderRight>
                   <span className="font-medium">{row.year}</span>
                   <YearBadge {...row} />
                 </StickyLeftCell>
@@ -874,6 +870,6 @@ function HistoricalTable({
           })}
         </tbody>
       </table>
-    </div>
+    </ScrollEdges>
   );
 }

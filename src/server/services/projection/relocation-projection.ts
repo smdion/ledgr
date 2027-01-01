@@ -32,6 +32,8 @@ import {
   scenarioYearAdjustments,
 } from "./relocation-adjustments";
 import { refusedRelocation } from "./relocation-refusal";
+import { planProblems } from "@/server/services/stored-values/plan-problems";
+import { refuseStoredProblems } from "@/server/services/stored-values/refusal";
 
 export async function computeRelocationFiProjection(
   ctx: { db: Db; scope: RequestScope },
@@ -63,6 +65,11 @@ export async function computeRelocationFiProjection(
     fetchRetirementData(ctx.db, currentProfiles, ctx.scope),
     fetchRetirementData(ctx.db, relocProfiles, ctx.scope),
   ]);
+  const plan = { asOf: ctx.scope.asOf };
+  refuseStoredProblems([
+    ...(await planProblems(ctx.db, currentData, plan, ctx.scope)),
+    ...(await planProblems(ctx.db, relocData, plan, ctx.scope)),
+  ]);
 
   const currentProfile = currentData.allBudgetProfiles.find(
     (p) => p.id === input.currentProfileId,
@@ -87,16 +94,10 @@ export async function computeRelocationFiProjection(
 
   // The Retirement page's saved overrides, so the current scenario matches its projection. Both
   // scenarios run the one active Retirement Profile.
-  const settingNotes: string[] = [];
   const {
     accumulationOverrides: dbAccumulationOverrides,
     decumulationOverrides: dbDecumulationOverrides,
-  } = await resolveProjectionOverrides(
-    ctx,
-    currentPayload.plan,
-    {},
-    settingNotes,
-  );
+  } = await resolveProjectionOverrides(ctx, currentPayload.plan, {});
 
   const relocPayload = await buildEnginePayload(ctx.db, relocData, {
     asOf: ctx.scope.asOf,
@@ -113,12 +114,10 @@ export async function computeRelocationFiProjection(
   const currentDecumulationDefaults = buildDecumulationDefaults(
     { ...currentPlan.settings, fiRate: currentPlan.fiRate },
     currentPlan.distributionTaxRates,
-    settingNotes,
   );
   const relocDecumulationDefaults = buildDecumulationDefaults(
     { ...relocationPlan.settings, fiRate: relocationPlan.fiRate },
     relocationPlan.distributionTaxRates,
-    settingNotes,
   );
 
   // With no override the engine inflates last year's expenses: each year from the first adjusted to retirement gets one.
@@ -273,7 +272,7 @@ export async function computeRelocationFiProjection(
   });
 
   // What building the two scenarios' inputs left out, each named once.
-  const setup = setupNotes([currentBase, relocBase], settingNotes);
+  const setup = setupNotes(currentBase, relocBase);
   return {
     isViableNow,
     earliestRelocateAge,

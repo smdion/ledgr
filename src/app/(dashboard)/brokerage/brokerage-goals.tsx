@@ -57,24 +57,22 @@ export function BrokerageGoalsSection() {
   const utils = trpc.useUtils();
   const goalsQuery = trpc.brokerage.listGoals.useQuery();
   const { data: goals } = goalsQuery;
-  const invalidateBrokerage = () => {
-    utils.brokerage.listGoals.invalidate();
-    utils.brokerage.computeSummary.invalidate();
-  };
+  // The plan takes a goal's money out of the brokerage account in its year.
+  const refreshAll = () => void utils.invalidate();
   const createGoal = trpc.brokerage.createGoal.useMutation({
     onSuccess: () => {
-      invalidateBrokerage();
+      refreshAll();
       setShowCreate(false);
       setForm(emptyGoalForm);
     },
     onError: (e) => toast.error(e.message || "Failed to create goal"),
   });
   const updateGoal = trpc.brokerage.updateGoal.useMutation({
-    onSuccess: invalidateBrokerage,
+    onSuccess: refreshAll,
     onError: (e) => toast.error(e.message || "Failed to update goal"),
   });
   const deleteGoal = trpc.brokerage.deleteGoal.useMutation({
-    onSuccess: invalidateBrokerage,
+    onSuccess: refreshAll,
     onError: (e) => toast.error(e.message || "Failed to delete goal"),
   });
 

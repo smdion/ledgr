@@ -5,7 +5,6 @@
 /* eslint-disable no-restricted-syntax -- as unknown as casts build minimal engine rows without every unrelated field */
 import "../routers/setup-mocks";
 import { describe, it, expect } from "vitest";
-import { UNREADABLE_SNAPSHOT_NOTE } from "@/lib/config/display-labels/retirement-projection";
 import { RETIREMENT_CARD_TEXT } from "@/lib/config/display-labels/dashboard";
 import { FIRST_YEAR_WITHDRAWAL_LABEL } from "@/lib/config/display-labels/withdrawal";
 import {
@@ -133,14 +132,10 @@ describe("retirement_withdrawal meets the reading contract", () => {
   });
 
   it("carries the reading's notes, so the chat says what the page says", async () => {
+    const note = "A note on this plan.";
     const envelope = await envelopeFor(
-      withdrawalReadingOf(
-        baseline("decumulation", [UNREADABLE_SNAPSHOT_NOTE]),
-        noRun,
-      ),
+      withdrawalReadingOf(baseline("decumulation", [note]), noRun),
     );
-    expect(envelope.notes.map((n) => n.untrusted)).toEqual([
-      UNREADABLE_SNAPSHOT_NOTE,
-    ]);
+    expect(envelope.notes.map((n) => n.untrusted)).toEqual([note]);
   });
 });

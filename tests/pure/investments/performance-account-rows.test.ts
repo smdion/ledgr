@@ -54,33 +54,6 @@ describe("performance summary account rows", () => {
     ]);
   });
 
-  it("reads an owner's stored basis below zero as 0, named, so it doesn't lower the other owner's in the total", () => {
-    const { accounts } = household();
-    const basisRows = [basis(2, "-500"), basis(1, "1000")];
-    const { accountRows } = performanceAccountRows(
-      accounts,
-      perfLookups,
-      basisRows,
-      new Map(),
-      new Map([
-        [1, "Alex"],
-        [2, "Sam"],
-      ]),
-      new Map(),
-    );
-    const first = accountRows[0]!;
-    expect(first.contributionBasis).toBe(1000);
-    expect(first.basisByOwner.find((b) => b.ownerPersonId === 2)).toEqual(
-      expect.objectContaining({
-        contributionBasis: 0,
-        belowZero: { contributionBasis: -500 },
-      }),
-    );
-    expect(
-      first.basisByOwner.find((b) => b.ownerPersonId === 1),
-    ).not.toHaveProperty("belowZero");
-  });
-
   it("reads an owner who isn't among the people as no owner, never a throw", () => {
     expect(resolveOwnerName(7, new Map())).toBeNull();
     expect(resolveOwnerName(null, new Map())).toBeNull();

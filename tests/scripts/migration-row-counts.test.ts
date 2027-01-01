@@ -20,7 +20,8 @@ import {
   pendingTags,
   rowCountAllowances,
 } from "../../scripts/migration-row-counts";
-import { pgJournal, sqliteJournal } from "../helpers/release-journals";
+import pgJournal from "../../drizzle/meta/_journal.json";
+import sqliteJournal from "../../drizzle-sqlite/meta/_journal.json";
 
 const converter = (
   rowCounts: DataConverter["rowCounts"],
@@ -106,11 +107,11 @@ describe("rowCountAllowances", () => {
     ]);
   });
 
-  it("each plain-SQL declaration names a tag of both dialects, squashed or not, that has no converter", () => {
+  it("each plain-SQL declaration names a tag of both dialects that has no converter", () => {
     for (const tag of Object.keys(SQL_TAG_ROW_COUNTS)) {
       expect(tagConverters(tag, MIGRATION_CONVERTERS)).toEqual([]);
       for (const { entries } of [pgJournal, sqliteJournal])
-        expect(entries).toContainEqual({ tag });
+        expect(entries.map((e) => e.tag)).toContain(tag);
     }
   });
 

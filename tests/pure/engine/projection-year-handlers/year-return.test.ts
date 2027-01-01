@@ -3,7 +3,6 @@
  * year, the plan's from it on. The tax it makes is the answer key's (engine/D29-status-*).
  */
 import { describe, expect, it } from "vitest";
-import { validateEngineInputs } from "@/lib/pure/engine/input-validation";
 import { resolveLumpSums } from "@/lib/pure/engine/lump-sum-targets";
 import { buildProjectionContext } from "@/lib/pure/engine/projection-year-handlers/context";
 import {
@@ -37,7 +36,7 @@ function planRetiring(workingYears: number): ProjectionInput {
 function contextsOf(input: ProjectionInput) {
   const { targets, byYear } = resolveLumpSums(input);
   const ctx = {
-    ...buildProjectionContext(input, validateEngineInputs(input, [])),
+    ...buildProjectionContext(input),
     lumpSumTargets: targets,
     lumpSumsByYear: byYear,
   };

@@ -19,8 +19,7 @@ export function resolveOwner(
     : { kind: "person", id, name };
 }
 
-/** The owner's name; null with no owner, or one who isn't among the people
- *  (`readablePerformanceRows` names that account). */
+/** The owner's name; null with no owner, or one who isn't among the people. */
 export function resolveOwnerName(
   ownerPersonId: number | null | undefined,
   peopleMap: ReadonlyMap<number, string>,

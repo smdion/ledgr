@@ -1,9 +1,10 @@
 /**
  * The integrations preview panel's writes, one per section: each control
  * sends the same procedure with the same input, and every write invalidates
- * the preview and nothing else. Pins the plumbing between the panel, its
- * five sections and their mutation hooks, so moving where a hook is called
- * can't change what is sent or refetched.
+ * the preview and nothing else, except a contribution link, which refreshes
+ * everything. Pins the plumbing between the panel, its five sections and their
+ * mutation hooks, so moving where a hook is called can't change what is sent
+ * or refetched.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, fireEvent, screen } from "@testing-library/react";
@@ -345,7 +346,8 @@ describe("PreviewPanel — contribution section writes", () => {
     expect(mutationCalls("budget.unlinkContributionAccount")).toEqual([
       { budgetItemId: 12 },
     ]);
-    expectOnlyPreviewInvalidated(2);
+    // A linked line takes its contribution's amount, so the plan's spending can move.
+    expect(utilsCalledPaths()).toEqual(["invalidate"]);
   });
 });
 

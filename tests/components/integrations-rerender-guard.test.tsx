@@ -119,7 +119,7 @@ describe("integrations per-section mutation hooks — re-render guard", () => {
     expect(utilsCalls("sync.getPreview.invalidate")).toHaveLength(1);
   });
 
-  it("every mutation calls its procedure and invalidates only the preview", async () => {
+  it("every mutation calls its procedure and refreshes what it moves", async () => {
     const [drift, budget, savings, contrib, portfolio] = await Promise.all([
       import("@/components/settings/integrations/use-integration-drift-mutations"),
       import("@/components/settings/integrations/use-integration-budget-mutations"),
@@ -189,8 +189,13 @@ describe("integrations per-section mutation hooks — re-render guard", () => {
         };
         act(() => mutation.mutate({} as never));
         expect(mutationCalls(path), `${key} → ${path}`).toHaveLength(1);
-        expect(utilsCalledPaths(), key).toEqual(["sync.getPreview.invalidate"]);
-        expect(utilsCalls("sync.getPreview.invalidate"), key).toHaveLength(1);
+        // A contribution link moves the plan's spending; the others only the preview.
+        const refreshed =
+          hook === contrib.useIntegrationContributionAccountMutations
+            ? "invalidate"
+            : "sync.getPreview.invalidate";
+        expect(utilsCalledPaths(), key).toEqual([refreshed]);
+        expect(utilsCalls(refreshed), key).toHaveLength(1);
       }
     }
   });

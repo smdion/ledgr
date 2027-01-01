@@ -14,6 +14,9 @@ import {
 import { buildSocialSecurityEntries } from "@/lib/pure/retirement/social-security-entries";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
+import { pickActiveProfile } from "@/lib/pure/household/active-profile";
+import { refuseStoredProblems } from "@/server/services/stored-values/refusal";
+import { spendingProblems } from "@/server/services/stored-values/retirement-problems";
 
 /** The choice's figures from a payload built for the active Retirement
  *  Profile. With no payload (no primary person, or no settings for the
@@ -27,16 +30,14 @@ export function fiSpendingFromPayload(
   if (!payload || payload.plan.noRetirementBudget)
     return { mode: "todays_budget", noProjection: true };
   const { perPersonSettings } = payload.household;
-  const { decumulationExpenses, filingStatus, retirementBudget } = payload.plan;
+  const { decumulationExpenses, filingStatus } = payload.plan;
   const spending = retirementBudgetSpending(
     decumulationExpenses,
     buildSocialSecurityEntries(perPersonSettings, filingStatus),
   );
-  const { issues } = retirementBudget;
   const mark = socialSecurityMark(perPersonSettings);
   return {
     ...spending,
-    ...(issues.length > 0 && { budgetIssues: issues }),
     ...(mark !== null && { socialSecurityMark: mark }),
   };
 }
@@ -50,6 +51,8 @@ export async function fiSpendingOf(
 ): Promise<FiSpending> {
   if (mode === "todays_budget") return TODAYS_BUDGET_SPENDING;
   const data = await fetchRetirementData(db);
+  // Only what the target reads of the plan, so another setting never stops Net Worth.
+  refuseStoredProblems(spendingProblems(pickActiveProfile(data.retProfiles)));
   const payload = await buildEnginePayload(db, data, { asOf });
   return fiSpendingFromPayload(mode, payload);
 }

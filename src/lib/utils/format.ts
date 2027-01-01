@@ -16,10 +16,7 @@ export {
   returnText,
   successPercentPoints,
 } from "@/lib/utils/percent";
-export {
-  accountDisplayName,
-  buildAccountLabel,
-} from "@/lib/utils/account-name";
+export { accountDisplayName } from "@/lib/utils/account-name";
 
 /** Short month labels (index 0 = January), for compact axis/table labels. */
 export const MONTH_NAMES_SHORT = [

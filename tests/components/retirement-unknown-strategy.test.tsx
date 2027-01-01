@@ -63,6 +63,8 @@ const settingsWith = (withdrawalStrategy: string) => ({
   salaryCap: null,
   withdrawalStrategy,
   filingStatus: null,
+  filingStatusExplicit: null,
+  savedRouting: { order: false, splits: false },
   spendingRaise: "0.03",
   socialSecurityPia: "2000",
   ssStartAge: 67,
@@ -101,7 +103,7 @@ const metadataWith = (withdrawalStrategy: string) => ({
 });
 
 const NOTE =
-  "Your saved strategy (retired_strategy) isn't one Ledgr has now, so the plan runs Fixed. Pick one.";
+  "Your saved strategy (retired_strategy) isn't one Ledgr has now, so the plan waits. Pick one.";
 
 /** The select holding the strategy options. */
 function strategySelect(): HTMLSelectElement {

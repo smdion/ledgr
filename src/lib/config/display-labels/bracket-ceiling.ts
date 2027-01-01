@@ -8,7 +8,7 @@ import {
 
 /** The saved settings the tip reads. */
 type CeilingTipSettings = {
-  /** As stored: a mode this version doesn't know runs as the default (`readStoredRoutingMode`). */
+  /** As stored: a mode this version doesn't know is worded as the default (`runningRoutingMode`). */
   withdrawalRoutingMode: string;
   enableRothConversions: boolean;
   rothConversionTarget?: string | null;

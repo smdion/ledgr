@@ -58,9 +58,7 @@ type Ctx = { db: Db; scope: RequestScope };
 async function profileChoices(db: DbOrTx) {
   const r = schema.retirementProfiles;
   const rows = await db.select({ growthChoice: r.growthChoice }).from(r);
-  return rows
-    .map((row) => readGrowthChoice(row).growthChoice)
-    .filter((choice) => choice !== null);
+  return rows.map(readGrowthChoice).filter((choice) => choice !== null);
 }
 
 const activeOf = (classes: Classes) => classes.filter((c) => c.isActive);

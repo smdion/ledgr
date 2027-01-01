@@ -631,7 +631,7 @@
       "count": 2
     },
     "jsx-a11y/no-static-element-interactions": {
-      "count": 3
+      "count": 2
     },
     "ratchet/no-abbreviation": {
       "count": 3
@@ -1810,7 +1810,7 @@
   },
   "src/lib/db/backup/backup-transforms.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 21
+      "count": 1
     }
   },
   "src/lib/db/backup/backup-writer.ts": {
@@ -1854,19 +1854,6 @@
       "count": 6
     },
     "ratchet/no-abbreviation": {
-      "count": 1
-    },
-    "ratchet/no-unregistered-fallback": {
-      "count": 1
-    }
-  },
-  "src/lib/db/migrate/v0128-page-rows.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 7
-    }
-  },
-  "src/lib/db/migrate/v0810-profile-sets.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
     "ratchet/no-unregistered-fallback": {
@@ -3380,7 +3367,7 @@
       "count": 4
     },
     "ratchet/no-abbreviation": {
-      "count": 5
+      "count": 3
     }
   },
   "src/server/services/investments/current-balances.ts": {
@@ -3475,11 +3462,6 @@
       "count": 1
     }
   },
-  "src/server/services/projection/compute-projection.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 2
-    }
-  },
   "src/server/services/projection/engine-payload/accounts.ts": {
     "ratchet/no-abbreviation": {
       "count": 1
@@ -3492,7 +3474,7 @@
   },
   "src/server/services/projection/engine-payload/build-engine-payload.ts": {
     "ratchet/no-abbreviation": {
-      "count": 8
+      "count": 7
     }
   },
   "src/server/services/projection/engine-payload/display.ts": {

@@ -1,1 +1,0 @@
-ALTER TABLE `jobs` ADD `first_check_early_year` integer;

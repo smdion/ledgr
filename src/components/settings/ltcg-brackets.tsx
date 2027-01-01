@@ -18,13 +18,11 @@ export function LtcgBracketsSettings({ year }: { year: number }) {
   const admin = isAdmin(useUser());
   const utils = trpc.useUtils();
   const query = trpc.settings.ltcgBrackets.list.useQuery();
-  const invalidate = () => utils.settings.ltcgBrackets.invalidate();
-  const updateMutation = trpc.settings.ltcgBrackets.update.useMutation({
-    onSuccess: invalidate,
-  });
-  const resetMutation = trpc.settings.ltcgBrackets.resetToShipped.useMutation({
-    onSuccess: invalidate,
-  });
+  // The plan reads this table.
+  const refresh = { onSuccess: () => utils.invalidate() };
+  const updateMutation = trpc.settings.ltcgBrackets.update.useMutation(refresh);
+  const resetMutation =
+    trpc.settings.ltcgBrackets.resetToShipped.useMutation(refresh);
 
   const rows = (query.data ?? []) as BracketRow<LtcgEntry>[];
 

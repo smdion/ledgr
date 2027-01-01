@@ -1,1 +1,0 @@
-ALTER TABLE "retirement_profile_people" DROP COLUMN "social_security_monthly";

@@ -7,7 +7,7 @@ The engine is the projection calculator: one pass, year by year, through accumul
 ```
 index.ts                     public API (the only entry point)
 projection.ts                orchestrator: builds context + state, runs the year loop
-input-validation.ts          validateEngineInputs: balance checks, rate clamps, setup warnings
+input-validation.ts          validateEngineInputs: checks on the input, its setup notes
 opening-state.ts             declareOpeningParts: every account part a flow can target, at the start
 opening-parts.ts             the run's opening money: its parts (held, else synthetic); their totals are accounts/opening-totals.ts
 opening-cover.ts             a part saved below $0 covered once, at the start, by its side's parts of its parent

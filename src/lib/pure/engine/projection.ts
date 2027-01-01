@@ -45,25 +45,17 @@ export function calculateProjection(
 ): ProjectionResult {
   noteEngineRun();
   const warnings: ProjectionNote[] = [];
-  const validated = validateEngineInputs(givenInput, warnings);
+  validateEngineInputs(givenInput, warnings);
   // Every reader of the opening money reads it covered (no part below $0).
   const opening = coverNegativeParts(givenInput.individualAccounts);
   const input = { ...givenInput, individualAccounts: opening.parts };
   for (const { name, amount } of opening.uncovered)
     warnings.push({ kind: "part-below-zero", name, amount });
 
-  // Warn if percentage mode is selected but no withdrawal splits are configured
-  if (
-    input.decumulationDefaults.withdrawalRoutingMode === "percentage" &&
-    !input.decumulationDefaults.withdrawalSplits
-  ) {
-    warnings.push({ kind: "withdrawal-splits-missing" });
-  }
-
   // Build immutable context (with each lump sum's target) and mutable state
   const lumpSums = resolveLumpSums(input);
   const ctx = {
-    ...buildProjectionContext(input, validated),
+    ...buildProjectionContext(input),
     lumpSumTargets: lumpSums.targets,
     lumpSumsByYear: lumpSums.byYear,
   };

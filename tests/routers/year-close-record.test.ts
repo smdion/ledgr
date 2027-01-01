@@ -1,8 +1,8 @@
 /**
  * Closing a year keeps one record of what can't be rebuilt later: the plan's verdict, the target
  * mix, the employer match terms and the take-home estimate, each as its own reading gives it. A
- * reading that is missing or throws is named and never stops the close. Invented households, with
- * the clock in December 2026 and in January 2027.
+ * reading that is missing or throws is named and never stops the close; a saved value to set again
+ * first does. Invented households, with the clock in December 2026 and in January 2027.
  */
 import "./setup-mocks";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -25,6 +25,7 @@ import { activeProfileNames } from "@/server/data/active-profile-names";
 import { computePaycheckSummary } from "@/server/services/paycheck/summary";
 import { assetMixReading } from "@/server/services/readings/asset-mix";
 import { planVerdictReading } from "@/server/services/readings/plan-verdict";
+import { StoredValuesRefused } from "@/server/services/stored-values/refusal";
 
 vi.mock("@/server/data/active-profile-names", async (importOriginal) => {
   const actual =
@@ -232,7 +233,7 @@ describe("closing a year with everything set", () => {
       },
     ));
 
-  it("says the match terms may be incomplete when a stored entry can't be read", () =>
+  it("stops the close when a stored entry can't be read, and the year stays open", () =>
     household(
       async (db) => {
         await matchedInvestor(db);
@@ -243,10 +244,9 @@ describe("closing a year with everything set", () => {
           .run();
       },
       async (ctx) => {
-        expect((await closeYear(ctx)).matchTerms).toMatchObject({
-          status: "recorded",
-          complete: false,
-        });
+        await expect(closeYear(ctx)).rejects.toThrow(StoredValuesRefused);
+        expect(await isClosed(ctx)).toBe(false);
+        expect(records(ctx)).toEqual([]);
       },
     ));
 

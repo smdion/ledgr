@@ -21,12 +21,6 @@ import {
 import { FILING_STATUS_UPGRADE_VALUES } from "@/lib/config/filing-status";
 import { isAccessSettingKey } from "@/lib/config/roles";
 import { KNOWN_TABLE_NAMES } from "@/lib/db/backup/version-tables";
-import { BUDGET_CHANGES_COPIED_KEY } from "@/lib/db/migrate/v0112-budget-changes";
-import { RETIREMENT_BUDGET_KEYS } from "@/lib/db/migrate/v0112-retirement-budget";
-import { GROWTH_MODEL_RETIRED_KEYS } from "@/lib/db/migrate/v0113-growth-model";
-import { BONUS_DESTINATIONS_KEY } from "@/lib/db/migrate/v0810-profile-sets";
-import { FILING_STATUS_UPGRADE_KEY } from "@/lib/db/migrate/v0113-filing-status";
-import { RETIRED_ACTIVE_PROFILE_KEYS } from "@/lib/db/migrate/v0128-active-profiles";
 import {
   passOnAsStored,
   readStoredShape,
@@ -71,15 +65,9 @@ export const CLOSED_SET_SETTINGS: Record<string, z.ZodType> = {
 const MOVED = "This setting has moved: reload the page.";
 const CHAT_CARD = "Set this on the Chat card.";
 
-/** Keys another writer owns, with the refusal a setting write gives: the keys a restore converter
- *  reads or removes, and keys whose own writer checks more than a shape. */
+/** Keys another writer owns, with the refusal a setting write gives. */
 const REFUSED_SETTING_KEYS: ReadonlyMap<string, string> = new Map([
-  ...RETIREMENT_BUDGET_KEYS.map((key) => [key, MOVED] as const),
-  [BUDGET_CHANGES_COPIED_KEY, MOVED],
-  [BONUS_DESTINATIONS_KEY, MOVED],
-  ...GROWTH_MODEL_RETIRED_KEYS.map((key) => [key, MOVED] as const),
-  [FILING_STATUS_UPGRADE_KEY, MOVED],
-  ...RETIRED_ACTIVE_PROFILE_KEYS.map((key) => [key, MOVED] as const),
+  [SK_TAX_FILING_STATUS_UPGRADE, MOVED],
   // The chat's model choice: only the chat router writes it.
   [SK_CHAT_MODEL, CHAT_CARD],
   [SK_CHAT_ALLOWED_MODELS, CHAT_CARD],

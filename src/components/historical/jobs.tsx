@@ -52,15 +52,11 @@ export function JobsSettings() {
     () => rawData?.filter((j: Job) => !j.isSpeculative),
     [rawData],
   );
-  const deleteMut = trpc.jobs.delete.useMutation({
-    onSuccess: () => utils.jobs.list.invalidate(),
-  });
-  const createMut = trpc.jobs.create.useMutation({
-    onSuccess: () => utils.jobs.list.invalidate(),
-  });
-  const updateMut = trpc.jobs.update.useMutation({
-    onSuccess: () => utils.jobs.list.invalidate(),
-  });
+  // A job's dates decide whose pay counts, in pay, net worth and the plan.
+  const refresh = { onSuccess: () => void utils.invalidate() };
+  const deleteMut = trpc.jobs.delete.useMutation(refresh);
+  const createMut = trpc.jobs.create.useMutation(refresh);
+  const updateMut = trpc.jobs.update.useMutation(refresh);
 
   const personName = useCallback(
     (id: number) => people?.find((p) => p.id === id)?.name ?? String(id),

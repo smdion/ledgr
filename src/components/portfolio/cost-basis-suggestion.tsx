@@ -20,11 +20,7 @@ export function CostBasisSuggestion({
   const utils = trpc.useUtils();
   const canSave = isAdmin(useUser());
   const save = trpc.performance.updateCostBasis.useMutation({
-    onSuccess: () =>
-      Promise.all([
-        utils.investments.computeAccountInsights.invalidate(),
-        utils.performance.invalidate(),
-      ]),
+    onSuccess: () => utils.invalidate(),
   });
   const differs = Math.abs(c.suggested - c.stored) >= 1;
   const costBasis = c.suggested.toFixed(2);

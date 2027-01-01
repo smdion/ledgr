@@ -1,7 +1,9 @@
 /** The employer match a contribution row carries once a profile entry merges onto it. */
+import type { EmployerMatchType } from "@/lib/config/enum-values";
+import { employerMatchTypeSchema } from "@/lib/config/enum-values.schema";
 import { entryWithMergedRate } from "@/lib/pure/contributions/employer-match";
 import type { TakesClosedSiblingMatch } from "@/lib/pure/contributions/closed-accounts";
-import { readStoredMatchType } from "@/lib/db/stored-match-type";
+import { effectiveMatchType } from "@/lib/utils/match-rate";
 
 type Entry = Readonly<Record<string, unknown>>;
 
@@ -29,7 +31,7 @@ export function entryWithMatch(
 ): Record<string, unknown> {
   const merged = {
     ...entryWithMergedRate(row, entry),
-    ...readStoredMatchType(row, entry),
+    ...matchTypeOf(row, entry),
   };
   const from = row.matchTermsFrom;
   const own = entry["employerMatchType"];
@@ -41,6 +43,20 @@ export function entryWithMatch(
     employerMatchValue: from.employerMatchValue,
     employerMaxMatchPct: from.employerMaxMatchPct,
     ...entryWithMergedRate(from, siblingEntry),
-    ...readStoredMatchType(from, siblingEntry),
+    ...matchTypeOf(from, siblingEntry),
   };
+}
+
+/** The entry's match type, else the row's; blank is a known spelling of no match. One Ledgr doesn't
+ *  have gives none, marked: a page that computes stops on it (`matchProblems`), and the screens
+ *  that set it again open. */
+export function matchTypeOf(
+  row: { employerMatchType: unknown },
+  entry: Entry,
+): { employerMatchType: EmployerMatchType; unknownMatchType?: string } {
+  const stored = effectiveMatchType(entry, row.employerMatchType) || "none";
+  const { data: employerMatchType } = employerMatchTypeSchema.safeParse(stored);
+  return employerMatchType
+    ? { employerMatchType }
+    : { employerMatchType: "none", unknownMatchType: String(stored) };
 }

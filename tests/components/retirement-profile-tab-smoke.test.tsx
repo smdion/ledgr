@@ -66,6 +66,8 @@ const mockSettings = {
   salaryCap: null,
   withdrawalStrategy: "fixed",
   filingStatus: "single",
+  filingStatusExplicit: null,
+  savedRouting: { order: false, splits: false },
   spendingRaise: "0.03",
   socialSecurityPia: "2000",
   ssStartAge: 67,
@@ -264,20 +266,14 @@ describe("RetirementProfileTab smoke", () => {
     },
   );
 
-  it("an inflation rate the plan is held from shows as stored, with its note, and the held rate can be saved over it", async () => {
-    const note = "The saved inflation rate of 25.00% is outside -10% to 20%.";
+  it("an inflation rate the plan waits on shows as stored, and another can be saved over it", async () => {
     setQuery("projection.getProjectionMetadata", {
       ...mockProjectionData,
-      settings: {
-        ...mockSettings,
-        annualInflation: "0.2",
-        inflationHeld: { stored: "0.25", notes: [note] },
-      },
+      settings: { ...mockSettings, annualInflation: "0.25" },
     } as MockOutput<"projection.getProjectionMetadata">);
     const { RetirementProfileTab } =
       await import("@/components/profiles/retirement/retirement-profile-tab");
     renderWithApp(<RetirementProfileTab locked={false} />, user);
-    expect(screen.getByText(note)).toBeInTheDocument();
     const inflation = within(screen.getByText("Inflation").parentElement!);
     fireEvent.click(inflation.getByText("25.00%"));
     const input = inflation.getByRole("spinbutton");
@@ -304,7 +300,7 @@ describe("RetirementProfileTab smoke", () => {
       fireEvent.blur(input);
     }
     await waitFor(() => expect(mutationCalls(upsert)).toHaveLength(2));
-    const rereads = () => utilsCalls("projection.invalidate").length;
+    const rereads = () => utilsCalls("invalidate").length;
     settleMutation(upsert, { index: 1 });
     expect(rereads()).toBe(1);
     settleMutation(upsert, {
@@ -396,7 +392,6 @@ describe("RetirementProfileTab smoke", () => {
       stocksNowPercent: null,
       mixIssue: "none",
       rates: [],
-      notes: [],
       revision: "r",
       returns: { source: "history", unusedBecause: null },
     });
@@ -437,7 +432,6 @@ describe("RetirementProfileTab smoke", () => {
       stocksNowPercent: null,
       mixIssue: "none",
       rates: [],
-      notes: ["A stored pick was unreadable."],
       revision: "r",
       returns: { source: "history", unusedBecause: null },
     });
@@ -450,12 +444,6 @@ describe("RetirementProfileTab smoke", () => {
     const view = renderWithApp(<RetirementProfileTab locked />, user);
     for (const radio of radios()) expect(radio).toBeDisabled();
     expect(card().queryByRole("button", { name: /^Edit / })).toBeNull();
-    // The note on a stored choice Ledgr can't read stays while locked.
-    expect(
-      screen
-        .getAllByRole("note")
-        .filter((n) => n.textContent === "A stored pick was unreadable."),
-    ).toHaveLength(1);
 
     view.rerender(<RetirementProfileTab locked={false} />);
     for (const radio of radios()) expect(radio).toBeEnabled();

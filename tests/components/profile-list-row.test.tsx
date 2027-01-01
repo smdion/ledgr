@@ -36,7 +36,7 @@ describe("ProfileListRow keys", () => {
     "%j on a row action acts on that button, not the row",
     (key) => {
       const { onSelect, onActivate, onDuplicate } = mount();
-      pressKey(screen.getByRole("button", { name: "activate" }), key);
+      pressKey(screen.getByRole("button", { name: "make active" }), key);
       pressKey(screen.getByRole("button", { name: "duplicate" }), key);
       expect(onActivate).toHaveBeenCalledTimes(1);
       expect(onDuplicate).toHaveBeenCalledTimes(1);

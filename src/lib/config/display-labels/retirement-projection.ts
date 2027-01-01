@@ -113,29 +113,6 @@ export function unresolvedLumpSumNote(
 export const PAY_LEFT_OUT_NOTE =
   "No job ends this year, so Ledgr treats this whole year as retired and leaves out this year's pay. To split the year, set the job's end date.";
 
-/** Why a Retirement budget read isn't the one its Retirement Profile chose: its picked Budget
- *  Profile is gone, or its saved column or amount can't be read. */
-export type RetirementBudgetIssue =
-  "profile_gone" | "column_unreadable" | "amount_unreadable";
-
-/** The projection's note when the Retirement budget names a deleted Budget Profile. A run's notes
- *  are in its cache key and its cached result, so they name who takes a step, for any reader. */
-export const GONE_RETIREMENT_BUDGET_PROFILE_NOTE =
-  "The Budget Profile picked for the Retirement budget no longer exists, so retirement spends today's Budget. An admin can pick a Budget Profile or type an amount for the Retirement budget.";
-
-/** The projection's note for a Retirement budget issue, naming the Retirement Profile. */
-export function retirementBudgetIssueNote(
-  issue: RetirementBudgetIssue,
-  profileName: string | undefined,
-) {
-  if (issue === "profile_gone") return GONE_RETIREMENT_BUDGET_PROFILE_NOTE;
-  const [part, reads] =
-    issue === "column_unreadable"
-      ? ["column", "this uses the active column"]
-      : ["amount", "this spends the budget's lines"];
-  return `The Retirement budget ${part} saved in Retirement Profile "${profileName}" can't be read, so ${reads}. An admin can set it again on ${RETIREMENT_PROFILE_PLACE}.`;
-}
-
 /** A Social Security amount nobody entered, where a screen shows the amount. A typed $0 shows as $0. */
 export const SOCIAL_SECURITY_NOT_ENTERED = "Not entered";
 
@@ -150,6 +127,15 @@ export function socialSecurityMark(
   const alone = people.length === 1;
   const whose = alone ? "" : ` for ${formatList(missing.map((p) => p.name))}`;
   return `Social Security not entered${whose}, so the plan counts no benefit ${alone ? "at all" : "of their own"}. An admin can enter the amount, or 0 for none, on the Retirement page.`;
+}
+
+/** A run's notes where that mark already shows once, on the headline cards or the report's cover. */
+export function notesBesideMark(
+  notes: readonly string[],
+  people: Parameters<typeof socialSecurityMark>[0] = [],
+): string[] {
+  const mark = socialSecurityMark(people);
+  return notes.filter((note) => note !== mark);
 }
 
 /** The one Social Security amount a person types, wherever it is typed or printed. */
@@ -314,11 +300,6 @@ export const BRIDGE_SOURCE_LABELS: Record<
 /** A year's budget line when it spends a figure typed for an earlier year of its phase. */
 export const carriedSpendingSourceLabel = (year: number) =>
   `Carried from ${year}`;
-
-/** A saved snapshot pick that isn't an id: the run reads the latest. The Retirement page's
- *  note, and the Coast FIRE reading's. */
-export const UNREADABLE_SNAPSHOT_NOTE =
-  "The saved Portfolio Snapshot can't be read, so the latest snapshot is used.";
 
 /** A retiree's Coast FIRE verdict: whether the plan passes, since nothing is left to stop.
  *  The tile, simulated note and sentence read these; the card's headline is shorter. */

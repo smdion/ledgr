@@ -1,8 +1,7 @@
 /**
  * The per-tag converter hook: a tag's converter runs on both dialects, at
- * its phase, inside the migration's transaction — in the pending loop and in
- * the squash replay of the real SQLite migrator — and a converter that
- * throws leaves the database as it was.
+ * its phase, inside the migration's transaction, once, in the real SQLite
+ * migrator; one that throws leaves the database as it was.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import Database from "better-sqlite3";
@@ -285,7 +284,7 @@ describe("the hook in the real SQLite migrator", () => {
     const after: ConverterTables[] = [];
     const before: ConverterTables[] = [];
     hook.converters[TAG] = marker("afterSql", after);
-    hook.converters["0000_v0114_initial_schema"] = marker("beforeSql", before);
+    hook.converters["0000_v013_initial_schema"] = marker("beforeSql", before);
     runSQLite();
     expect(before).toEqual([]); // the baseline was already applied
     expect(after).toHaveLength(1);
@@ -316,17 +315,8 @@ describe("the hook in the real SQLite migrator", () => {
     expect(seen[0]!["holding_observations"]?.[0]).toHaveProperty(INVENTED_DROP);
   });
 
-  it("runs in the squash replay, and not on a later start", () => {
-    runSQLite();
-    const db = open();
-    db.exec(
-      `INSERT INTO app_settings (key, value) VALUES ('invented_a', '"x"'), ('kept_b', '"y"')`,
-    );
-    // A recorded hash that no longer matches the journal: a squash replay.
-    db.exec(
-      "UPDATE __drizzle_migrations SET hash = 'not-a-hash' WHERE id = (SELECT max(id) FROM __drizzle_migrations)",
-    );
-    db.close();
+  it("doesn't run again on a later start", () => {
+    installBehind();
     const seen: ConverterTables[] = [];
     hook.converters[TAG] = marker("afterSql", seen);
     runSQLite();

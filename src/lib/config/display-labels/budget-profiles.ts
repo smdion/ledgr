@@ -10,8 +10,8 @@ export function noActiveBudgetProfileNote(
 ): string {
   const none = profileCount === 0;
   const remedy: Remedy = {
-    how: none ? "Add one below." : "Activate one below.",
-    what: none ? "add one" : "activate one",
+    how: none ? "Add one below." : "Make one active below.",
+    what: none ? "add one" : "make one active",
   };
   return `${none ? "No budget profile yet." : "No active budget profile."} ${remedyText(remedy, canTake)}`;
 }

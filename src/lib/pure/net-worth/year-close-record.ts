@@ -73,13 +73,11 @@ export function recordedTargetMix({
   target,
   classes,
 }: Pick<AssetMixReading, "target" | "classes">): YearCloseRecord["targetMix"] {
-  const { key, label, source, profile, mixIssue, pickNote } = target.glidePath;
-  const cantBeUsed = { status: "notRecorded", reason: "cantBeUsed" } as const;
-  if (profile === null) return NOT_SET_UP;
-  if (pickNote !== null) return cantBeUsed;
+  const { key, label, source, profile, mixIssue } = target.glidePath;
   // No growth choice made yet, so there is no target.
-  if (key === null) return NOT_SET_UP;
-  if (mixIssue !== "none") return cantBeUsed;
+  if (profile === null || key === null) return NOT_SET_UP;
+  if (mixIssue !== "none")
+    return { status: "notRecorded", reason: "cantBeUsed" };
   const targeted = classes.flatMap((c) =>
     c.targetPct === null ? [] : [{ name: c.name, target: c.targetPct }],
   );
@@ -98,7 +96,6 @@ export type MatchRow = Parameters<typeof matchedSiblings>[0][number] & {
   person: string | null;
   accountType: AccountCategory;
   employerMatchType: EmployerMatchType | null;
-  matchTypeUnrecognised?: true;
   employerMatchValue: string | number | null;
   employerMaxMatchPct: string | number | null;
   employerMatchRate: unknown;
@@ -108,7 +105,6 @@ export type MatchRow = Parameters<typeof matchedSiblings>[0][number] & {
 function termsOf(
   row: MatchRow,
 ): RecordedMatchTerms["accounts"][number]["terms"] | null {
-  if (row.matchTypeUnrecognised) return { kind: "unreadable" };
   if ((row.employerMatchType ?? "none") === "none") return null;
   const rate = storedMatchRate(row.employerMatchRate);
   const match = parseEmployerMatch(

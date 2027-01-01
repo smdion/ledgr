@@ -1,27 +1,25 @@
 /**
- * Backups written by released versions, restored through today's ladder.
+ * Backups written by released versions, restored by this one.
  *
  * tests/fixtures/frozen-backups/<version>.json.gz is the backup each
  * release wrote for the dual-income-family demo household (invented data):
  * that release's own demo seed, into a database its own migrations built,
  * exported by its own exportBackup, on SQLite, with the clock at
- * 2026-06-15. They are frozen: never regenerated, never edited. A new
- * release adds its file.
+ * 2026-06-15. `<version>-postgres` is the same on PostgreSQL. They are
+ * frozen: never regenerated, never edited. They start at v0.12.8, the
+ * oldest backup this version opens, and a new release adds its file.
  *
- * Each must import (transform ladder, restore, reference reconcile)
- * without an error, keep every household row it held by id, and leave a
- * household the main pages compute without an error or a NaN, to the
- * figures `frozen-backups/figures.json` pins for it (numbers only, as the
- * router baseline pins them: tests/baseline/numbers.ts), each procedure's
- * as one digest to keep the file small. A ladder step that moves a
- * restored figure fails here by release and procedure. A release with no
- * entry prints its digests (FROZEN_FIGURES) to record.
+ * Each must import without an error, keep every household row it held by
+ * id, and leave a household the main pages compute without an error or a
+ * NaN, to the figures `frozen-backups/figures.json` pins for it (numbers
+ * only, as the router baseline pins them: tests/baseline/numbers.ts), each
+ * procedure's as one digest to keep the file small. A file with no entry
+ * prints its digests (FROZEN_FIGURES) to record. The household is the same
+ * in every file, so every one must restore to the rows the newest restores
+ * to.
  *
- * The household is the same in every release but where the demo itself
- * changed (DEMO_CHANGES), so every backup must restore to the rows the
- * newest one restores to: an old shape the ladder leaves unconverted (a
- * match value with no rate, say) shows up here even where a fallback keeps
- * the figures.
+ * Any other backup or saved version is refused, and nothing is changed.
+ * On SQLite, or on PostgreSQL with LEDGR_ROUTER_DIALECT=postgres.
  */
 import "../routers/setup-mocks";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -29,31 +27,37 @@ import fs from "node:fs";
 import path from "node:path";
 import { gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
+import { sql } from "drizzle-orm";
 import { createTestCaller } from "../routers/setup-app";
 import { flatten, numberTree } from "../baseline/numbers";
 import { admin } from "../fixtures/restore-callers";
-import { exportBackup, importBackup } from "@/lib/db/backup/version-logic";
+import {
+  createVersion,
+  exportBackup,
+  importBackup,
+  restoreVersion,
+} from "@/lib/db/backup/version-logic";
 import type { BackupData } from "@/lib/db/backup/backup-writer";
-import { KNOWN_SCHEMA_VERSIONS } from "@/lib/db/backup/backup-transforms";
-import sqliteJournal from "../../drizzle-sqlite/meta/_journal.json";
+import { BackupRefusal } from "@/lib/db/backup/backup-refusal";
+import { execRaw } from "@/lib/db/compat";
 
 const DIR = path.resolve("tests/fixtures/frozen-backups");
 
-/** The released versions, oldest first. */
+/** `v0.12.8` or `v0.12.8-postgres`, oldest first. */
 function byVersion(a: string, b: string): number {
-  const n = (v: string) => v.slice(1).split(".").map(Number);
+  const n = (v: string) => v.slice(1).split("-")[0]!.split(".").map(Number);
   const [x, y] = [n(a), n(b)];
   for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i]! - y[i]!;
-  return 0;
+  return b.localeCompare(a);
 }
 
-const RELEASES = fs
+const FILES = fs
   .readdirSync(DIR)
   .filter((f) => f.endsWith(".json.gz"))
   .map((f) => f.replace(/\.json\.gz$/, ""))
   .sort(byVersion);
 
-/** Release → procedure → digest of its numbers. */
+/** File → procedure → digest of its numbers. */
 const FIGURES = JSON.parse(
   fs.readFileSync(path.join(DIR, "figures.json"), "utf8"),
 ) as Record<string, Record<string, string>>;
@@ -65,13 +69,12 @@ const digestOf = (value: unknown) =>
     .digest("hex")
     .slice(0, 16);
 
-function frozen(release: string): BackupData {
-  const gz = fs.readFileSync(path.join(DIR, `${release}.json.gz`));
+function frozen(file: string): BackupData {
+  const gz = fs.readFileSync(path.join(DIR, `${file}.json.gz`));
   return JSON.parse(gunzipSync(gz).toString("utf8")) as BackupData;
 }
 
-/** The household's own tables: every row comes back with its id. The stored Performance totals, which
- *  a restore converts, are held to the page in performance-totals.test.ts. */
+/** The household's own tables: every row comes back with its id. */
 const HOUSEHOLD_TABLES = [
   "people",
   "jobs",
@@ -85,9 +88,11 @@ const HOUSEHOLD_TABLES = [
   "contribution_accounts",
   "retirement_settings",
   "performance_accounts",
+  "performance_history",
   "account_performance",
   "portfolio_snapshots",
   "portfolio_accounts",
+  "homes",
   "mortgage_loans",
   "net_worth_annual",
   "other_asset_items",
@@ -95,110 +100,31 @@ const HOUSEHOLD_TABLES = [
   "property_taxes",
 ] as const;
 
-/** Where the demo household itself changed, not its shape: these
- *  columns (every one, for "*") of releases before `before` differ from the
- *  newest restore's. */
-const DEMO_CHANGES: {
-  before: string;
-  table: (typeof HOUSEHOLD_TABLES)[number];
-  columns: string[] | "*";
-  why: string;
-}[] = [
-  {
-    before: "v0.9.8",
-    table: "contribution_accounts",
-    columns: ["employer_max_match_pct", "job_id"],
-    why: "the demo seeded match caps as whole percents, with no job (e498b31d)",
-  },
-  {
-    before: "v0.9.9",
-    table: "retirement_settings",
-    columns: [
-      "filing_status",
-      "ss_in_amount",
-      "cp_ss_in_amount",
-      "en_ss_in_amount",
-      "vd_ss_in_amount",
-      "rmd_ss_in_amount",
-    ],
-    why: "the demo seeded a filing status until v0.9.3, and older rows were given a Social Security choice where newer ones are blank",
-  },
-  {
-    before: "v0.11.0",
-    table: "retirement_settings",
-    columns: [
-      "tax_multiplier",
-      "gk_upper_guardrail",
-      "gk_lower_guardrail",
-      "gk_increase_pct",
-      "gk_decrease_pct",
-      "cp_floor_percent",
-      "en_floor_percent",
-      "rmd_multiplier",
-    ],
-    why: "the demo seeded these settings with other values and number formats",
-  },
-  {
-    before: "v0.11.3",
-    table: "retirement_settings",
-    columns: [
-      "tax_multiplier",
-      "gk_upper_guardrail",
-      "gk_lower_guardrail",
-      "gk_increase_pct",
-      "gk_decrease_pct",
-      "cp_floor_percent",
-      "en_floor_percent",
-      "rmd_multiplier",
-    ],
-    why: "the demo seeded the second earner's settings row, in a new household's number formats (9eff0e89c)",
-  },
-  {
-    before: "v0.11.1",
-    table: "retirement_settings",
-    columns: ["irmaa_on_top_of_budget", "roth_bracket_overlay"],
-    why: "the demo seeded the IRMAA-on-top and Roth bracket overlay switches the other way",
-  },
-  {
-    before: "v0.12.4",
-    table: "account_performance",
-    columns: ["figures_through"],
-    why: "the demo's 2026 money ran through the day it was seeded, not through March 31 (96d4c0395)",
-  },
-  {
-    before: "v0.12.5",
-    table: "budget_items",
-    columns: ["counts_as"],
-    why: "the demo now says what each line counts as; an older one is filled in from its category (e9b5d6649)",
-  },
-  {
-    before: "v0.12.8",
-    table: "retirement_settings",
-    columns: ["person_id"],
-    why: "the demo's settings row names no person; an older one keeps the person it named, which nothing reads (3a5b0875a)",
-  },
-];
-
 type Row = Record<string, unknown>;
-/** Release → its restored household tables. */
+/** File → its restored household tables. */
 const restored = new Map<string, Record<string, unknown[]>>();
 
-/** A table's rows without timestamps (the old seeds wrote the generating
- *  clock) and without the columns the demo changed for this release. */
-function comparable(release: string, table: string, rows: unknown[]) {
-  const changed = DEMO_CHANGES.filter(
-    (c) => c.table === table && byVersion(release, c.before) < 0,
-  );
-  if (changed.some((c) => c.columns === "*")) return "demo changed";
-  const dropped = new Set(changed.flatMap((c) => c.columns));
-  return rows.map((r) =>
+/** A value whichever database wrote it: PostgreSQL pads a decimal's zeros
+ *  ("8000.00"), and SQLite stores JSON as text, a true as 1. */
+function plain(value: unknown): unknown {
+  if (typeof value === "boolean") return Number(value);
+  if (typeof value !== "string") return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return value;
+  }
+}
+
+/** A table's rows without timestamps (the seeds wrote the generating clock). */
+const comparable = (rows: unknown[]) =>
+  rows.map((r) =>
     Object.fromEntries(
-      Object.entries(r as Row).filter(
-        ([k]) => !k.endsWith("_at") && !dropped.has(k),
-      ),
+      Object.entries(r as Row)
+        .filter(([k]) => !k.endsWith("_at"))
+        .map(([k, v]) => [k, plain(v)]),
     ),
   );
-}
 
 const ids = (rows: unknown[] | undefined) =>
   (rows ?? []).map((r) => Number((r as Row)["id"])).sort((a, b) => a - b);
@@ -213,7 +139,8 @@ function nanPaths(value: unknown, at = "$"): string[] {
   return [];
 }
 
-type Caller = Awaited<ReturnType<typeof createTestCaller>>["caller"];
+type TestApp = Awaited<ReturnType<typeof createTestCaller>>;
+type Caller = TestApp["caller"];
 
 /** Each main page's first read. */
 const READS: [string, (c: Caller) => Promise<unknown>][] = [
@@ -227,40 +154,35 @@ const READS: [string, (c: Caller) => Promise<unknown>][] = [
   ["projection.computeProjection", (c) => c.projection.computeProjection({})],
 ];
 
-describe("frozen backups from released versions", () => {
-  beforeEach(() => {
-    vi.useFakeTimers({
-      now: new Date("2026-06-15T12:00:00.000Z"),
-      toFake: ["Date"],
-    });
+beforeEach(() => {
+  vi.useFakeTimers({
+    now: new Date("2026-06-15T12:00:00.000Z"),
+    toFake: ["Date"],
   });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
-  it("holds one backup per release from v0.8.15 on, each labelled with a schema the ladder knows", () => {
-    expect(RELEASES[0]).toBe("v0.8.15");
-    expect(RELEASES.length).toBeGreaterThanOrEqual(17);
-    const known = new Set<string>([
-      ...KNOWN_SCHEMA_VERSIONS,
-      ...sqliteJournal.entries.map((e) => e.tag),
-    ]);
+describe("frozen backups from released versions", () => {
+  it("holds v0.12.8's backup from each database, then one a release", () => {
+    expect(FILES.slice(0, 2)).toEqual(["v0.12.8-postgres", "v0.12.8"]);
     // A release adds its file: the newest is the newest dated CHANGELOG release.
     const released = fs
       .readFileSync("CHANGELOG.md", "utf8")
       .match(/^## \[(\d+\.\d+\.\d+)\] - \d{4}-\d{2}-\d{2}$/m);
-    expect(RELEASES.at(-1)).toBe(`v${released![1]}`);
-    for (const release of RELEASES) {
-      const { schemaVersion, sourceDialect } = frozen(release);
-      expect([release, sourceDialect]).toEqual([release, "sqlite"]);
-      expect([release, known.has(schemaVersion)]).toEqual([release, true]);
-    }
+    expect(FILES.at(-1)).toBe(`v${released![1]}`);
+    for (const file of FILES)
+      expect([file, frozen(file).sourceDialect]).toEqual([
+        file,
+        file.endsWith("-postgres") ? "postgres" : "sqlite",
+      ]);
   });
 
-  it.each(RELEASES)(
+  it.each(FILES)(
     "%s restores, keeps every household row, and the pages compute",
-    async (release) => {
-      const backup = frozen(release);
+    async (file) => {
+      const backup = frozen(file);
       const { caller, rawDb, cleanup } = await createTestCaller();
       try {
         const result = await importBackup(
@@ -274,37 +196,16 @@ describe("frozen backups from released versions", () => {
         for (const table of HOUSEHOLD_TABLES)
           expect([table, ids(tables[table])]).toEqual([
             table,
-            // One a profile: the second person's unread copy goes (v0128-one-settings-row.ts).
-            table === "retirement_settings"
-              ? ids(backup.tables[table]).slice(0, 1)
-              : ids(backup.tables[table]),
+            ids(backup.tables[table]),
           ]);
         expect(ids(backup.tables["people"]).length).toBeGreaterThan(0);
         restored.set(
-          release,
+          file,
           Object.fromEntries(HOUSEHOLD_TABLES.map((t) => [t, tables[t] ?? []])),
         );
-
+        // A backup holds each profile's growth choice, so nothing is asked.
         const { profiles } = await caller.growthModel.listUnanswered();
-        if (byVersion(release, "v0.12.5") < 0) {
-          // No profile of a version with two growth settings has the one choice: the plan waits for
-          // the household to answer, once for each profile.
-          expect(await caller.projection.computeProjection({})).toMatchObject({
-            result: null,
-            notConfigured: "no_growth_choice",
-          });
-          expect(profiles.map((p) => p.id).sort()).toEqual(
-            ids(tables["retirement_profiles"]).sort(),
-          );
-          for (const { id: retirementProfileId } of profiles)
-            await caller.growthModel.setGrowthChoice({
-              retirementProfileId,
-              growthChoice: "default",
-            });
-        } else {
-          // From v0.12.5 a backup holds the choice, so nothing is asked again.
-          expect(profiles).toEqual([]);
-        }
+        expect(profiles).toEqual([]);
 
         const figures: Record<string, string> = {};
         for (const [name, read] of READS) {
@@ -313,13 +214,11 @@ describe("frozen backups from released versions", () => {
           figures[name] = digestOf(value);
         }
         // A new release's file: its digests, to record in figures.json.
-        if (!FIGURES[release])
-          console.log(
-            `FROZEN_FIGURES ${JSON.stringify({ [release]: figures })}`,
-          );
+        if (!FIGURES[file])
+          console.log(`FROZEN_FIGURES ${JSON.stringify({ [file]: figures })}`);
         // One comparison, so every moved digest shows, not only the first.
-        const want = READS.map(([name]) => [name, FIGURES[release]?.[name]]);
-        expect([release, figures]).toEqual([release, Object.fromEntries(want)]);
+        const want = READS.map(([name]) => [name, FIGURES[file]?.[name]]);
+        expect([file, figures]).toEqual([file, Object.fromEntries(want)]);
       } finally {
         cleanup();
       }
@@ -327,18 +226,72 @@ describe("frozen backups from released versions", () => {
     60_000,
   );
 
-  it("every release restores to the newest release's rows, but where the demo changed", () => {
-    const newest = RELEASES.at(-1)!;
-    expect([...restored.keys()]).toEqual(RELEASES);
-    for (const release of RELEASES)
-      for (const table of HOUSEHOLD_TABLES) {
-        const got = comparable(release, table, restored.get(release)![table]!);
-        if (got === "demo changed") continue;
-        expect([release, table, got]).toEqual([
-          release,
+  it("every file restores to the newest one's rows", () => {
+    const newest = restored.get(FILES.at(-1)!)!;
+    expect([...restored.keys()]).toEqual(FILES);
+    for (const file of FILES)
+      for (const table of HOUSEHOLD_TABLES)
+        expect([file, table, comparable(restored.get(file)![table]!)]).toEqual([
+          file,
           table,
-          comparable(release, table, restored.get(newest)![table]!),
+          comparable(newest[table]!),
         ]);
-      }
+  });
+});
+
+/** Labels of no backup this version opens: v0.12.7's, v0.8.15's, and one it never heard of. */
+const REFUSED = [
+  "0020_v0126_portfolio_brokerage_only",
+  "0012_v0814_perf_annotations",
+  "0002_v099_from_the_future",
+];
+
+describe("backups and saved versions it refuses, with nothing changed", () => {
+  let app: TestApp;
+  beforeEach(async () => {
+    app = await createTestCaller();
+    await importBackup(app.rawDb, frozen("v0.12.8"), admin);
+  });
+  afterEach(() => app.cleanup());
+
+  async function refused(run: Promise<unknown>, before: BackupData) {
+    const error = await run.then(
+      () => null,
+      (err: unknown) => err,
+    );
+    expect(error).toBeInstanceOf(BackupRefusal);
+    expect((await exportBackup(app.rawDb)).tables).toEqual(before.tables);
+    return (error as Error).message;
+  }
+
+  it.each(REFUSED)("a backup labelled %s", async (schemaVersion) => {
+    const before = await exportBackup(app.rawDb);
+    const backup = { ...frozen("v0.12.8"), schemaVersion };
+    expect(await refused(importBackup(app.rawDb, backup, admin), before)).toBe(
+      "This Ledgr can't open this backup. It opens only backups made by v0.12.8 or a later version, up to its own. If the backup is older: start v0.12.8 on an empty database, import the backup there, then upgrade that database to this version. If v0.12.8 can't open it either, a newer Ledgr made it: import it with that version. Nothing has been changed.",
+    );
+  });
+
+  it("a saved version v0.12.8 couldn't convert, naming its original's file; one from v0.12.8 restores", async () => {
+    const version = await createVersion(app.rawDb, {
+      name: "Before the move",
+      type: "manual",
+      createdBy: admin,
+    });
+    const label = (tag: string) =>
+      execRaw(
+        app.rawDb,
+        sql`UPDATE state_versions SET schema_version = ${tag} WHERE id = ${version.id}`,
+      );
+    await label(REFUSED[0]!);
+    const before = await exportBackup(app.rawDb);
+    expect(
+      await refused(restoreVersion(app.rawDb, version.id, admin), before),
+    ).toBe(
+      `This saved version is in an older form that this Ledgr can't open. When v0.12.8 started, it put the original in the backup folder, as a file that begins with "saved-version-${version.id}-". Import that file with v0.12.8 on an empty database. Nothing has been changed.`,
+    );
+    await label("0033_v0128_bridge");
+    const { restoredRows } = await restoreVersion(app.rawDb, version.id, admin);
+    expect(restoredRows).toBeGreaterThan(0);
   });
 });

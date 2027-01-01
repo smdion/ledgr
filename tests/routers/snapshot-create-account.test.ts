@@ -33,7 +33,7 @@ describe("portfolioSnapshots.create with a new account", () => {
     await withCaller(createTestCaller, async ({ caller, db }) => {
       await caller.netWorth.portfolioSnapshots.create(withNew);
       expect(db.select().from(schema.performanceAccounts).all()).toMatchObject([
-        { accountLabel: "Joint 401k (Fidelity)", ownershipType: "joint" },
+        { ownershipType: "joint", displayName: null },
       ]);
     });
   });

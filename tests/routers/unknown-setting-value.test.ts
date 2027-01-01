@@ -1,8 +1,7 @@
 /** A closed-set setting holding a value this version doesn't know (a newer
  *  Ledgr's backup, restored) is listed as unset, so every page reads its
  *  default instead of sending the value on to a query that refuses it. The
- *  stored value stays, and the read logs it once. A retired preset setting
- *  is converted on restore. Invented values only. */
+ *  stored value stays, and the read logs it once. Invented values only. */
 import "./setup-mocks";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
@@ -10,50 +9,12 @@ import * as schema from "@/lib/db/schema-sqlite";
 import { SK_DATA_BROWSER_TABLE } from "@/lib/constants/settings-keys";
 import { adminSession, createTestCallerFor } from "./setup";
 import { settingsRouter } from "@/server/routers/settings";
-import { versionRouter } from "@/server/routers/version";
 
-const createTestCaller = createTestCallerFor({
-  settings: settingsRouter,
-  version: versionRouter,
-});
+const createTestCaller = createTestCallerFor({ settings: settingsRouter });
 
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 
-/** The preset setting the move to one glide path per profile retired. */
-const RETIRED_PRESET_KEY = "simulation_preset";
-const NEWER_PRESET = "a-newer-ledgr-preset";
-
 afterEach(() => vi.restoreAllMocks());
-
-function storePreset(db: Ctx["db"], value: string) {
-  db.insert(schema.appSettings)
-    .values({ key: RETIRED_PRESET_KEY, value })
-    .onConflictDoUpdate({ target: schema.appSettings.key, set: { value } })
-    .run();
-}
-
-function storedPreset(db: Ctx["db"]): unknown {
-  return db
-    .select({ value: schema.appSettings.value })
-    .from(schema.appSettings)
-    .where(eq(schema.appSettings.key, RETIRED_PRESET_KEY))
-    .get()?.value;
-}
-
-describe("a retired preset setting with a value this version doesn't know", () => {
-  it("a restore converts it: the setting goes", async () => {
-    const { caller, db, cleanup } = await createTestCaller(adminSession);
-    try {
-      storePreset(db, NEWER_PRESET);
-      const version = await caller.version.create({ name: "newer preset" });
-      storePreset(db, "conservative");
-      await caller.version.restore({ id: version.id });
-      expect(storedPreset(db)).toBeUndefined();
-    } finally {
-      cleanup();
-    }
-  });
-});
 
 describe("the Data Browser's table, a closed set of the tables it lists", () => {
   async function listedTable(caller: Ctx["caller"]) {

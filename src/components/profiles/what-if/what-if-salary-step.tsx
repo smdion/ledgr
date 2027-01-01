@@ -13,6 +13,8 @@ export type WhatIfSalaryStepProps = {
   salaryProfileName: string | null;
   sandbox: ReturnType<typeof useSandboxState>;
   views: PaycheckPersonView[];
+  /** Said in place of the editor when `views` is empty. */
+  noPayText: string;
   /** The pay the take-home line shows: `views`, or the real pay for Year to date. */
   shownPay: PaycheckPersonView[];
   viewMode: ViewMode;
@@ -26,6 +28,7 @@ export function WhatIfSalaryStep({
   salaryProfileName,
   sandbox,
   views,
+  noPayText,
   shownPay,
   viewMode,
   pickedYear,
@@ -46,9 +49,7 @@ export function WhatIfSalaryStep({
       {paycheckLoading ? (
         <Skeleton className="h-40 w-full" />
       ) : views.length === 0 ? (
-        <p className="text-caption text-faint italic">
-          No active jobs to preview.
-        </p>
+        <p className="text-caption text-faint italic">{noPayText}</p>
       ) : (
         <div className="space-y-3">
           <WhatIfSalaryEditor

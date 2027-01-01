@@ -258,17 +258,14 @@ describe("/api/versions/import: a backup refused over its closed-set values", ()
     const { ClosedSetRefusal } =
       await import("@/lib/db/backup/closed-set-columns");
     vi.mocked(importBackup).mockRejectedValueOnce(
-      new ClosedSetRefusal(
-        [
-          {
-            table: "performance_accounts",
-            column: "account_type",
-            value: "solo401k",
-            rows: 1,
-          },
-        ],
-        "import",
-      ),
+      new ClosedSetRefusal([
+        {
+          table: "performance_accounts",
+          column: "account_type",
+          value: "solo401k",
+          rows: 1,
+        },
+      ]),
     );
     const body = new FormData();
     const backup = {
@@ -286,7 +283,7 @@ describe("/api/versions/import: a backup refused over its closed-set values", ()
     expect(res.status).toBe(400);
     const json = (await res.json()) as { error: string };
     expect(json.error).toContain(
-      'performance_accounts.account_type = "solo401k" (1 row)',
+      'Performance accounts: account type "solo401k" (1 row)',
     );
   });
 });
@@ -311,34 +308,6 @@ describe("/api/versions/export: who exports", () => {
     const { res, exportBackup } = await exportAs("admin");
     expect(res.status).toBe(200);
     expect(exportBackup).toHaveBeenCalledOnce();
-  });
-});
-
-describe("/api/versions/import: a household-only export", () => {
-  it("keeps its householdOnly mark through validation", async () => {
-    process.env.ALLOW_DEV_MODE = "true";
-    vi.stubEnv("NODE_ENV", "development");
-    const { POST } = await import("@/app/api/versions/import/route");
-    const { importBackup } = await import("@/lib/db/backup/version-logic");
-    vi.mocked(importBackup).mockClear();
-    const body = new FormData();
-    const backup = {
-      schemaVersion: "0001",
-      exportedAt: "2026-01-01T00:00:00.000Z",
-      tables: {},
-      householdOnly: true,
-    };
-    body.append("file", new File([JSON.stringify(backup)], "backup.json"));
-    const res = await POST(
-      new Request("http://localhost/api/versions/import", {
-        method: "POST",
-        body,
-      }),
-    );
-    expect(res.status).toBe(200);
-    expect(vi.mocked(importBackup).mock.calls[0]![1]).toMatchObject({
-      householdOnly: true,
-    });
   });
 });
 

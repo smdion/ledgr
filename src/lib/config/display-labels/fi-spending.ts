@@ -1,9 +1,7 @@
 // "FI target spending" labels: the choice on Profiles → Retirement, and what Net Worth's FI
 // card says of the spending its target covers.
 import type { FiSpendingMode } from "@/lib/config/fi-spending";
-import { RETIREMENT_PROFILE_PLACE } from "@/lib/config/profile-tabs";
 import { remedyText, type Remedy } from "./remedy";
-import type { RetirementBudgetIssue } from "./retirement-projection";
 
 export const FI_SPENDING_LABELS: Record<FiSpendingMode, string> = {
   todays_budget: "Today's Budget",
@@ -45,42 +43,3 @@ const SET_UP_PROJECTION: Remedy = {
 /** The FI card's note when the Retirement budget is chosen but no projection runs. */
 export const fiSpendingNoProjectionNote = (canTake: boolean) =>
   `FI target spending is the Retirement budget, but no projection can run yet, so this target covers Today's Budget. ${remedyText(SET_UP_PROJECTION, canTake)}`;
-
-/** Each Retirement budget issue on the FI card: what the target reads, and the step that mends
- *  it on the Retirement Profile (admin only), as an instruction and as its name. */
-const FI_SPENDING_ISSUES: Record<
-  RetirementBudgetIssue,
-  { reads: string; how: string; what: string }
-> = {
-  profile_gone: {
-    reads:
-      "The Budget Profile picked for the Retirement budget no longer exists, so this target reads today's Budget for it.",
-    how: "Pick one",
-    what: "pick one",
-  },
-  column_unreadable: {
-    reads:
-      "The Retirement budget's saved column can't be read, so this target reads the active column.",
-    how: "Set it again",
-    what: "set it again",
-  },
-  amount_unreadable: {
-    reads:
-      "The Retirement budget's saved amount can't be read, so this target reads the budget's lines.",
-    how: "Set it again",
-    what: "set it again",
-  },
-};
-
-/** The FI card's note for a Retirement budget issue. */
-export const fiSpendingIssueNote = (
-  issue: RetirementBudgetIssue,
-  canTake: boolean,
-) => {
-  const { reads, how, what } = FI_SPENDING_ISSUES[issue];
-  const remedy: Remedy = {
-    how: `${how} on ${RETIREMENT_PROFILE_PLACE}.`,
-    what: `${what} on ${RETIREMENT_PROFILE_PLACE}`,
-  };
-  return `${reads} ${remedyText(remedy, canTake)}`;
-};

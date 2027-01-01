@@ -2,8 +2,10 @@ import type { z } from "zod/v4";
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import type { ProfileSelection } from "@/lib/pure/household/profile-selection.schema";
-import type { decumulationOverrideArraySchema } from "@/lib/pure/engine/types";
-import type { accumulationOverrideArraySchema } from "@/server/services/projection/projection-run";
+import type {
+  accumulationOverrideArraySchema,
+  decumulationOverrideArraySchema,
+} from "@/lib/pure/engine/types";
 import { planWithdrawalsStartAge as withdrawalsStartAgeOf } from "@/lib/pure/household/household-timeline";
 import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/config/simulation-bar";
 import { TRPCError } from "@trpc/server";

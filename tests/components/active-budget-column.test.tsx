@@ -93,7 +93,7 @@ describe("picking a budget column", () => {
     expect(mutationCalls(SAVE)).toEqual([{ column: 1 }]);
     expect(mutationCalls("settings.appSettings.upsert")).toEqual([]);
   };
-  const refreshes = () => utilsCalls("projection.invalidate").length;
+  const refreshes = () => utilsCalls("invalidate").length;
 
   it("refreshes every read of the column once it is saved, not before", async () => {
     await pick();
@@ -101,16 +101,7 @@ describe("picking a budget column", () => {
     await act(async () => {
       settleMutation(SAVE);
     });
-    expect(
-      [
-        "projection.invalidate",
-        "netWorth.invalidate",
-        "retirement.invalidate",
-        "savings.invalidate",
-        "budget.computeActiveSummary.invalidate",
-        "settings.appSettings.list.invalidate",
-      ].map((path) => utilsCalls(path).length),
-    ).toEqual([1, 1, 1, 1, 1, 1]);
+    expect(refreshes()).toBe(1);
   });
 
   it("is offered only while viewing the active profile", async () => {

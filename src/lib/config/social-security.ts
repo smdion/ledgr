@@ -1,8 +1,7 @@
 // Social Security's law on a PIA (the benefit at full retirement age, FRA): FRA by birth year,
 // and the share of it paid for claiming early or late, a worker's and a spouse's (SSA
 // Publication 05-10147). Fixed by law, not yearly data, so static constants rather than a
-// versioned table. The upgrade's converter divides by the same shares the engine multiplies by
-// (`v0122-one-social-security-amount.ts`), so this file imports no engine.
+// versioned table.
 import { calendarYear } from "../utils/date";
 
 /** Full Retirement Age, in whole years + months, by birth year. */

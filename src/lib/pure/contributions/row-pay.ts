@@ -1,5 +1,4 @@
-/** The pay a contribution row runs on: its per-check schedule, and the household's joint rows.
- *  Imports by path: the migrator bundles this file (v0128-held-values.ts). */
+/** The pay a contribution row runs on: its per-check schedule, and the household's joint rows. */
 import type {
   AccountOwnership,
   ContributionMethod,
@@ -122,7 +121,7 @@ export function payrollElection(row: {
 }
 
 /** A household joint row set to Payroll Deduction: it has no paycheck to take the money from, so a
- *  save refuses one, and a stored one reads as outside payroll, with a note. */
+ *  save refuses one. */
 export function isJointPayrollRow(
   row: Parameters<typeof payrollElection>[0] &
     Parameters<typeof isHouseholdJointRow>[0],

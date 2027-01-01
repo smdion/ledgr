@@ -9,10 +9,7 @@ import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
 import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import type { Db } from "@/lib/db";
 import { toNumber } from "@/lib/utils/numbers";
-import {
-  pastTypedBudgetNote,
-  retirementBudgetIssueNote,
-} from "@/lib/config/display-labels/retirement-projection";
+import { pastTypedBudgetNote } from "@/lib/config/display-labels/retirement-projection";
 import { resolveRetirementBudget } from "@/lib/pure/budget/retirement-budget";
 import { withExpenseDelta } from "@/lib/pure/retirement/what-if";
 import type { RetirementData } from "./load";
@@ -83,8 +80,7 @@ export async function resolvePhaseExpenses(
   const accItems = accProfile
     ? allBudgetItems.filter((i) => i.profileId === accProfile.id)
     : [];
-  // Decumulation phase: the Retirement budget's profile + column. A pick naming a deleted
-  // Budget Profile (a database without foreign-key checks) reads as today's Budget, with a note.
+  // Decumulation phase: the Retirement budget's profile + column.
   const retirementBudget = resolveRetirementBudget(
     retirementProfile,
     allBudgetProfiles,
@@ -154,13 +150,7 @@ export async function resolvePhaseExpenses(
     /** Nobody has said what retirement costs: no amount typed, and the budget's lines add up
      *  to $0. The saved budget's answer, before any what-if. */
     noRetirementBudget: !decumulationTyped && retirementSpending === 0,
-    /** The Retirement budget's source, as resolveRetirementBudget picked it,
-     *  with its issues and their notes. */
-    retirementBudget: {
-      ...retirementBudget,
-      notes: retirementBudget.issues.map((issue) =>
-        retirementBudgetIssueNote(issue, retirementProfile?.name),
-      ),
-    },
+    /** The Retirement budget's source, as resolveRetirementBudget picked it. */
+    retirementBudget,
   };
 }

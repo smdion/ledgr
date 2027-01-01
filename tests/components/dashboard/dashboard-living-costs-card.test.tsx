@@ -164,7 +164,39 @@ describe("LivingCostsCard load", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(queryRefetch("budget.computeActiveSummary")).toHaveBeenCalled();
-    expect(screen.queryByText(/activate a budget profile/)).toBeNull();
+    expect(screen.queryByText(/Add a budget profile/)).toBeNull();
+  });
+});
+
+describe("LivingCostsCard with no pay", () => {
+  const noPay = {
+    ...paycheckQuery.data,
+    householdIncome: null,
+  } as MockOutput<"paycheck.computeSummary">;
+
+  it("with no job, sends people to Historical, where jobs are added", () => {
+    setQuery("paycheck.computeSummary", noPay);
+    render(<LivingCostsCard />);
+    expect(
+      screen.getByText(
+        "Add a job on the Historical page to calculate living cost ratios.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/historical");
+  });
+
+  it("with no Salary Profile active, sends people to make one active", () => {
+    setQuery("paycheck.computeSummary", { ...noPay, lacksSalaryProfile: true });
+    render(<LivingCostsCard />);
+    expect(
+      screen.getByText(
+        "Make a Salary Profile active on Profiles → Salary to calculate living cost ratios.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole("link")).toHaveAttribute(
+      "href",
+      "/profiles?tab=salary",
+    );
   });
 });
 

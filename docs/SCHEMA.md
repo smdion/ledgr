@@ -6,44 +6,12 @@
 
 ## Schema version
 
-**Schema version: `0033_v0128_bridge`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0001_v013_drop_account_label`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
-| Tag  | Name                              | PostgreSQL | SQLite |
-| ---- | --------------------------------- | ---------- | ------ |
-| 0000 | v0114_initial_schema              | yes        | yes    |
-| 0001 | v0114_drop_is_immutable           | yes        | yes    |
-| 0002 | v0114_drop_retirement_scenarios   | yes        | yes    |
-| 0003 | v0114_drop_default_trials         | yes        | yes    |
-| 0004 | v0114_drop_withdrawal_rate        | yes        | yes    |
-| 0005 | v0114_unknown_gross_income        | yes        | yes    |
-| 0006 | v0114_property_tax_years          | yes        | yes    |
-| 0007 | v0114_correlation_source          | yes        | yes    |
-| 0008 | v0114_return_source               | yes        | yes    |
-| 0009 | v012_intl_history                 | yes        | yes    |
-| 0010 | v012_year_close_records           | yes        | yes    |
-| 0011 | v0121_after_tax_contribution      | yes        | yes    |
-| 0012 | v0122_one_social_security_amount  | yes        | yes    |
-| 0013 | v0123_social_security_not_entered | yes        | yes    |
-| 0014 | v0124_figures_through             | yes        | yes    |
-| 0015 | v0124_medicare_start              | yes        | yes    |
-| 0016 | v0124_limited_account_scaling     | yes        | yes    |
-| 0017 | v0124_first_check_early           | yes        | yes    |
-| 0018 | v0125_growth_choice               | yes        | yes    |
-| 0019 | v0125_budget_line_counts_as       | yes        | yes    |
-| 0020 | v0126_portfolio_brokerage_only    | yes        | yes    |
-| 0021 | v0128_performance_history         | yes        | yes    |
-| 0022 | v0128_drop_stored_totals          | yes        | yes    |
-| 0023 | v0128_drop_unread                 | yes        | yes    |
-| 0024 | v0128_one_value                   | yes        | yes    |
-| 0025 | v0128_changes_by_profile          | yes        | yes    |
-| 0026 | v0128_home                        | yes        | yes    |
-| 0027 | v0128_drop_loan_home_values       | yes        | yes    |
-| 0028 | v0128_old_shapes                  | yes        | yes    |
-| 0029 | v0128_held_values                 | yes        | yes    |
-| 0030 | v0128_one_settings_row            | yes        | yes    |
-| 0031 | v0128_active_profiles             | yes        | yes    |
-| 0032 | v0128_first_check_on_time         | yes        | yes    |
-| 0033 | v0128_bridge                      | yes        | yes    |
+| Tag  | Name                    | PostgreSQL | SQLite |
+| ---- | ----------------------- | ---------- | ------ |
+| 0000 | v013_initial_schema     | yes        | yes    |
+| 0001 | v013_drop_account_label | yes        | yes    |
 
 ## Relations
 
@@ -497,7 +465,6 @@ erDiagram
     text account_type
     text sub_type
     text label
-    text account_label
     text display_name
     integer owner_person_id FK
     text ownership_type
@@ -1647,7 +1614,6 @@ erDiagram
 | account_type         | text                     | yes      |                               |                                     |
 | sub_type             | text                     |          |                               |                                     |
 | label                | text                     |          |                               |                                     |
-| account_label        | text                     | yes      |                               |                                     |
 | display_name         | text                     |          |                               |                                     |
 | owner_person_id      | integer                  |          |                               | FK → people.id (on delete restrict) |
 | ownership_type       | text                     | yes      |                               |                                     |

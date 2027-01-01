@@ -1,5 +1,5 @@
 /** Tax Buckets and an account whose owner isn't among the household's
- *  people: a read judges no age for it and names it; a basis save refuses.
+ *  people: a read judges no age for it; a basis save refuses.
  *  Foreign keys are switched off the SQLite way, so those cases run on SQLite. */
 import "./setup-mocks";
 import { describe, expect, it } from "vitest";
@@ -21,7 +21,7 @@ const createTestCaller = createTestCallerFor({
 
 describe("the Tax Buckets reading with an owner not among the people", () => {
   it.skipIf(ROUTERS_ON_POSTGRES)(
-    "gives the account no access slices and names it",
+    "gives the account no access slices",
     async () => {
       const { caller, db, sqlite, cleanup } =
         await createTestCaller(adminSession);
@@ -42,9 +42,6 @@ describe("the Tax Buckets reading with an owner not among the people", () => {
             ruleOf55: null,
             ageThresholdStatus: null,
           },
-        ]);
-        expect(breakdown.notes.owner).toEqual([
-          `Account "Old 401k" names an owner who isn't among the household's people, so no person's figures count it. Set its owner.`,
         ]);
       } finally {
         cleanup();

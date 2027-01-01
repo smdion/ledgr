@@ -1,6 +1,6 @@
 /** The Withdrawal Routing select's options; a saved mode this version doesn't
  *  know is shown as itself ("Unknown (…)"), so the select never shows another
- *  mode as saved. The projection runs it as the default and notes it. */
+ *  mode as saved. The plan waits until one is picked. */
 import {
   DEFAULT_WITHDRAWAL_ROUTING_MODE,
   WITHDRAWAL_ROUTING_MODES,

@@ -7,9 +7,7 @@
 # SQLite: VACUUM INTO a temporary file), runs the migrator as the image does
 # (the esbuild bundle: `pnpm build:migrator`, then `node db-migrate.js`)
 # against the copy, and verifies:
-#   - the migrator exited 0 and logged no squash_upgrade_failed (and, when
-#     the source had more journal rows than the journal has entries, that
-#     the squash completed);
+#   - the migrator exited 0 and logged no upgrade_failed;
 #   - __drizzle_migrations holds exactly the journal's file hashes;
 #   - every table and column of the latest drizzle snapshot exists;
 #   - something was pending (else it tests nothing; --allow-nothing-pending
@@ -22,7 +20,7 @@
 #     SQL_TAG_ROW_COUNTS, read by scripts/migration-row-counts.ts), each
 #     printed before → after.
 #
-# The source must be v0.11.3 or later (v0.11.4 refuses older databases).
+# The source must be v0.12.8 or later (the migrator refuses older databases).
 #
 # Usage:
 #   ENCRYPTION_KEY=... ./scripts/test-migration.sh [--allow-nothing-pending] <source> [target-database-url]
@@ -256,7 +254,6 @@ row_counts() {
 }
 COUNTS_BEFORE="$(row_counts)"
 RECORDED_BEFORE="$(query "SELECT hash FROM $MIGRATIONS_TABLE" 2>/dev/null || true)"
-ROWS_BEFORE=$(echo -n "$RECORDED_BEFORE" | grep -c . || true)
 expected() {
   (cd "$REPO" && echo "$RECORDED_BEFORE" | node_modules/.bin/tsx scripts/migration-row-counts.ts "$FOLDER" "$@")
 }
@@ -297,15 +294,11 @@ if ! grep -q '"migrations_applied"' "$MIGRATE_LOG"; then
   err "The migrator didn't report finishing (its output is above)"
   exit 1
 fi
-if grep -q '"squash_upgrade_failed"\|"migration_failed"' "$MIGRATE_LOG"; then
+if grep -q '"upgrade_failed"\|"migration_failed"' "$MIGRATE_LOG"; then
   err "The migrator logged a failure (its output is above)"
   exit 1
 fi
 JOURNAL_ENTRIES=$(node -e 'console.log(require(`./${process.argv[1]}/meta/_journal.json`).entries.length)' "$FOLDER")
-if (( ROWS_BEFORE > JOURNAL_ENTRIES )) && ! grep -q '"squash_upgrade_complete"\|"sqlite_squash_upgrade_complete"' "$MIGRATE_LOG"; then
-  err "Source had $ROWS_BEFORE journal rows (> $JOURNAL_ENTRIES entries) but no squash completed"
-  exit 1
-fi
 while IFS='|' read -r tag lines; do
   [[ -z "$tag" ]] && continue
   logged=$(grep -c "\"event\":\"migration_conversion\",\"tag\":\"$tag\"" "$MIGRATE_LOG" || true)

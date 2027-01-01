@@ -6,6 +6,101 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ---
 
+# v0.13
+
+## [0.13.0] - 2026-12-31
+
+> Rollup of everything since v0.12.0. For patch-level detail, see the v0.12.x entries below.
+
+**Start v0.12.8 once before you install this version.** v0.13.0 opens only databases and backups that v0.12.8 or a later v0.12 has converted. If yours hasn't been, it stops and changes nothing.
+
+With the old data converted, the code that read it is gone. When Ledgr can't use a saved setting, it now says which one, instead of guessing. The wide tables work on a phone, and every page follows an edit at once. **For most people no figure moves.** The exceptions are under "Changed figures".
+
+### Upgrading
+
+**Before you upgrade:**
+
+1. **Start v0.12.8 once, and wait until a page opens.** It converts your database and the versions saved on the Versions page. If you already run v0.12.8, this is done. If you run something older than v0.11.3, start v0.11.3 first.
+2. **Look in v0.12.8's log for `saved_version_not_converted`.** Most people have none. v0.13.0 refuses each saved version it names. The original is in the backup folder, in a file whose name begins with `saved-version-`.
+3. **Back up the database itself.** On PostgreSQL, make a `pg_dump -Fc` dump. On SQLite, stop Ledgr and copy the database file, with any `-wal` or `-shm` file beside it. Do this after v0.12.8 has run, so v0.12.8 can open it.
+
+**After you upgrade:**
+
+1. **Reload every open Ledgr tab.** A page left open from before can show errors until you do.
+2. **If a page says "This page can't be worked out yet", follow the link it gives.** It names a saved setting Ledgr can't use. Most people never see it. Your other pages still work, and nothing was changed.
+
+**If you skipped v0.12.8,** Ledgr doesn't start, and your data stays as it was. The log says "This database hasn't been through Ledgr v0.12.8." Start v0.12.8 on that database, wait until a page opens, then upgrade again.
+
+**A backup made before v0.12.8 can't be imported directly.** Start v0.12.8 on an empty database and import the backup there. Then upgrade that database to v0.13.0. Keep a copy of v0.12.8 if you hold older backups. Backups and saved versions made by v0.12.8 open as before.
+
+**What the database step does.** On start, Ledgr moves its record of past upgrades onto a new, shorter list. It then removes the stored copy of each account's name, and builds the name when it shows it. No amount changes. If a step fails, nothing is changed and Ledgr doesn't start.
+
+**To go back, you need the backup from before the upgrade.** v0.12.8 can't open a database that v0.13.0 has opened. Stop Ledgr, restore the dump into an empty database, then start v0.12.8. On SQLite, put your copy back in place, and first remove any `-wal` or `-shm` file the newer version left. What you entered after the upgrade isn't in that backup.
+
+### Changed figures
+
+All the households are made up.
+
+- **An account's name can change once.** This is a name, not an amount. It applies to an account you never gave a name of your own. Say you added Alex's 401(k), and later renamed Alex to Alexander. Some lists still said "Alex 401k (Fidelity)". They now say "Alexander 401k (Fidelity)", as the rest of Ledgr did. Performance keeps the old name for earlier years.
+- **On Savings, a hidden fund with no record for a past month is no longer counted as $0.** The hidden total shows a dash when no hidden fund has a balance for that month. Take a couple who hide a fund first recorded in March 2026. Its earlier months read $0.00, and now show "—". If only some hidden funds have a balance, the total stays and says so: "$7,730.00 part not recorded".
+
+### Added
+
+- **A page tells you which saved setting Ledgr can't use,** and links to where you fix it. Before, Ledgr used a default or the nearest limit, with a note. Only the pages that need the setting wait.
+- **Tips open on a tap** on a phone or tablet. Tap anywhere else to close one.
+
+### Changed
+
+- **Ledgr stops if a newer Ledgr has used the database.** The log tells you to start the newer version again, or to restore the backup made before the upgrade.
+- **A backup must come from v0.12.8 or later,** and from a version no newer than yours. Ledgr refuses any other before it changes anything.
+- **A restore keeps a setting you can fix, and tells you to set it again.** It refuses a backup with a value no page can fix, and names the value. Before, it set some of them to a default.
+- **"Activate" is now "Make active"** on every profile, as the notes already said.
+- **With no Salary Profile active, each page says so and tells you to make one active.** They told you to add a salary or a job you already had.
+- **The Projection has fewer notes.** Three about withdrawal splits are now one. The note that you save nothing shows only while someone still works, and the Social Security note shows once.
+
+### Improved
+
+- **Four wide tables are easier to read on a phone:** Performance, Historical, the Retirement table and the Savings projection. The first column stays in place as you swipe, and the edge fades where there is more.
+- **On Profiles → Contributions, a phone shows each account's marks** under its name.
+- **On a tablet, Savings' buttons wrap** and its monthly balances no longer run together.
+
+### Removed
+
+- **The code that opened data from before v0.12.8.** v0.12.8 is the way in for older databases and backups.
+- **Notes about data v0.12.8 has converted,** such as a Roth basis below zero or a row whose account is gone.
+
+### Fixed
+
+- **Every page follows an edit at once.** Some kept the old figure for up to five minutes, or until you reloaded. Take someone who lowered a 401(k) from 12% to 10%. "Saved so far this year" stayed at $16,500, and the right figure was $14,300.
+- **The Living Costs card sends someone with no job to Historical,** where jobs are added. It sent them to Paycheck.
+- **On Savings, the "Projected" line reaches across the hidden funds' column.**
+
+### If you run your own scripts
+
+- **Any answer that needs the plan, pay, budget or contributions can now fail** with `PRECONDITION_FAILED`, and so can `performance.finalizeYear`. The saved settings to fix are in `data.storedProblems`.
+- **New:** `version.listStoredProblems` (admin), `retirement.projectionOverrides.listUnreadableYears` and `retirement.projectionOverrides.deleteUnreadable`. **Removed:** `retirement.projectionOverrides.listUnknownTypeNotes`.
+- **`paycheck.computeSummary`** has a new field, `lacksSalaryProfile`.
+- **`projection.getProjectionMetadata`:** `settings.savedRouting` is new, and `inflationHeld` is gone.
+- **`version.restore` and the import route** no longer return `valueNotes`.
+- **`performance.computeSummary`, `netWorth.portfolioSnapshots` and `projection.readings.getTaxBuckets`** lose their notes about a basis below zero or a row that is gone.
+- **`netWorth.computeSummary`** no longer returns `fiSpending.budgetIssues`.
+- **`pnpm backup:import`** refuses a backup from before v0.12.8.
+- **The `performance_accounts` table** no longer has the column `account_label`.
+
+### Since v0.12.0
+
+If you already run v0.12.8, you have all of this. The entries below have the examples and the amounts.
+
+- **The retirement plan:** each Retirement Profile has one growth choice, which the plan and the Simulation both follow. Pay keeps up with inflation, and Social Security follows the age you start. The plan pays its own tax. It asks when something is missing, instead of guessing.
+- **Pay and contributions:** Projected, Year-end and YTD mean the same thing on every page. Money in so far is one figure everywhere, and it says when part is estimated or missing. Goals are judged on a full year's pay.
+- **Taxes:** the child tax credit, the Traditional IRA deduction and your W-4's Step 3 now count.
+- **Home and net worth:** a home counts with or without a mortgage, and a new mortgage counts before its first payment. Net Worth Location takes off what you owe. The Wealth Score is Money Guy's.
+- **Pages:** the Retirement page starts with the answer and the chart. Relocation shows what a move does to your FI target, your FI year and whether your money lasts. A new chat replaces the old one.
+- **Setup and access:** first-time setup is new, and a new install asks for a one-time code from the server's log. An admin edits and a viewer looks.
+- **Removed:** Gross-Up, Roth Bracket Overlay, Required Withdrawal Smoothing, Discretionary Withdrawal Order, "Maximize QCD", the ACA cliff warning, Living Costs Mapping and Overflow Priority.
+
+---
+
 # v0.12
 
 ## [0.12.8] - 2026-12-31

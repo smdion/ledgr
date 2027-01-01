@@ -18,6 +18,7 @@ import type {
   AccountRow,
   MasterAccount,
 } from "@/components/performance/types";
+import { press } from "./pointer";
 
 // HelpTip renders a Radix Tooltip, which requires a TooltipProvider ancestor
 // that PerformanceTable does not supply on its own (it's normally mounted
@@ -271,11 +272,14 @@ describe("PerformanceTable", () => {
       lifetimeMatch: 0,
       uncountedByAccounts: true,
     };
-    renderTable({ filtered: [hsa], activeCategory: PERF_CATEGORY_HSA });
-    expect(screen.getByText(UNCOUNTED_ROW_LABEL)).toHaveAttribute(
-      "title",
-      UNCOUNTED_ROW_HELP,
-    );
+    const { onToggleYear } = renderTable({
+      filtered: [hsa],
+      activeCategory: PERF_CATEGORY_HSA,
+    });
+    press(screen.getByText(UNCOUNTED_ROW_LABEL), "touch");
+    expect(screen.getByRole("tooltip")).toHaveTextContent(UNCOUNTED_ROW_HELP);
+    // The tap reads the badge; it doesn't open the year.
+    expect(onToggleYear).not.toHaveBeenCalled();
   });
 
   it("names no row whose money its accounts count", () => {

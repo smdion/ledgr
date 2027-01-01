@@ -5,26 +5,12 @@ import type { AccountCategory } from "@/lib/config/account-types";
 export type ProjectionReason =
   /** Money below $0 that the account's own kind couldn't cover: it counts as $0. */
   | { kind: "part-below-zero"; name: string; amount: number }
-  /** An account whose stored owner isn't among the household's people. */
-  | { kind: "owner-unknown"; account: string }
-  /** Percentage withdrawals chosen with no splits saved. */
-  | { kind: "withdrawal-splits-missing" }
   | { kind: "retired-from-the-start"; retirementYear: number }
   | {
       kind: "retirement-past-the-end";
       retirementYear: number;
       projectionEndYear: number;
     }
-  /** A pay raise below -100%, read as -100%. */
-  | {
-      kind: "salary-growth-clamped";
-      whose: "household" | "person";
-      rate: number;
-    }
-  | { kind: "inflation-clamped"; rate: number; read: number }
-  | { kind: "spending-raise-clamped"; read: number }
-  | { kind: "return-rates-missing" }
-  | { kind: "contributions-all-zero" }
   /** Contributions `over` an IRS limit, by owner (null: a joint one): not saved. */
   | {
       kind: "contributions-over-irs-limit";
@@ -48,33 +34,19 @@ export type ProjectionReason =
     }
   /** Drawn past the bracket target, because the other accounts couldn't cover the year. */
   | { kind: "past-bracket-target"; amount: number }
-  /** Percentage splits a year can't read as they stand: below 0%, all 0%, or off 100%. */
-  | { kind: "withdrawal-splits-below-zero"; of: AccountCategory[] }
-  | { kind: "withdrawal-splits-all-zero" }
-  | { kind: "withdrawal-splits-off-100"; sum: number }
+  /** Percentage splits a year can't read as they stand: off 100% (`sum`, 1 only when some are
+   *  below 0%), with those `belowZero` counted as 0%. */
+  | {
+      kind: "withdrawal-splits-off";
+      sum: number;
+      belowZero: AccountCategory[];
+    }
   /** A draw no account could give (no side: the account type has one). */
   | {
       kind: "draw-unallocated";
       amount: number;
       category: AccountCategory;
       side: "traditional" | "roth" | undefined;
-    }
-  /** An RMD the household's Retirement accounts can't pay, with its excise tax estimate. */
-  | {
-      kind: "rmd-short";
-      required: number;
-      met: number;
-      shortfall: number;
-      penalty: number;
-    }
-  /** The same for one person's own RMD. */
-  | {
-      kind: "person-rmd-short";
-      person: string;
-      required: number;
-      met: number;
-      shortfall: number;
-      penalty: number;
     }
   | { kind: "rmd-owner-missing" }
   /** A Roth conversion below what `fits` the year: Retirement brokerage couldn't pay its tax. */

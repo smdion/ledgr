@@ -47,12 +47,11 @@ export function TaxBracketsSettings({ year }: { year: number }) {
   const admin = isAdmin(user);
   const utils = trpc.useUtils();
   const query = trpc.settings.taxBrackets.list.useQuery();
-  const updateMutation = trpc.settings.taxBrackets.update.useMutation({
-    onSuccess: () => utils.settings.taxBrackets.invalidate(),
-  });
-  const resetMutation = trpc.settings.taxBrackets.resetToShipped.useMutation({
-    onSuccess: () => utils.settings.taxBrackets.invalidate(),
-  });
+  // Pay reads this table.
+  const refresh = { onSuccess: () => utils.invalidate() };
+  const updateMutation = trpc.settings.taxBrackets.update.useMutation(refresh);
+  const resetMutation =
+    trpc.settings.taxBrackets.resetToShipped.useMutation(refresh);
 
   if (queryPending(query)) return <SettingsQueryBoundary query={query} />;
 

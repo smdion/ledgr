@@ -20,9 +20,10 @@ import {
   type StrategyParamColumn,
 } from "@/lib/config/withdrawal-strategies";
 import {
-  knownSavedRouting,
-  type prepareProjectionRun,
-} from "@/server/services/projection/projection-run";
+  storedWithdrawalOrderSchema,
+  storedWithdrawalSplitsSchema,
+} from "@/lib/pure/engine/types";
+import type { prepareProjectionRun } from "@/server/services/projection/projection-run";
 import { projectionContributions } from "@/server/services/projection/projection-contributions";
 import { planHealthOf } from "@/server/services/projection/plan-health";
 
@@ -48,7 +49,6 @@ export function projectionSettings({
 }: Payload) {
   const { planWithdrawalsStartAge, planEndAge, householdPerson } = household;
   const { settings, filingStatus, distributionTaxRates } = plan;
-  const savedRouting = knownSavedRouting(settings);
   return {
     // The plan's ages, on the same scale as each row's age. Not anyone's
     // setting: the household person's are ownRetirementAge / ownEndAge.
@@ -60,7 +60,6 @@ export function projectionSettings({
     annualInflation: settings.annualInflation,
     // With the rate, all a view's Today's $ needs (`runDeflator`).
     planStart: planStartOf(baseEngineInput.asOfDate),
-    inflationHeld: settings.inflationHeld,
     spendingRaise: settings.spendingRaise,
     // The household person's raise rate, as typed: null follows inflation.
     salaryAnnualIncrease:
@@ -84,10 +83,17 @@ export function projectionSettings({
     rothConversionTarget: settings.rothConversionTarget,
     withdrawalStrategy: settings.withdrawalStrategy,
     withdrawalRoutingMode: settings.withdrawalRoutingMode,
-    // As the projection reads them: an account type this version doesn't
-    // know left out (the page labels each category it shows).
-    withdrawalOrder: savedRouting.withdrawalOrder,
-    withdrawalSplits: savedRouting.withdrawalSplits,
+    /** Whether each is saved: null below with one saved is one that can't be read. */
+    savedRouting: {
+      order: settings.withdrawalOrder !== null,
+      splits: settings.withdrawalSplits !== null,
+    },
+    withdrawalOrder:
+      storedWithdrawalOrderSchema.safeParse(settings.withdrawalOrder).data ??
+      null,
+    withdrawalSplits:
+      storedWithdrawalSplitsSchema.safeParse(settings.withdrawalSplits).data ??
+      null,
     ...pickStrategyParamColumns(settings),
     rmdExcessHandling: settings.rmdExcessHandling,
     rmdExcessTargetPerformanceAccountId:

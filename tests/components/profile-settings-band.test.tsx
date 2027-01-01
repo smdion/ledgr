@@ -2,7 +2,7 @@
  *  each edit saves through the same mutation as before. Invented data only. */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { mutationCalls, resetTrpcMock } from "./trpc-mock";
+import { mutationCalls, resetTrpcMock, utilsCalledPaths } from "./trpc-mock";
 import { makeSettings } from "./fixtures/retirement-settings";
 import { ProfileSettingsBand } from "@/components/retirement/profile-settings-band";
 import type { PerPersonSettings } from "@/components/retirement/sections/types";
@@ -156,6 +156,7 @@ describe("ProfileSettingsBand", () => {
       { profileId: 1, personId: 1, socialSecurityPia: null },
       { profileId: 1, personId: 2, ssStartAge: 68 },
     ]);
+    expect(utilsCalledPaths()).toEqual(["invalidate"]);
   });
 
   it.each([

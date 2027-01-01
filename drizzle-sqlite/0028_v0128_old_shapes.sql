@@ -1,3 +1,0 @@
--- v0.12.8: stored shapes older versions saved become today's. No schema change: the entry keeps both
--- journals in step. The converters in src/lib/db/migrate/v0128-old-shapes.ts run after this SQL and on
--- every restore. No figure moves: each one writes what the app already reads the old shape as.

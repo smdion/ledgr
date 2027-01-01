@@ -11,17 +11,17 @@ import { BudgetApiError, userMessageFor } from "@/lib/budget-api/errors";
 import type { Db } from "@/lib/db";
 
 /** Fake db for the reads a push makes: a snapshot's rows (`where`), then no
- *  people (`orderBy`) and no performance accounts (awaited as it is). */
+ *  people (`orderBy`) and no performance accounts (`leftJoin`). */
 function makeFakeDb(
   accounts: { performanceAccountId: number | null; amount: string }[],
 ): Db {
   return {
     select: () => ({
-      from: () =>
-        Object.assign(Promise.resolve([]), {
-          where: () => ({ orderBy: () => Promise.resolve(accounts) }),
-          orderBy: () => Promise.resolve([]),
-        }),
+      from: () => ({
+        where: () => ({ orderBy: () => Promise.resolve(accounts) }),
+        orderBy: () => Promise.resolve([]),
+        leftJoin: () => ({ orderBy: () => Promise.resolve([]) }),
+      }),
     }),
     // Db is a full Drizzle instance; this test only exercises the select
     // chains used by pushSnapshotToBudgetApi, so a minimal stub cast is

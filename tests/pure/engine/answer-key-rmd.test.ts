@@ -80,7 +80,7 @@ import type {
 } from "@/lib/pure/engine/types";
 import { acct, household } from "../fixtures/two-person-household";
 import { noPortfolioMoney } from "../fixtures/no-held-ledger";
-import { noteTexts } from "../../helpers/note-texts";
+import { RMD_EXCISE_TAX_RATE } from "@/lib/constants";
 
 // ---------------------------------------------------------------------------
 // Inputs: invented owners
@@ -169,7 +169,7 @@ function ownerRmds(
       ]
     : [];
   return enforceOwnerRmds({
-    owners: owners.map((o) => ({ ...o, personName: `P${o.personId}` })),
+    owners,
     primaryPersonId: 1,
     slots,
     totalTraditionalWithdrawal: routedFromIra,
@@ -448,22 +448,20 @@ describe("answer key: the RMD amount", () => {
 
   it("ret/R28 [RET-07] shortfall 10,000: excise 2,500", () => {
     // 25% of the shortfall (IRC 4974(a)): 2,500. An owner due 10,000 with
-    // no account to pay it from is short 10,000, priced in the warning.
+    // no account to pay it from is short 10,000.
     const r = ownerRmds([{ personId: 1, required: 10_000 }], [], 0);
     cents(r.rmdShortfallAmount, 10_000);
-    expect(r.warnings).toHaveLength(1);
-    expect(noteTexts(r.warnings)[0]).toContain("~$2500");
+    cents(r.rmdShortfallAmount * RMD_EXCISE_TAX_RATE, 2_500);
   });
 
   it("ret/R31 [RET-07] shortfall 0: excise 0", () => {
-    // The IRA pays the whole 4,065.04: nothing short, no excise warning.
+    // The IRA pays the whole 4,065.04: nothing short, no excise.
     const r = ownerRmds(
       [{ personId: 1, required: 4_065.04 }],
       [acct("IRA", "ira", 100_000, 1)],
       0,
     );
     cents(r.rmdShortfallAmount, 0);
-    expect(r.warnings).toEqual([]);
   });
 });
 

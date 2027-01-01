@@ -78,7 +78,7 @@ function nowParts(r: TaxBucketsReading, f: F): EnvelopeParts {
         ? [snapshotMissing(PORTFOLIO_SENTENCES.noSnapshot)]
         : [],
     // The envelope sends each note as untrusted: a note can quote an account name.
-    notes: [...r.notes.unknownType, ...r.notes.owner, ...r.notes.basis],
+    notes: [...r.notes.unknownType, ...r.notes.basis],
     leavesOut: [
       ledgr(
         "Each account's own balance and Roth basis, and the At Retirement view: only the household's and each bucket's totals are sent.",

@@ -6,7 +6,12 @@ import { renderWithApp } from "../helpers/render-with-app";
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
-import { mutationCalls, resetTrpcMock, setQuery } from "./trpc-mock";
+import {
+  mutationCalls,
+  resetTrpcMock,
+  setQuery,
+  utilsCalledPaths,
+} from "./trpc-mock";
 import { JobsSettings } from "@/components/historical/jobs";
 
 /** Opens the new job form with `people` listed, fills it in and sends it. */
@@ -38,5 +43,10 @@ describe("the new job form's person", () => {
     expect(mutationCalls("jobs.create")).toEqual([
       expect.objectContaining({ personId: 7, employerName: "Acme" }),
     ]);
+  });
+
+  it("refreshes every query: pay, net worth and the plan read the jobs", () => {
+    addJob([{ id: 7, name: "Alex" }]);
+    expect(utilsCalledPaths()).toEqual(["invalidate"]);
   });
 });

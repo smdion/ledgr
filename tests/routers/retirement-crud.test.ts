@@ -213,7 +213,7 @@ describe("retirement.retirementSettings", () => {
     it("takes an active Retirement brokerage and refuses anything else", async () => {
       const brokerage = (parentCategory: string) =>
         seedPerformanceAccount(db, {
-          accountLabel: `${parentCategory} brokerage`,
+          displayName: `${parentCategory} brokerage`,
           accountType: "brokerage",
           parentCategory,
         });
@@ -268,7 +268,7 @@ describe("retirement.retirementSettings", () => {
 
     it("an unrelated edit keeps it; deactivating or moving it to Portfolio clears it", async () => {
       const id = seedPerformanceAccount(db, {
-        accountLabel: "Changing brokerage",
+        displayName: "Changing brokerage",
         accountType: "brokerage",
         parentCategory: "Retirement",
       });
@@ -348,68 +348,16 @@ describe("retirement.retirementSettings", () => {
       expect(saved!.withdrawalOrder).toEqual(["brokerage", "401k"]);
     });
 
-    it("a save keeps the stored order's and splits' entries for types this version doesn't know; a reset drops them", async () => {
-      // A newer Ledgr's type, from a downgrade: the Taxes section reads
-      // and saves the known-only order and splits.
-      db.update(sqliteSchema.retirementSettings)
-        .set({
-          withdrawalOrder: ["solo401k", "401k", "ira", "brokerage", "hsa"],
-          withdrawalSplits: { solo401k: 0.2, "401k": 0.8 },
-        })
-        .run();
+    it("a save that leaves the order out keeps it as stored", async () => {
       const saved = await caller.retirement.retirementSettings.upsert({
         ...baseSettings(),
         withdrawalOrder: ["ira", "401k", "brokerage", "hsa"],
-        withdrawalSplits: { "401k": 0.5, ira: 0.5 },
       });
-      expect(saved!.withdrawalOrder).toEqual([
-        "solo401k",
-        "ira",
-        "401k",
-        "brokerage",
-        "hsa",
-      ]);
-      expect(saved!.withdrawalSplits).toMatchObject({
-        solo401k: 0.2,
-        "401k": 0.5,
-        ira: 0.5,
-      });
-
-      // A save that leaves the order out keeps it as stored.
       const untouched = await caller.retirement.retirementSettings.upsert({
         ...baseSettings(),
         withdrawalSplits: { "401k": 1 },
       });
       expect(untouched!.withdrawalOrder).toEqual(saved!.withdrawalOrder);
-      expect(untouched!.withdrawalSplits).toMatchObject({
-        solo401k: 0.2,
-        "401k": 1,
-      });
-
-      // A known type the save leaves out stays out; only unknown ones return.
-      const narrowed = await caller.retirement.retirementSettings.upsert({
-        ...baseSettings(),
-        withdrawalOrder: ["ira", "brokerage"],
-        withdrawalSplits: { ira: 1 },
-      });
-      expect(narrowed!.withdrawalOrder).toEqual([
-        "solo401k",
-        "ira",
-        "brokerage",
-      ]);
-      expect(narrowed!.withdrawalSplits).toMatchObject({
-        solo401k: 0.2,
-        "401k": 0,
-        ira: 1,
-      });
-
-      const reset = await caller.retirement.retirementSettings.upsert({
-        ...baseSettings(),
-        withdrawalOrder: null,
-        withdrawalSplits: null,
-      });
-      expect(reset!.withdrawalOrder).toBeNull();
-      expect(reset!.withdrawalSplits).toBeNull();
     });
 
     it("a known-only save over a known-only stored row stores exactly what it sends", async () => {
@@ -1123,16 +1071,10 @@ describe("retirement.retirementProfiles", () => {
     await caller.retirement.retirementProfiles.delete({ id: recreated!.id });
   });
 
-  it("setActive refuses a profile that is gone, and the setting that named the active one can't be written", async () => {
+  it("setActive refuses a profile that is gone", async () => {
     await expect(
       caller.retirement.retirementProfiles.setActive({ id: 999999 }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
-    await expect(
-      caller.settings.appSettings.upsert({
-        key: "active_retirement_profile_id",
-        value: firstProfileId,
-      }),
-    ).rejects.toThrow();
     expect(activeProfileIdOf(db, "retirement")).toBe(firstProfileId);
   });
 

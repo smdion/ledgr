@@ -16,7 +16,7 @@ import {
 import { useId } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { MAX_TAX_MULTIPLIER } from "@/lib/constants";
-import { readTaxMultiplier } from "@/lib/pure/tax/tax-multiplier";
+import { finiteNumberOrNull } from "@/lib/utils/numbers";
 import { HSA_DRAW_TREATMENT } from "@/lib/config/eligibility-labels";
 import { RunBadge } from "../run-badge";
 import { Button } from "@/components/ui/button";
@@ -58,7 +58,7 @@ export function TaxesSection({
 }: Props) {
   const id = useId();
   const filingStatus = settings.filingStatus;
-  const asRead = readTaxMultiplier(settings.taxMultiplier);
+  const taxMultiplier = finiteNumberOrNull(settings.taxMultiplier);
 
   // Saved withdrawal order/splits; NULL falls back to config defaults (as
   // `buildDecumulationDefaults` does). Order swaps save at once; splits on Save.
@@ -110,6 +110,13 @@ export function TaxesSection({
             );
           }}
         >
+          {/* Shown as itself, so choosing Auto is a change. */}
+          {settings.filingStatusExplicit !== null &&
+            !parseReturnFilingStatus(settings.filingStatusExplicit) && (
+              <option value={settings.filingStatusExplicit} disabled>
+                Unknown ({settings.filingStatusExplicit})
+              </option>
+            )}
           <option value="">
             {/* null: none set for the household either, and after an "Auto" save until the refetch */}
             Auto ({filingStatus ? filingStatusLabel(filingStatus) : "Not set"})
@@ -174,20 +181,21 @@ export function TaxesSection({
                 );
               }}
               formatDisplay={() =>
-                asRead.value === null ? "—" : `${asRead.value.toFixed(1)}×`
+                taxMultiplier === null ? "—" : `${taxMultiplier.toFixed(1)}×`
               }
               type="number"
               className="text-sm"
               isEditable={isEditable}
             />
-            <span className="text-caption text-faint">
-              {(asRead.value ?? asRead.multiplier) < 1
-                ? "lower rates expected"
-                : (asRead.value ?? asRead.multiplier) > 1
-                  ? "higher rates expected"
-                  : "current rates"}
-              {asRead.notes.length > 0 && `, read as ${asRead.multiplier}×`}
-            </span>
+            {taxMultiplier !== null && (
+              <span className="text-caption text-faint">
+                {taxMultiplier < 1
+                  ? "lower rates expected"
+                  : taxMultiplier > 1
+                    ? "higher rates expected"
+                    : "current rates"}
+              </span>
+            )}
           </div>
         </div>
         <div>
@@ -293,7 +301,7 @@ export function TaxesSection({
           }}
           disabled={!isEditable}
         />
-        {settings.withdrawalOrder != null && isEditable && (
+        {settings.savedRouting.order && isEditable && (
           <TextAction
             tone="muted"
             onClick={() =>
@@ -307,7 +315,9 @@ export function TaxesSection({
           </TextAction>
         )}
 
-        {routingMode === "percentage" && (
+        {/* Saved splits that can't be read stop the plan under any routing, so they show to be reset. */}
+        {(routingMode === "percentage" ||
+          (settings.savedRouting.splits && !settings.withdrawalSplits)) && (
           <WithdrawalSplitsEditor
             settings={settings}
             upsertSettings={upsertSettings}

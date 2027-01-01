@@ -5,7 +5,6 @@ import type { DecumulationSlot } from "@/lib/pure/engine/types";
 import { makeAccountBalances } from "../fixtures/engine-fixtures";
 import { getAllCategories } from "@/lib/config/account-types";
 import { noPortfolioMoney } from "../fixtures/no-held-ledger";
-import { noteTexts } from "../../helpers/note-texts";
 
 function zeroByCat() {
   return Object.fromEntries(getAllCategories().map((c) => [c, 0])) as Record<
@@ -51,7 +50,6 @@ describe("enforceRmd", () => {
     expect(result.rmdAmount).toBe(5000);
     expect(result.totalTraditionalWithdrawal).toBe(5000);
     expect(result.rmdShortfallAmount).toBe(0);
-    expect(result.warnings).toHaveLength(0);
   });
 
   it("an HSA draw doesn't shrink a reported shortfall either", () => {
@@ -76,8 +74,6 @@ describe("enforceRmd", () => {
       }),
     );
     expect(result.rmdShortfallAmount).toBe(45454.55);
-    expect(noteTexts(result.warnings)[0]).toContain("only $0 available");
-    expect(noteTexts(result.warnings)[0]).toContain("~$11364");
   });
 
   it("an HSA draw in the total doesn't meet the RMD", () => {
@@ -159,7 +155,6 @@ describe("enforceRmd", () => {
     expect(result.rmdAmount).toBe(30000); // requirement itself unaffected
     expect(result.totalTraditionalWithdrawal).toBe(20000); // capped to Retirement-only capacity
     expect(result.rmdShortfallAmount).toBe(10000); // 30000 - 20000
-    expect(noteTexts(result.warnings)[0]).toContain("(RMD) shortfall");
   });
 
   it("the RMD REQUIREMENT itself stays computed off the full blended balance, not scoped by nonRetirement", () => {

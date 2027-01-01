@@ -179,18 +179,10 @@ describe("budgetPushAmount", () => {
     expect(budgetPushAmount(linked, 0, 1)).toEqual({ amount: 75, skip: null });
   });
 
-  it("names why it pushes nothing: unreadable, missing, or a profile amount it can't read", () => {
+  it("names why it pushes nothing: unreadable or missing", () => {
     const text: number[] = JSON.parse('["abc"]');
     expect(budgetPushAmount({ amounts: text }, 0, 1).skip).toBe("unreadable");
     expect(budgetPushAmount({ amounts: [] }, 0, 1).skip).toBe("missing");
-    const linked = {
-      amounts: [0],
-      contribStatus: ["unreadable_in_profile" as const],
-    };
-    expect(budgetPushAmount(linked, 0, 1)).toEqual({
-      amount: null,
-      skip: "unreadable_in_profile",
-    });
   });
 
   it("an unknown linked amount (no pay period) is skipped; a linked one the data says is none still pushes $0", () => {

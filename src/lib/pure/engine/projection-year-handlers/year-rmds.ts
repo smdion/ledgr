@@ -39,9 +39,8 @@ export function enforceYearRmds(
   const { year, perOwnerRmd, rmdByPerson } = owed;
   const ownerRmd = perOwnerRmd
     ? enforceOwnerRmds({
-        owners: (rmdByPerson ?? []).map(({ personId, personName, amount }) => ({
+        owners: (rmdByPerson ?? []).map(({ personId, amount }) => ({
           personId,
-          personName,
           required: amount,
         })),
         primaryPersonId: ctx.primaryPersonId,

@@ -1,7 +1,7 @@
 /**
  * CLI tool: Import a JSON backup file into the database.
  *
- * Supports cross-version imports (v0.1.x backups are auto-transformed).
+ * Opens the same backups as the Versions page (src/lib/db/backup/backup-version.ts).
  *
  * Usage:
  *   pnpm backup:import ./backup.json              # Import backup
@@ -50,28 +50,16 @@ function describeTarget(): string {
   }
 }
 
-/** The import's counts, and what it changed in the backup's rows: values
- *  set to their column's default and links to rows the backup lacks
+/** The import's counts, and the links to rows the backup lacks that it
  *  cleared (the Versions page lists the same). */
 function reportImport(result: {
   restoredTables: number;
   restoredRows: number;
-  valueNotes: {
-    table: string;
-    column: string;
-    value: unknown;
-    defaultedTo: string;
-    rows: number;
-  }[];
   linkNotes: { table: string; column: string; rows: number }[];
 }) {
   console.error(
     `Import complete: ${result.restoredTables} tables, ${result.restoredRows} rows`,
   );
-  for (const n of result.valueNotes)
-    console.error(
-      `  Set to default: ${n.table}.${n.column} ${JSON.stringify(n.value)} became ${n.defaultedTo} (${n.rows} rows)`,
-    );
   for (const n of result.linkNotes)
     console.error(
       `  Link cleared (row it points at not in the backup): ${n.table}.${n.column} (${n.rows} rows)`,
@@ -181,8 +169,6 @@ async function run() {
           exportedAt: backup.exportedAt,
           tables: backup.tables, // importBackup handles transformation internally
           sourceDialect: backup.sourceDialect,
-          // Exported by a non-admin before v0.12.7: today's credentials stay.
-          householdOnly: backup.householdOnly === true ? true : undefined,
         },
         OPERATOR,
       );
@@ -221,8 +207,6 @@ async function run() {
           exportedAt: backup.exportedAt,
           tables: backup.tables,
           sourceDialect: backup.sourceDialect,
-          // Exported by a non-admin before v0.12.7: today's credentials stay.
-          householdOnly: backup.householdOnly === true ? true : undefined,
         },
         OPERATOR,
       );

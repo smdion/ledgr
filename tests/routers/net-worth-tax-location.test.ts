@@ -23,9 +23,9 @@ const createTestCaller = createTestCallerFor({
  *  an account type this version doesn't know, saved as after-tax ($500). */
 async function seeded() {
   const t = await createTestCaller(adminSession);
-  const k401 = seedPerformanceAccount(t.db, { accountLabel: "Invented 401k" });
+  const k401 = seedPerformanceAccount(t.db, { displayName: "Invented 401k" });
   const unknown = seedPerformanceAccount(t.db, {
-    accountLabel: "Invented Plan",
+    displayName: "Invented Plan",
     accountType: "inventedPlanType",
   });
   seedSnapshot(t.db, "2024-12-31", [

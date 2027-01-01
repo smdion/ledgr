@@ -10,6 +10,8 @@ import {
   mutationCallOptions,
   mutationCalls,
   resetTrpcMock,
+  settleMutation,
+  utilsCalledPaths,
 } from "./trpc-mock";
 
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
@@ -53,6 +55,9 @@ describe("OtherPaySection", () => {
         ficaTaxable: true,
       }),
     );
+    // Its tax counts in the plan and on most pages, so every query refreshes.
+    settleMutation("paycheck.earnings.update");
+    expect(utilsCalledPaths()).toEqual(["invalidate"]);
   });
 
   it("adds a line with the chosen preset's flags", () => {

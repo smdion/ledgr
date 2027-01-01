@@ -311,7 +311,7 @@ export function ContributionCard({
             className="text-caption text-faint hover:text-secondary cursor-pointer border-none bg-transparent focus:outline-none"
           >
             <option value="none">
-              {noEmployerMatchLabel(c, (employerMatch?.projected ?? 0) > 0)}
+              {noEmployerMatchLabel((employerMatch?.projected ?? 0) > 0)}
             </option>
             <option value="percent_of_contribution">Add % match</option>
             <option value="dollar_match">Add $ match</option>

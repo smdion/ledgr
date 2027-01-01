@@ -27,7 +27,7 @@ afterEach(() => t.cleanup());
 
 const account = (accountLabel: string) =>
   seedPerformanceAccount(t.db, {
-    accountLabel,
+    displayName: accountLabel,
     accountType: "brokerage",
     parentCategory: "Portfolio",
     ownerPersonId: null,

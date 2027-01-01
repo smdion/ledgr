@@ -159,12 +159,12 @@ describe("simplefin router", () => {
       } = await createTestCaller();
       try {
         seedPerformanceAccount(matchDb, {
-          accountLabel: "Active Acct",
+          displayName: "Active Acct",
           institution: "Fidelity",
           isActive: true,
         });
         seedPerformanceAccount(matchDb, {
-          accountLabel: "Inactive Acct",
+          displayName: "Inactive Acct",
           institution: "Fidelity",
           isActive: false,
         });
@@ -217,7 +217,7 @@ describe("simplefin router", () => {
       } = await createTestCaller();
       try {
         const perfId = seedPerformanceAccount(matchDb, {
-          accountLabel: "Inactive",
+          displayName: "Inactive",
           isActive: false,
         });
         const row = matchDb
@@ -250,7 +250,7 @@ describe("simplefin router", () => {
       } = await createTestCaller();
       try {
         const perfId = seedPerformanceAccount(matchDb, {
-          accountLabel: "Shared",
+          displayName: "Shared",
         });
         seedSnapshot(matchDb, "2025-07-01", [
           { performanceAccountId: perfId, amount: "100.00" },
@@ -309,7 +309,7 @@ describe("simplefin router", () => {
       } = await createTestCaller();
       try {
         const perfId = seedPerformanceAccount(matchDb, {
-          accountLabel: "Matched",
+          displayName: "Matched",
         });
         seedSnapshot(matchDb, "2025-06-01", [
           { performanceAccountId: perfId, amount: "1000.50" },
@@ -365,7 +365,7 @@ describe("simplefin router", () => {
       } = await createTestCaller();
       try {
         const perfId = seedPerformanceAccount(matchDb, {
-          accountLabel: "Roth 401k",
+          displayName: "Roth 401k",
           parentCategory: "Retirement",
         });
         seedSnapshot(matchDb, "2025-08-01", [
@@ -408,7 +408,7 @@ describe("simplefin router", () => {
       } = await createTestCaller();
       try {
         const perfId = seedPerformanceAccount(matchDb, {
-          accountLabel: "IRA",
+          displayName: "IRA",
           accountType: "ira",
         });
         seedSnapshot(matchDb, "2025-08-01", [
@@ -450,7 +450,7 @@ describe("simplefin router", () => {
       } = await createTestCaller();
       try {
         const perfId = seedPerformanceAccount(matchDb, {
-          accountLabel: "Split 401k",
+          displayName: "Split 401k",
           parentCategory: "Retirement",
         });
         // Same performanceAccountId, two snapshot rows with different tax types —

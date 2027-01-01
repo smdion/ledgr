@@ -2,6 +2,7 @@
  * With pay and no contribution accounts, year 0
  * contributes nothing, as a profile switch to such a profile does; the
  * fallback rate is for missing pay only. Year 0's rate is age step 0's.
+ * And whether the plan says it starts with no saving.
  */
 import "../../../../routers/setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
@@ -76,4 +77,24 @@ describe("buildEnginePayload — pay but no contribution accounts", () => {
       year0,
     );
   });
+
+  // Alex, born 1985, on 2025-07-01: 40 is this year.
+  it.each([
+    ["works to 65", 65, null, true],
+    ["leaves on October 31 this year", 40, "2025-10-31", true],
+    ["retired this year", 40, null, false],
+    ["retired before", 39, null, false],
+  ])(
+    "the no-saving note follows whether Alex still works: %s",
+    async (_name, retirementAge, endDate, shown) => {
+      const schema = await import("@/lib/db/schema");
+      await appDb.update(schema.retirementProfilePeople).set({ retirementAge });
+      await appDb.update(schema.jobs).set({ endDate });
+      const data = await fetchRetirementData(appDb, {});
+      const payload = (await buildEnginePayload(appDb, data, {
+        asOf: new Date(2025, 6, 1),
+      }))!;
+      expect(payload.accounts.startsWithNoSaving).toBe(shown);
+    },
+  );
 });

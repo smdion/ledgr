@@ -12,7 +12,6 @@ import {
 } from "@/lib/config/withdrawal-strategies";
 import { STRATEGY_LASTING_NOTE } from "@/lib/config/display-labels";
 import { storedStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
-import { runningStrategyName } from "@/lib/config/withdrawal-strategy-names";
 import { PROFILE_PANEL_LABELS } from "@/lib/config/display-labels/retirement-projection";
 import type { Settings, UpsertSettingsMutation, IsEditable } from "./types";
 import { buildSettingsPatch } from "./settings-patch";
@@ -24,7 +23,7 @@ function UnknownStrategyNote({ storedKey }: { storedKey: string }) {
   return (
     <span className={`text-caption ${STATUS_COLORS.amber.text}`}>
       Your saved strategy (<code>{storedKey}</code>) isn&apos;t one Ledgr has
-      now, so the plan runs {runningStrategyName(storedKey).label}. Pick one.
+      now, so the plan waits. Pick one.
     </span>
   );
 }

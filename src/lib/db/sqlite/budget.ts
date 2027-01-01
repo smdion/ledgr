@@ -38,8 +38,7 @@ export const budgetProfiles = sqliteTable(
   },
   (table) => [
     index("budget_profiles_is_active_idx").on(table.isActive),
-    // At most one active budget profile. Older data is repaired first by
-    // the tag's converter (migrate/v0113-one-active-budget-profile.ts).
+    // At most one active budget profile.
     uniqueIndex("budget_profiles_one_active_idx")
       .on(table.isActive)
       .where(sql`${table.isActive} = true`),

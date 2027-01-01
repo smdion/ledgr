@@ -47,12 +47,12 @@ describe("milestones.computeInputs", () => {
     const personId = await seedPerson(db, "Test Person", "1990-01-01");
     seedJob(db, personId);
     const retirement = seedPerformanceAccount(db, {
-      accountLabel: "401k",
+      displayName: "401k",
       institution: "Fidelity",
       accountType: "401k",
     });
     const brokerage = seedPerformanceAccount(db, {
-      accountLabel: "Brokerage",
+      displayName: "Brokerage",
       institution: "Schwab",
       accountType: "brokerage",
       parentCategory: "Portfolio",

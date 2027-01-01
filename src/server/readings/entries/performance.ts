@@ -233,7 +233,6 @@ function performanceParts(r: Reading, f: F): EnvelopeParts {
     ),
     answers: [...lifetimeAnswer(r, f), ...yearAnswers(r, f)],
     missing: missingOf(r),
-    notes: r.notes,
   };
 }
 

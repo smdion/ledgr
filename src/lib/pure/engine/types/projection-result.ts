@@ -415,8 +415,8 @@ export type EngineDecumulationYear = YearRowBase & {
   priorYearEndTradBalance?: number;
   /** True if the RMD forced additional Traditional withdrawals beyond what routing chose. */
   rmdOverrodeRouting: boolean;
-  /** Part of `rmdAmount` that couldn't be distributed (25% excise exposure); Portfolio-parented
-   *  balances don't count toward capacity (`RmdEnforcementResult.rmdShortfallAmount`). */
+  /** Part of `rmdAmount` that couldn't be distributed (25% excise exposure):
+   *  `RmdEnforcementResult.rmdShortfallAmount`. */
   rmdShortfallAmount: number;
   /** RMD-forced money past need, tax and an own-year IRMAA charge it paid, reinvested or spent per `rmdExcessHandling`. */
   rmdExcessAmount: number;

@@ -3,7 +3,10 @@
  *  only after `checkReportGate` passes, so `mcResult` is always real. */
 import { skipToken } from "@tanstack/react-query";
 import { trpc } from "@/lib/trpc";
-import { socialSecurityMark } from "@/lib/config/display-labels/retirement-projection";
+import {
+  notesBesideMark,
+  socialSecurityMark,
+} from "@/lib/config/display-labels/retirement-projection";
 import type { Worded } from "@/lib/config/display-labels/projection-notes";
 import type { ProjectionResult } from "@/lib/pure/engine/types/index";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
@@ -64,12 +67,15 @@ export function ReportRoot({
       : { retirementProfileId: engineSettings.profileId },
   );
   const [firstYear, ...laterYears] = projectionResult.projectionByYear;
-  const narrative = buildReportNarrative(projectionResult, mcResult, {
-    deflate,
-    coastFire,
-    planPeople,
-    bracketOptimizerResult,
-  });
+  const { warnings } = projectionResult;
+  const narrative = buildReportNarrative(
+    {
+      ...projectionResult,
+      warnings: notesBesideMark(warnings, perPersonSettings),
+    },
+    mcResult,
+    { deflate, coastFire, planPeople, bracketOptimizerResult },
+  );
 
   return (
     <div>

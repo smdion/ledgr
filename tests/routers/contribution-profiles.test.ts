@@ -606,7 +606,6 @@ describe("contributionProfiles coverage", () => {
         const perfId = seedPerformanceAccount(db, {
           institution: "Vanguard",
           accountType: "401k",
-          accountLabel: "Vanguard 401k",
           displayName: "Alex Vanguard 401k",
           ownerPersonId: personId,
           parentCategory: "Retirement",
@@ -644,7 +643,6 @@ describe("contributionProfiles coverage", () => {
         const perfId = seedPerformanceAccount(db, {
           institution: "Vanguard",
           accountType: "ira",
-          accountLabel: "IRA (Vanguard)",
           ownershipType: "joint",
           ownerPersonId: null,
         });
@@ -1181,7 +1179,7 @@ describe("contributionProfiles coverage", () => {
         seedPerformanceAccount(db, {
           institution: "Fidelity",
           accountType: "401k",
-          accountLabel: "Jordan Old 401k",
+          displayName: "Jordan Old 401k",
           ownerPersonId: otherPersonId, // different person
           parentCategory: "Retirement",
         });
@@ -1390,7 +1388,7 @@ describe("contributionProfiles coverage", () => {
         const perfAccountId = seedPerformanceAccount(db, {
           institution: "Vanguard",
           accountType: "ira",
-          accountLabel: "IRA (Vanguard)",
+          displayName: "IRA (Vanguard)",
           ownerPersonId: personId,
         });
         const iraId = seedContribAccount(db, {
@@ -1711,14 +1709,13 @@ describe("contributionProfiles: an entry this version can't read", () => {
       expect(detail!.contributionActiveFields.contributionAccounts).toEqual({
         [kept]: { contributionValue: "3", contributionMethod: "fixed_annual" },
       });
-      const summary = await caller.contribution.computeSummary({
-        contributionProfileId: profileId,
-      });
-      expect(summary.unknownTypeNotes).toEqual([
-        expect.stringMatching(
-          /^The saved contribution for .+ in Contribution Profile "Odd fields" can't be read/,
-        ),
-      ]);
+      await expect(
+        caller.contribution.computeSummary({
+          contributionProfileId: profileId,
+        }),
+      ).rejects.toThrow(
+        /Contribution Profile "Odd fields": the contribution for .+ is saved in a form Ledgr can't read/,
+      );
 
       await caller.contributionProfile.update({
         id: profileId,

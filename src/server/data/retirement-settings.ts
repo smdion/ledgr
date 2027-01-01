@@ -3,7 +3,6 @@
 import { asc, eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
-import { readStoredInflation } from "@/lib/db/stored-inflation-rate";
 import { pickProfileSettingsRow } from "@/lib/pure/household/retirement-profile";
 import { loadActiveRetirementProfile } from "@/server/data/active-retirement-profile";
 import type { Reads } from "@/server/data/request-scope";
@@ -13,18 +12,13 @@ export function listRetirementSettings(db: DbOrTx) {
   return db.select().from(schema.retirementSettings);
 }
 
-/**
- * The settings row of the active retirement profile, its inflation rate held
- * (readStoredInflation).
- */
+/** The settings row of the active retirement profile. */
 export async function loadActiveRetirementSettings(reads: Pick<Reads, "load">) {
   const [retSettings, active] = await Promise.all([
     reads.load(listRetirementSettings),
     loadActiveRetirementProfile(reads),
   ]);
-  return readStoredInflation(
-    pickProfileSettingsRow(retSettings, active?.id ?? null),
-  );
+  return pickProfileSettingsRow(retSettings, active?.id ?? null);
 }
 
 /** The per-person rows of a settings row's profile, by person id; a row with

@@ -66,7 +66,7 @@ it("the plan drops by what the question said, and the mortgage payment stays fla
     const ira = seedPerformanceAccount(db, {
       accountType: "ira",
       ownerPersonId: personId,
-      accountLabel: "Example IRA",
+      displayName: "Example IRA",
     });
     seedSnapshot(db, "2026-01-01", [
       {

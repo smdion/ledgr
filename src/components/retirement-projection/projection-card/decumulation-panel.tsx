@@ -40,8 +40,7 @@ function routingSummary(
     return getAllCategories()
       .map(
         (c) =>
-          // A stored splits record can be partial; the engine reads an account left out as 0%.
-          `${getDisplayConfig(c).displayLabel} ${formatPercent(splits[c] ?? 0)}`,
+          `${getDisplayConfig(c).displayLabel} ${formatPercent(splits[c])}`,
       )
       .join(", ");
   }

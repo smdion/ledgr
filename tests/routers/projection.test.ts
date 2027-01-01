@@ -377,7 +377,7 @@ describe("projection router — computeProjection", () => {
       overrides: decumulationOverrides,
     });
     expect(await yearWith({})).toEqual(asRetirement);
-    await projectionOverrides.clear(set);
+    await caller.retirement.projectionOverrides.clear(set);
   });
 
   it("a lump sum saved by name alone keeps its account when that account gets a label", async () => {
@@ -460,7 +460,7 @@ describe("projection router — computeProjection", () => {
 
   it("echoes the saved unspent-RMD account (the Retirement settings picker reads it)", async () => {
     const brokerage = seedPerformanceAccount(db, {
-      accountLabel: "Echo brokerage",
+      displayName: "Echo brokerage",
       accountType: "brokerage",
       parentCategory: "Retirement",
     });
@@ -485,7 +485,7 @@ describe("projection router — computeProjection", () => {
 
   it("a saved unspent-RMD account that's no longer a Retirement brokerage falls back with a warning", async () => {
     const moved = seedPerformanceAccount(db, {
-      accountLabel: "Moved brokerage",
+      displayName: "Moved brokerage",
       accountType: "brokerage",
       parentCategory: "Portfolio",
     });
@@ -529,7 +529,7 @@ describe("projection router — computeProjection", () => {
       .where(eq(schema.contributionAccounts.id, retirement401k.id))
       .run();
     const portfolioPerf = seedPerformanceAccount(db, {
-      accountLabel: "Long-term brokerage",
+      displayName: "Long-term brokerage",
       accountType: "brokerage",
       parentCategory: "Portfolio",
     });

@@ -1,1 +1,0 @@
-DROP TABLE "retirement_scenarios" CASCADE;

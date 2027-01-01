@@ -57,45 +57,7 @@ describe("BasisCell", () => {
     expect(onStartEdit).toHaveBeenCalledWith("conversionBasis:2", 0);
   });
 
-  it("shows a saved figure below zero as stored, names it, and edits from it", () => {
-    const onStartEdit = vi.fn();
-    const below = {
-      basisByOwner: [
-        {
-          ownerPersonId: 1,
-          ownerName: "Alice",
-          contributionBasis: 0,
-          conversionBasis: 10,
-          belowZero: { contributionBasis: -500 },
-        },
-      ],
-    } as Pick<AccountRow, "basisByOwner"> as AccountRow;
-    render(
-      <table>
-        <tbody>
-          <tr>
-            <BasisCell
-              row={below}
-              field="contributionBasis"
-              editable
-              editingField={null}
-              onStartEdit={onStartEdit}
-              {...props}
-            />
-          </tr>
-        </tbody>
-      </table>,
-    );
-    const cell = screen.getByRole("button");
-    expect(cell.textContent).toBe("-$500.00");
-    expect(cell.getAttribute("title")).toBe(
-      "Saved contribution basis -$500.00 is below zero, so it counts as $0 and the projection marks this basis estimated. Enter the real figure and save.",
-    );
-    fireEvent.click(cell);
-    expect(onStartEdit).toHaveBeenCalledWith("contributionBasis:1", -500);
-  });
-
-  it("a year's total counts a saved figure below zero as $0 and names it", () => {
+  it("a year's total adds each person's figure, and shows a dash with none recorded", () => {
     const account = (owners: AccountRow["basisByOwner"]) =>
       ({
         contributionBasis: (owners ?? []).reduce(
@@ -107,30 +69,25 @@ describe("BasisCell", () => {
         AccountRow,
         "contributionBasis" | "basisByOwner"
       > as AccountRow;
-    const owner = (contributionBasis: number, stored?: number) => ({
+    const owner = (contributionBasis: number) => ({
       ownerPersonId: 1,
       ownerName: "Alice",
       contributionBasis,
       conversionBasis: 0,
-      ...(stored != null && { belowZero: { contributionBasis: stored } }),
     });
     const { rerender } = render(
       <table>
         <tbody>
           <tr>
             <BasisTotalCell
-              accounts={[account([owner(0, -500)]), account([owner(1000)])]}
+              accounts={[account([owner(0)]), account([owner(1000)])]}
               field="contributionBasis"
             />
           </tr>
         </tbody>
       </table>,
     );
-    const cell = screen.getByRole("cell");
-    expect(cell.textContent).toBe("$1,000.00");
-    expect(cell.getAttribute("title")).toBe(
-      "Saved contribution basis -$500.00 is below zero, so it counts as $0 and the projection marks this basis estimated. Enter the real figure and save.",
-    );
+    expect(screen.getByRole("cell").textContent).toBe("$1,000.00");
     rerender(
       <table>
         <tbody>
@@ -141,7 +98,6 @@ describe("BasisCell", () => {
       </table>,
     );
     expect(screen.getByRole("cell").textContent).toBe("—");
-    expect(screen.getByRole("cell").getAttribute("title")).toBeNull();
   });
 
   it("parses the edit field back to the person", () => {

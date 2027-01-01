@@ -55,7 +55,6 @@ export function enforceYearRmd(
   const { rmdAdded, rmdShortfallAmount } = rmdResult;
   totalTraditionalWithdrawal = rmdResult.totalTraditionalWithdrawal;
   totalWithdrawal = rmdResult.totalWithdrawal;
-  routeWarnings.push(...rmdResult.warnings);
   if (ownerRmd && rmdByPerson) {
     for (const p of rmdByPerson) {
       const shortfall = ownerRmd.shortfallByPerson.get(p.personId);

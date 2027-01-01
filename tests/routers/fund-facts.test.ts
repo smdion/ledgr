@@ -112,7 +112,6 @@ describe("fund facts", () => {
       .values({
         institution: "Example Bank",
         accountType: "ira",
-        accountLabel: "Example Person IRA (Example Bank)",
         displayName: "Example Retirement Account",
         ownershipType: "individual",
         parentCategory: "Retirement",
@@ -214,7 +213,6 @@ describe("fund facts", () => {
       mixIssue: "none",
       source: null,
       profile: { id: id.profile, name: "Example Plan" },
-      pickNote: null,
     });
     const target = (assetClassId: number) =>
       o.allocation.rows.find((r) => r.assetClassId === assetClassId)!.targetPct;

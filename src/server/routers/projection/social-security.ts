@@ -89,7 +89,7 @@ export const socialSecurityRouter = createTRPCRouter({
         }),
         // The input's setup notes (inputWarnings), each once: the same
         // notes the projection shows.
-        notes: setupNotes([engineInput], []),
+        notes: setupNotes(engineInput),
       };
     }),
 });

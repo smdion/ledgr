@@ -83,12 +83,12 @@ beforeEach(async () => {
   t = await createTestCaller();
   k401 = seedPerformanceAccount(t.db, {
     accountType: "401k",
-    accountLabel: "K",
+    displayName: "K",
   });
   brokerage = seedPerformanceAccount(t.db, {
     accountType: "brokerage",
     parentCategory: "Portfolio",
-    accountLabel: "B",
+    displayName: "B",
   });
 });
 afterEach(() => t.cleanup());
@@ -351,7 +351,7 @@ describe("an account changing type in an open year leaves its old category", () 
   beforeEach(async () => {
     hsa = seedPerformanceAccount(t.db, {
       accountType: "hsa",
-      accountLabel: "H",
+      displayName: "H",
     });
     seedClosedYears(t.db, 2031);
     seedHistory(t.db, {

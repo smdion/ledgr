@@ -1,71 +1,21 @@
 /**
- * The registry as a whole: every registered converter run at the journal
- * head over older-shaped rows, then again, writes nothing the second time
- * (expectRegistryReplaySafe); and 0016 then 0017 give the same rows
- * through the restore step and through SQLite (expectRestoreMatchesSqlite).
- * Its list holds every exported converter, by tag in journal order.
+ * The registry as a whole: it holds every exported converter, by tag in
+ * journal order, and each run again over its own output writes nothing. The
+ * bridge converted everything older, so the list is empty until a migration
+ * here changes stored data.
  */
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import Database from "better-sqlite3";
 import * as path from "node:path";
 import { runSQLite } from "../../db-migrate";
-import { MATCH_RATE_CONVERTER } from "@/lib/db/migrate/v0102-match-rate";
-import { MATCH_VALUE_CONVERTER } from "@/lib/db/migrate/v0102-match-value";
-import { ACTIVE_FIELDS_CONVERTER } from "@/lib/db/migrate/v0106-active-fields";
 import {
   MIGRATION_CONVERTERS,
-  convertBackup,
   tagConverters,
 } from "@/lib/db/migrate/migration-converters";
-import { pgJournal, sqliteJournal } from "../helpers/release-journals";
-import { MigrationRefusal } from "@/lib/db/migrate/converter-refusal";
-import { ACCOUNT_CASES, PROFILE_CASES } from "./match-rate-cases";
-import {
-  expectRegistryReplaySafe,
-  expectRestoreMatchesSqlite,
-} from "./converter-replay";
+import pgJournal from "../../drizzle/meta/_journal.json";
+import sqliteJournal from "../../drizzle-sqlite/meta/_journal.json";
+import { expectRegistryReplaySafe } from "./converter-replay";
 import { openMigratorDir, type MigratorDir } from "../helpers/migrator-dir";
-
-/** Rows as 0015 left them: a match type and value, no rate (profiles
- *  with a stored entry; the column is NOT NULL). */
-const fixture = () => ({
-  contribution_accounts: ACCOUNT_CASES.map((c) => ({
-    id: c.id,
-    account_type: "401k",
-    tax_treatment: "pre_tax",
-    sub_type: c.subType ?? null,
-    employer_match_type: c.type,
-    employer_match_value: c.value,
-  })),
-  contribution_profiles: PROFILE_CASES.filter(
-    (c) => c.before !== null && c.before !== undefined,
-  ).map((c, i) => ({
-    id: 1000 + i,
-    name: `Invented ${i}`,
-    contribution_active_fields: structuredClone(c.before),
-  })),
-});
-
-/** The fixture's profiles the stored-JSON tag takes after 0016 and 0017:
- *  the ones it refuses stop the start (tested with that tag). */
-function takenByEveryTag() {
-  const all = fixture();
-  return {
-    ...all,
-    contribution_profiles: all.contribution_profiles.filter((p) => {
-      const tables = structuredClone({ ...all, contribution_profiles: [p] });
-      const list = [MATCH_RATE_CONVERTER, MATCH_VALUE_CONVERTER];
-      convertBackup(tables, { t: list }, "t");
-      try {
-        convertBackup(tables, { t: ACTIVE_FIELDS_CONVERTER }, "t");
-        return true;
-      } catch (e) {
-        if (e instanceof MigrationRefusal) return false;
-        throw e;
-      }
-    }),
-  };
-}
 
 describe("the converter registry at the journal head", () => {
   let migrator: MigratorDir;
@@ -76,30 +26,9 @@ describe("the converter registry at the journal head", () => {
   });
   afterEach(() => migrator.close());
 
-  it("run twice over older-shaped rows, writes nothing the second time", () => {
+  it("run twice, writes nothing the second time", () => {
     const db = new Database(process.env.SQLITE_PATH!);
-    for (const [table, rows] of Object.entries(takenByEveryTag()))
-      for (const row of rows) {
-        const cols = Object.keys(row);
-        db.prepare(
-          `INSERT INTO ${table} (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`,
-        ).run(
-          ...Object.values(row).map((v) =>
-            typeof v === "object" && v !== null ? JSON.stringify(v) : v,
-          ),
-        );
-      }
     expectRegistryReplaySafe(db);
-    db.close();
-  });
-
-  it("0016 then 0017 give the same rows on restore and on SQLite", () => {
-    const db = new Database(process.env.SQLITE_PATH!);
-    expectRestoreMatchesSqlite(
-      db,
-      [MATCH_RATE_CONVERTER, MATCH_VALUE_CONVERTER],
-      fixture(),
-    );
     db.close();
   });
 });
@@ -123,7 +52,6 @@ describe("the registry's list", () => {
     const registered = new Set<unknown>(
       Object.keys(MIGRATION_CONVERTERS).flatMap((tag) => tagConverters(tag)),
     );
-    expect(EXPORTED.length).toBeGreaterThan(30);
     expect(
       EXPORTED.filter((c) => !registered.has(c.value)).map((c) => c.name),
     ).toEqual([]);

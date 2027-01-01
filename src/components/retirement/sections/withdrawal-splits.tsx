@@ -104,7 +104,7 @@ export function WithdrawalSplitsEditor({
             </TextAction>
           </>
         )}
-        {splitsDraft == null && settings.withdrawalSplits != null && (
+        {splitsDraft == null && isEditable && settings.savedRouting.splits && (
           <TextAction
             tone="muted"
             onClick={() =>

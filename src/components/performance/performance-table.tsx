@@ -3,6 +3,7 @@
 import React from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { ScrollEdges } from "@/components/ui/scroll-edges";
+import { TABLE_FIXED_CELL } from "@/components/ui/table-frame";
 import { PERFORMANCE_TABLE_TIPS } from "@/lib/config/display-labels/performance-tips";
 import { YearRow } from "./year-row";
 import type {
@@ -67,7 +68,9 @@ export function PerformanceTable({
         <table className="w-full text-xs">
           <thead>
             <tr className="bg-surface-sunken border-b">
-              <th className="text-muted px-3 py-2 text-left font-medium whitespace-nowrap">
+              <th
+                className={`text-muted max-md:bg-surface-sunken px-3 py-2 text-left font-medium whitespace-nowrap max-md:z-10 ${TABLE_FIXED_CELL}`}
+              >
                 Year
               </th>
               {!onlyBasis && (

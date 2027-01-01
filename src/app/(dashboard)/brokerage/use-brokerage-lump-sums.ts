@@ -13,14 +13,12 @@ export function useBrokerageLumpSums() {
   const brokerageLumpQuery = trpc.retirement.projectionOverrides.get.useQuery({
     overrideType: "brokerage",
   });
+  // The saved list too: the next visit builds its edits on it.
+  const refresh = { onSuccess: () => void utils.invalidate() };
   const saveBrokerageLumps =
-    trpc.retirement.projectionOverrides.save.useMutation({
-      onSuccess: () => utils.brokerage.invalidate(),
-    });
+    trpc.retirement.projectionOverrides.save.useMutation(refresh);
   const clearBrokerageLumps =
-    trpc.retirement.projectionOverrides.clear.useMutation({
-      onSuccess: () => utils.brokerage.invalidate(),
-    });
+    trpc.retirement.projectionOverrides.clear.useMutation(refresh);
   const [brokerageTouched, setBrokerageTouched] = useState(false);
   const [brokerageLumpSumsLocal, setBrokerageLumpSumsLocal] = useState<
     LumpSumEvent[]

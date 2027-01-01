@@ -15,7 +15,8 @@ import type {
   resolveTaxParams,
   TaxSection,
 } from "@/lib/pure/tax/resolve-tax-params";
-import { readTaxMultiplier, type Decimal } from "@/lib/pure/tax/tax-multiplier";
+
+type Decimal = string | null | undefined;
 
 type ResolvedTax = ReturnType<typeof resolveTaxParams>;
 
@@ -124,7 +125,7 @@ export function buildDistributionTaxRates({
     settings.distributionTaxRateBrokerage != null
       ? toNumber(settings.distributionTaxRateBrokerage)
       : 0;
-  const taxMult = readTaxMultiplier(settings.taxMultiplier).multiplier;
+  const taxMult = toNumber(settings.taxMultiplier);
 
   // The newest year's basic deduction feeds the fallback-rate estimate.
   const standardDeductionForFilingStatus = returnDeductionTerms(

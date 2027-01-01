@@ -361,7 +361,7 @@ describe("answer key: Waterfall and Percentage routing", () => {
       { A: d.brokerage, C: d["401k"], unmet: r.unmetNeed ?? 0 },
       { A: 50_000, C: 50_000, unmet: 0 },
     );
-    expect(noteTexts(r.warnings).join()).toMatch(/sum to 120%/);
+    expect(noteTexts(r.warnings).join()).toMatch(/add up to 120%/);
   });
 
   it("strategies/PC-SUM2 [WDR-03] splits summing to 80%: 100,000 drawn 75,000 / 25,000, with a warning", () => {
@@ -380,7 +380,7 @@ describe("answer key: Waterfall and Percentage routing", () => {
       { A: d.brokerage, C: d["401k"], unmet: r.unmetNeed ?? 0 },
       { A: 75_000, C: 25_000, unmet: 0 },
     );
-    expect(noteTexts(r.warnings).join()).toMatch(/sum to 80%/);
+    expect(noteTexts(r.warnings).join()).toMatch(/add up to 80%/);
   });
 
   it("strategies/PC-SUM3 [WDR-03] a negative split counts as 0: 100,000 from the other share, with a warning", () => {
@@ -399,7 +399,9 @@ describe("answer key: Waterfall and Percentage routing", () => {
       { A: d.brokerage, B: d.hsa, unmet: r.unmetNeed ?? 0 },
       { A: 100_000, B: 0, unmet: 0 },
     );
-    expect(noteTexts(r.warnings).join()).toMatch(/below 0% for hsa/);
+    expect(noteTexts(r.warnings).join()).toMatch(
+      /HSA counted as 0%, because its split is below 0%/,
+    );
   });
 
   it("strategies/PC-SUM5 [WDR-03] splits summing to 0%: 100,000 placed by what each account can give", () => {
@@ -421,7 +423,7 @@ describe("answer key: Waterfall and Percentage routing", () => {
       { A: d.brokerage, C: d["401k"], unmet: r.unmetNeed ?? 0 },
       { A: 75_000, C: 25_000, unmet: 0 },
     );
-    expect(noteTexts(r.warnings).join()).toMatch(/sum to 0%/);
+    expect(noteTexts(r.warnings).join()).toMatch(/add up to 0%/);
   });
 
   it("strategies/PC-SUM4 [WDR-03] splits summing to 100%: no warning", () => {

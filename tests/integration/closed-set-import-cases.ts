@@ -1,8 +1,8 @@
 /**
  * A backup's closed-set values on import and restore, shared by the SQLite
- * and PostgreSQL fence files: an unknown value in a column with a default
- * takes it, with a note; one in a column without refuses the whole import
- * or restore, and nothing is written. Each file supplies `fresh()`.
+ * and PostgreSQL fence files: an unknown value in a column a screen sets
+ * goes in as it is; one in any other column refuses the whole import or
+ * restore, and nothing is written. Each file supplies `fresh()`.
  *
  * Imports only types from the app (see ./backup-fence-cases).
  */
@@ -41,7 +41,7 @@ async function household(db: Db) {
   await db.insert(schema.performanceAccounts).values({
     institution: "Acme Funds",
     accountType: "401k",
-    accountLabel: "Robin 401k",
+    displayName: "Robin 401k",
     ownershipType: "individual",
     parentCategory: "Retirement",
   });
@@ -69,7 +69,7 @@ function setAll(backup: Backup, table: string, column: string, value: unknown) {
 }
 
 export function closedSetImportCases(fresh: () => Promise<FenceDb>) {
-  it("an import takes a column's default for a value Ledgr doesn't have, and notes it", async () => {
+  it("an import stores a value Ledgr doesn't have as it is where a screen sets it again", async () => {
     const { db, done } = await fresh();
     try {
       const { exportBackup, importBackup } = await app();
@@ -83,29 +83,11 @@ export function closedSetImportCases(fresh: () => Promise<FenceDb>) {
         "withdrawal_strategy",
         "retired_strategy",
       );
-      setAll(backup, "savings_goals", "target_mode", "Ongoing");
 
-      const result = await importBackup(db, backup as never, admin);
-      // In the backup's table order.
-      expect(result.valueNotes).toEqual([
-        {
-          table: "savings_goals",
-          column: "target_mode",
-          value: "Ongoing",
-          rows: 1,
-          defaultedTo: "fixed",
-        },
-        {
-          table: "retirement_settings",
-          column: "withdrawal_strategy",
-          value: "retired_strategy",
-          rows: 1,
-          defaultedTo: "fixed",
-        },
-      ]);
+      await importBackup(db, backup as never, admin);
       expect(await stored(db)).toEqual({
-        settings: ["fixed"],
-        goals: [["Roof", "fixed"]],
+        settings: ["retired_strategy"],
+        goals: [["Roof", "ongoing"]],
         accounts: ["401k"],
       });
     } finally {
@@ -134,7 +116,7 @@ export function closedSetImportCases(fresh: () => Promise<FenceDb>) {
       const refused = importBackup(db, backup as never, admin);
       await expect(refused).rejects.toBeInstanceOf(ClosedSetRefusal);
       await expect(refused).rejects.toThrow(
-        'performance_accounts.account_type = "solo401k" (1 row)',
+        'Performance accounts: account type "solo401k" (1 row)',
       );
       expect(await stored(db)).toEqual(before);
     } finally {
@@ -173,7 +155,7 @@ export function closedSetImportCases(fresh: () => Promise<FenceDb>) {
     }
   });
 
-  it("a restore of a version holding an unknown value takes the default, with a note", async () => {
+  it("a restore stores a value Ledgr doesn't have as it is where a screen sets it again", async () => {
     const { db, done } = await fresh();
     try {
       const { schema, createVersion, restoreVersion } = await app();
@@ -192,17 +174,8 @@ export function closedSetImportCases(fresh: () => Promise<FenceDb>) {
         "retired_strategy",
       );
 
-      const result = await restoreVersion(db, version.id, admin);
-      expect(result.valueNotes).toEqual([
-        {
-          table: "retirement_settings",
-          column: "withdrawal_strategy",
-          value: "retired_strategy",
-          rows: 1,
-          defaultedTo: "fixed",
-        },
-      ]);
-      expect((await stored(db)).settings).toEqual(["fixed"]);
+      await restoreVersion(db, version.id, admin);
+      expect((await stored(db)).settings).toEqual(["retired_strategy"]);
     } finally {
       await done();
     }

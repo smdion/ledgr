@@ -154,8 +154,6 @@ export type ProjectionContext = {
   /** Each year's lump sums from both phases' lists (lump-sum-targets.ts). */
   lumpSumsByYear: LumpSumsByYear;
 
-  // Validated rates
-  validatedPostRetirementRaise: number | undefined;
   inflation: InflationPath;
 
   // Pre-built maps

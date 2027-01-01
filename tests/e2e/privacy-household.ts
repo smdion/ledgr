@@ -130,7 +130,7 @@ function seed(db: Db): void {
     .values({
       institution: "Example Brokerage",
       accountType: "401k",
-      accountLabel: `${PRIVACY_HOUSEHOLD_PERSON} 401k (Example Brokerage)`,
+      displayName: `${PRIVACY_HOUSEHOLD_PERSON} 401k (Example Brokerage)`,
       ownerPersonId: person.id,
       ownershipType: "individual",
       parentCategory: "Retirement",

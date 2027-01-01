@@ -297,7 +297,7 @@ describe("projection.computeRelocationAnalysis", () => {
       { personId: null, jobId: null },
       seedPerformanceAccount(db, {
         accountType: "brokerage",
-        accountLabel: "Joint brokerage",
+        displayName: "Joint brokerage",
         ownershipType: "joint",
         parentCategory: "Retirement",
       }),

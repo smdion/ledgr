@@ -52,6 +52,5 @@ export async function performanceReading(
     lastSnapshotDate: summary.lastSnapshotDate,
     lifetimeTotals: summary.lifetimeTotals,
     years,
-    notes: summary.notes,
   };
 }

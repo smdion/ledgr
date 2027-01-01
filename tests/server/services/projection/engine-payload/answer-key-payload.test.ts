@@ -153,7 +153,7 @@ function holding(
     accountType: a.accountType,
     parentCategory: a.parentCategory,
     ownerPersonId: a.ownerPersonId,
-    accountLabel: a.label,
+    displayName: a.label,
   });
   const snap =
     db.select().from(sqliteSchema.portfolioSnapshots).get() ??
@@ -777,7 +777,7 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
     const { sent, notes } = await wagesBefore(false, false);
     if (sent !== undefined) throw new Error(`sent ${JSON.stringify(sent)}`);
     expect(notes.filter((n) => n.includes("OldCo"))).toEqual([
-      "The job at OldCo (ended 2026-02-28) has no salary in the active Salary Profile, so the Projection counts its pay this year as $0. Add its salary in Profiles → Salary.",
+      "The job at OldCo (ended 2026-02-28) has no salary in the active Salary Profile, so the Projection counts its pay as $0. Add its salary in Profiles → Salary.",
     ]);
   });
 
@@ -860,6 +860,7 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
   async function followedOtherPay(
     annualSalary: string,
     otherPay: Parameters<typeof withOtherPay>[2],
+    isActive = true,
   ) {
     return withCaller(freshDb, async ({ db, appDb }) => {
       const id = person(db, "Alex", "1980-08-15", true);
@@ -873,6 +874,7 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
       });
       const jobId = seedJob(db, id, { annualSalary, startDate: "2020-01-01" });
       withOtherPay(db, jobId, otherPay);
+      db.update(sqliteSchema.salaryProfiles).set({ isActive }).run();
       const data = await fetchRetirementData(appDb, {});
       const payload = (await buildEnginePayload(appDb, data, {
         asOf: new Date(),
@@ -908,14 +910,22 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
     ]);
   });
 
-  // The entry is stored but this version can't read it: one note, the unreadable one, names the
-  // job; the no-salary note's advice (add it) would contradict it (update Ledgr).
-  it("payload/Y0W-unreadable-salary [ENG-05] an ended job whose entry can't be read: one note names it", async () => {
-    const { sent, notes } = await wagesBefore(false, false, true);
-    if (sent !== undefined) throw new Error(`sent ${JSON.stringify(sent)}`);
-    expect(notes.filter((n) => n.includes("OldCo"))).toEqual([
-      `The saved salary for OldCo in Salary Profile "Odd entry" can't be read by this version of Ledgr, so that job has none there. Update Ledgr, or enter it again.`,
+  it("payload/OTHER-PAY-no-profile [ENG-05] the same job with no Salary Profile active: only the profile's note", async () => {
+    const { notes } = await followedOtherPay(
+      "0",
+      [{ name: "Shift pay", isCash: true, federalTaxable: true, amount: 200 }],
+      false,
+    );
+    expect(notes.filter((n) => /TestCo|Salary Profile/.test(n))).toEqual([
+      "No Salary Profile is active, so no salaries are counted. Make one active on Profiles → Salary.",
     ]);
+  });
+
+  // The entry is stored but this version can't read it: the plan stops, never wages it guessed.
+  it("payload/Y0W-unreadable-salary [ENG-05] an ended job whose entry can't be read stops the plan", async () => {
+    await expect(wagesBefore(false, false, true)).rejects.toThrow(
+      `Salary Profile "Odd entry": the salary for OldCo is saved in a form Ledgr can't read`,
+    );
   });
 });
 

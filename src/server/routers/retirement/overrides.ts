@@ -11,11 +11,17 @@ import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import { zDecimal, zId, zYear } from "@/lib/utils/zod-fields";
 import { firstRow } from "@/lib/utils/first-row";
 import { writtenRow } from "@/server/data/written-row";
-import { accountCategoryEnum } from "@/lib/config/account-types";
-import { decumulationOverrideArraySchema } from "@/lib/pure/engine/types";
-import { accumulationOverrideArraySchema } from "@/server/services/projection/projection-run";
-import { editableSavedSet } from "@/server/services/projection/saved-override-rows";
 import {
+  accumulationOverrideArraySchema,
+  decumulationOverrideArraySchema,
+} from "@/lib/pure/engine/types";
+import {
+  brokerageEventSchema,
+  savedSetRows,
+  unreadableYear,
+} from "@/server/services/projection/saved-override-rows";
+import {
+  deleteUnreadable,
   storedSet,
   storeSet,
 } from "@/server/services/projection/saved-override-store";
@@ -71,20 +77,7 @@ function savedSetShape(kind: "accumulation" | "decumulation" | "brokerage") {
   if (kind === "decumulation")
     return decumulationOverrideArraySchema.superRefine(keyedLumpSums);
   return z
-    .array(
-      z.object({
-        id: z.string(),
-        year: z.string(),
-        amount: z.string(),
-        targetAccount: z.enum(accountCategoryEnum()),
-        targetAccountName: z.string(),
-        targetOwnerName: z.string(),
-        targetPerformanceAccountId: zId.nullable().optional(),
-        targetOwnerPersonId: zId.nullable().optional(),
-        taxType: z.enum(["traditional", "roth", ""]),
-        label: z.string(),
-      }),
-    )
+    .array(brokerageEventSchema())
     .superRefine((events, check) => refuseUnkeyedNames(events, [], check));
 }
 
@@ -224,31 +217,33 @@ export const overrideProcedures = {
   projectionOverrides: createTRPCRouter({
     /**
      * A Retirement Profile's saved changes by year of one kind (accumulation or decumulation),
-     * or the household's planned Brokerage events; [] when none. An account type this version
-     * doesn't know is left out (`editableSavedSet`).
+     * or the household's planned Brokerage events; [] when none. An entry that can't be read is
+     * left out (`listUnreadableYears`).
      */
     get: protectedProcedure
       .input(savedSetInput)
       .query(
         async ({ ctx, input }) =>
-          editableSavedSet(input.overrideType, await storedSet(ctx.db, input))
-            .rows,
+          savedSetRows(input.overrideType, await storedSet(ctx.db, input)).rows,
       ),
-    /**
-     * What `get` leaves out of a saved set: a note per account type this version doesn't know
-     * (with each lump sum's or planned event's amount).
-     */
-    listUnknownTypeNotes: protectedProcedure
+    /** The year of each entry `get` leaves out of a saved set. */
+    listUnreadableYears: protectedProcedure
       .input(savedSetInput)
-      .query(
-        async ({ ctx, input }) =>
-          editableSavedSet(input.overrideType, await storedSet(ctx.db, input))
-            .unknownTypeNotes,
-      ),
+      .query(async ({ ctx, input }) => {
+        const set = await storedSet(ctx.db, input);
+        const { unreadable } = savedSetRows(input.overrideType, set);
+        return [...new Set(unreadable.map(unreadableYear))];
+      }),
+    /** Delete the entries `listUnreadableYears` names. */
+    deleteUnreadable: adminProcedure
+      .input(savedSetInput)
+      .mutation(async ({ ctx, input }) => {
+        await deleteUnreadable(ctx.db, getSessionUserLabel(ctx.session), input);
+        return { ok: true };
+      }),
     /**
      * Replace one saved set (`get`); a set its kind's shape refuses is refused.
-     * Stored entries for unknown account types are kept (`storeSet`); the notes name any a
-     * deleted row took.
+     * A stored year that can't be read is kept until it is typed again (`storeSet`).
      */
     save: adminProcedure
       .input(
@@ -268,30 +263,14 @@ export const overrideProcedures = {
               });
           }),
       )
-      .mutation(async ({ ctx, input: { overrides, ...set } }) => {
-        const { row, unknownTypeNotes } = await storeSet(
-          ctx.db,
-          getSessionUserLabel(ctx.session),
-          set,
-          overrides,
-        );
-        return { ...row, unknownTypeNotes };
-      }),
-    /**
-     * Delete one saved set (`get`); the Brokerage page's events to an account type this version
-     * doesn't know stay (`storeSet`).
-     */
+      .mutation(({ ctx, input: { overrides, ...set } }) =>
+        storeSet(ctx.db, getSessionUserLabel(ctx.session), set, overrides),
+      ),
+    /** Delete one saved set (`get`); an entry that can't be read stays (`storeSet`). */
     clear: adminProcedure
       .input(savedSetInput)
-      .mutation(async ({ ctx, input }) => {
-        const { unknownTypeNotes } = await storeSet(
-          ctx.db,
-          getSessionUserLabel(ctx.session),
-          input,
-          [],
-          true,
-        );
-        return { unknownTypeNotes };
-      }),
+      .mutation(({ ctx, input }) =>
+        storeSet(ctx.db, getSessionUserLabel(ctx.session), input, []),
+      ),
   }),
 };

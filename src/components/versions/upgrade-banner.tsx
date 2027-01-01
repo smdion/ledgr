@@ -33,7 +33,7 @@ export function UpgradeBanner() {
             {upgradeBanner.backupPath.endsWith(".db")
               ? "To go back, stop Ledgr, put this file in place of your database file, and start the previous version."
               : canDismiss
-                ? "To go back to it, use Import Backup above. Older backups can still be imported — they're converted to the current version automatically."
+                ? "To go back to it, use Import Backup above. Backups from v0.12.8 or later can be imported. An older one goes through v0.12.8 first."
                 : "To go back to it, ask an admin to import it."}
           </p>
           {upgradeBanner.backupPath.startsWith("/tmp/") && (

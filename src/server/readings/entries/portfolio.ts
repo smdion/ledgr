@@ -60,8 +60,6 @@ function portfolioParts(r: PortfolioReading, f: F): EnvelopeParts {
       figures.length > 0 ? [{ basis: "recorded", leads: true, figures }] : [],
     missing:
       r.verdict.kind === "noSnapshot" ? [snapshotMissing(r.sentence)] : [],
-    // The envelope sends each note as untrusted: a note can quote an account name.
-    notes: r.notes,
     leavesOut: [
       ledgr(
         "Earlier snapshots, holdings and account numbers: only the latest snapshot's grouped balances are sent.",

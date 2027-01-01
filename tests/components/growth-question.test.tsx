@@ -46,7 +46,6 @@ const unansweredModel: ProfileGrowthModel = {
   stocksNowPercent: null,
   mixIssue: "no_choice",
   rates: [],
-  notes: [],
   revision: "r0",
   returns: { source: "history", unusedBecause: null },
 };

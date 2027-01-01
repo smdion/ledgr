@@ -35,7 +35,7 @@ const EXACT = CASES.map((c) => [c.date, c.exact]);
 async function seeded() {
   const t = await createTestCaller(adminSession);
   const account = seedPerformanceAccount(t.db, {
-    accountLabel: "Invented brokerage",
+    displayName: "Invented brokerage",
   });
   for (const c of CASES) {
     const rows = c.amounts.map((amount) => ({

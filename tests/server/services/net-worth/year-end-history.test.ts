@@ -5,6 +5,7 @@ import {
   buildYearEndHistory,
 } from "@/server/services/net-worth/year-end-history";
 import { clearSharedBuilds } from "@/server/services/shared-builds";
+import { StoredValuesRefused } from "@/server/services/stored-values/refusal";
 import { createTestDb, type TestDbContext } from "../../../helpers/db-harness";
 import { seedClosedYears, seedHistory } from "../../../helpers/history-seed";
 import { withCaller } from "../../../helpers/with-caller";
@@ -167,30 +168,21 @@ describe("buildYearEndHistory", () => {
     });
   });
 
-  // A Salary Profile entry with a pay period this version doesn't know is unreadable, so its
-  // job has no schedule: left out of the ratio, never weighted by a guessed period count.
-  it("the live row's YTD ratio leaves out a job whose pay period it can't read", async () => {
-    const ytdRatioOf = async (oddJob: boolean) => {
-      return withCaller(createTestDb, async (other) => {
-        seedSnapshot(other.db, "2026-02-01");
-        const sam = await seedPerson(other.db, "Sam");
-        seedJob(other.db, sam, { annualSalary: "50000", payPeriod: "monthly" });
-        if (oddJob) {
-          const alex = await seedPerson(other.db, "Alex");
-          seedJob(other.db, alex, {
-            annualSalary: "20000",
-            // eslint-disable-next-line no-restricted-syntax -- a pay schedule of another shape, as the column can hold it
-            payPeriod: "fortnightly" as unknown as SalaryEntry["payPeriod"],
-          });
-        }
-        const rows = await buildYearEndHistory(other.rawDb, AS_OF);
-        return rows.find((r) => r.year === 2026)!.ytdRatio;
+  // The live row's income and YTD ratio come from pay, so an entry with a pay period this version
+  // doesn't know stops the build: never a guessed period count.
+  it("stops on a job whose pay period it can't read", () =>
+    withCaller(createTestDb, async (other) => {
+      seedSnapshot(other.db, "2026-02-01");
+      const alex = await seedPerson(other.db, "Alex");
+      seedJob(other.db, alex, {
+        annualSalary: "20000",
+        // eslint-disable-next-line no-restricted-syntax -- a pay schedule of another shape, as the column can hold it
+        payPeriod: "fortnightly" as unknown as SalaryEntry["payPeriod"],
       });
-    };
-    const knownOnly = await ytdRatioOf(false);
-    clearSharedBuilds();
-    expect(await ytdRatioOf(true)).toBe(knownOnly);
-  });
+      await expect(buildYearEndHistory(other.rawDb, AS_OF)).rejects.toThrow(
+        StoredValuesRefused,
+      );
+    }));
 
   it("caches targeted calls per targeting, never across different targeting", async () => {
     const profileA = { budgetProfileId: 1, budgetColumn: 0 };
@@ -291,7 +283,7 @@ describe("buildYearEndHistory", () => {
       .values({
         institution: "Fidelity",
         accountType: "401k",
-        accountLabel: "Fidelity 401k",
+        displayName: "Fidelity 401k",
         ownershipType: "individual",
         parentCategory: "Retirement",
       })
@@ -380,7 +372,7 @@ describe("buildYearEndHistory", () => {
       .values({
         institution: "Ridgeway",
         accountType: "brokerage",
-        accountLabel: "ESPP",
+        displayName: "ESPP",
         ownershipType: "individual",
         parentCategory: "Portfolio",
       })

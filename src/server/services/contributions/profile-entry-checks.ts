@@ -17,7 +17,8 @@ import { getAllPeople, listJobs } from "@/server/data/people";
 import { listTrackedAccounts } from "@/server/data/account-names";
 import { readsOf } from "@/server/data/request-scope";
 import { assertWithinIrsLimits } from "./caps";
-import { accountNamesOf, splitNames } from "./active-field-notes";
+import { accountNamesOf } from "./account-name";
+import { splitNames } from "./active-field-notes";
 import { applyContribActiveFields } from "./profile";
 
 type SaveCheck = Parameters<typeof assertWithinIrsLimits>[1];

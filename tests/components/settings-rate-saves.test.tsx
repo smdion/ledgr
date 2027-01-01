@@ -4,13 +4,15 @@
  * prefills as the percent it reads at six places.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, fireEvent } from "@testing-library/react";
+import { act, screen, fireEvent } from "@testing-library/react";
 import { renderWithApp } from "../helpers/render-with-app";
 import {
   holdMutation,
   mutationCalls,
   resetTrpcMock,
   setQuery,
+  settleMutation,
+  utilsCalledPaths,
 } from "./trpc-mock";
 
 vi.mock("@/lib/trpc", async () => ({
@@ -66,6 +68,8 @@ describe("rates the settings send as numbers", () => {
     expect(mutationCalls("settings.appSettings.upsert").at(-1)).toEqual(
       expect.objectContaining({ value: 0.02 }),
     );
+    act(() => settleMutation("settings.appSettings.upsert"));
+    expect(utilsCalledPaths()).toEqual(["invalidate"]);
   });
 
   it("IRS limit growth: clearing a set rate deletes it", () => {
@@ -97,6 +101,9 @@ describe("rates the settings send as numbers", () => {
         brackets: [{ threshold: 0, baseWithholding: 0, rate: 0.011 }],
       }),
     );
+    // Pay reads the tables.
+    settleMutation("settings.taxBrackets.update");
+    expect(utilsCalledPaths()).toEqual(["invalidate"]);
   });
 
   it("an LTCG rate: 1.1% saves 0.011, and 23.8% prefills as 23.8", () => {
@@ -120,5 +127,8 @@ describe("rates the settings send as numbers", () => {
         brackets: [{ threshold: null, rate: 0.011 }],
       }),
     );
+    // The plan reads the table.
+    settleMutation("settings.ltcgBrackets.update");
+    expect(utilsCalledPaths()).toEqual(["invalidate"]);
   });
 });

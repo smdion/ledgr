@@ -104,7 +104,6 @@ async function targetByAssetClass(
     mixIssue: model.mixIssue,
     source: model.source,
     profile: model.profile,
-    pickNote: model.pickNote,
   };
   const usable = model.mixIssue === "none" ? model.mix : [];
   const age = person ? ageOnDate(person.dateOfBirth, asOf) : null;

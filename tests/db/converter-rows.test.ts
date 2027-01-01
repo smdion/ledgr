@@ -1,11 +1,9 @@
 /**
  * A row reads the same on both dialects: the PostgreSQL runner gives a
  * date as SQLite's "YYYY-MM-DD" text and a timestamp as ISO text, never a
- * Date; a boolean, which still differs by dialect, reads alike through
- * asBool.
+ * Date.
  */
 import { describe, it, expect } from "vitest";
-import { asBool } from "@/lib/db/migrate/converter-rows";
 import {
   runConverterPg,
   type ConverterTables,
@@ -50,23 +48,5 @@ describe("the PostgreSQL runner's rows", () => {
         at: "2026-01-31T12:30:00.000Z",
       },
     ]);
-  });
-});
-
-describe("asBool", () => {
-  it.each([
-    [true, true],
-    [1, true],
-    ["1", true],
-    ["true", true],
-    [false, false],
-    [0, false],
-    ["0", false],
-    ["false", false],
-    [null, null],
-    ["yes", null],
-    [2, null],
-  ])("asBool(%j) is %j", (v, b) => {
-    expect(asBool(v)).toBe(b);
   });
 });

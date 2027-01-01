@@ -6,7 +6,6 @@
 import { getTableColumns, getTableName, type Table } from "drizzle-orm";
 import * as schema from "../schema-pg";
 import { TAX_DATA_ORIGIN_VALUES } from "../migrate/reference-reconcile-core";
-import { log } from "@/lib/logger";
 import { isPostgres } from "../dialect";
 import { BackupRefusal, type BackupSource } from "./backup-refusal";
 import { refuseOversizeNumbers } from "./numeric-columns";
@@ -57,8 +56,9 @@ export type ClosedSetColumn = {
   column: string;
   values: readonly string[];
   nullable: boolean;
-  /** The schema default a value outside the set takes, or null: refused. */
-  takesDefault: string | null;
+  /** A screen sets the column again, so text outside the set goes in as it is and the pages that
+   *  read it stop (server/services/stored-values). In any other column it is refused. */
+  hasScreen: boolean;
 };
 
 type SelectOf<T extends Table> = T["$inferSelect"];
@@ -66,35 +66,26 @@ type ColumnSets<T extends Table> = {
   [K in keyof SelectOf<T>]?: readonly NonNullable<SelectOf<T>[K]>[];
 };
 
-/** A table's closed-set columns. A value outside a set is refused, except
- *  in the `withDefault` columns, where it takes the schema default. */
+/** A table's closed-set columns, `onScreen` naming the ones a screen sets. */
 function columnsOf<T extends Table>(
   table: T,
   sets: ColumnSets<T>,
-  withDefault: (keyof ColumnSets<T>)[] = [],
+  onScreen: (keyof ColumnSets<T>)[] = [],
 ): ClosedSetColumn[] {
   const columns = new Map(Object.entries(getTableColumns(table)));
   return Object.entries(sets).map(([key, values]) => {
     const column = columns.get(key)!;
-    const name = `${getTableName(table)}.${column.name}`;
-    const defaultValue =
-      typeof column.default === "string" ? column.default : null;
-    const defaults = withDefault.some((k) => k === key);
-    if (defaults && defaultValue === null)
-      throw new Error(`${name} has no default`);
     return {
       table: getTableName(table),
       column: column.name,
       values: [...(values ?? [])].map(String),
       nullable: !column.notNull,
-      takesDefault: defaults ? defaultValue : null,
+      hasScreen: onScreen.some((k) => k === key),
     };
   });
 }
 
-/** Every closed-set column of a versioned table, built from today's config.
- *  A value outside the set takes the default only in the columns whose
- *  default the owner named (where the default keeps the row's meaning). */
+/** Every closed-set column of a versioned table, built from today's config. */
 export function closedSetColumns(): ClosedSetColumn[] {
   const s = schema;
   const categories = getAllCategories();
@@ -109,7 +100,7 @@ export function closedSetColumns(): ClosedSetColumn[] {
         withdrawalRoutingMode: WITHDRAWAL_ROUTING_MODES,
         filingStatus: RETURN_FILING_STATUS_VALUES,
       },
-      ["withdrawalStrategy", "withdrawalRoutingMode"],
+      ["withdrawalStrategy", "withdrawalRoutingMode", "filingStatus"],
     ),
     ...columnsOf(
       s.retirementProfiles,
@@ -119,12 +110,10 @@ export function closedSetColumns(): ClosedSetColumn[] {
         returnSource: RETURN_SOURCES,
         fiSpending: FI_SPENDING_VALUES,
       },
-      ["glidePath", "returnSource"],
+      ["growthChoice", "returnSource", "fiSpending"],
     ),
     ...columnsOf(s.netWorthAnnual, { fiSpending: FI_SPENDING_VALUES }),
-    ...columnsOf(s.savingsGoals, { targetMode: TARGET_MODE_VALUES }, [
-      "targetMode",
-    ]),
+    ...columnsOf(s.savingsGoals, { targetMode: TARGET_MODE_VALUES }),
     ...columnsOf(
       s.contributionAccounts,
       {
@@ -136,17 +125,13 @@ export function closedSetColumns(): ClosedSetColumn[] {
         hsaCoverageType: HSA_COVERAGE_TYPE_VALUES,
         ownership: ACCOUNT_OWNERSHIP_VALUES,
       },
-      ["parentCategory"],
+      ["employerMatchType"],
     ),
-    ...columnsOf(
-      s.portfolioAccounts,
-      {
-        parentCategory: parent,
-        accountType: categories,
-        taxType: PORTFOLIO_TAX_TYPE_VALUES,
-      },
-      ["parentCategory"],
-    ),
+    ...columnsOf(s.portfolioAccounts, {
+      parentCategory: parent,
+      accountType: categories,
+      taxType: PORTFOLIO_TAX_TYPE_VALUES,
+    }),
     ...columnsOf(s.performanceAccounts, {
       parentCategory: parent,
       accountType: categories,
@@ -155,26 +140,17 @@ export function closedSetColumns(): ClosedSetColumn[] {
       contributionScaling: CONTRIBUTION_SCALING_VALUES,
     }),
     ...columnsOf(s.accountPerformance, { parentCategory: parent }),
-    ...columnsOf(
-      s.taxBrackets,
-      { filingStatus: W4_FILING_STATUS_VALUES, origin },
-      ["origin"],
-    ),
-    ...columnsOf(s.ltcgBrackets, { filingStatus: TAX_TABLE_ROWS, origin }, [
-      "origin",
-    ]),
-    ...columnsOf(s.irmaaBrackets, { filingStatus: TAX_TABLE_ROWS, origin }, [
-      "origin",
-    ]),
-    ...columnsOf(s.contributionLimits, { origin }, ["origin"]),
-    ...columnsOf(
-      s.budgetItems,
-      {
-        apiSyncDirection: API_SYNC_DIRECTION_VALUES,
-        countsAs: COUNTS_AS_VALUES,
-      },
-      ["apiSyncDirection"],
-    ),
+    ...columnsOf(s.taxBrackets, {
+      filingStatus: W4_FILING_STATUS_VALUES,
+      origin,
+    }),
+    ...columnsOf(s.ltcgBrackets, { filingStatus: TAX_TABLE_ROWS, origin }),
+    ...columnsOf(s.irmaaBrackets, { filingStatus: TAX_TABLE_ROWS, origin }),
+    ...columnsOf(s.contributionLimits, { origin }),
+    ...columnsOf(s.budgetItems, {
+      apiSyncDirection: API_SYNC_DIRECTION_VALUES,
+      countsAs: COUNTS_AS_VALUES,
+    }),
     ...columnsOf(s.budgetItemCategoryLinks, {
       service,
       syncDirection: API_SYNC_DIRECTION_VALUES,
@@ -208,25 +184,25 @@ export type OutsideValue = {
   value: unknown;
   rows: number;
 };
-/** A value an import or restore set to its column's default. */
-export type ValueNote = OutsideValue & { defaultedTo: string };
 
-/** A backup holding values outside their sets in columns that refuse them.
+/** A table as the refusal names it: its own name in words, but for the snapshots' balances. */
+function tableText(table: string): string {
+  if (table === getTableName(schema.portfolioAccounts))
+    return "Portfolio balances";
+  const words = table.replace(/_/g, " ");
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** A backup holding values Ledgr doesn't have in columns no screen sets.
  *  Thrown before anything is written. */
 export class ClosedSetRefusal extends BackupRefusal {
-  constructor(
-    readonly outside: OutsideValue[],
-    from: BackupSource,
-  ) {
+  constructor(readonly outside: OutsideValue[]) {
+    const values = outside.map(
+      ({ table, column, value, rows }) =>
+        `${tableText(table)}: ${column.replace(/_/g, " ")} ${JSON.stringify(value)} (${rows} ${rows === 1 ? "row" : "rows"})`,
+    );
     super(
-      `This backup holds values this version of Ledgr doesn't have, in columns where no stand-in keeps their meaning: ${outside
-        .map(
-          (o) =>
-            `${o.table}.${o.column} = ${JSON.stringify(o.value)} (${o.rows} ${o.rows === 1 ? "row" : "rows"})`,
-        )
-        .join(
-          "; ",
-        )}. Nothing was changed. ${from === "restore" ? "Restore another version, or update Ledgr and try again." : "Update Ledgr, or correct the backup, and try again."}`,
+      `This backup can't be restored. It holds values Ledgr can't use, and no screen could fix them afterwards: ${values.join("; ")}. Nothing was changed. Choose another version or an earlier backup.`,
     );
     this.name = "ClosedSetRefusal";
   }
@@ -236,88 +212,47 @@ function isRow(row: unknown): row is Record<string, unknown> {
   return typeof row === "object" && row !== null;
 }
 
-function isAllowed(col: ClosedSetColumn, value: unknown): boolean {
+function goesIn(col: ClosedSetColumn, value: unknown): boolean {
   if (value === null) return col.nullable;
-  return typeof value === "string" && col.values.includes(value);
+  return (
+    typeof value === "string" && (col.hasScreen || col.values.includes(value))
+  );
 }
 
-/** Tallies one outside value under its column, by value. */
-function tally<T extends OutsideValue>(
-  found: Map<string, T>,
-  col: ClosedSetColumn,
-  value: unknown,
-  first: T,
-) {
-  const key = `${col.table}\0${col.column}\0${JSON.stringify(value)}`;
-  const seen = found.get(key);
-  if (seen) seen.rows++;
-  else found.set(key, first);
-}
-
-/** A backup's rows with each value outside a "default" column's set set to
- *  the default, and notes; one outside a "refuse" column's set throws
- *  ClosedSetRefusal. A row without the column is left to the insert. */
-function checkClosedSetValues(
-  tables: Record<string, unknown[]>,
-  from: BackupSource,
-): {
-  tables: Record<string, unknown[]>;
-  valueNotes: ValueNote[];
-} {
-  const all = closedSetColumns();
+/** Throws ClosedSetRefusal for a value that can't go in, naming each once with
+ *  its rows. A row without the column is left to the insert. */
+function refuseOutsideValues(tables: Record<string, unknown[]>): void {
   const refused = new Map<string, OutsideValue>();
-  const defaulted = new Map<string, ValueNote>();
-  const out: Record<string, unknown[]> = { ...tables };
-  for (const [table, rows] of Object.entries(tables)) {
-    const cols = all.filter((c) => c.table === table);
-    if (cols.length === 0) continue;
-    let changed: unknown[] | null = null;
-    for (const [i, record] of rows.entries()) {
-      if (!isRow(record)) continue;
-      let next: Record<string, unknown> | null = null;
-      for (const col of cols) {
-        if (!(col.column in record)) continue;
-        const value = record[col.column];
-        if (isAllowed(col, value)) continue;
-        const outside = { table, column: col.column, value, rows: 1 };
-        if (col.takesDefault === null) {
-          tally(refused, col, value, outside);
-          continue;
-        }
-        const defaultedTo = col.takesDefault;
-        tally(defaulted, col, value, { ...outside, defaultedTo });
-        next ??= { ...record };
-        next[col.column] = defaultedTo;
-      }
-      if (next) (changed ??= [...rows])[i] = next;
+  for (const col of closedSetColumns())
+    for (const record of tables[col.table] ?? []) {
+      if (!isRow(record) || !(col.column in record)) continue;
+      const value = record[col.column];
+      if (goesIn(col, value)) continue;
+      const key = `${col.table}\0${col.column}\0${JSON.stringify(value)}`;
+      const seen = refused.get(key);
+      if (seen) seen.rows++;
+      else
+        refused.set(key, {
+          table: col.table,
+          column: col.column,
+          value,
+          rows: 1,
+        });
     }
-    if (changed) out[table] = changed;
-  }
-  if (refused.size > 0) throw new ClosedSetRefusal([...refused.values()], from);
-  const valueNotes = [...defaulted.values()];
-  // The original value is gone from the data once written: the log keeps it.
-  for (const { table, column, value, rows, defaultedTo } of valueNotes)
-    log("warn", "backup_value_defaulted", {
-      from,
-      table,
-      column,
-      value: JSON.stringify(value),
-      defaultedTo,
-      rows,
-    });
-  return { tables: out, valueNotes };
+  if (refused.size > 0) throw new ClosedSetRefusal([...refused.values()]);
 }
 
 /** A backup's rows with its dangling SET NULL links set to null
- *  (restore-dangling-links), then its closed-set values checked; the notes
- *  of both. On PostgreSQL a number too large for its column is refused. */
+ *  (restore-dangling-links), and their notes; a closed-set value no screen
+ *  sets again is refused, and on PostgreSQL a number too large for its column. */
 function checkBackupRows(
   tables: Record<string, unknown[]>,
   from: BackupSource,
 ) {
   if (isPostgres()) refuseOversizeNumbers(tables, from);
-  const { tables: linked, linkNotes } = nullDanglingLinks(tables, from);
-  return { ...checkClosedSetValues(linked, from), linkNotes };
+  const checked = nullDanglingLinks(tables, from);
+  refuseOutsideValues(checked.tables);
+  return checked;
 }
 
 /** The check on a stored version's rows (a refusal says to restore another). */

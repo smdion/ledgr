@@ -6,6 +6,8 @@ import {
   mutationCalls,
   resetTrpcMock,
   setQueryState,
+  settleMutation,
+  utilsCalledPaths,
 } from "./trpc-mock";
 
 vi.mock("@/lib/trpc", async () => ({
@@ -135,6 +137,9 @@ describe("AccountLiveSection", () => {
       performanceAccountId: 1,
       costBasis: "800.00",
     });
+    // The plan's gains read the basis.
+    settleMutation("performance.updateCostBasis");
+    expect(utilsCalledPaths()).toEqual(["invalidate"]);
   });
 
   it.each([

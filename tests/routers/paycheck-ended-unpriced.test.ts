@@ -8,6 +8,7 @@ import "./setup-mocks";
 import { describe, it, expect, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
+import { NO_SALARY_PROFILE_NOTE } from "@/lib/config/pay-refusals";
 import { createTestCallerFor, seedJob, seedPerson } from "./setup";
 import { paycheckRouter } from "@/server/routers/paycheck";
 
@@ -22,16 +23,17 @@ const NO_SALARY = `The job at Gone Co (ended 2026-05-22) has no salary in the ac
 /** The summary for Alex, whose job at Gone Co ended on OLD_END (with no withholding table for
  *  its W-4, or no Salary Profile entry), with or without a job started after it, on `picked`. */
 async function summary(
-  gone: "no table" | "no entry",
+  gone: "no table" | "no entry" | "no profile",
   current: boolean,
   picked?: number,
+  isFullYear?: boolean,
 ) {
   vi.useFakeTimers({ toFake: ["Date"], now: NOW });
   const ctx = await createTestCaller();
   try {
     const personId = await seedPerson(ctx.db, "Alex", "1980-03-03");
     const ended = { employerName: "Gone Co", endDate: OLD_END };
-    if (gone === "no entry")
+    if (gone !== "no table")
       ctx.db
         .insert(schema.jobs)
         .values({ personId, startDate: "2015-01-01", ...ended })
@@ -56,9 +58,12 @@ async function summary(
         anchorPayDate: "2026-06-05",
         startDate: "2026-06-01",
       });
-    return await ctx.caller.paycheck.computeSummary(
-      picked === undefined ? undefined : { taxYearOverride: picked },
-    );
+    if (gone === "no profile")
+      ctx.db.update(schema.salaryProfiles).set({ isActive: false }).run();
+    return await ctx.caller.paycheck.computeSummary({
+      ...(picked === undefined ? {} : { taxYearOverride: picked }),
+      ...(isFullYear ? { isFullYear } : {}),
+    });
   } finally {
     ctx.cleanup();
     vi.useRealTimers();
@@ -79,6 +84,27 @@ describe("paycheck: an ended job Paycheck can't price", () => {
     const s = await summary("no entry", false);
     expect(s.people[0]!.earnings).toBeNull();
     expect(s.unknownTypeNotes).toContain(NO_SALARY);
+    expect(s.lacksSalaryProfile).toBe(false);
+  });
+
+  it.each([
+    ["no job now", false],
+    ["a job started after it", true],
+  ])(
+    "%s, no Salary Profile active: the page says that once, and the ended job's pay still counts as missing",
+    async (_, current) => {
+      const s = await summary("no profile", current);
+      expect(s.lacksSalaryProfile).toBe(true);
+      expect(s.unknownTypeNotes).toEqual([NO_SALARY_PROFILE_NOTE]);
+      // Closing the year reads this to know the take-home is partial.
+      expect(s.people[0]!.unpricedNotes).toEqual([NO_SALARY]);
+    },
+  );
+
+  it("a full year at today's rate has no use for the ended job: no profile is missed", async () => {
+    const s = await summary("no profile", false, undefined, true);
+    expect(s.lacksSalaryProfile).toBe(false);
+    expect(s.unknownTypeNotes).toEqual([]);
   });
 
   it("a job started after it: the new job counts, and only the ended one's note names it", async () => {

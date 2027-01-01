@@ -7,7 +7,6 @@ import type {
   GainsBehind,
   PerfCheck,
 } from "@/lib/pure/investments/performance-checks";
-import type { BasisBelowZero } from "@/lib/pure/accounts/stored-roth-basis";
 import type {
   AcceptedChecks,
   PerfField,
@@ -98,8 +97,6 @@ export type AccountRow = {
     conversionBasis: number;
     /** False when no basis row exists yet for this person and year. */
     recorded?: boolean;
-    /** The stored figures below zero that read as 0 (`readStoredRothBasis`). */
-    belowZero?: BasisBelowZero;
   }[];
   /** Reconciliation checks (lib/pure/investments/performance-checks.ts). */
   checks?: PerfCheck[];

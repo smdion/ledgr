@@ -1,8 +1,7 @@
 /**
- * The budget page's mutation hooks: which procedure each mutation calls,
- * which queries it invalidates when it settles, and the sync toasts. Pins
- * the invalidation sets so a rename or regrouping of the hooks can't change
- * what refetches after a write.
+ * The budget page's mutation hooks: which procedure each mutation calls, that it refreshes every
+ * query when it settles (the plan's spending, pay and net worth read the budget), and the sync
+ * toasts.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act } from "@testing-library/react";
@@ -36,73 +35,38 @@ import { useBudgetProfileMutations } from "@/components/budget/use-budget-profil
 import { useBudgetColumnMutations } from "@/components/budget/use-budget-column-mutations";
 import { useBudgetSyncMutations } from "@/components/budget/use-budget-sync-mutations";
 
-const SUMMARY = [
-  "budget.computeActiveSummary.invalidate",
-  "budget.listApiActuals.invalidate",
-  "budget.computeProfileTotals.invalidate",
-  "savings.invalidate",
-];
-const PROFILES = [
-  "budget.listProfileChoices.invalidate",
-  "budget.computeProfileTotals.invalidate",
-];
-const SUMMARY_AND_PROFILES = [
-  ...SUMMARY,
-  "budget.listProfileChoices.invalidate",
-];
-const SUMMARY_AND_CONTRIBUTIONS = [
-  ...SUMMARY,
-  "paycheck.invalidate",
-  "contribution.invalidate",
-  "retirement.invalidate",
-  "projection.invalidate",
-  "brokerage.invalidate",
-  "contribution.accounts.invalidate",
-];
-
-const COLUMN_READERS = [
-  ...SUMMARY,
-  "retirement.invalidate",
-  "projection.invalidate",
-  "netWorth.invalidate",
-];
-
-/** A mutation key, the procedure it calls and what it invalidates. */
-type Row = [key: string, path: MutationPath, invalidates: string[]];
+/** A mutation key and the procedure it calls. */
+type Row = [key: string, path: MutationPath];
 
 const ITEM: Row[] = [
-  ["updateCell", "budget.updateItemAmount", SUMMARY_AND_CONTRIBUTIONS],
-  ["deleteItem", "budget.deleteItem", SUMMARY],
-  ["updateItemEssential", "budget.updateItemEssential", SUMMARY],
-  ["updateCategoryEssential", "budget.updateCategoryEssential", SUMMARY],
-  ["updateBatch", "budget.updateItemAmounts", SUMMARY_AND_CONTRIBUTIONS],
-  ["moveItem", "budget.moveItem", SUMMARY],
-  ["reorderItem", "budget.reorderItem", SUMMARY],
-  ["reorderCategory", "budget.reorderCategory", SUMMARY],
-  ["updateItemsCountsAs", "budget.updateItemsCountsAs", SUMMARY],
-  ["createItem", "budget.createItem", SUMMARY],
-  ["convertToGoal", "savings.convertBudgetItemToGoal", SUMMARY],
+  ["updateCell", "budget.updateItemAmount"],
+  ["deleteItem", "budget.deleteItem"],
+  ["updateItemEssential", "budget.updateItemEssential"],
+  ["updateCategoryEssential", "budget.updateCategoryEssential"],
+  ["updateBatch", "budget.updateItemAmounts"],
+  ["moveItem", "budget.moveItem"],
+  ["reorderItem", "budget.reorderItem"],
+  ["reorderCategory", "budget.reorderCategory"],
+  ["updateItemsCountsAs", "budget.updateItemsCountsAs"],
+  ["createItem", "budget.createItem"],
+  ["convertToGoal", "savings.convertBudgetItemToGoal"],
 ];
 const PROFILE: Row[] = [
-  ["setActiveProfile", "budget.setActiveProfile", SUMMARY_AND_PROFILES],
-  ["createProfile", "budget.createProfile", SUMMARY_AND_PROFILES],
-  ["deleteProfile", "budget.deleteProfile", PROFILES],
-  ["renameProfile", "budget.renameProfile", PROFILES],
-  ["duplicateProfile", "budget.duplicateProfile", PROFILES],
+  ["setActiveProfile", "budget.setActiveProfile"],
+  ["createProfile", "budget.createProfile"],
+  ["deleteProfile", "budget.deleteProfile"],
+  ["renameProfile", "budget.renameProfile"],
+  ["duplicateProfile", "budget.duplicateProfile"],
 ];
 const COLUMN: Row[] = [
-  ["addColumn", "budget.addColumn", SUMMARY],
-  [
-    "removeColumn",
-    "budget.removeColumn",
-    [...COLUMN_READERS, "settings.appSettings.list.invalidate"],
-  ],
-  ["renameColumn", "budget.renameColumn", SUMMARY],
-  ["updateColumnMonths", "budget.updateColumnMonths", SUMMARY_AND_PROFILES],
+  ["addColumn", "budget.addColumn"],
+  ["removeColumn", "budget.removeColumn"],
+  ["renameColumn", "budget.renameColumn"],
+  ["updateColumnMonths", "budget.updateColumnMonths"],
 ];
 const SYNC: Row[] = [
-  ["syncFromApi", "budget.syncBudgetFromApi", SUMMARY],
-  ["syncToApi", "budget.syncBudgetToApi", SUMMARY],
+  ["syncFromApi", "budget.syncBudgetFromApi"],
+  ["syncToApi", "budget.syncBudgetToApi"],
 ];
 
 const selectedColumnRef: MutableRefObject<number> = { current: 0 };
@@ -130,7 +94,7 @@ async function settle() {
   for (let i = 0; i < 4; i++) await Promise.resolve();
 }
 
-describe("budget mutation hooks — invalidation sets", () => {
+describe("budget mutation hooks", () => {
   for (const [name, hook, rows] of HOOKS) {
     it(`the ${name} hook returns exactly these mutations`, () => {
       const { result } = renderHookWithApp(hook, { role: "admin" });
@@ -139,8 +103,8 @@ describe("budget mutation hooks — invalidation sets", () => {
       );
     });
 
-    for (const [key, path, invalidates] of rows) {
-      it(`${name}.${key} calls ${path} and invalidates its set`, async () => {
+    for (const [key, path] of rows) {
+      it(`${name}.${key} calls ${path} and refreshes every query`, async () => {
         const { result } = renderHookWithApp(hook, { role: "admin" });
         const mutation = (result.current as Record<string, unknown>)[key] as {
           mutate: (input: never) => void;
@@ -151,8 +115,8 @@ describe("budget mutation hooks — invalidation sets", () => {
         });
         expect(mutationCalls(path)).toHaveLength(1);
         expect(
-          utilsCalledPaths().filter((p) => p.endsWith(".invalidate")),
-        ).toEqual([...invalidates].sort());
+          utilsCalledPaths().filter((p) => p.endsWith("invalidate")),
+        ).toEqual(["invalidate"]);
       });
     }
   }

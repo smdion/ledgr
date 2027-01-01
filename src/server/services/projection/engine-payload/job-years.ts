@@ -6,7 +6,6 @@ import type { JobLike } from "@/lib/pure/household/profiles";
 import { jobYears } from "@/lib/pure/household/work-months";
 import { jobOtherWages } from "@/lib/pure/household/job-other-wages";
 import { jobEarningLines } from "@/lib/pure/paycheck/paycheck-lines";
-import { salaryUnreadable } from "@/lib/db/stored-salary-entries";
 import { endedJobPay } from "@/lib/pure/paycheck/ended-job-pay";
 import type { JobForPaycheckInput } from "@/lib/pure/paycheck/paycheck-input";
 import type { PaycheckData } from "@/server/services/paycheck/paycheck-setup";
@@ -21,7 +20,7 @@ type Job = JobLike & { id: number; employerName: string };
 
 /** The plan's job years (`jobYears`) and planned jobs' other pay (`jobOtherWages`) on the active
  *  Salary Profile, and a note per ended or planned job with no entry there: the Projection counts
- *  its pay as $0. An unreadable entry has its own note (`unreadableSalaryNotes`). */
+ *  its pay as $0. No active profile has its own note (`activeProfileRunNotes`). */
 export function payloadJobYears<
   J extends Job &
     Parameters<typeof jobYears>[0][number] &
@@ -35,7 +34,6 @@ export function payloadJobYears<
     paycheckData: PaycheckData;
   },
 ) {
-  const unreadable = data.salaryProfileRow?.unreadable;
   const { asOf } = dates;
   // Its entry's base salary, this year's bonus (the set one when there is one), other pay per
   // check (`jobEarningLines`, as Paycheck reads it) and pay calendar.
@@ -79,21 +77,20 @@ export function payloadJobYears<
     return { wages, bonusUndated, grossOnly: true };
   };
   const years = jobYears(planned, jobs, dates, endedPayOf);
-  const named = (id: number) =>
-    !(unreadable && salaryUnreadable(unreadable, id));
-  const ended = years.unpricedJobs
-    .filter((job) => named(job.id))
-    .map(
-      (job) =>
-        `The job at ${job.employerName} (ended ${job.endDate}) has no salary in the active Salary Profile, so the Projection counts its pay this year as $0. Add its salary in Profiles → Salary.`,
-    );
+  // With no profile, `activeProfileRunNotes` says so once instead.
+  const noSalaryNote = (job: Job, ended = "") =>
+    data.salaryProfileRow === null
+      ? []
+      : [
+          `The job at ${job.employerName}${ended} has no salary in the active Salary Profile, so the Projection counts its pay as $0. Add its salary in Profiles → Salary.`,
+        ];
+  const ended = years.unpricedJobs.flatMap((job) =>
+    noSalaryNote(job, ` (ended ${job.endDate})`),
+  );
   // A planned job (held now or later) with no pay recorded counts as $0 (`countedPay`).
   const held = planned
-    .filter((job) => !salaries.has(job.id) && named(job.id))
-    .map(
-      (job) =>
-        `The job at ${job.employerName} has no salary in the active Salary Profile, so the Projection counts its pay as $0. Add its salary in Profiles → Salary.`,
-    );
+    .filter((job) => !salaries.has(job.id))
+    .flatMap((job) => noSalaryNote(job));
   // A bonus with no month may be paid after the job's last day, so it isn't counted.
   const undated = years.undatedBonusJobs.map(
     (job) =>

@@ -4,7 +4,6 @@
  * TAX-22 cases; here the year is a stand-in, so its MAGI can jump.
  */
 import { describe, expect, it } from "vitest";
-import { validateEngineInputs } from "@/lib/pure/engine/input-validation";
 import { resolveLumpSums } from "@/lib/pure/engine/lump-sum-targets";
 import { buildProjectionContext } from "@/lib/pure/engine/projection-year-handlers/context";
 import { deductionsOnMagi } from "@/lib/pure/engine/projection-year-handlers/deductions-on-magi";
@@ -27,7 +26,7 @@ const input = household(
 );
 const { targets, byYear } = resolveLumpSums(input);
 const ctx = {
-  ...buildProjectionContext(input, validateEngineInputs(input, [])),
+  ...buildProjectionContext(input),
   lumpSumTargets: targets,
   lumpSumsByYear: byYear,
 };

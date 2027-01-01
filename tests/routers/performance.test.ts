@@ -248,7 +248,7 @@ describe("performance router", () => {
       const performanceAccountId = seedPerformanceAccount(db, {
         institution: "Schwab",
         accountType: "401k",
-        accountLabel: "Main 401k",
+        displayName: "Main 401k",
         parentCategory: "Retirement",
         ownershipType: "individual",
       });
@@ -668,7 +668,7 @@ describe("performance router", () => {
       perfAcct2Id = seedPerformanceAccount(db, {
         institution: "Fidelity",
         accountType: "hsa",
-        accountLabel: "HSA Account",
+        displayName: "HSA Account",
         parentCategory: "Retirement",
         ownershipType: "individual",
       });
@@ -1117,7 +1117,6 @@ describe("performance.performanceAccounts", () => {
         const ira = seedPerformanceAccount(own.db, {
           institution: "Acme Invest",
           accountType: "ira",
-          accountLabel: "Joint IRA (Acme Invest)",
           ownershipType: "joint",
         });
         seedSnapshot(own.db, "2025-01-15", [

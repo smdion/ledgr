@@ -97,7 +97,7 @@ function holding(
     accountType,
     parentCategory: "Retirement",
     ownerPersonId: alex,
-    accountLabel: label,
+    displayName: label,
     isActive,
   });
   const snap =
@@ -356,7 +356,7 @@ describe("answer key: a closed account part way through a year (ENG-34, Q-CLOSED
         jobId,
         performanceAccountId: seedPerformanceAccount(t.db, {
           ownerPersonId: personId,
-          accountLabel: `401k ${personId}-${jobId}`,
+          displayName: `401k ${personId}-${jobId}`,
           isActive,
         }),
       });

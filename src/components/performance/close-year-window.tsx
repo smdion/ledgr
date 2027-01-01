@@ -9,7 +9,6 @@ import { trpc } from "@/lib/trpc";
 import { Modal, ModalCancel } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { QueryBoundary } from "@/components/ui/query-boundary";
-import { useInvalidateYearEnd } from "@/lib/hooks/use-invalidate-year-end";
 import { toast } from "@/lib/hooks/use-toast";
 import { useToday } from "@/lib/hooks/use-today";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
@@ -140,7 +139,9 @@ export function CloseYearWindow({
     { year },
     { gcTime: 0 },
   );
-  const refreshYear = useInvalidateYearEnd();
+  // The steps save the plan's starting balances, so every page is refreshed.
+  const utils = trpc.useUtils();
+  const refreshYear = () => utils.invalidate();
   const closeYear = trpc.performance.finalizeYear.useMutation({
     onSuccess: async () => {
       toast(`${year} is closed.`, "success");

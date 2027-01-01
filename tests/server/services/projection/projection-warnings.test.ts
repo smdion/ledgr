@@ -1,33 +1,20 @@
 /** The warnings the Retirement page shows for a fixed-return run, in the page's order. */
-/* eslint-disable no-restricted-syntax -- as unknown as casts build a minimal payload without the unrelated fields */
 import "../../../routers/setup-mocks";
 import { describe, it, expect } from "vitest";
 import { projectionWarnings } from "@/server/services/projection/compute-projection";
 
-type Payload = Parameters<typeof projectionWarnings>[0];
-
-const payload = {
-  activeContribs: [{ contributionValue: 100 }],
-  noContribData: false,
-  portfolioTotal: 5000,
-} as unknown as Payload;
-
 describe("projectionWarnings", () => {
   it("is the engine's warnings alone when nothing fell back", () => {
-    expect(projectionWarnings(payload, ["Engine"])).toEqual(["Engine"]);
+    const plan = { startsWithNoSaving: false, portfolioTotal: 5000 };
+    expect(projectionWarnings(plan, ["Engine"])).toEqual(["Engine"]);
   });
 
-  it("puts the payload's fallbacks first and the missing-account line last", () => {
-    const bare = {
-      activeContribs: [{ contributionValue: null }, {}],
-      noContribData: true,
-      portfolioTotal: 0,
-    } as unknown as Payload;
+  it("puts the payload's fallback first and the no-saving line last", () => {
+    const bare = { startsWithNoSaving: true, portfolioTotal: 0 };
     expect(projectionWarnings(bare, ["Engine"])).toEqual([
-      "2 contribution account(s) have no contribution value set — defaulting to $0",
       "No portfolio snapshot available — all starting balances default to $0",
       "Engine",
-      "No contribution accounts found — projections may be inaccurate. Add contribution accounts on the Paycheck page.",
+      "Your own contributions add up to $0 a year today, so the projection starts with no saving of yours. Add a contribution account on the Paycheck page, or set the amounts on Profiles → Contributions.",
     ]);
   });
 });

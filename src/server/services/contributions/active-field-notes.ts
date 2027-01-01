@@ -1,5 +1,5 @@
-/** The notes on what a Contribution Profile stores: each field or entry this version can't
- *  read (left out of the read), and matched splits (matched once); all kept as stored. */
+/** The notes on what a Contribution Profile stores: matched splits (matched once) and match caps
+ *  above pay (read as no cap); both kept as stored. */
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 import { CONTRIBUTION_PROFILE_PLACE } from "@/lib/config/profile-tabs";
@@ -7,23 +7,17 @@ import { getAllPeople, listJobs } from "@/server/data/people";
 import { listTrackedAccounts } from "@/server/data/account-names";
 import { readsOf, type Reads } from "@/server/data/request-scope";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
-import {
-  readContributionActiveFields,
-  unreadableActiveFieldNotes,
-} from "@/lib/db/stored-active-fields";
+import { readContributionActiveFields } from "@/lib/db/stored-active-fields";
 import type { RetirementData } from "@/server/services/projection/engine-payload/load";
 import { matchedSiblings } from "@/lib/pure/contributions/employer-match";
 import { formatList } from "@/lib/utils/format-list";
 import { toNumber } from "@/lib/utils/numbers";
 import { PERCENT_MATCH, percentFromRate } from "@/lib/utils/match-rate";
 import { matchCapAbovePayNote } from "@/lib/config/display-labels";
-import { contributionAccountName } from "./account-name";
-import { negativeMatchNotes } from "./negative-match-notes";
+import { accountNamesOf } from "./account-name";
 import {
   applyContribActiveFields,
-  applyContribProfileRow,
-  fetchContributionProfile,
-  type loadAndApplyContribProfile,
+  loadAndApplyContribProfile,
 } from "./profile";
 
 type ContributionProfileRow = typeof schema.contributionProfiles.$inferSelect;
@@ -32,33 +26,29 @@ type NotedProfile = Pick<
   "id" | "name" | "contributionActiveFields"
 >;
 type AccountRow = typeof schema.contributionAccounts.$inferSelect;
-/** Each account's and deduction's name, by id. */
-type Names = {
-  contributionAccounts: ReadonlyMap<string, string>;
-  deductions: ReadonlyMap<string, string>;
-};
+/** Each account's name, by id. */
+type AccountNames = ReadonlyMap<string, string>;
 
-/** Every note on what `profile` stores, each entry named as `names` has it (by id): its
- *  matched splits among `accounts` (matched once), match caps above pay, then what its read
- *  left out. */
+/** `accounts` with the profile's entries applied. */
+const profileRows = (profile: NotedProfile, accounts: readonly AccountRow[]) =>
+  applyContribActiveFields(
+    accounts,
+    readContributionActiveFields(profile.contributionActiveFields, profile.id)
+      .contributionAccounts,
+  );
+
+/** Every note on what `profile` stores, each account named as `names` has it (by id): its
+ *  matched splits among `accounts` (matched once), then match caps above pay. */
 export function profileNotes(
   profile: NotedProfile | null | undefined,
   accounts: readonly AccountRow[],
-  names: Names,
+  names: AccountNames,
 ): string[] {
   if (!profile) return [];
-  const read = readContributionActiveFields(
-    profile.contributionActiveFields,
-    profile.id,
-  );
-  const rows = applyContribActiveFields(accounts, read.contributionAccounts);
+  const rows = profileRows(profile, accounts);
   return [
-    ...matchedSplitNotes(profile.name, rows, names.contributionAccounts),
-    ...capAbovePayNotes(profile.name, rows, names.contributionAccounts),
-    ...unreadableActiveFieldNotes(
-      { name: profile.name, unreadable: read.unreadable },
-      names,
-    ),
+    ...matchedSplitNotes(profile.name, rows, names),
+    ...capAbovePayNotes(profile.name, rows, names),
   ];
 }
 
@@ -67,7 +57,7 @@ export function profileNotes(
 function matchedSplitNotes(
   profileName: string,
   rows: Parameters<typeof matchedSiblings>[0],
-  accountNames: ReadonlyMap<string, string>,
+  accountNames: AccountNames,
 ): string[] {
   return matchedSiblings(rows).map((group) => {
     const splits = splitNames(group, accountNames);
@@ -77,7 +67,7 @@ function matchedSplitNotes(
 
 /** A noted account's name. Each caller names the rows it read, so an id with no name is a
  *  bug: it throws. */
-function accountNameOf(id: number, names: ReadonlyMap<string, string>) {
+function accountNameOf(id: number, names: AccountNames) {
   const name = names.get(String(id));
   if (name === undefined) throw new Error(`Account ${id} has no name`);
   return name;
@@ -86,7 +76,7 @@ function accountNameOf(id: number, names: ReadonlyMap<string, string>) {
 /** A matched group's accounts by name, the one matched on first. */
 export function splitNames(
   group: { used: number; ignored: number[] },
-  names: ReadonlyMap<string, string>,
+  names: AccountNames,
 ): string[] {
   return [group.used, ...group.ignored].map((id) => accountNameOf(id, names));
 }
@@ -104,7 +94,7 @@ function capAbovePay(row: AccountRow): boolean {
 function capAbovePayNotes(
   profileName: string,
   rows: readonly AccountRow[],
-  names: ReadonlyMap<string, string>,
+  names: AccountNames,
 ): string[] {
   return rows.filter(capAbovePay).map((row) => {
     const stored = row.employerMaxMatchPct;
@@ -117,165 +107,85 @@ function capAbovePayNotes(
   });
 }
 
-/** Whether `profile` has a note (profileNotes) over `accounts`. */
-function hasNotes(
-  profile: NotedProfile | null | undefined,
-  accounts: readonly AccountRow[],
-): profile is NotedProfile {
-  if (!profile) return false;
-  const read = readContributionActiveFields(
-    profile.contributionActiveFields,
-    profile.id,
-  );
-  if (holdsUnreadable(read.unreadable)) return true;
-  const rows = applyContribActiveFields(accounts, read.contributionAccounts);
-  return matchedSiblings(rows).length > 0 || rows.some(capAbovePay);
-}
-
-/** Whether a read left anything out. */
-function holdsUnreadable({
-  root,
-  buckets,
-  entries,
-}: ReturnType<typeof readContributionActiveFields>["unreadable"]): boolean {
-  return root || buckets.length > 0 || entries.length > 0;
-}
-
 /** profileNotes for a page that loads no account names: they're read only when `profile`
- *  has a note. Deductions are named when `deductions` is passed. */
+ *  has a note. */
 export async function loadProfileNotes(
   db: DbOrTx,
   profile: NotedProfile | null | undefined,
   accounts: readonly AccountRow[],
-  jobs: Naming["jobs"],
-  deductions: readonly { id: number; deductionName: string }[] = [],
+  jobs: Parameters<typeof accountNamesOf>[0]["jobs"],
 ): Promise<string[]> {
-  if (!hasNotes(profile, accounts)) return [];
+  if (!profile) return [];
+  const rows = profileRows(profile, accounts);
+  if (matchedSiblings(rows).length === 0 && !rows.some(capAbovePay)) return [];
   const [performanceAccounts, people] = await Promise.all([
     listTrackedAccounts(readsOf(db)),
     getAllPeople(db),
   ]);
-  return profileNotes(profile, accounts, {
-    contributionAccounts: accountNamesOf({
-      accounts,
-      jobs,
-      performanceAccounts,
-      people,
-    }),
-    deductions: new Map(deductions.map((d) => [String(d.id), d.deductionName])),
-  });
+  return profileNotes(
+    profile,
+    accounts,
+    accountNamesOf({ accounts, jobs, performanceAccounts, people }),
+  );
 }
 
-/** What in `profile`'s read can move a job's net pay (capped over the household): its matched
- *  splits, since the match counts toward the limits, then what it left out (any account's
- *  entry, its `deductions`, or a root or bucket either is in). */
+/** What in `profile` can move a job's net pay (capped over the household): its matched splits,
+ *  since the match counts toward the limits. */
 export async function jobReadNotes(
   db: DbOrTx,
   profile: ContributionProfileRow | null | undefined,
-  deductions: readonly { id: number; deductionName: string }[],
   day: { reads: Reads; asOf: Date },
 ): Promise<string[]> {
   if (!profile) return [];
-  const { unreadable, contributionAccounts } = readContributionActiveFields(
-    profile.contributionActiveFields,
-    profile.id,
-  );
   const accounts = await getActiveContributionAccountsByType(
     day.reads,
     day.asOf,
   );
-  const rows = applyContribActiveFields(accounts.known, contributionAccounts);
-  if (!holdsUnreadable(unreadable) && matchedSiblings(rows).length === 0)
-    return [];
+  const rows = profileRows(profile, accounts.known);
+  if (matchedSiblings(rows).length === 0) return [];
   const [jobs, performanceAccounts, people] = await Promise.all([
     day.reads.load(listJobs),
     listTrackedAccounts(day.reads),
     getAllPeople(db),
   ]);
-  const names: Names = {
-    contributionAccounts: accountNamesOf({
-      accounts: accounts.known,
-      jobs,
-      performanceAccounts,
-      people,
-    }),
-    deductions: new Map(deductions.map((d) => [String(d.id), d.deductionName])),
+  const naming = {
+    accounts: accounts.known,
+    jobs,
+    performanceAccounts,
+    people,
   };
-  const named = (bucket: keyof Names) => names[bucket].size > 0;
-  const read = {
-    root:
-      unreadable.root && (named("contributionAccounts") || named("deductions")),
-    buckets: unreadable.buckets.filter(named),
-    entries: unreadable.entries,
-  };
-  return [
-    ...matchedSplitNotes(profile.name, rows, names.contributionAccounts),
-    ...unreadableActiveFieldNotes(
-      { name: profile.name, unreadable: read },
-      names,
-    ),
-  ];
+  return matchedSplitNotes(profile.name, rows, accountNamesOf(naming));
 }
 
 /** loadAndApplyContribProfile, with `notes` naming what the profile stores (profileNotes). */
 export async function loadAndApplyProfileNoted(
   ...[db, profileId, ...rest]: Parameters<typeof loadAndApplyContribProfile>
 ) {
-  const profile = await fetchContributionProfile(db, profileId);
+  const applied = await loadAndApplyContribProfile(db, profileId, ...rest);
   const [accounts, jobs] = rest;
   return {
-    ...applyContribProfileRow(profile, ...rest),
-    notes: await loadProfileNotes(db, profile, accounts, jobs),
+    ...applied,
+    notes: await loadProfileNotes(db, applied.profile, accounts, jobs),
   };
 }
 
-/** What naming the accounts reads. */
-type Naming = {
-  accounts: readonly Parameters<typeof contributionAccountName>[0][];
-  jobs: Parameters<typeof contributionAccountName>[1]["jobs"];
-  performanceAccounts: Awaited<ReturnType<typeof listTrackedAccounts>>;
-  people: readonly { id: number; name: string }[];
-};
-
-/** Each contribution account's name, by id. */
-export function accountNamesOf(naming: Naming): Map<string, string> {
-  const performanceAccountsById = new Map(
-    naming.performanceAccounts.map((p) => [p.id, p]),
-  );
-  const nameMap = new Map(naming.people.map((p) => [p.id, p.name]));
-  return new Map(
-    naming.accounts.map((account) => [
-      String(account.id),
-      contributionAccountName(
-        account,
-        { performanceAccountsById, jobs: naming.jobs },
-        nameMap,
-      ),
-    ]),
-  );
-}
-
 /** The projection's notes on the Contribution Profiles it reads (the active one and
- *  `switchProfiles`, by id): negative matches, then each profile's profileNotes. */
+ *  `switchProfiles`, by id): each profile's profileNotes. */
 export function contributionProfileNotes(
   data: RetirementData,
   switchProfiles: ReadonlyMap<number, ContributionProfileRow>,
 ): string[] {
-  const names: Names = {
-    contributionAccounts: accountNamesOf({
-      accounts: data.contributionAccounts.known,
-      jobs: data.allJobs,
-      performanceAccounts: data.perfAccounts,
-      people: data.people,
-    }),
-    deductions: new Map(),
-  };
-  const notes = new Set<string>();
   const rows = data.contributionAccounts.known;
-  for (const profile of [
-    data.contributionProfileRow,
-    ...switchProfiles.values(),
-  ])
-    for (const note of profileNotes(profile, rows, names)) notes.add(note);
-  return [...negativeMatchNotes(data, switchProfiles.values()), ...notes];
+  const names = accountNamesOf({
+    accounts: rows,
+    jobs: data.allJobs,
+    performanceAccounts: data.perfAccounts,
+    people: data.people,
+  });
+  const profiles = [data.contributionProfileRow, ...switchProfiles.values()];
+  return [
+    ...new Set(
+      profiles.flatMap((profile) => profileNotes(profile, rows, names)),
+    ),
+  ];
 }

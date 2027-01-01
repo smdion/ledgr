@@ -37,7 +37,7 @@ async function resolveEffectiveContributionProfileIdForItem(
     throw new TRPCError({
       code: "BAD_REQUEST",
       message:
-        "No Contribution Profile is resolvable for this edit — activate a Contribution Profile before editing a linked amount",
+        "No Contribution Profile is active. Make one active before you change a linked amount.",
     });
   }
   return resolvedId;

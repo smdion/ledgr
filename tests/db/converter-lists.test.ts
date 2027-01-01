@@ -4,17 +4,13 @@
  * result applies as deletes, updates, inserts, every write names one row,
  * on both dialects, in the restore step and in the real SQLite migrator.
  * The replay-twice helper (converter-replay.ts) passes a projection and
- * fails a converter that isn't idempotent, and passes 0016 then 0017.
+ * fails a converter that isn't idempotent.
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import Database from "better-sqlite3";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { DataConverter } from "@/lib/db/migrate/migration-converters";
-import { MATCH_RATE_CONVERTER } from "@/lib/db/migrate/v0102-match-rate";
-import { MATCH_VALUE_CONVERTER } from "@/lib/db/migrate/v0102-match-value";
-import { VALUE_ACCOUNTS, VALUE_PROFILES } from "./match-value-cases";
-import { ACCOUNT_CASES, PROFILE_CASES } from "./match-rate-cases";
 import {
   expectRestoreMatchesSqlite,
   expectRestoreReplaySafe,
@@ -311,34 +307,6 @@ describe("the replay-twice helper", () => {
     ).toThrow();
     expect(() => expectSqliteReplaySafe(settingsDb(), appends)).toThrow();
   });
-
-  it("passes 0016 then 0017 over every case", () => {
-    const tables = {
-      contribution_accounts: [
-        ...ACCOUNT_CASES.map((c) => ({
-          id: c.id,
-          employer_match_type: c.type,
-          employer_match_value: c.value,
-        })),
-        ...VALUE_ACCOUNTS.map((c) => ({
-          id: 100 + c.id,
-          employer_match_type: c.type,
-          employer_match_value: c.value,
-          employer_match_rate: c.rate,
-        })),
-      ],
-      contribution_profiles: [...PROFILE_CASES, ...VALUE_PROFILES].map(
-        (c, i) => ({
-          id: i + 1,
-          contribution_active_fields: structuredClone(c.before),
-        }),
-      ),
-    };
-    expectRestoreReplaySafe(
-      [MATCH_RATE_CONVERTER, MATCH_VALUE_CONVERTER],
-      tables,
-    );
-  });
 });
 
 describe("a converter list in the real SQLite migrator", () => {
@@ -397,18 +365,6 @@ describe("a converter list in the real SQLite migrator", () => {
       { key: "moved_a", value: '"x"' },
       { key: "moved_count", value: "1" },
     ]);
-    runSQLite();
-    expect(invented()).toEqual(once);
-  });
-
-  it("runs it again in a squash replay, writing nothing twice", () => {
-    installBehind();
-    hook.converters[TAG] = [renames, counts, purges];
-    runSQLite();
-    const once = invented();
-    const db = open();
-    db.exec("DELETE FROM __drizzle_migrations");
-    db.close();
     runSQLite();
     expect(invented()).toEqual(once);
   });

@@ -106,7 +106,6 @@ vi.mock("@/lib/hooks/use-plan-engine-input", () => ({
       retirementProfileId: null,
       snapshotId: null,
     },
-    snapshotUnreadable: true,
   }),
 }));
 vi.mock("@/lib/hooks/use-persisted-setting", () => ({
@@ -245,18 +244,6 @@ describe("RetirementContent smoke", () => {
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
   });
 
-  it("names a saved snapshot pick its run can't read", async () => {
-    const { RetirementContent } =
-      await import("@/app/(dashboard)/retirement/retirement-content");
-    renderWithApp(<RetirementContent />, { role: "admin" });
-    const notes = screen.getAllByRole("note").map((n) => n.textContent);
-    expect(notes).toEqual(
-      expect.arrayContaining([
-        expect.stringContaining("saved Portfolio Snapshot can't be read"),
-      ]),
-    );
-  });
-
   it("waits for the band's growth model on the Projection tab, but not past a failure", async () => {
     const { RetirementContent } =
       await import("@/app/(dashboard)/retirement/retirement-content");
@@ -295,6 +282,26 @@ describe("RetirementContent smoke", () => {
       fireEvent.click(screen.getByRole("tab", { name: tab }));
       expect(screen.getAllByLabelText("Portfolio Snapshot")).toHaveLength(1);
     }
+  });
+
+  it("offers the reset for a snapshot pick that can't be read, with nothing else to pick", async () => {
+    const { SnapshotPicker } =
+      await import("@/app/(dashboard)/retirement/snapshot-picker");
+    const setSnapshotId = vi.fn();
+    const picker = (unreadable: boolean) => (
+      <SnapshotPicker
+        snapshots={[]}
+        snapshotId={null}
+        unreadable={unreadable}
+        setSnapshotId={setSnapshotId}
+        admin
+      />
+    );
+    const { rerender } = renderWithApp(picker(false), { role: "admin" });
+    expect(screen.queryByLabelText("Portfolio Snapshot")).toBeNull();
+    rerender(picker(true));
+    fireEvent.click(screen.getByRole("button", { name: "Reset to latest" }));
+    expect(setSnapshotId).toHaveBeenCalledWith(null);
   });
 
   it("keeps the Profile panel when the projection fails to render", async () => {

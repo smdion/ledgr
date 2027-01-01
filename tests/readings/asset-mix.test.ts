@@ -122,26 +122,17 @@ describe("asset_mix meets the reading contract", () => {
     );
   });
 
-  it("names the profile and a stored pick it can't read, in the notes only", async () => {
+  it("names the profile in the notes only", async () => {
     const { caller, db } = await investorPages();
     const profile = db.select().from(schema.retirementProfiles).get()!;
-    db.update(schema.retirementProfiles)
-      .set({ growthChoice: "a-newer-path" as "default" })
-      .run();
     const reading = await caller.projection.readings.getAssetMix();
-    expect(reading.target.glidePath).toMatchObject({
-      key: null,
-      profile: { id: profile.id, name: profile.name },
-      pickNote: expect.stringContaining(
-        '"a-newer-path" is not one this version knows',
-      ),
+    expect(reading.target.glidePath.profile).toEqual({
+      id: profile.id,
+      name: profile.name,
     });
     const envelope = (await shapedBy(assetMix, reading)) as Envelope;
-    expect(envelope.notes.map((n) => n.untrusted)).toEqual(
-      expect.arrayContaining([
-        `The glide path is from the Retirement Profile named: ${profile.name}`,
-        reading.target.glidePath.pickNote,
-      ]),
+    expect(envelope.notes.map((n) => n.untrusted)).toContain(
+      `The glide path is from the Retirement Profile named: ${profile.name}`,
     );
     const ledgrWords = JSON.stringify([
       envelope.pageSays,

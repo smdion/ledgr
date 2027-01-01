@@ -215,7 +215,6 @@ describe("FinancialIndependenceCard smoke", () => {
     fiSpending: {
       mode: "todays_budget",
       noProjection: false,
-      budgetIssues: [],
       socialSecurityMark: null,
     } satisfies FiSpendingBasis,
   };
@@ -262,35 +261,18 @@ describe("FinancialIndependenceCard smoke", () => {
     ).toBeInTheDocument();
   });
 
-  it("names each Retirement budget issue, and who can mend it", () => {
-    const card = (
+  it("names an admin to a viewer, who can't add what the plan needs", () => {
+    renderWithApp(
       <FinancialIndependenceCard
         {...baseProps}
         fiSpending={{
           mode: "retirement_budget",
           noProjection: true,
-          budgetIssues: ["profile_gone", "amount_unreadable"],
           socialSecurityMark: null,
         }}
-      />
+      />,
+      { role: "viewer" },
     );
-    const { unmount } = renderWithApp(card, ADMIN);
-    expect(
-      screen.getByText(/for it\. Pick one on Profiles → Retirement\.$/),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/lines\. Set it again on Profiles → Retirement\.$/),
-    ).toBeInTheDocument();
-
-    // A member can save none of these, so each note names an admin.
-    unmount();
-    renderWithApp(card, { role: "viewer" });
-    expect(
-      screen.getByText(/An admin can pick one on Profiles → Retirement\.$/),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/An admin can set it again on Profiles → Retirement\.$/),
-    ).toBeInTheDocument();
     expect(
       screen.getByText(
         /An admin can add a primary person, Retirement settings and a Retirement budget/,

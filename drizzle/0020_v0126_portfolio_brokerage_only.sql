@@ -1,4 +1,0 @@
--- v0.12.6: only a brokerage account can be Portfolio money. No schema change: the entry keeps both
--- journals in step. The converter in src/lib/db/migrate/v0126-portfolio-brokerage-only.ts runs after
--- this SQL and on restore of an older backup. A 401(k), 403(b), IRA or HSA marked Portfolio becomes
--- Retirement money, with its contributions, holdings, yearly rows and closed years' split.

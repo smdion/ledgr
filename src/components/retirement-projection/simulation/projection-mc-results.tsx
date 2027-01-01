@@ -2,7 +2,7 @@
 /** Monte Carlo results — loading spinner, errors, warnings and compact summary bar. */
 import { useClearProjectionCache } from "./use-clear-projection-cache";
 import { EngineWarnings } from "../engine-warnings";
-import { socialSecurityMark } from "@/lib/config/display-labels/retirement-projection";
+import { notesBesideMark } from "@/lib/config/display-labels/retirement-projection";
 import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-configured";
 import type { ProjectionState } from "../projection-table-types";
 import { SimulationBar } from "./mc-simulation-bar";
@@ -36,7 +36,6 @@ export function McResultsSection({ state }: { state: ProjectionState }) {
 
   if (projectionMode !== "monteCarlo") return null;
   const holding = simulationLoading || !result;
-  const mark = socialSecurityMark(state.enginePerPersonSettings ?? []);
   // Stopping today has a run of its own; the Coast FIRE card shows its search's failure.
   const runs =
     state.projectionView === "coastFireToday"
@@ -62,7 +61,10 @@ export function McResultsSection({ state }: { state: ProjectionState }) {
         <>
           {/* The headline cards above show the Social Security mark: each note once. */}
           <EngineWarnings
-            warnings={mcQuery.data.result.warnings.filter((w) => w !== mark)}
+            warnings={notesBesideMark(
+              mcQuery.data.result.warnings,
+              state.enginePerPersonSettings,
+            )}
           />
           <div {...heldMarker("retirementSimulationBar")}>
             <SimulationBar

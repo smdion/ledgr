@@ -40,12 +40,12 @@ const createTestCaller = createTestCallerFor({ netWorth: netWorthRouter });
 async function seeded() {
   const t = await createTestCaller(adminSession);
   const k401 = seedPerformanceAccount(t.db, {
-    accountLabel: "Invented 401(k)",
+    displayName: "Invented 401(k)",
   });
   const brokerage = seedPerformanceAccount(t.db, {
     institution: "Northwind",
     accountType: "brokerage",
-    accountLabel: "Invented brokerage",
+    displayName: "Invented brokerage",
     parentCategory: "Portfolio",
   });
   seedSnapshot(t.db, "2026-03-31", [

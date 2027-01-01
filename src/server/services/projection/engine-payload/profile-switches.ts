@@ -8,10 +8,7 @@ import type { CapJob } from "@/lib/pure/contributions/job-year-pay";
 import { lastJobStepYear } from "@/lib/pure/contributions/year-job-shares";
 import { inArray } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
-import {
-  checkSalaryEntries,
-  unreadableSalaryNotes,
-} from "@/lib/db/stored-salary-entries";
+import { checkSalaryEntries } from "@/lib/db/stored-salary-entries";
 import { projectedJobPay } from "@/lib/pure/household/projected-pay";
 import {
   type ContribRowWithActiveFields,
@@ -28,7 +25,6 @@ import { payRateSteps } from "@/lib/pure/household/job-pay";
 import type { RetirementData } from "./load";
 import { type ProfileStepsHousehold, profileYearSteps } from "./age-steps";
 import { planJobsOn } from "./pay";
-import { missingSwitchProfileWarnings } from "@/lib/pure/retirement/missing-switch-profiles";
 import type { Db } from "@/lib/db";
 
 type SalaryOverrideRow = RetirementData["salaryOverrideRows"][number];
@@ -43,7 +39,6 @@ export const withAccountCategory = <
 export async function loadSwitchProfiles(
   db: Db,
   profileSwitchOverrides: readonly SalaryOverrideRow[],
-  jobs: RetirementData["allJobs"],
 ) {
   const profileSwitchProfileIds = Array.from(
     new Set(
@@ -78,15 +73,7 @@ export async function loadSwitchProfiles(
   const switchSalaryProfileMap = new Map(
     switchSalaryProfileRows.map((p) => [p.id, checkSalaryEntries(p)]),
   );
-
-  const switchWarnings = missingSwitchProfileWarnings(
-    profileSwitchOverrides,
-    switchProfileMap,
-    switchSalaryProfileMap,
-  );
-  for (const p of switchSalaryProfileMap.values())
-    switchWarnings.push(...unreadableSalaryNotes(p, jobs));
-  return { switchProfileMap, switchSalaryProfileMap, switchWarnings };
+  return { switchProfileMap, switchSalaryProfileMap };
 }
 
 export function buildProfileSwitches<TJob extends CapJob>({

@@ -13,10 +13,14 @@ import type {
 } from "@/lib/pure/contributions/contribution-rows";
 import * as schema from "@/lib/db/schema";
 import { readContributionActiveFields } from "@/lib/db/stored-active-fields";
-import { readsOf } from "@/server/data/request-scope";
+import { readsOf, type Reads } from "@/server/data/request-scope";
 import { householdWithdrawalsStart } from "@/server/services/profiles/retirement-year";
-import { mergeSalaryProfileJobFields } from "@/lib/pure/household/compensation";
-import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
+import {
+  applySalaryProfileRow,
+  mergeSalaryProfileJobFields,
+} from "@/lib/pure/household/compensation";
+import { fetchEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
+import { profileProblems } from "@/server/services/stored-values/profile-problems";
 import type { Db } from "@/lib/db";
 import { capForRequest } from "@/lib/pure/contributions/cap-request";
 import {
@@ -64,6 +68,23 @@ type ContribSaveCheck = {
   touched: readonly number[];
 };
 
+/** The year's money so far; undefined while the active profile holds an entry or a match that can't
+ *  be used, which stops that read. The save judged may be the one that sets it again, so the year
+ *  is then judged as planned, like any other. */
+async function knownYearIfReadable(db: Db, asOf: Date, reads: Reads) {
+  const profile = await fetchContributionProfile(db, null);
+  if (profile) {
+    const entries = readContributionActiveFields(
+      profile.contributionActiveFields,
+      profile.id,
+    ).contributionAccounts;
+    const accounts = await listCountingContributionAccounts(reads, asOf);
+    const rows = applyContribActiveFields(accounts, entries);
+    if ((await profileProblems(db, profile, rows)).length > 0) return undefined;
+  }
+  return loadKnownYear(db, asOf, reads);
+}
+
 /**
  * Per touched row, what a save leaves over its IRS limit: before and after run the same
  * cap pass, and a row counts only when its limit group ends further over than before.
@@ -80,8 +101,8 @@ async function irsLimitJudge(
     listCountingContributionAccounts(reads, asOf),
     reads.load(listJobs),
     reads.load(getAllPeople),
-    loadEffectiveSalaryProfile(db, null),
-    loadKnownYear(db, asOf, reads),
+    fetchEffectiveSalaryProfile(db, null).then(applySalaryProfileRow),
+    knownYearIfReadable(db, asOf, reads),
   ]);
   let profileFields: AccountFields = {};
   if (check.before === undefined || check.after === undefined) {

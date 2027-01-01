@@ -26,7 +26,7 @@ export const retirementSettings = sqliteTable(
   {
     id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
     /** The person each row belonged to when a profile kept one row per person. Unread and unwritten:
-     *  it goes once the bridge is behind. */
+     *  dropped in the release after this one. */
     personId: integer("person_id").references(() => people.id, {
       onDelete: "set null",
     }),
@@ -106,8 +106,8 @@ export const retirementSettings = sqliteTable(
      * definition).
      */
     ssInAmount: integer("ss_in_amount", { mode: "boolean" }),
-    /** The choice per strategy that earlier versions kept. Unread: only the bridge's converter
-     *  (v0128-social-security-in-amount.ts) looks at them, so they go once the bridge is behind. */
+    /** The choice per strategy that `ssInAmount` replaced. Unread: kept so a wrong conversion can be
+     *  repaired, and dropped in the release after this one. */
     cpSsInAmount: integer("cp_ss_in_amount", { mode: "boolean" }),
     enSsInAmount: integer("en_ss_in_amount", { mode: "boolean" }),
     vdSsInAmount: integer("vd_ss_in_amount", { mode: "boolean" }),

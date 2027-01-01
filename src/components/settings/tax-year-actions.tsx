@@ -14,7 +14,7 @@ import { FormInput } from "@/components/forms/form-input";
 export function useAddTaxYear() {
   const utils = trpc.useUtils();
   return trpc.settings.taxData.addYear.useMutation({
-    onSuccess: () => utils.settings.invalidate(),
+    onSuccess: () => utils.invalidate(),
   });
 }
 
@@ -92,7 +92,7 @@ export function DeleteYear({ year }: { year: number }) {
   const utils = trpc.useUtils();
   const [confirming, setConfirming] = useState(false);
   const deleteYear = trpc.settings.taxData.deleteYear.useMutation({
-    onSuccess: () => utils.settings.invalidate(),
+    onSuccess: () => utils.invalidate(),
   });
   if (!confirming)
     return (

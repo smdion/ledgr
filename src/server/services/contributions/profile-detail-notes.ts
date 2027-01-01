@@ -1,9 +1,12 @@
 /** A Contribution Profile's editor detail, with the notes naming what its read left out. */
-import { readContributionActiveFields } from "@/lib/db/stored-active-fields";
+import {
+  readContributionActiveFields,
+  unreadableActiveFieldNotes,
+} from "@/lib/db/stored-active-fields";
 import { loadContributionProfileDetail } from "@/server/services/contributions/profile-detail";
 import { profileNotes } from "@/server/services/contributions/active-field-notes";
 
-/** loadContributionProfileDetail with its fields as read, its notes (profileNotes) and each
+/** loadContributionProfileDetail with its fields as read, its notes and each
  *  entry its read left out in `missing`, for the screen to show as missing (`fields` null:
  *  the whole entry). */
 export async function loadContributionProfileDetailNoted(
@@ -29,6 +32,9 @@ export async function loadContributionProfileDetailNoted(
     ...detail,
     contributionActiveFields: readFields,
     missing: unreadable.entries,
-    notes: profileNotes(detail, accountRows, names),
+    notes: [
+      ...profileNotes(detail, accountRows, names.contributionAccounts),
+      ...unreadableActiveFieldNotes({ name: detail.name, unreadable }, names),
+    ],
   };
 }

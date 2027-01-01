@@ -25,7 +25,7 @@ describe("SimpleFIN dates on the household's day", () => {
       .values({
         institution: "Example Brokerage",
         accountType: "ira",
-        accountLabel: "Example IRA",
+        displayName: "Example IRA",
         ownershipType: "individual",
         parentCategory: "Retirement",
       })

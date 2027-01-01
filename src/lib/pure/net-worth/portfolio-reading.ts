@@ -23,8 +23,6 @@ export type PortfolioReading = {
   byTaxBucket: Rows;
   /** Each active tracked account the snapshot holds, largest first, by its shown name. */
   byAccount: { label: string; amount: number }[];
-  /** Notes the page shows about the snapshot's rows (an owner who isn't in People). */
-  notes: string[];
 } & (
   | { leads: "snapshot"; snapshotDate: string; total: number }
   /** No snapshot to read (its day null with none saved). */
@@ -49,7 +47,6 @@ const none = (
   byPersonAndTaxType: [],
   byTaxBucket: [],
   byAccount: [],
-  notes: [],
 });
 
 type Account = Parameters<typeof accountDisplayName>[0] &
@@ -92,6 +89,5 @@ export function portfolioReadingOf<A extends Account>(
         throw new Error(`No balance for account ${a.id}`);
       return { label: accountDisplayName(a), amount };
     }),
-    notes: b.ownerNotes,
   };
 }

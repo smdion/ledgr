@@ -5,10 +5,6 @@ import { getDisplayConfig } from "@/lib/config/account-types";
 import { taxTypeLabel } from "@/lib/config/display-labels";
 import { personDisplayName } from "@/lib/utils/format";
 import { withBookedTaxTypes } from "@/lib/pure/net-worth/tax-location";
-import {
-  goneOwnerNotes,
-  ownerGroupKey,
-} from "@/lib/pure/investments/gone-rows";
 import type { TaxBucketSnapshotAccount } from "@/lib/pure/accounts/tax-buckets/tax-buckets";
 import type { StoredAccountType } from "@/lib/config/account-types.types";
 
@@ -81,12 +77,12 @@ export function portfolioBreakdowns<P extends BreakdownAccount>(
   );
 
   // --- Per Person (detail: person + taxType) ---
-  // Keyed by person id (names aren't unique); every gone owner shares one key.
+  // Keyed by person id: names aren't unique.
   const byPersonTaxType = new Map<string, { name: string; amount: number }>();
   for (const a of accounts) {
     const name = personDisplayName(a.ownerPersonId, peopleMap);
     const taxLabel = taxTypeLabel(a.taxType);
-    const key = `${ownerGroupKey(a.ownerPersonId, peopleMap)}:${a.taxType}`;
+    const key = `${a.ownerPersonId}:${a.taxType}`;
     const existing = byPersonTaxType.get(key);
     const label = `${name} ${taxLabel}`;
     byPersonTaxType.set(key, {
@@ -99,12 +95,11 @@ export function portfolioBreakdowns<P extends BreakdownAccount>(
     .map(({ name, amount }) => ({ label: name, amount }));
 
   // --- Per Person (totals) ---
-  const byPerson = new Map<string | number, { name: string; amount: number }>();
+  const byPerson = new Map<number | null, { name: string; amount: number }>();
   for (const a of accounts) {
     const name = personDisplayName(a.ownerPersonId, peopleMap);
-    const key = ownerGroupKey(a.ownerPersonId, peopleMap);
-    const existing = byPerson.get(key);
-    byPerson.set(key, {
+    const existing = byPerson.get(a.ownerPersonId);
+    byPerson.set(a.ownerPersonId, {
       name,
       amount: existing ? existing.amount + a.amount : a.amount,
     });
@@ -147,7 +142,6 @@ export function portfolioBreakdowns<P extends BreakdownAccount>(
   );
 
   return {
-    ownerNotes: goneOwnerNotes([...snapshotRows], peopleMap),
     portfolioTotal,
     accountTypeRows,
     institutionRows,

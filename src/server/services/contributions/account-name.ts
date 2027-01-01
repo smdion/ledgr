@@ -1,7 +1,21 @@
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
-import type { loadLiveContribData } from "@/server/services/contributions/live-data";
+import type * as schema from "@/lib/db/schema";
+import type { listTrackedAccounts } from "@/server/data/account-names";
 
-type LiveData = Awaited<ReturnType<typeof loadLiveContribData>>;
+type TrackedAccounts = Awaited<ReturnType<typeof listTrackedAccounts>>;
+type NamedAccount = Pick<
+  typeof schema.contributionAccounts.$inferSelect,
+  | "performanceAccountId"
+  | "jobId"
+  | "personId"
+  | "accountType"
+  | "subType"
+  | "label"
+>;
+type NamingJob = Pick<
+  typeof schema.jobs.$inferSelect,
+  "id" | "personId" | "endDate" | "isSpeculative" | "employerName"
+>;
 
 /**
  * A contribution account's name before sibling disambiguation: its linked
@@ -9,13 +23,10 @@ type LiveData = Awaited<ReturnType<typeof loadLiveContribData>>;
  * institution (for an unlinked row, its own job's employer, else its owner's current one).
  */
 export function contributionAccountName(
-  row: Omit<LiveData["rawContribRows"][number], "trackedLabel">,
+  row: NamedAccount,
   live: {
-    performanceAccountsById: LiveData["perfAccountMap"];
-    jobs: readonly Pick<
-      LiveData["jobs"][number],
-      "id" | "personId" | "endDate" | "isSpeculative" | "employerName"
-    >[];
+    performanceAccountsById: ReadonlyMap<number, TrackedAccounts[number]>;
+    jobs: readonly NamingJob[];
   },
   nameMap: Map<number, string>,
 ): string {
@@ -43,5 +54,33 @@ export function contributionAccountName(
     linked,
     row.personId,
     nameMap,
+  );
+}
+
+/** Each contribution account's name (contributionAccountName), by id. */
+export function accountNamesOf({
+  accounts,
+  jobs,
+  performanceAccounts,
+  people,
+}: {
+  accounts: readonly (NamedAccount & { id: number })[];
+  jobs: readonly NamingJob[];
+  performanceAccounts: TrackedAccounts;
+  people: readonly { id: number; name: string }[];
+}): Map<string, string> {
+  const performanceAccountsById = new Map(
+    performanceAccounts.map((p) => [p.id, p]),
+  );
+  const nameMap = new Map(people.map((p) => [p.id, p.name]));
+  return new Map(
+    accounts.map((account) => [
+      String(account.id),
+      contributionAccountName(
+        account,
+        { performanceAccountsById, jobs },
+        nameMap,
+      ),
+    ]),
   );
 }

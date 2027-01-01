@@ -150,7 +150,7 @@ export function useProjectionQueries(
   const invalidateSavedSets = () =>
     Promise.all([
       invalidateEngine(),
-      utils.retirement.projectionOverrides.get.invalidate(),
+      utils.retirement.projectionOverrides.invalidate(),
     ]);
   const createSalaryOverride =
     trpc.retirement.retirementSalaryOverrides.create.useMutation({

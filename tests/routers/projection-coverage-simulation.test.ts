@@ -192,7 +192,7 @@ describe("projection router — computeSimulation", () => {
         .values({
           institution: "Vanguard",
           accountType: "brokerage",
-          accountLabel: "Vanguard Brokerage",
+          displayName: "Vanguard Brokerage",
           ownershipType: "individual",
           ownerPersonId: personId,
           parentCategory: "Portfolio",

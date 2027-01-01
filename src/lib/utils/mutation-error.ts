@@ -3,6 +3,7 @@
  * suppress it. Only a refusal's hand-written message is shown raw; everything
  * else maps by `data.code` (Zod failures arrive flattened in `data.zodError`).
  */
+import type { StoredProblem } from "@/lib/config/stored-problems";
 
 type ZodFlattened = {
   formErrors?: string[];
@@ -16,6 +17,8 @@ type TrpcClientErrorShape = {
     zodError?: ZodFlattened | null;
     /** Written by the server when a service failed (trpc.ts). */
     userMessage?: string | null;
+    /** The saved values a read stopped on (trpc.ts). */
+    storedProblems?: readonly StoredProblem[] | null;
   } | null;
 };
 
@@ -43,6 +46,10 @@ const REFUSAL_CODES = new Set(["BAD_REQUEST", "PRECONDITION_FAILED"]);
 function shapeOf(error: unknown): TrpcClientErrorShape {
   return (error ?? {}) as TrpcClientErrorShape;
 }
+
+/** The saved values a failed call can't use; none for another failure. */
+export const storedProblemsOf = (error: unknown): readonly StoredProblem[] =>
+  shapeOf(error).data?.storedProblems ?? [];
 
 /** Whether a save was refused because its item is gone: the page still shows it. */
 export const isGoneError = (error: unknown) =>

@@ -232,7 +232,7 @@ export const taxOptimizationRouter = createTRPCRouter({
 
       return {
         rows,
-        notes: setupNotes([run.engineInput], []),
+        notes: setupNotes(run.engineInput),
         meta: {
           bracketsThroughYear: run.taxBracketsYear,
           taxParamsVersion: run.taxParamsVersion,

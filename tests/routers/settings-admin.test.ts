@@ -71,19 +71,8 @@ describe("settings.appSettings", () => {
   afterAll(() => cleanup());
 
   describe("list", () => {
-    it("returns only the migration-seeded settings on a fresh DB", async () => {
-      // The active-profiles tag renames the two keys the baseline seeds; the
-      // filing-status tag leaves its marker.
-      const rows = await caller.settings.appSettings.list();
-      expect(Array.isArray(rows)).toBe(true);
-      expect(rows.map((r: { key: string }) => r.key).sort()).toEqual([
-        "converted_active_contrib_profile_id",
-        "converted_active_salary_profile_id",
-        "tax_filing_status_upgrade",
-      ]);
-      expect(
-        rows.find((r) => r.key === "tax_filing_status_upgrade")?.value,
-      ).toBe("settled");
+    it("returns none on a fresh database", async () => {
+      expect(await caller.settings.appSettings.list()).toEqual([]);
     });
 
     it("returns seeded settings ordered by key", async () => {
@@ -221,35 +210,17 @@ describe("settings.appSettings", () => {
       expect(rows.map((r) => r.key)).not.toContain(key);
     });
 
-    it.each([
-      "retirement_dec_budget_profile_id",
-      "retirement_decumulation_budget_column",
-      "retirement_dec_expense_override",
-      "retirement_budget_changes_copied",
-      "bonus_destinations",
-      "simulation_preset",
-      "simulation_return_centre",
-      "current_glide_path",
-      "tax_filing_status_upgrade",
-    ])(
-      "refuses %s, a key the restore's data steps read and remove",
-      async (key) => {
-        const rows = () =>
-          db
-            .select()
-            .from(sqliteSchema.appSettings)
-            .where(eq(sqliteSchema.appSettings.key, key))
-            .all();
-        const before = rows();
-        await expect(
-          caller.settings.appSettings.upsert({ key, value: 1 }),
-        ).rejects.toThrow(/reload the page/);
-        await expect(
-          caller.settings.appSettings.delete({ key }),
-        ).rejects.toThrow(/reload the page/);
-        expect(rows()).toEqual(before);
-      },
-    );
+    it("refuses the filing-status marker, which only a save of the status writes", async () => {
+      const key = "tax_filing_status_upgrade";
+      await expect(
+        caller.settings.appSettings.upsert({ key, value: 1 }),
+      ).rejects.toThrow(/reload the page/);
+      await expect(caller.settings.appSettings.delete({ key })).rejects.toThrow(
+        /reload the page/,
+      );
+      const keys = (await caller.settings.appSettings.list()).map((r) => r.key);
+      expect(keys).not.toContain(key);
+    });
 
     it("inserts a new setting", async () => {
       const result = await caller.settings.appSettings.upsert({

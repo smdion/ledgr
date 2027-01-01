@@ -23,7 +23,6 @@ import { SummaryTable } from "./summary-table";
 import { SettingsLink } from "@/components/ui/settings-link";
 import { CARD_TITLE } from "@/components/ui/card-title";
 import { SectionHeading } from "@/components/ui/section-heading";
-import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 
 export function AccountBalanceOverview() {
   const { data: latestSnap } =
@@ -67,7 +66,6 @@ export function AccountBalanceOverview() {
         </span>
       </div>
 
-      <StoredDataNotes notes={overviewData.ownerNotes} />
       {/* Summary panels grid */}
       <div className="mb-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <SummaryTable

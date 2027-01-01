@@ -1,1 +1,0 @@
-ALTER TABLE "retirement_profiles" ADD COLUMN "growth_choice" varchar(20);

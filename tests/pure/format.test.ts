@@ -13,12 +13,12 @@ import {
   formatDate,
   compactCurrency,
   formatNumber,
-  buildAccountLabel,
   accountDisplayName,
   maskedAmount,
   maskAmountsInText,
   MASKED_AMOUNT_PATTERN,
 } from "@/lib/utils/format";
+import { buildAccountLabel } from "@/lib/utils/account-name";
 import {
   formatSyncResultToast,
   withKeptTargets,
@@ -492,16 +492,6 @@ describe("withUnreadableItems", () => {
       }),
     ).toBe(
       "Pushed 1 item to YNAB — not pushed, saved amount isn't a number: Snacks — not pushed, no saved amount for this column: Rent",
-    );
-  });
-
-  it("names the linked items a push left out for a Contribution Profile amount it can't read", () => {
-    expect(
-      withUnreadableItems("Pushed 1 item to YNAB", {
-        unreadable_in_profile: ["401k"],
-      }),
-    ).toBe(
-      "Pushed 1 item to YNAB — not pushed, the Contribution Profile in use saves an amount this version can't read: 401k",
     );
   });
 

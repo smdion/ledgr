@@ -174,7 +174,7 @@ function ownerIdIn(text) {
 }
 // The backup ladder and the migration converters are keyed by release.
 const RELEASE_KEYED_FILE =
-  /src\/lib\/db\/(?:backup\/backup-transforms|migrate\/(?:v0810-profile-sets|migration-converters))\.ts$/;
+  /src\/lib\/db\/(?:backup\/restore-conversions|migrate\/migration-converters)\.ts$/;
 
 function unparen(text) {
   let t = text.trim();

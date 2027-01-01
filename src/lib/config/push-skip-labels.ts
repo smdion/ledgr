@@ -25,8 +25,6 @@ export type PushSkipReason = (typeof PUSH_SKIP_REASONS)[number];
 export const PUSH_SKIP_WHY: Record<PushSkipReason, string> = {
   unreadable: "saved amount isn't a number",
   missing: "no saved amount for this column",
-  unreadable_in_profile:
-    "the Contribution Profile in use saves an amount this version can't read",
   no_pay_period: `its contribution account has ${NO_PAY_THIS_YEAR}`,
 };
 

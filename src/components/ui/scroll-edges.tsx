@@ -72,6 +72,8 @@ export function EdgeFades({
   );
 }
 
+const FADE_HIDDEN_FROM = { lg: "lg:hidden", xl: "xl:hidden" } as const;
+
 /**
  * A sideways scroller with the cue: the right fade while more is to the
  * right, and `data-scrolled` on the frame once it has moved, which
@@ -79,10 +81,13 @@ export function EdgeFades({
  */
 export function ScrollEdges({
   surface = "card",
+  fadeBelow,
   className = "",
   children,
 }: {
   surface?: EdgeSurface;
+  /** Draw the fade below this width only. */
+  fadeBelow?: "lg" | "xl";
   className?: string;
   children: ReactNode;
 }) {
@@ -95,7 +100,9 @@ export function ScrollEdges({
       <div ref={ref} className={`overflow-x-auto ${className}`}>
         {children}
       </div>
-      <EdgeFades start={false} end={end} surface={surface} />
+      <div className={fadeBelow && FADE_HIDDEN_FROM[fadeBelow]}>
+        <EdgeFades start={false} end={end} surface={surface} />
+      </div>
     </div>
   );
 }

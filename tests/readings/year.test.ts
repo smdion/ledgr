@@ -5,7 +5,6 @@
  */
 import "../routers/setup-mocks";
 import { describe, it, expect } from "vitest";
-import { UNREADABLE_SNAPSHOT_NOTE } from "@/lib/config/display-labels/retirement-projection";
 import { yearDetailReadingOf } from "@/lib/pure/retirement/year-detail-reading";
 import type { Envelope } from "@/server/readings/envelope";
 import { readingTool } from "@/server/tools/reading-tools";
@@ -132,14 +131,13 @@ describe("year_detail meets the reading contract", () => {
   });
 
   it("carries the reading's notes, so the chat says what the page says", async () => {
+    const note = "A note on this plan.";
     const reading = yearDetailReadingOf(
-      { ...BASELINE, notes: [UNREADABLE_SNAPSHOT_NOTE] },
+      { ...BASELINE, notes: [note] },
       { result: null, computedAt: null },
       ASKED_YEAR,
     );
     const envelope = await envelopeFor(reading, ASKED_YEAR);
-    expect(envelope.notes.map((n) => n.untrusted)).toEqual([
-      UNREADABLE_SNAPSHOT_NOTE,
-    ]);
+    expect(envelope.notes.map((n) => n.untrusted)).toEqual([note]);
   });
 });

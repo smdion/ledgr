@@ -62,7 +62,7 @@ describe("the warning for days SimpleFIN can't send", () => {
             .values({
               institution: "Example Bank",
               accountType: "brokerage",
-              accountLabel: name,
+              displayName: name,
               ownershipType: "individual",
               parentCategory: "Portfolio",
             })

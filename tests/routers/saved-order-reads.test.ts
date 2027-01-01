@@ -317,7 +317,9 @@ describe("the profile and link lists keep saved order after an edit", () => {
 function seedAccountRows() {
   const ids = ["0.1", "0.2", "0.3"].map((endingBalance, index) => {
     const accountLabel = `Invented ${index}`;
-    const performanceAccountId = seedPerformanceAccount(t.db, { accountLabel });
+    const performanceAccountId = seedPerformanceAccount(t.db, {
+      displayName: accountLabel,
+    });
     return t.db
       .insert(schema.accountPerformance)
       .values({

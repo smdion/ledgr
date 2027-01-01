@@ -1,29 +1,16 @@
-/**
- * Engine input validation: the warnings a run starts with, and the rates it
- * clamps before the year loop reads them.
- */
+/** Engine input validation: the notes a run starts with, and what no run may start without. */
 import type { ProjectionInput } from "./types/projection-result";
 import { socialSecurityStartMonth } from "@/lib/pure/retirement/social-security-start";
 import type { ProjectionNote } from "@/lib/config/projection-notes";
 import { MONTHS_PER_YEAR } from "../../constants";
-import {
-  clampInflationRate,
-  clampPostRetirementRaise,
-} from "@/lib/pure/simulation/inflation-rate";
 import { bookedTaxType } from "../../config/tax-treatment-buckets";
 import { planMonthsLeft } from "@/lib/pure/household/household-timeline";
 
-/**
- * Validate and clamp engine inputs. Pushes warnings for any clamped values.
- * Returns sanitized copies of fields that may need clamping.
- */
+/** Starts the run's notes with the input's own, and throws on an input no plan can have. */
 export function validateEngineInputs(
   input: ProjectionInput,
   warnings: ProjectionNote[],
-): {
-  inflationRate: number;
-  postRetirementRaise: number | undefined;
-} {
+): void {
   // Setup notes the caller resolved while building the input (e.g. a
   // chosen account that doesn't qualify) — shown with the result's.
   warnings.push(...(input.inputWarnings ?? []));
@@ -43,59 +30,10 @@ export function validateEngineInputs(
   const ages = [input.currentAge, ...(input.perPersonBirthYears ?? [])];
   if (!ages.every(Number.isFinite))
     throw new Error("A person's age or birth year is not a number");
-  for (const account of unknownOwnerAccounts(input))
-    warnings.push({ kind: "owner-unknown", account });
   validateOneBirthYearPerPerson(input);
   validateWorkMonths(input);
   validateJobs(input);
   validateWagesBefore(input);
-  // A blank raise, on spending or pay, stays blank: each year reads its inflation in its place.
-  let { inflationRate, postRetirementRaise } = input;
-
-  // Pay floors at $0 (year-salary.ts), so a raise below -100% reads as -100%. A sole earner's is
-  // the household's.
-  const earners = Object.keys(input.salaryByPerson).map(Number);
-  const whose = earners.length === 1 ? "household" : "person";
-  for (const id of earners) {
-    const rate = input.salaryGrowthRateByPerson[id];
-    if (rate != null && rate < -1)
-      warnings.push({ kind: "salary-growth-clamped", whose, rate });
-  }
-
-  const clampedInflation = clampInflationRate(inflationRate);
-  if (!Object.is(clampedInflation, inflationRate)) {
-    warnings.push({
-      kind: "inflation-clamped",
-      rate: inflationRate,
-      read: clampedInflation,
-    });
-    inflationRate = clampedInflation;
-  }
-
-  const clampedRaise = clampPostRetirementRaise(postRetirementRaise);
-  if (
-    clampedRaise !== undefined &&
-    !Object.is(clampedRaise, postRetirementRaise)
-  ) {
-    warnings.push({ kind: "spending-raise-clamped", read: clampedRaise });
-    postRetirementRaise = clampedRaise;
-  }
-
-  if (input.returnRates.length === 0) {
-    warnings.push({ kind: "return-rates-missing" });
-  }
-
-  if (
-    input.contributionSpecs &&
-    input.contributionSpecs.length > 0 &&
-    input.contributionSpecs.every(
-      (s) => s.baseAnnual === 0 && s.value === 0 && !s.employerShare,
-    )
-  ) {
-    warnings.push({ kind: "contributions-all-zero" });
-  }
-
-  return { inflationRate, postRetirementRaise };
 }
 
 /** The primary person: `primaryPersonId`'s, else the first in `people`. */
@@ -133,18 +71,6 @@ function validateSocialSecurityEntry(
     throw new Error(
       `Social Security entry ${entry.personId}'s spousal excess doesn't start after its own claim month`,
     );
-}
-
-/** Each account name, once (its tax parts share it), whose stored owner isn't
- *  among `people`. Its parts run with no owner's birth (`context.ts`), so no
- *  person's figures count them. */
-function unknownOwnerAccounts(input: ProjectionInput): Set<string> {
-  const ids = new Set(input.people.map((p) => p.personId));
-  return new Set(
-    input.individualAccounts
-      .filter((ia) => ia.ownerPersonId != null && !ids.has(ia.ownerPersonId))
-      .map((ia) => ia.name),
-  );
 }
 
 /** A person's birth year is the one in `people`: each Social Security entry

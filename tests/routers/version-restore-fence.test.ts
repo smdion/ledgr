@@ -93,7 +93,7 @@ describe("version.restore over a value Ledgr doesn't have", () => {
   /** A version whose performance account holds `accountType`. */
   async function versionWith(accountType: string) {
     const ctx = await createTestCaller(adminSession);
-    seedPerformanceAccount(ctx.db, { accountLabel: "Robin 401k" });
+    seedPerformanceAccount(ctx.db, { displayName: "Robin 401k" });
     const version = await ctx.caller.version.create({ name: "odd type" });
     const entry = ctx.db
       .select()
@@ -110,7 +110,7 @@ describe("version.restore over a value Ledgr doesn't have", () => {
     ctx.db.run(
       sql`UPDATE state_version_tables SET data = ${JSON.stringify(rows)} WHERE id = ${entry.id}`,
     );
-    ctx.db.run(sql`UPDATE performance_accounts SET account_label = 'Today'`);
+    ctx.db.run(sql`UPDATE performance_accounts SET display_name = 'Today'`);
     return { ...ctx, versionId: version.id };
   }
 
@@ -122,7 +122,7 @@ describe("version.restore over a value Ledgr doesn't have", () => {
       ).rejects.toMatchObject({
         code: "BAD_REQUEST",
         message: expect.stringMatching(
-          /performance_accounts\.account_type = "solo401k" \(1 row\).*Restore another version/,
+          /Performance accounts: account type "solo401k" \(1 row\).*Choose another version/,
         ),
       });
       expect(
@@ -130,16 +130,16 @@ describe("version.restore over a value Ledgr doesn't have", () => {
           .select()
           .from(sqliteSchema.performanceAccounts)
           .all()
-          .map((a) => [a.accountLabel, a.accountType]),
+          .map((a) => [a.displayName, a.accountType]),
       ).toEqual([["Today", "401k"]]);
     });
   });
 
-  it("restores a valid version with no notes", async () => {
+  it("restores a valid version, with nothing to set again", async () => {
     const iraVersion = () => versionWith("ira");
     await withCaller(iraVersion, async (ctx) => {
-      const restored = await ctx.caller.version.restore({ id: ctx.versionId });
-      expect(restored.valueNotes).toEqual([]);
+      await ctx.caller.version.restore({ id: ctx.versionId });
+      expect(await ctx.caller.version.listStoredProblems()).toEqual([]);
     });
   });
 });

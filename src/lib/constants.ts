@@ -268,7 +268,7 @@ export const MAX_RETIREMENT_AGE = 100;
 export const MIN_PLAN_END_AGE = 30;
 export const MAX_PLAN_END_AGE = 120;
 
-/** The Spending raise's range: the engine clamps to it, a settings save refuses. */
+/** The Spending raise's range: a save refuses a raise outside it, and the plan stops on one. */
 export const MIN_POST_RETIREMENT_RAISE = -0.1;
 export const MAX_POST_RETIREMENT_RAISE = 0.2;
 

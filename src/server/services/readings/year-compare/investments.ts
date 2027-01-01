@@ -74,7 +74,7 @@ const holdsMoney = (row: PerformanceYear | null) =>
  *  `untyped` year shows its balances only. */
 export function investmentsSection(
   years: YearPair<HistoricalRow>,
-  { annualRows, accountRows, notes }: Summary,
+  { annualRows, accountRows }: Summary,
   untyped: ReadonlySet<number>,
 ): CompareSection<InvestmentRow> {
   const isUntyped = (row: HistoricalRow | null) =>
@@ -107,7 +107,6 @@ export function investmentsSection(
       rows: investmentRows({ earlier, later }, balancesOnly),
     })),
     notes: [
-      ...notes,
       ...annualRows
         .filter(
           (r) =>

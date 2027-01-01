@@ -51,10 +51,16 @@ describe("the Withdrawal Routing panel", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows the saved splits in Percentage mode, an account left out at 0%", () => {
+  it("shows the saved splits in Percentage mode, each account type's share", () => {
     renderPanel({
       withdrawalRoutingMode: "percentage",
-      withdrawalSplits: { "401k": 0.7, brokerage: 0.3 },
+      withdrawalSplits: {
+        "401k": 0.7,
+        "403b": 0,
+        ira: 0,
+        hsa: 0,
+        brokerage: 0.3,
+      },
     });
     const line = screen.getByText(/^Percentage · /).textContent;
     expect(line).toContain("401k 70");

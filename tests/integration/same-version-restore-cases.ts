@@ -1,8 +1,7 @@
 /**
- * A backup at the install's own schema version goes through the whole
- * restore ladder, shared by the SQLite and PostgreSQL files: on current
- * data every step leaves each row byte-identical, and an old shape the
- * backup still carries is converted, as an older backup's is.
+ * A backup at the install's own schema version goes through every restore
+ * step, shared by the SQLite and PostgreSQL files: each leaves every row
+ * byte-identical.
  *
  * Imports from the app only types and the demo slugs, which load no db
  * module (see ./backup-fence-cases).
@@ -74,67 +73,6 @@ const releases = fs
   .map((f) => f.replace(/\.json\.gz$/, ""));
 
 export function sameVersionRestoreCases(fresh: () => Promise<FenceDb>) {
-  it("a backup at this version with a percent match that has no rate restores with its rate", async () => {
-    const { db, done } = await fresh();
-    try {
-      const { seed, importBackup } = await app();
-      await seed(db, "dual-income-family");
-      const backup = await exported(db);
-      const [account] = backup.tables["contribution_accounts"] as Record<
-        string,
-        unknown
-      >[];
-      Object.assign(account!, {
-        employer_match_type: "percent_of_contribution",
-        employer_match_value: "50",
-        employer_match_rate: null,
-      });
-
-      await importBackup(db, backup, admin);
-      const after = (await exported(db)).tables[
-        "contribution_accounts"
-      ] as Record<string, unknown>[];
-      const restored = after.find((a) => a["id"] === account!["id"])!;
-      expect(Number(restored["employer_match_rate"])).toBe(0.5);
-      expect(restored["employer_match_value"]).toBeNull();
-    } finally {
-      await done();
-    }
-  });
-
-  it("a backup at this version with a plaintext connection config restores it encrypted, and an encrypted one as it was", async () => {
-    const { db, done } = await fresh();
-    try {
-      const schema = await import("@/lib/db/schema");
-      const { encryptJson } = await import("@/lib/crypto");
-      const { decryptStringWithKey, isEncryptedEnvelope, parseEncryptionKey } =
-        await import("@/lib/crypto-envelope");
-      const key = parseEncryptionKey(process.env.ENCRYPTION_KEY);
-      const { importBackup } = await app();
-      const plain = { accessToken: "invented-token", budgetId: "b-1" };
-      const sealed = encryptJson(plain);
-      await db.insert(schema.apiConnections).values([
-        { service: "ynab", config: plain },
-        // The column's type is the decrypted config; it stores the envelope.
-        { service: "actual", config: sealed as never },
-      ]);
-      const backup = await exported(db);
-
-      await importBackup(db, backup, admin);
-      const rows = await db.select().from(schema.apiConnections);
-      const config = (service: string) =>
-        rows.find((r) => r.service === service)!.config;
-      const ynab = config("ynab");
-      expect(isEncryptedEnvelope(ynab)).toBe(true);
-      expect(JSON.parse(decryptStringWithKey(key, ynab as never))).toEqual(
-        plain,
-      );
-      expect(config("actual")).toEqual(sealed);
-    } finally {
-      await done();
-    }
-  });
-
   for (const slug of DEMO_PROFILE_SLUGS)
     it(`demo ${slug}: its backup at this version restores byte-identical through the ladder`, async () => {
       const { db, done } = await fresh();

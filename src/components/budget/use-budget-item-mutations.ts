@@ -1,15 +1,14 @@
 "use client";
 
 /**
- * Budget item mutations: updateBatch/moveItem/createItem/convertToGoal invalidate;
- * updateCell/deleteItem/essential toggles are optimistic via useOptimisticMutation.
+ * Budget item mutations. Each refreshes every query: the plan's spending, pay and net worth read the
+ * budget. updateCell/deleteItem/essential toggles are optimistic via useOptimisticMutation.
  * `selectedColumn` is a ref so mutations don't re-bind on column change.
  */
 
 import type { MutableRefObject } from "react";
 import { trpc } from "@/lib/trpc";
 import { useOptimisticMutation } from "@/lib/hooks/use-optimistic-mutation";
-import { useInvalidateBudget } from "./use-invalidate-budget";
 import { storedAmountList } from "@/lib/pure/budget/item-amount";
 
 type Options = {
@@ -20,8 +19,8 @@ type Options = {
 
 export function useBudgetItemMutations({ selectedColumnRef }: Options) {
   const utils = trpc.useUtils();
-  const { invalidateSummary, invalidateSummaryAndContributions } =
-    useInvalidateBudget();
+  const refreshAll = () => void utils.invalidate();
+  const refresh = { onSuccess: refreshAll };
 
   // --- Optimistic mutations ---
 
@@ -72,7 +71,7 @@ export function useBudgetItemMutations({ selectedColumnRef }: Options) {
           utils.budget.computeActiveSummary.setData(queryInput, previous);
         }
       },
-      onSettled: () => invalidateSummaryAndContributions(),
+      onSettled: refreshAll,
     },
   );
 
@@ -99,7 +98,7 @@ export function useBudgetItemMutations({ selectedColumnRef }: Options) {
           utils.budget.computeActiveSummary.setData(queryInput, previous);
         }
       },
-      onSettled: () => invalidateSummary(),
+      onSettled: refreshAll,
     },
   );
 
@@ -128,7 +127,7 @@ export function useBudgetItemMutations({ selectedColumnRef }: Options) {
           utils.budget.computeActiveSummary.setData(queryInput, previous);
         }
       },
-      onSettled: () => invalidateSummary(),
+      onSettled: refreshAll,
     },
   );
 
@@ -157,33 +156,21 @@ export function useBudgetItemMutations({ selectedColumnRef }: Options) {
           utils.budget.computeActiveSummary.setData(queryInput, previous);
         }
       },
-      onSettled: () => invalidateSummary(),
+      onSettled: refreshAll,
     },
   );
 
-  // --- Simple-invalidate mutations ---
+  // --- Mutations that wait for the refresh ---
 
-  const updateBatch = trpc.budget.updateItemAmounts.useMutation({
-    onSuccess: invalidateSummaryAndContributions,
-  });
-  const moveItem = trpc.budget.moveItem.useMutation({
-    onSuccess: invalidateSummary,
-  });
-  const reorderItem = trpc.budget.reorderItem.useMutation({
-    onSuccess: invalidateSummary,
-  });
-  const reorderCategory = trpc.budget.reorderCategory.useMutation({
-    onSuccess: invalidateSummary,
-  });
-  const updateItemsCountsAs = trpc.budget.updateItemsCountsAs.useMutation({
-    onSuccess: invalidateSummary,
-  });
-  const createItem = trpc.budget.createItem.useMutation({
-    onSuccess: invalidateSummary,
-  });
-  const convertToGoal = trpc.savings.convertBudgetItemToGoal.useMutation({
-    onSuccess: invalidateSummary,
-  });
+  const updateBatch = trpc.budget.updateItemAmounts.useMutation(refresh);
+  const moveItem = trpc.budget.moveItem.useMutation(refresh);
+  const reorderItem = trpc.budget.reorderItem.useMutation(refresh);
+  const reorderCategory = trpc.budget.reorderCategory.useMutation(refresh);
+  const updateItemsCountsAs =
+    trpc.budget.updateItemsCountsAs.useMutation(refresh);
+  const createItem = trpc.budget.createItem.useMutation(refresh);
+  const convertToGoal =
+    trpc.savings.convertBudgetItemToGoal.useMutation(refresh);
 
   return {
     updateCell,

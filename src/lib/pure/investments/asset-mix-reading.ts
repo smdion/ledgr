@@ -23,8 +23,7 @@ type HoldingsOverview = Parameters<typeof milestoneHoldings>[0];
 export type AssetMixOverview = Pick<HoldingsOverview, "cost"> & {
   age: number | null;
   /** The active Retirement Profile's glide path the target comes from: the profile (null with
-   *  none), its growth choice (null until it is made), and the note on a stored choice this
-   *  version can't read (null when it reads). */
+   *  none) and its growth choice (null until it is made). */
   targetGlidePath: {
     key: GlidePathKey | null;
     label: string;
@@ -32,7 +31,6 @@ export type AssetMixOverview = Pick<HoldingsOverview, "cost"> & {
     /** The published mix it follows; null for the household's own numbers. */
     source: MixSource | null;
     profile: { id: number; name: string } | null;
-    pickNote: string | null;
   };
   allocation: {
     total: number;

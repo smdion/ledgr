@@ -9,18 +9,10 @@ import {
   type AssetClassOverride,
 } from "./household-assumptions";
 
-const returnSourceKey = z.enum(RETURN_SOURCES);
-
-/** Reads the profile's return source as the code knows it. */
-function readReturnSource(profile: { returnSource: string } | undefined) {
-  const read = returnSourceKey.safeParse(profile?.returnSource ?? "history");
-  return {
-    returnSource: read.data ?? "history",
-    sourceNote: read.success
-      ? null
-      : `This profile's returns "${profile?.returnSource}" are not a choice this version knows, so it runs on market history.`,
-  };
-}
+/** The profile's return source; null when it isn't one of Ledgr's, which a run stops on and the
+ *  picker shows as not chosen. */
+export const readReturnSource = (stored: string) =>
+  z.enum(RETURN_SOURCES).safeParse(stored).data ?? null;
 
 /** The classes for one profile. `classesFrom` is the profile's return source, or market history
  *  under a choice with yearly rates of its own (`ownRates`); `dbAssetClasses` are the stored rows
@@ -31,7 +23,8 @@ export function runAssetClasses(args: {
   activeClasses: readonly Parameters<typeof storedAssetClass>[0][];
   savedAssetOverrides: readonly AssetClassOverride[];
 }) {
-  const { returnSource, sourceNote } = readReturnSource(args.profile);
+  const returnSource =
+    (args.profile && readReturnSource(args.profile.returnSource)) ?? "history";
   const classesFrom = args.ownRates ? "history" : returnSource;
   const dbAssetClasses = classesAtReturnSource(
     args.activeClasses.map(storedAssetClass),
@@ -39,7 +32,6 @@ export function runAssetClasses(args: {
   );
   return {
     returnSource,
-    sourceNote,
     classesFrom,
     dbAssetClasses,
     assetClasses: applyAssetClassOverrides(

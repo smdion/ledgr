@@ -11,7 +11,6 @@ import {
 import { readStoredShape, type StoredShapeLog } from "@/lib/db/stored-shape";
 import {
   ACTIVE_FIELD_LABELS,
-  amountLeftOut,
   holdsAmount,
 } from "@/lib/config/active-field-labels";
 
@@ -176,15 +175,6 @@ export function withUnreadFields(
   }
   return out;
 }
-
-/** Whether the read left out what sets a contribution account's amount (by id): the
- *  root, the bucket, the whole entry, or its value or method. */
-export const contributionAmountUnreadable =
-  (unreadable: UnreadableActiveFields) =>
-  (accountId: number): boolean =>
-    unreadable.root ||
-    unreadable.buckets.includes("contributionAccounts") ||
-    amountLeftOut(unreadable.entries, "contributionAccounts", accountId);
 
 const NOUN: Record<Bucket, [one: string, many: string]> = {
   contributionAccounts: ["contribution", "contributions"],

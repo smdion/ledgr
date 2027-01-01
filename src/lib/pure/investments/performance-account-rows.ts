@@ -11,7 +11,6 @@ import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 import { parseLocalDateOnly } from "@/lib/utils/date";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { computeReturn } from "./returns";
-import { readStoredRothBasis } from "@/lib/pure/accounts/stored-roth-basis";
 import { resolveMaster } from "./annual-rollups";
 import {
   parseAcceptedChecks,
@@ -100,10 +99,8 @@ export function performanceAccountRows(
       .map((b) => ({
         ownerPersonId: b.ownerPersonId,
         ownerName: resolveOwnerName(b.ownerPersonId, peopleMap),
-        ...readStoredRothBasis({
-          contributionBasis: toNumber(b.contributionBasis),
-          conversionBasis: toNumber(b.conversionBasis),
-        }),
+        contributionBasis: toNumber(b.contributionBasis),
+        conversionBasis: toNumber(b.conversionBasis),
         recorded: !("recorded" in b),
       }))
       .sort((a, b) => a.ownerPersonId - b.ownerPersonId);

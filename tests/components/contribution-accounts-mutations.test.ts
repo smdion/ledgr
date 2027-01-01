@@ -16,13 +16,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { RouterOutputs } from "@/lib/trpc";
 import { renderHook } from "@testing-library/react";
-import {
-  holdMutation,
-  mutationCalls,
-  resetTrpcMock,
-  settleMutation,
-  utilsCalls,
-} from "./trpc-mock";
+import { holdMutation, mutationCalls, resetTrpcMock } from "./trpc-mock";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
@@ -42,13 +36,10 @@ const P = {
 beforeEach(() => {
   vi.clearAllMocks();
   resetTrpcMock();
-  // Calls are recorded, nothing settles until a test settles it (the
-  // onSuccess wiring tests below), as before.
+  // Calls are recorded; nothing settles. What a save refreshes is in
+  // tests/hooks/plan-edits-refresh.test.ts.
   for (const path of Object.values(P)) holdMutation(path);
 });
-
-/** Every utils call a successful mutation should have made. */
-const invalidated = (path: string) => utilsCalls(path).length > 0;
 
 type PerfAccount =
   RouterOutputs["performance"]["performanceAccounts"]["list"][number];
@@ -289,74 +280,5 @@ describe("useContributionAccountsMutations", () => {
     );
     result.current.handleLinkContribution(999, 99);
     expect(mutationCalls(P.updateContrib)).toHaveLength(0);
-  });
-
-  // ---------------------------------------------------------------------
-  // onSuccess wiring
-  // ---------------------------------------------------------------------
-
-  it("createPerfMut's onSuccess invalidates performanceAccounts", async () => {
-    // No parent-UI-state callback here: a caller that wants to react to success (e.g. closing a
-    // form) passes its own onSuccess at the .mutate() call site instead.
-    const useContributionAccountsMutations = await importHook();
-    const { result } = renderHook(() =>
-      useContributionAccountsMutations({ allContribs: [] }),
-    );
-    // Any input: the mock records it; this test is about what success does.
-    result.current.createPerfMut.mutate(
-      basePerfAccount as Parameters<
-        typeof result.current.createPerfMut.mutate
-      >[0],
-    );
-    settleMutation(P.createPerf);
-    expect(invalidated("performance.performanceAccounts.invalidate")).toBe(
-      true,
-    );
-  });
-
-  it("updatePerfMut's onSuccess invalidates performanceAccounts, retirement, projection, and netWorth", async () => {
-    const useContributionAccountsMutations = await importHook();
-    const { result } = renderHook(() =>
-      useContributionAccountsMutations({ allContribs: [] }),
-    );
-    result.current.handlePerfUpdate(basePerfAccount, {});
-    settleMutation(P.updatePerf);
-    // A contribution counts by its account's sub-type.
-    expect(invalidated("contribution.invalidate")).toBe(true);
-    expect(invalidated("paycheck.invalidate")).toBe(true);
-    expect(invalidated("performance.performanceAccounts.invalidate")).toBe(
-      true,
-    );
-    expect(invalidated("retirement.invalidate")).toBe(true);
-    expect(invalidated("projection.invalidate")).toBe(true);
-    expect(invalidated("netWorth.invalidate")).toBe(true);
-  });
-
-  it("updateContribMut's onSuccess invalidates contributionAccounts, retirement, and projection", async () => {
-    const useContributionAccountsMutations = await importHook();
-    const { result } = renderHook(() =>
-      useContributionAccountsMutations({ allContribs: [] }),
-    );
-    result.current.handleContribUpdate(baseContrib, {});
-    settleMutation(P.updateContrib);
-    expect(invalidated("contribution.accounts.invalidate")).toBe(true);
-    expect(invalidated("retirement.invalidate")).toBe(true);
-    expect(invalidated("projection.invalidate")).toBe(true);
-  });
-
-  it("updatePortfolioAccountMut's onSuccess invalidates portfolioSnapshots.getLatest and netWorth", async () => {
-    const useContributionAccountsMutations = await importHook();
-    const { result } = renderHook(() =>
-      useContributionAccountsMutations({ allContribs: [] }),
-    );
-    // Any input: the mock records it; this test is about what success does.
-    result.current.updatePortfolioAccountMut.mutate({ id: 1 } as Parameters<
-      typeof result.current.updatePortfolioAccountMut.mutate
-    >[0]);
-    settleMutation(P.updatePortfolioAccount);
-    expect(
-      invalidated("netWorth.portfolioSnapshots.getLatest.invalidate"),
-    ).toBe(true);
-    expect(invalidated("netWorth.invalidate")).toBe(true);
   });
 });

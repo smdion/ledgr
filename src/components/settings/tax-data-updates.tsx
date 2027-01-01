@@ -33,8 +33,7 @@ function CommunityUpdate({ admin }: { admin: boolean }) {
       enabled: open && !!sync?.pending,
     });
   const done = () => {
-    utils.settings.invalidate();
-    utils.projection.invalidate();
+    void utils.invalidate();
     setOpen(false);
   };
   const approve = trpc.settings.taxDataSync.approve.useMutation({

@@ -12,7 +12,7 @@ import { beforeEach, describe, it, expect, vi } from "vitest";
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import type { Role } from "@/lib/config/roles";
 import { seededPage } from "../baseline/screen-mount";
-import { mutationCalls } from "./trpc-mock";
+import { mutationCalls, utilsCalledPaths } from "./trpc-mock";
 
 const state = vi.hoisted(() => ({
   tab: null as string | null,
@@ -123,13 +123,31 @@ describe("Profiles page", () => {
     expect(localStorage.getItem("ledgr:budget:locked")).toBe("true");
   });
 
+  it("What-If says no Salary Profile is active, not that there are no jobs", async () => {
+    const { caller, ids } = page.household();
+    await caller.salaryProfile.setActive({ id: null });
+    page.fresh();
+    try {
+      await open("whatif");
+      expect(
+        screen.getAllByText(
+          "No Salary Profile is active, so there is no pay to preview.",
+        ),
+      ).toHaveLength(2);
+      expect(screen.queryByText("No active jobs to preview.")).toBeNull();
+    } finally {
+      await caller.salaryProfile.setActive({ id: ids.salaryProfile! });
+      page.fresh();
+    }
+  });
+
   it("shows the live pool on Savings, and Make active sends the viewed budget profile", async () => {
     const { caller } = page.household();
     const created = await caller.budget.createProfile({ name: "Later" });
     page.fresh();
     const root = await open("savings");
     expect(root.textContent).toMatch(/Live pool \(Standard\): -?\$[\d,.]+\/mo/);
-    fireEvent.click(screen.getByRole("button", { name: "activate" }));
+    fireEvent.click(screen.getByRole("button", { name: "make active" }));
     expect(mutationCalls("budget.setActiveProfile")).toEqual([
       { id: created.id },
     ]);
@@ -163,6 +181,12 @@ describe("Profiles page", () => {
       const [onEditor, onCompare] = await restoresShown("admin");
       expect(onEditor).toBeGreaterThan(0);
       expect(onCompare).toBeGreaterThan(0);
+      fireEvent.click(
+        screen.getAllByRole("button", {
+          name: "Restore as funding target",
+        })[0]!,
+      );
+      expect(utilsCalledPaths()).toEqual(["invalidate"]);
       fireEvent.click(screen.getByRole("button", { name: "+ Add Account" }));
       const panel = screen.getByRole("dialog", {
         name: "Add Contribution Account",

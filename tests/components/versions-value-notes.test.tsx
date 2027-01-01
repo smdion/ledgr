@@ -6,12 +6,13 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import type { StoredProblem } from "@/lib/config/stored-problems";
 import { renderWithApp } from "../helpers/render-with-app";
 import { resetTrpcMock, setMutationResult, setQuery } from "./trpc-mock";
 
-// The Versions page lists the values a restore or import set to their
-// column's default and the links it cleared, until dismissed; a restore or
-// import that changed none lists nothing.
+// Once a backup has gone in, the Versions page names the saved values its plan
+// can't use, each with the screen that sets it again, and the links it
+// cleared, until dismissed.
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
@@ -19,15 +20,12 @@ vi.mock("@/lib/trpc", async () => ({
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
-const note = {
-  table: "retirement_settings",
-  column: "withdrawal_strategy",
-  value: "retired_strategy",
-  rows: 1,
-  defaultedTo: "fixed",
+const problem: StoredProblem = {
+  record: 'Retirement Profile "Main plan"',
+  problem:
+    'the spending strategy is saved as "abc", which isn\'t a choice in Ledgr',
+  fix: "retirement",
 };
-const NOTE_LINE =
-  'retirement settings, withdrawal strategy: "retired_strategy" became fixed (1 row)';
 const linkNote = { table: "savings_goals", column: "parent_goal_id", rows: 2 };
 const LINK_LINE = "savings goals, parent goal id (2 rows)";
 
@@ -37,7 +35,7 @@ async function renderPage() {
   return renderWithApp(<VersionsContent />, { role: "admin" });
 }
 
-describe("Versions page: values a restore or import set to their default", () => {
+describe("Versions page: what a restored backup needs", () => {
   beforeEach(() => {
     resetTrpcMock();
     refresh.mockClear();
@@ -57,10 +55,17 @@ describe("Versions page: values a restore or import set to their default", () =>
     ]);
     setQuery("version.getRetention", { retentionCount: 30 });
     setQuery("version.listRestoreDataLoss", []);
+    setQuery("version.listStoredProblems", []);
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  async function restore() {
+  async function restore(linkNotes: (typeof linkNote)[] = []) {
+    setMutationResult("version.restore", {
+      restoredTables: 80,
+      restoredRows: 100,
+      linkNotes,
+    });
+    await renderPage();
     fireEvent.click(screen.getByRole("button", { name: "Restore" }));
     fireEvent.click(
       screen.getByLabelText("Create backup of current state before restoring"),
@@ -74,66 +79,60 @@ describe("Versions page: values a restore or import set to their default", () =>
     await act(async () => fireEvent.click(confirm));
   }
 
-  it("lists a restore's notes, and Dismiss clears them", async () => {
-    setMutationResult("version.restore", {
-      restoredTables: 80,
-      restoredRows: 100,
-      valueNotes: [note],
-      linkNotes: [],
-    });
+  it("says nothing before a restore", async () => {
+    setQuery("version.listStoredProblems", [problem]);
     await renderPage();
+    expect(screen.queryByText(/Restored\./)).toBeNull();
+  });
+
+  it("names the one setting to set again, and Dismiss clears it", async () => {
+    setQuery("version.listStoredProblems", [problem]);
     await restore();
-    const item = await screen.findByText(/withdrawal strategy/);
-    expect(item.textContent).toBe(NOTE_LINE);
-    expect(screen.queryByText(/links were cleared/)).toBeNull();
+    expect(screen.getByText("Restored. One setting needs you.")).toBeTruthy();
+    const link = screen.getByRole("link", { name: "Profiles → Retirement" });
+    expect(link.closest("p")!.textContent).toBe(
+      'Retirement Profile "Main plan": the spending strategy is saved as "abc", which isn\'t a choice in Ledgr. The plan’s pages wait until you choose it again on Profiles → Retirement.',
+    );
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
-    expect(screen.queryByText(/withdrawal strategy/)).toBeNull();
+    expect(screen.queryByText(/Restored\./)).toBeNull();
+  });
+
+  it("gives each of several its own link", async () => {
+    setQuery("version.listStoredProblems", [
+      problem,
+      {
+        record: 'Salary Profile "Pay"',
+        problem: "the salary for Acme is saved in a form Ledgr can't read",
+        fix: "salary",
+      },
+    ]);
+    await restore();
+    expect(screen.getByText("Restored. 2 settings need you.")).toBeTruthy();
+    expect(
+      screen.getAllByRole("listitem").map((item) => item.textContent),
+    ).toEqual([
+      'Retirement Profile "Main plan": the spending strategy is saved as "abc", which isn\'t a choice in Ledgr. Choose it again on Profiles → Retirement.',
+      'Salary Profile "Pay": the salary for Acme is saved in a form Ledgr can\'t read. Enter it again on Profiles → Salary.',
+    ]);
   });
 
   it("lists the links a restore cleared, and Dismiss clears them", async () => {
-    setMutationResult("version.restore", {
-      restoredTables: 80,
-      restoredRows: 100,
-      valueNotes: [],
-      linkNotes: [linkNote],
-    });
-    await renderPage();
-    await restore();
+    await restore([linkNote]);
     expect(await screen.findByText(/links were cleared/)).toBeTruthy();
     expect(screen.getByText(/parent goal id/).textContent).toBe(LINK_LINE);
-    expect(screen.queryByText(/set to their defaults/)).toBeNull();
+    expect(screen.queryByText(/Restored\./)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(screen.queryByText(/parent goal id/)).toBeNull();
   });
 
-  it("redraws the layout after a restore, so the pages take its time zone", async () => {
-    setMutationResult("version.restore", {
-      restoredTables: 80,
-      restoredRows: 100,
-      valueNotes: [],
-      linkNotes: [],
-    });
-    await renderPage();
-    expect(refresh).not.toHaveBeenCalled();
+  it("redraws the layout once, and shows nothing after a clean restore", async () => {
     await restore();
     expect(refresh).toHaveBeenCalledTimes(1);
-  });
-
-  it("lists nothing after a restore that changed no value or link", async () => {
-    setMutationResult("version.restore", {
-      restoredTables: 80,
-      restoredRows: 100,
-      valueNotes: [],
-      linkNotes: [],
-    });
-    await renderPage();
-    await restore();
-    expect(screen.queryByText(/set to their defaults/)).toBeNull();
-    expect(screen.queryByText(/links were cleared/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Dismiss" })).toBeNull();
   });
 
-  it("lists an import's notes", async () => {
+  it("names an import's too", async () => {
+    setQuery("version.listStoredProblems", [problem]);
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
@@ -142,7 +141,6 @@ describe("Versions page: values a restore or import set to their default", () =>
           ok: true,
           restoredTables: 80,
           restoredRows: 100,
-          valueNotes: [note],
           linkNotes: [linkNote],
         }),
       }),
@@ -160,9 +158,7 @@ describe("Versions page: values a restore or import set to their default", () =>
     });
     await act(async () => fireEvent.click(confirm));
     await waitFor(() =>
-      expect(screen.getByText(/withdrawal strategy/).textContent).toBe(
-        NOTE_LINE,
-      ),
+      expect(screen.getByText("Restored. One setting needs you.")).toBeTruthy(),
     );
     expect(screen.getByText(/parent goal id/).textContent).toBe(LINK_LINE);
     expect(refresh).toHaveBeenCalledTimes(1);

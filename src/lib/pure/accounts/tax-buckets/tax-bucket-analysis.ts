@@ -9,7 +9,6 @@ import { isTaxFreeBucket, earlyAccessRuleOf } from "@/lib/config/account-types";
 import { ageInYear } from "@/lib/utils/date";
 import type { TaxBucketBreakdown } from "@/lib/pure/accounts/tax-buckets/tax-buckets";
 import { NO_ROTH_BASIS } from "@/lib/pure/accounts/tax-buckets/transition-basis";
-import type { BasisBelowZero } from "@/lib/pure/accounts/stored-roth-basis";
 import {
   resolveSeparationYear,
   isRuleOf55Eligible,
@@ -59,7 +58,6 @@ type RothBasisRow = {
    *  reviewed/confirmed by the user for its own year. */
   isSeeded: boolean;
   updatedAt: Date;
-  belowZero?: BasisBelowZero;
 };
 
 /** The basis an entry carries: its row without the (account, owner) key. */
@@ -70,7 +68,6 @@ function rothBasisMetaOf(row: RothBasisRow): RothBasisMeta {
     conversionBasis: row.conversionBasis,
     isSeeded: row.isSeeded,
     updatedAt: row.updatedAt,
-    ...(row.belowZero ? { belowZero: row.belowZero } : {}),
   };
 }
 

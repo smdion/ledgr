@@ -39,16 +39,6 @@ describe("useProfileIdSetting", () => {
       id,
     );
   });
-
-  it.each([0, -3, 2147483648])(
-    "reports a stored %j as unreadable, not as a missing setting",
-    (stored) => {
-      setQuery("settings.appSettings.list", [{ key: KEY, value: stored }]);
-      expect(renderHook(() => useProfileIdSetting(KEY)).result.current[3]).toBe(
-        true,
-      );
-    },
-  );
 });
 
 describe("useIntegerSetting", () => {

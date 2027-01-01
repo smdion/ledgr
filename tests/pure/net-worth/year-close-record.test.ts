@@ -106,7 +106,6 @@ const mix = (
       mixIssue: "none",
       source: null,
       profile: { id: 1, name: "Main" },
-      pickNote: null,
       ...glidePath,
     },
   },
@@ -126,16 +125,13 @@ describe("recordedTargetMix", () => {
     });
   });
 
-  it("isn't recorded with no profile or no target, or when the mix or the pick can't be used", () => {
+  it("isn't recorded with no profile or no target, or when the mix can't be used", () => {
     const cantBeUsed = { status: "notRecorded", reason: "cantBeUsed" };
     expect(recordedTargetMix(mix({ profile: null }))).toEqual(NOT_SET_UP);
     expect(recordedTargetMix(mix({}, [mixClass("Stocks", null)]))).toEqual(
       NOT_SET_UP,
     );
     expect(recordedTargetMix(mix({ mixIssue: "off_100" }))).toEqual(cantBeUsed);
-    expect(recordedTargetMix(mix({ pickNote: "A newer path" }))).toEqual(
-      cantBeUsed,
-    );
   });
 });
 
@@ -203,11 +199,6 @@ describe("recordedMatchTerms", () => {
   });
 
   it("says a match it can't read is unreadable, never a match of zero", () => {
-    expect(
-      termsOf(
-        matchRow({ employerMatchType: "none", matchTypeUnrecognised: true }),
-      ),
-    ).toEqual([{ kind: "unreadable" }]);
     expect(termsOf(matchRow({ employerMatchValue: null }))).toEqual([
       { kind: "unreadable" },
     ]);

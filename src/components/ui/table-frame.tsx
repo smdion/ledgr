@@ -19,6 +19,19 @@ export const TABLE_FIXED_CARD = `max-md:z-10 max-md:bg-surface-primary ${TABLE_F
 /** A name in the fixed column: it wraps to at most two lines below `md`. */
 export const TABLE_FIXED_NAME = "max-md:line-clamp-2 max-md:break-words";
 
+/**
+ * A sentence under a name in the fixed column. Below `md` it runs across the
+ * row instead of down the narrow column: the row needs `max-md:align-top`,
+ * which keeps its figures on the line above.
+ */
+export function FixedColumnNote({ children }: { children: ReactNode }) {
+  return (
+    <span className="block max-md:w-0">
+      <span className="block max-md:w-[calc(100vw-5rem)]">{children}</span>
+    </span>
+  );
+}
+
 /** A table's one horizontal scroller, flush in its Card, with the scroll-edge cue. */
 export function TableFrame({
   className = "",
