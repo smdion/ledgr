@@ -2,14 +2,17 @@
 
 /** Shows historical year-end net worth and account balances with trend charts and annual growth metrics. */
 
-import { useState } from "react";
+import { useContext, useState } from "react";
 import dynamic from "next/dynamic";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { YearBadge } from "@/components/historical/year-badge";
 import { trpc } from "@/lib/trpc";
 import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
+import { HouseholdZone } from "@/lib/context/household-day";
 import { isAdmin, useUser } from "@/lib/context/user-context";
+import { calendarDayIn } from "@/lib/utils/calendar-date";
+import { parseLocalDateOnly } from "@/lib/utils/date";
 import { Button } from "@/components/ui/button";
 import { ButtonLink } from "@/components/ui/button-link";
 import { Card, Metric } from "@/components/ui/card";
@@ -27,6 +30,7 @@ import { HelpTip } from "@/components/ui/help-tip";
 import {
   HISTORICAL_COLUMN_GROUPS as COLUMN_GROUPS,
   HISTORICAL_TIPS,
+  endBalanceNewerSays,
 } from "@/lib/config/display-labels/historical";
 import { ScrollEdges } from "@/components/ui/scroll-edges";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -285,6 +289,7 @@ type HistoricalRow = {
     endingBalance: number;
   }[];
   perfLastUpdated: string | null;
+  snapshotDate: string | null;
   cash: number;
   cashEntered: boolean;
   houseValue: number;
@@ -363,6 +368,18 @@ function HistoricalTable({
   const perfLastUpdatedDisplay = currentRow?.perfLastUpdated
     ? formatDate(currentRow.perfLastUpdated, "monthDay")
     : null;
+  const zone = useContext(HouseholdZone);
+  const updatedDay = currentRow?.perfLastUpdated
+    ? calendarDayIn(parseLocalDateOnly(currentRow.perfLastUpdated), zone)
+    : null;
+  // No accounts here until someone types into the year's records.
+  const endBalanceTip =
+    currentRow?.snapshotDate &&
+    updatedDay &&
+    currentRow.snapshotDate > updatedDay &&
+    currentRow.perfByAccount.length > 0
+      ? endBalanceNewerSays(currentRow.snapshotDate, updatedDay)
+      : undefined;
 
   return (
     <ScrollEdges fadeBelow="lg">
@@ -648,6 +665,7 @@ function HistoricalTable({
                       value={row.perfEndingBalance}
                       accounts={row.perfByAccount}
                       field="endingBalance"
+                      tip={row.isCurrent ? endBalanceTip : undefined}
                     />
                     <td className="px-1.5 py-1.5 text-right">
                       {row.perfReturnPct !== null

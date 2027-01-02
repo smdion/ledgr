@@ -3,6 +3,7 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { TABLE_FIXED_CELL } from "@/components/ui/table-frame";
+import { HelpTip } from "@/components/ui/help-tip";
 import { TextAction } from "@/components/ui/text-action";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useInlineNumberEdit } from "@/lib/hooks/use-inline-number-edit";
@@ -255,12 +256,15 @@ export function PerfDetailCell({
   field,
   border,
   change,
+  tip,
 }: {
   value: number | null;
   accounts: PerfByAccount;
   field: keyof PerfByAccount[0];
   border?: boolean;
   change?: boolean;
+  /** What a "?" beside the figure says. */
+  tip?: string;
 }) {
   const lines =
     accounts.length > 0
@@ -302,6 +306,7 @@ export function PerfDetailCell({
       ) : (
         display
       )}
+      {tip && <HelpTip text={tip} />}
     </td>
   );
 }
