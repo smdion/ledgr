@@ -298,6 +298,14 @@ export function amountMilestone(
   });
 }
 
+/** A year's growth on this much money, at the napkin rate. */
+export const napkinGrowth = (invested: number) =>
+  invested * MONEY_GUY_NAPKIN_RETURN;
+
+/** The money whose year of growth, at the napkin rate, matches a year's figure. */
+export const investedToMatch = (figure: number) =>
+  safeDivide(figure, MONEY_GUY_NAPKIN_RETURN, 0);
+
 /**
  * A "growth beats a year's figure" milestone: finalized years compare their recorded gain;
  * this year and later use the napkin rate, so this year is at most on pace until finalized.
@@ -329,7 +337,7 @@ export function growthMilestone(
   });
   const reached = judged.find((y) => beats(y.gain, y.figure)) ?? null;
   const last = judged[judged.length - 1] ?? null;
-  const pace = now.liquid * MONEY_GUY_NAPKIN_RETURN;
+  const pace = napkinGrowth(now.liquid);
   const target =
     opts.current !== null && opts.current > 0 ? opts.current : null;
   const onPace = beats(pace, target);
@@ -338,7 +346,7 @@ export function growthMilestone(
       ? null
       : // This year is judged above, on its own pace.
         firstProjectedYear(input.projection.years, input.asOfYear + 1, (y) =>
-          beats(y.liquid * MONEY_GUY_NAPKIN_RETURN, opts.projected(y)),
+          beats(napkinGrowth(y.liquid), opts.projected(y)),
         );
   // The latest finalized year when there is one (what happened), else
   // this year's pace.
@@ -380,7 +388,7 @@ export function growthMilestone(
         : expectedNote(expected, input),
     nextStep:
       !reached && !onPace && target !== null
-        ? `At ${formatCurrency(safeDivide(target, MONEY_GUY_NAPKIN_RETURN, 0))} invested, ${opts.matches}`
+        ? `At ${formatCurrency(investedToMatch(target))} invested, ${opts.matches}`
         : null,
     expectedYear: onPace ? input.asOfYear : (expected?.year ?? null),
     expectedAge: onPace ? now.age : (expected?.age ?? null),

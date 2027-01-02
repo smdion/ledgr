@@ -1,7 +1,7 @@
 "use client";
 
-/** Milestones page body: what's next and what's been reached, the FOO
- *  ladder, then every milestone by group. */
+/** Milestones page body: what's next and what's been reached, the levels of
+ *  wealth over the FOO steps, then every milestone by group. */
 import { useFirstReached } from "@/app/(dashboard)/milestones/use-first-reached";
 import { RaiseHistoryTable } from "@/components/milestones/raise-history-table";
 import { AlwaysBuyingDetail } from "@/components/milestones/always-buying-detail";
@@ -32,7 +32,7 @@ import {
 } from "@/components/ui/balanced-columns";
 import { ChipToggle } from "@/components/ui/chip-toggle";
 import { SavingsRateBreakdown } from "@/components/dashboard/savings-rate-breakdown";
-import { FooLadder } from "@/components/milestones/foo-ladder";
+import { WealthLevelsCard } from "@/components/milestones/wealth-levels-card";
 import { MilestonesHero } from "@/components/milestones/milestones-hero";
 import {
   AddCustomGoal,
@@ -107,7 +107,6 @@ export function MilestonesContent() {
       (source === null || r.source === source) &&
       !(hideUnknown && hiddenAsNoData(r)),
   );
-  const fooResults = results.filter((r) => r.group === "foo");
 
   return (
     <div className="space-y-3">
@@ -119,9 +118,7 @@ export function MilestonesContent() {
       <MilestonesHero results={results} input={input} />
 
       {(source === null || source === "moneyGuy") && (
-        <Card title="Financial Order of Operations">
-          <FooLadder results={fooResults} />
-        </Card>
+        <WealthLevelsCard results={results} input={input} />
       )}
 
       <div className="flex flex-wrap items-center gap-1.5">

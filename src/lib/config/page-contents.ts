@@ -212,8 +212,8 @@ export const PAGE_CONTENTS = [
   {
     page: "Milestones",
     shows:
-      "Milestones reached, where the household stands, and the Financial Order of Operations.",
-    cards: ["Where You Stand", "Financial Order of Operations"],
+      "Milestones reached, where the household stands, and its level of wealth over the Financial Order of Operations.",
+    cards: ["Where You Stand", "Levels of Wealth and the Order of Operations"],
   },
   {
     page: "Benchmarks",

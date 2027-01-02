@@ -630,6 +630,7 @@ These nine choices say how a stock plan's statement becomes Performance figures.
 - One function judges every financial rule: `evaluateMilestones` (`src/lib/pure/advice/milestones/`). Its input is built once (`buildMilestoneInput`), and the thresholds are config. No page judges a rule itself.
 - A reached year comes from the year-end history, this year included. The day Ledgr first saw it is stored. An expected date comes from the Projection, with today's cash held flat.
 - FI milestones count every account plus cash, Portfolio money included.
+- The five levels of wealth read the milestones already judged, and judge no rule twice (`wealth-levels.ts`; its words are in `wealth-level-words.ts`). Level 3 compares a year's growth at 8% on today's money with a year's saving. The "Investments save harder" milestone also counts a past year's recorded gain, so it can be reached first. With no FI target, level 5 isn't judged.
 - Where two published sources differ, a household setting picks one for every surface: the checkpoints by age, and the savings-rate target.
 - The savings-rate milestone counts the employer match below a high-income line and leaves it out above. It is judged to whole percents, so 14.5% meets 15% (`meetsRateTarget`).
 - The savings target uses the household's average age, on the Dashboard and on Milestones. That average is over the people the plan is for (`planPeople`), so a listed child, or a parent with no job, isn't in it. Every year on record averages the same people. With no filing status, the high-income line counts the same people.

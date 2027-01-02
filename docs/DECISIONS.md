@@ -129,6 +129,7 @@ Settled product and architecture choices. A changed decision replaces its entry;
 - **The savings target and a couple's accumulator score use the household's average age.** (12-27)
 - **Net Worth keeps the share of income earned beside it,** under its own name and with the years on record. (12-29)
 - **Money Guy's and Fidelity's checkpoint tables both stay.** (11-02)
+- **One card shows the five levels of wealth over the order of operations.** The level is the highest one whose test is passed, and an early step still open is named. Money Guy's names are credited, and level 4 uses their test. Ledgr chose the other four, and the card says so. The nine steps are grouped as Money Guy's own table does. (12-27, 2027-01-01)
 - **Growth follows Know Your Number:** the primary person's age today sets the rate, until the year they turn 65. From then on it is 5.5%, whenever the plan retires. Money Guy publishes no rate for each year past 65, so that change is Ledgr's own step, and the page says so. Balanced supplies the swings. (12-27)
 
 ## Code and releases
@@ -148,6 +149,5 @@ Settled product and architecture choices. A changed decision replaces its entry;
 All 12-27.
 
 - **A partner's death, as one switch.** The survivor files single, keeps the larger Social Security benefit, and spends a percentage of the budget or a Budget profile.
-- **A card with Money Guy's five levels of wealth,** above the Order of Operations. Money Guy's names are credited. The tests Money Guy doesn't publish are stated on the card as Ledgr's own.
 - **In the chat, "What if I save more?" puts the money in the account named,** or in brokerage. Today it always goes to brokerage.
 - **What v0.12.8 kept for a repair goes in a later release.** [DESIGN § Not true yet](DESIGN.md#not-true-yet) lists it.

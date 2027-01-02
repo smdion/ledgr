@@ -1,5 +1,6 @@
 /** The Financial Order of Operations steps, from deductibles to debt-free. */
-import { LIMIT_FILLED_TOLERANCE } from "@/lib/config/milestones";
+import { FOO_LAST_STEP, LIMIT_FILLED_TOLERANCE } from "@/lib/config/milestones";
+import { isOpenFooStep } from "@/lib/pure/advice/recommendations";
 import type { MilestoneChecklistItem } from "@/lib/config/milestone-checklist";
 import {
   formatCurrency,
@@ -19,6 +20,7 @@ import {
 } from "@/lib/pure/advice/milestones/milestones.shared";
 import type {
   MatchShortfall,
+  MilestoneDebt,
   MilestoneInput,
   MilestoneLimit,
   MilestoneResult,
@@ -217,6 +219,23 @@ export function foo(
   return out;
 }
 
+/** The FOO step you're on: the first open one (isOpenFooStep); null once every step is done. */
+export function currentFooStep(
+  results: readonly MilestoneResult[],
+): number | null {
+  for (let step = 1; step <= FOO_LAST_STEP; step++) {
+    const r = results.find((x) => x.id === `foo${step}`);
+    if (r && isOpenFooStep(r)) return step;
+  }
+  return null;
+}
+
+/** The open debts above Money Guy's line for their owner's age. */
+export const highInterestDebts = (
+  debts: readonly MilestoneDebt[],
+): MilestoneDebt[] =>
+  debts.filter((d) => d.open && isHighInterestDebt(d.kind, d.rate, d.ownerAge));
+
 /** FOO step 3: each debt against Money Guy's line for its owner's age. Budget-mapped
  *  card balances aren't judged (usually paid in full); a listed card is carried debt. */
 function highInterestDebtStep(
@@ -244,9 +263,7 @@ function highInterestDebtStep(
     (input.otherDebt?.creditCardMapped ?? 0) > 0
       ? "Card balances from your budget aren't judged — add a card you carry month to month to the debts list"
       : null;
-  const high = open.filter((d) =>
-    isHighInterestDebt(d.kind, d.rate, d.ownerAge),
-  );
+  const high = highInterestDebts(debts);
   const noRate = open.filter((d) => d.rate == null);
   if (high.length > 0) {
     const interest = high.reduce((s, d) => s + d.balance * (d.rate ?? 0), 0);

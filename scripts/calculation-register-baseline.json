@@ -297,7 +297,8 @@
     "HH-77": "L",
     "HH-78": "L",
     "HH-79": "L",
-    "HH-80": "M"
+    "HH-80": "M",
+    "HH-81": "M"
   },
   "highRiskWithoutIndependentTest": ["SIM-22"],
   "exportsWithoutRow": [

@@ -58,8 +58,9 @@ export function useMilestones(): {
     staleTime: 0,
   });
 
-  // The projection and holdings only add expected dates and the investing rows, and the amount
-  // left only the savings advice's note — the rest renders without them.
+  // The projection and holdings only add expected dates and the investing rows: the rest renders
+  // without them. The amount left decides a wealth level, so it is waited for, but a failed read
+  // only leaves that level and the savings advice's note out.
   const error =
     inputs.error ??
     contribs.error ??
@@ -76,6 +77,7 @@ export function useMilestones(): {
       fullYear.isLoading ||
       savings.isLoading ||
       mortgage.isLoading ||
+      budgetLeft.isLoading ||
       highIncomeThreshold === undefined);
   const projectionLoading = projection.isLoading;
   const refetch = () => {

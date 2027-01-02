@@ -40,8 +40,8 @@ vi.mock("@/components/milestones/milestone-settings", () => ({
 vi.mock("@/components/milestones/milestones-hero", () => ({
   MilestonesHero: () => null,
 }));
-vi.mock("@/components/milestones/foo-ladder", () => ({
-  FooLadder: () => null,
+vi.mock("@/components/milestones/wealth-levels-card", () => ({
+  WealthLevelsCard: () => null,
 }));
 vi.mock("@/components/milestones/milestone-row", () => ({
   MilestoneRow: () => null,

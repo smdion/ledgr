@@ -213,6 +213,8 @@ type ProgressBarProps = {
   inline?: boolean;
   /** Thinner bar (nested rows). */
   small?: boolean;
+  /** The bar alone: the text around it already gives the figure. */
+  bare?: boolean;
 };
 
 export function ProgressBar({
@@ -224,6 +226,7 @@ export function ProgressBar({
   allowOver = false,
   inline = false,
   small = false,
+  bare = false,
 }: ProgressBarProps) {
   const isOver = allowOver && value > 1;
   const color = PROGRESS_BAR_VARIANT_COLORS[isOver ? "danger" : variant];
@@ -249,6 +252,7 @@ export function ProgressBar({
       />
     </div>
   );
+  if (bare) return bar;
   if (inline)
     return (
       <div className="flex items-center gap-1.5" title={tooltip}>

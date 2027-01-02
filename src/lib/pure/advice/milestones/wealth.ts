@@ -29,6 +29,17 @@ import type {
 /** A multiple to one decimal, e.g. `1.5×`. */
 const multiple = (n: number) => `${formatNumber(n, 1)}×`;
 
+/** The net worth that scores 2× at this year's age and income; null when the score can't give one. */
+export function prodigiousNetWorth(
+  now: Pick<MilestoneYear, "netWorth" | "wealthScore">,
+): number | null {
+  if (now.wealthScore === null) return null;
+  const expectedNetWorth = safeDivide(now.netWorth, now.wealthScore, 0);
+  return expectedNetWorth > 0
+    ? expectedNetWorth * WEALTH_FORMULA_MULTIPLIER
+    : null;
+}
+
 export function wealthFormula(
   input: MilestoneInput,
   now: MilestoneYear,
@@ -46,8 +57,7 @@ export function wealthFormula(
     input.years,
     (y) => y.wealthScore !== null && y.wealthScore >= WEALTH_TIER_PAW_MIN,
   );
-  const expectedNetWorth = safeDivide(now.netWorth, score, 0);
-  const pawNetWorth = expectedNetWorth * WEALTH_FORMULA_MULTIPLIER;
+  const pawNetWorth = prodigiousNetWorth(now);
   return result("wealthFormula", {
     status:
       tier.tier === "paw"
@@ -66,7 +76,7 @@ export function wealthFormula(
         ? reachedNote(reachedYear, input.years, tier.tier === "paw")
         : null,
     nextStep:
-      tier.tier !== "paw" && expectedNetWorth > 0
+      tier.tier !== "paw" && pawNetWorth !== null
         ? `PAW at ${formatCurrency(pawNetWorth)} net worth — ${formatCurrency(Math.max(0, pawNetWorth - now.netWorth))} to go`
         : null,
     achievements:

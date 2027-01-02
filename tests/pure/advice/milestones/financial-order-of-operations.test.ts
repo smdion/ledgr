@@ -1,8 +1,6 @@
 import { describe, it, expect } from "vitest";
-import {
-  currentFooStep,
-  evaluateMilestones,
-} from "@/lib/pure/advice/milestones/milestones";
+import { currentFooStep } from "@/lib/pure/advice/milestones/financial-order-of-operations";
+import { evaluateMilestones } from "@/lib/pure/advice/milestones/milestones";
 import type { MilestoneDebt } from "@/lib/pure/advice/milestones/milestones";
 import {
   meetsMoneyGuyRate,
