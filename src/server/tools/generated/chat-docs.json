@@ -2485,7 +2485,7 @@
       {
         "id": "HH-53",
         "section": "Household math",
-        "computes": "Milestone results: current FOO step, timeline, next up",
+        "computes": "Milestone results: current FOO step, timeline, open, reached or no data",
         "authority": "Ledgr's own rule",
         "status": "Ledgr's own rule",
         "tests": "Tested only against Ledgr: its tests hold Ledgr's own results or check a range.",

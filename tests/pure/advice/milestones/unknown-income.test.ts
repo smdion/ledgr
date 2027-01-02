@@ -6,12 +6,17 @@
 import { describe, expect, it } from "vitest";
 import {
   evaluateMilestones,
-  sinceLastYear,
   type MilestoneInput,
   type MilestoneResult,
 } from "@/lib/pure/advice/milestones/milestones";
+import { sinceLastYear } from "@/lib/pure/advice/milestones/milestone-summaries";
 import { owedHomeResult } from "@/lib/pure/advice/milestones/paid-off-home";
-import { makeInput, makeYear } from "../../../fixtures/milestones";
+import {
+  makeInput,
+  makeProjection,
+  makeYear,
+  PRICES,
+} from "../../../fixtures/milestones";
 
 const unknown = { grossIncome: null, wealthScore: null };
 const now = makeYear(unknown);
@@ -41,6 +46,25 @@ describe("this year's income isn't known", () => {
     expect(judge()("moneyWorksHarder")).toMatchObject({
       status: "unknown",
       target: null,
+    });
+    // Retired: a past year's growth against its pay is no progress toward this year's.
+    const past = makeYear({
+      year: 2025,
+      isCurrent: false,
+      gain: 60_000,
+      grossIncome: 100_000,
+    });
+    const projection = {
+      years: makeProjection(2026, 300_000, 0.05, 66),
+      prices: PRICES,
+    };
+    expect(
+      judge({ years: [past, now], projection })("moneyWorksHarder"),
+    ).toMatchObject({
+      status: "unknown",
+      headline: "2025: $60,000 growth vs $100,000 pay",
+      progress: null,
+      note: null,
     });
   });
 

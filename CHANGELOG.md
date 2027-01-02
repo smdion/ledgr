@@ -18,9 +18,11 @@ From v0.13.1, there is nothing to do before or after you upgrade.
 
 ### Added
 
-- **Milestones shows Money Guy's five levels of wealth:** your level, what the next one takes, and the nine steps of the Financial Order of Operations under the level they lead to. Level 4 uses Money Guy's test. Ledgr chose the others, and the card says so.
+- **Milestones shows Money Guy's five levels of wealth:** your level, what the next one takes, and the nine steps of the Financial Order of Operations. Level 4 uses Money Guy's test. Ledgr chose the others, and the card says so.
 
 ### Changed
+
+- **Milestones shows what you're working on first.** Reached milestones, and ones without enough data, each fold to one line you can open. Amounts are in whole dollars.
 
 - **Account types read "401(k)" and "403(b)".** Account names recorded for earlier years stay as they were.
 - **Assets says "Synced from Actual Budget" or "Synced from YNAB".**
@@ -29,6 +31,7 @@ From v0.13.1, there is nothing to do before or after you upgrade.
 
 ### Fixed
 
+- **Milestones says when the expected dates couldn't load, and offers a retry.** It said "Not enough data".
 - **Budget and What-If say this month's extra paycheck is on top of the monthly figures.** They said it was already included.
 - **The Household Income card names the Salary Profile,** where its pay comes from. It named the Contribution Profile.
 - **Error messages say what is wrong** in the forms that showed raw codes.

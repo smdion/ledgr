@@ -206,32 +206,35 @@ type Need = {
   isAmount?: true;
 };
 
-/** Level 2's needs: the steps that lead to it. */
+/** Level 2's needs: the steps that lead to it. Only a step that is behind holds the level back, and
+ *  the emergency fund, which has to be known to be full. */
 function strategyNeeds(facts: CardFacts): Need[] {
   const { input, results } = facts;
   const { fund } = strategyGaps(input);
-  const missing = (step: number) => `${stepFigure(step, facts)}.`;
   /** `behind` is only worded for a step that is: its figures are known then. */
-  const need = (step: number, ask: string, behind: () => string): Need => {
+  const need = (step: number, ask: string, behind: () => string): Need[] => {
     const { status } = stepResult(results, step);
-    if (status === "reached") return { met: true, text: ask };
-    const now = status === "behind" ? behind() : missing(step);
-    return { met: false, text: `${ask} ${now}` };
+    if (status === "reached") return [{ met: true, text: ask }];
+    if (status === "behind")
+      return [{ met: false, text: `${ask} ${behind()}` }];
+    return step === 4
+      ? [{ met: false, text: `${ask} ${stepFigure(step, facts)}.` }]
+      : [];
   };
   return [
     // A box to tick: it is never behind.
-    need(1, "Cover your deductibles.", () => missing(1)),
-    need(
+    ...need(1, "Cover your deductibles.", () => ""),
+    ...need(
       2,
       "Get the full employer match.",
       () => `You're missing ${matchMissed(results)} a year.`,
     ),
-    need(
+    ...need(
       3,
       "Pay off high-interest debt.",
       () => `You owe ${debtBalance(input)}.`,
     ),
-    need(
+    ...need(
       4,
       `Keep ${EMERGENCY_FUND_MONTHS.min} months in the emergency fund.`,
       () => {
@@ -287,7 +290,7 @@ function levelNeeds(level: WealthLevel, facts: CardFacts): Need[] {
           : {
               met: false,
               isAmount: true,
-              text: `Have a net worth of ${dollars(target)}. You have ${dollars(now.netWorth)}. That is twice Money Guy's formula for your age and income.`,
+              text: `Have a net worth of ${dollars(target)}, twice Money Guy's formula for your age and income. You have ${dollars(now.netWorth)}.`,
             },
       ];
     }

@@ -91,7 +91,7 @@ describe("Financial Order of Operations", () => {
     expect(r.status).toBe("reached");
     expect(r.headline).toBe("Saving 29% of gross pay");
     expect(r.note).toBe(
-      "25% into Retirement accounts · employer match left out (pay over $200,000.00)",
+      "25% into Retirement accounts · employer match left out (pay over $200,000)",
     );
     expect(byId(run({ savings }), "foo7").status).toBe("reached");
     expect(meetsMoneyGuyRate(0.244)).toBe(false);

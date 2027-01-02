@@ -34,7 +34,11 @@ vi.mock("@/lib/hooks/use-year-end-targeting", () => ({
   useYearEndTargetingInput: () => undefined,
 }));
 vi.mock("@/lib/hooks/use-dashboard-projection", () => ({
-  useDashboardProjection: () => ({ data: undefined, isLoading: false }),
+  useDashboardProjection: () => ({
+    data: undefined,
+    isLoading: false,
+    gate: [],
+  }),
 }));
 vi.mock("@/lib/pure/advice/milestones/input", () => ({
   buildMilestoneInput: (args: unknown) => {

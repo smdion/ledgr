@@ -27,7 +27,7 @@ describe("wealth formula", () => {
   it("says how much net worth makes PAW", () => {
     // net worth 400k at 1.25 → expected 320k → PAW at 640k
     expect(score(1.25).nextStep).toBe(
-      "PAW at $640,000.00 net worth — $240,000.00 to go",
+      "PAW at $640,000 net worth — $240,000 to go",
     );
   });
 });

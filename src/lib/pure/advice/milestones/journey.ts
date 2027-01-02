@@ -101,7 +101,7 @@ function fi(input: MilestoneInput, now: MilestoneYear): MilestoneResult {
       ? [{ year: reachedYear, label: definition("fi").title }]
       : [];
   const value: MilestoneValue = { kind: "percent", amount: now.fiProgress };
-  const headline = `${formatPercent(now.fiProgress)} of ${formatCurrency(fiTarget)}`;
+  const headline = `${formatPercent(now.fiProgress)} of ${formatCurrency(fiTarget, 0)}`;
   if (now.fiProgress >= 1) {
     return result("fi", {
       status: "reached",
@@ -137,7 +137,7 @@ function fi(input: MilestoneInput, now: MilestoneYear): MilestoneResult {
       ]
         .filter(Boolean)
         .join(" · ") || null,
-    nextStep: `${formatCurrency(Math.max(0, fiTarget - now.liquid))} to go in today's dollars`,
+    nextStep: `${formatCurrency(Math.max(0, fiTarget - now.liquid), 0)} to go in today's dollars`,
     reachedYear,
     expectedYear: expected?.year ?? null,
     expectedAge: expected?.age ?? null,

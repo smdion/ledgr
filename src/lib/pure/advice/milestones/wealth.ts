@@ -77,7 +77,7 @@ export function wealthFormula(
         : null,
     nextStep:
       tier.tier !== "paw" && pawNetWorth !== null
-        ? `PAW at ${formatCurrency(pawNetWorth)} net worth — ${formatCurrency(Math.max(0, pawNetWorth - now.netWorth))} to go`
+        ? `PAW at ${formatCurrency(pawNetWorth, 0)} net worth — ${formatCurrency(Math.max(0, pawNetWorth - now.netWorth), 0)} to go`
         : null,
     achievements:
       reachedYear !== null
@@ -162,7 +162,7 @@ export function checkpoints(
     note: notes.length ? notes.join(" · ") : null,
     nextStep:
       current < target
-        ? `${formatCurrency((target - current) * now.grossIncome)} more ${counted} reaches ${multiple(target)} your income, the target for your household's average age, ${Math.round(now.age)}`
+        ? `${formatCurrency((target - current) * now.grossIncome, 0)} more ${counted} reaches ${multiple(target)} your income, the target for your household's average age, ${Math.round(now.age)}`
         : null,
     impact:
       current < target

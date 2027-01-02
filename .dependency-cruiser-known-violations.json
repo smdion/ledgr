@@ -136,11 +136,6 @@
   },
   {
     "rule": "ui-never-bundles-zod",
-    "from": "src/components/milestones/milestones-hero.tsx",
-    "to": "src/lib/pure/advice/milestones/milestones.ts"
-  },
-  {
-    "rule": "ui-never-bundles-zod",
     "from": "src/components/performance/account-notes-dialog.tsx",
     "to": "src/lib/pure/investments/performance-annotations.ts"
   },

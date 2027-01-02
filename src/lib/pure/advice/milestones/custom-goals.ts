@@ -80,7 +80,7 @@ export function customGoal(
     group: "custom",
     source: "custom",
     title: goal.label,
-    rule: `${CUSTOM_GOAL_METRICS[goal.metric]} of ${formatCurrency(goal.target)}${
+    rule: `${CUSTOM_GOAL_METRICS[goal.metric]} of ${formatCurrency(goal.target, 0)}${
       goal.todaysDollars ? ` in ${goal.setYear} dollars` : ""
     }.`,
     focus: { topic: "milestone", milestoneId: `custom:${goal.id}` },
@@ -97,7 +97,7 @@ export function customGoal(
   const base = {
     value: { kind: "currency", amount: current } as const,
     target,
-    headline: `${formatCurrency(current)} of ${formatCurrency(targetNow)}`,
+    headline: `${formatCurrency(current, 0)} of ${formatCurrency(targetNow, 0)}`,
     expectedYear: expected?.year ?? null,
     expectedAge: expected?.age ?? null,
   };
@@ -123,7 +123,7 @@ export function customGoal(
     note: projected
       ? expectedNote(expected, input, goal.metric === "netWorth")
       : unsplitYearsNote(input.years, value),
-    nextStep: `${formatCurrency(Math.max(0, targetNow - current))} to go`,
+    nextStep: `${formatCurrency(Math.max(0, targetNow - current), 0)} to go`,
     impact: { kind: "oneTime", amount: Math.max(0, targetNow - current) },
   });
 }

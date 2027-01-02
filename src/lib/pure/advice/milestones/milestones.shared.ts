@@ -207,9 +207,12 @@ export const NO_DEBTS_ENTERED = {
   nextStepFocus: { topic: "debts" },
 } as const;
 
-/** What "Hide not enough data" hides: a milestone that can't be judged and has no note to show. */
-export function hiddenAsNoData(r: Pick<MilestoneResult, "status" | "note">) {
-  return r.status === "unknown" && r.note === null;
+/** A milestone that can't be judged and has nothing to say. One with progress lacks only its
+ *  expected date, and a note is there to be read. */
+export function hasNoData(
+  r: Pick<MilestoneResult, "status" | "progress" | "note">,
+) {
+  return r.status === "unknown" && r.progress === null && r.note === null;
 }
 
 export function reachedNote(
@@ -258,7 +261,7 @@ export function amountMilestone(
   );
   const value: MilestoneValue = { kind: "currency", amount: current };
   const targetValue: MilestoneValue = { kind: "currency", amount: target };
-  const headline = `${formatCurrency(current)} of ${formatCurrency(target)}`;
+  const headline = `${formatCurrency(current, 0)} of ${formatCurrency(target, 0)}`;
   if (reachedYear !== null) {
     return result(id, {
       status: "reached",
@@ -292,7 +295,7 @@ export function amountMilestone(
     progress: Math.max(0, Math.min(1, safeDivide(current, target, 0))),
     headline,
     note: project ? expectedNote(expected, input, opts.estimate) : null,
-    nextStep: `${formatCurrency(target - current)} to go`,
+    nextStep: `${formatCurrency(target - current, 0)} to go`,
     expectedYear: expected?.year ?? null,
     expectedAge: expected?.age ?? null,
   });
@@ -368,14 +371,15 @@ export function growthMilestone(
     value: { kind: "currency", amount: shown.growth },
     target:
       shown.figure !== null ? { kind: "currency", amount: shown.figure } : null,
+    // With no figure this year, a past year's share isn't progress toward anything.
     progress:
-      shown.figure !== null
+      shown.figure !== null && (reached || target !== null)
         ? Math.max(0, Math.min(1, safeDivide(shown.growth, shown.figure, 0)))
         : null,
     headline:
       shown.figure !== null
-        ? `${last ? `${last.year}: ` : ""}${formatCurrency(shown.growth)} growth vs ${formatCurrency(shown.figure)} ${opts.label}`
-        : `${formatCurrency(shown.growth)} growth a year`,
+        ? `${last ? `${last.year}: ` : ""}${formatCurrency(shown.growth, 0)} growth vs ${formatCurrency(shown.figure, 0)} ${opts.label}`
+        : `${formatCurrency(shown.growth, 0)} growth a year`,
     reachedYear: reached?.year ?? null,
     note: reached
       ? reachedNote(
@@ -385,10 +389,12 @@ export function growthMilestone(
         )
       : onPace
         ? `On pace for ${input.asOfYear} · counts once it's finalized in Performance`
-        : expectedNote(expected, input),
+        : target === null && !expected
+          ? null
+          : expectedNote(expected, input),
     nextStep:
       !reached && !onPace && target !== null
-        ? `At ${formatCurrency(investedToMatch(target))} invested, ${opts.matches}`
+        ? `At ${formatCurrency(investedToMatch(target), 0)} invested, ${opts.matches}`
         : null,
     expectedYear: onPace ? input.asOfYear : (expected?.year ?? null),
     expectedAge: onPace ? now.age : (expected?.age ?? null),

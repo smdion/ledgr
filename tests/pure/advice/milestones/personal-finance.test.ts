@@ -51,14 +51,14 @@ describe("r/personalfinance", () => {
     // named, and left out of the total.
     expect(at([{ ...known, afterTax: null }, unknown])).toMatchObject({
       status: "unknown",
-      headline: "Up to $47,000.00 of after-tax room left this year",
+      headline: "Up to $47,000 of after-tax room left this year",
       note: "If your plan allows after-tax contributions · before any profit-sharing · doesn't count after-tax money already in: enter it on Contributions",
       nextStep:
         "Pat at Acme: $47,000.00 of the $72,000.00 limit left · Sam: pay or IRS limit not known",
     });
     const entered = at([{ ...known, room: 37_000, afterTax: 10_000 }]);
     expect(entered).toMatchObject({
-      headline: "Up to $37,000.00 of after-tax room left this year",
+      headline: "Up to $37,000 of after-tax room left this year",
       note: "If your plan allows after-tax contributions · before any profit-sharing",
       nextStep:
         "Pat at Acme: $37,000.00 of the $72,000.00 limit left, with $10,000.00 of after-tax money already in",

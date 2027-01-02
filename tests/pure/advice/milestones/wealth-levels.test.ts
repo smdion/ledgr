@@ -299,13 +299,11 @@ describe("level 2: the emergency fund is full and steps 1 to 4 aren't behind", (
     );
   });
 
-  it("lists a step that waits for information as open, with what it needs", () => {
+  it("leaves out a step that is only waiting for information: it doesn't hold the level back", () => {
     const facts = judged(
       startingOut({ checklist: {}, match: null, efundMonths: 1 }),
     );
     expect(needs(facts)).toEqual([
-      "○ Cover your deductibles. Not ticked yet.",
-      "○ Get the full employer match. Needs a paycheck set up.",
       "○ Pay off high-interest debt. You owe $2,800.",
       "○ Keep 3 months in the emergency fund. You have 1 month. Add $6,000.",
     ]);
@@ -448,7 +446,7 @@ describe("level 4: Money Guy's net worth formula", () => {
       needs: [
         {
           met: false,
-          text: "Have a net worth of $1,240,000. You have $310,000. That is twice Money Guy's formula for your age and income.",
+          text: "Have a net worth of $1,240,000, twice Money Guy's formula for your age and income. You have $310,000.",
         },
       ],
     });

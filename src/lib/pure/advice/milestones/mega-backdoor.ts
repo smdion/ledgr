@@ -39,8 +39,8 @@ export function megaBackdoor(input: MilestoneInput): MilestoneResult {
     // Ledgr can't see whether a plan takes after-tax money: information, not a grade.
     status: "unknown",
     value: { kind: "currency", amount: room },
-    headline: `Up to ${formatCurrency(room)} of after-tax room left this year`,
-    short: `${formatCurrency(room)} left this year`,
+    headline: `Up to ${formatCurrency(room, 0)} of after-tax room left this year`,
+    short: `${formatCurrency(room, 0)} left this year`,
     note: `If your plan allows after-tax contributions · before any profit-sharing${notEntered ? " · doesn't count after-tax money already in: enter it on Contributions" : ""}`,
     nextStep: plans.map(planRoom).join(" · "),
   });

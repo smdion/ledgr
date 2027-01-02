@@ -1,8 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  evaluateMilestones,
-  nextUpMilestones,
-} from "@/lib/pure/advice/milestones/milestones";
+import { evaluateMilestones } from "@/lib/pure/advice/milestones/milestones";
 import {
   makeInput,
   makeProjection,
@@ -36,7 +33,7 @@ describe("wealth journey", () => {
     expect(r.status).toBe("onTrack");
     expect(r.expectedYear).toBe(2039);
     expect(r.progress).toBeCloseTo(0.3);
-    expect(r.nextStep).toBe("$700,000.00 to go");
+    expect(r.nextStep).toBe("$700,000 to go");
   });
 
   it("is behind when the projection never gets there", () => {
@@ -65,7 +62,7 @@ describe("wealth journey", () => {
     const r = byId(evaluateMilestones(input), "investmentsSaveHarder");
     expect(r.status).toBe("reached");
     expect(r.reachedYear).toBe(2025);
-    expect(r.headline).toBe("2025: $40,000.00 growth vs $38,000.00 saved");
+    expect(r.headline).toBe("2025: $40,000 growth vs $38,000 saved");
     expect(r.achievements).toEqual([
       { year: 2025, label: "Investments save harder than you" },
     ]);
@@ -112,7 +109,7 @@ describe("wealth journey", () => {
     const r = byId(evaluateMilestones(input), "moneyWorksHarder");
     expect(r.status).toBe("reached");
     expect(r.reachedYear).toBe(2025);
-    expect(r.headline).toBe("2025: $160,000.00 growth vs $150,000.00 pay");
+    expect(r.headline).toBe("2025: $160,000 growth vs $150,000 pay");
   });
 
   it("projects 'money works harder' against projected pay", () => {
@@ -228,7 +225,6 @@ describe("wealth journey", () => {
     expect(byId(results, "moneyWorksHarder").status).toBe("unknown");
     // Still shows how far along it is.
     expect(byId(results, "liquidMillionaire").progress).toBeCloseTo(0.3);
-    expect(nextUpMilestones(results).length).toBeGreaterThan(0);
   });
 
   it("FI counts as reached only while today's figure is there", () => {

@@ -407,7 +407,7 @@ Their figures are listed here once each moves into the registry.
 | Dashboard       |                                         | Household Income year totals                                                                 | householdIncomeYear          |
 | Dashboard       |                                         | Financial Checkup                                                                            | financialCheckup             |
 | Dashboard       |                                         | Living Costs                                                                                 | livingCosts                  |
-| Milestones      |                                         | Where You Stand                                                                              | milestones                   |
+| Milestones      |                                         | Working on                                                                                   | milestones                   |
 | Recommendations |                                         | Recommendations                                                                              | recommendations              |
 | Liabilities     | House                                   | Payoff figures                                                                               | debtPayoff                   |
 | Taxes this year | Tax buckets & basis, Roth & conversions | Tax figures                                                                                  | taxes                        |

@@ -70,7 +70,7 @@ describe("input builders", () => {
       byId(evaluateMilestones({ ...input, years }), "investmentsSaveHarder"),
     ).toMatchObject({
       reachedYear: 2025,
-      headline: "2025: $32,000.00 growth vs $30,000.00 saved",
+      headline: "2025: $32,000 growth vs $30,000 saved",
     });
     // The tax-location breakdown (Retirement part only read) comes first.
     expect(

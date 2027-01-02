@@ -3,7 +3,7 @@
  * apart from them. What it says is tested in tests/pure/advice/milestones/wealth-levels.test.ts.
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { WealthLevelsCard } from "@/components/milestones/wealth-levels-card";
 import {
   evaluateMilestones,
@@ -22,8 +22,15 @@ const show = (input: MilestoneInput) =>
 afterEach(() => setPrivacyMode(false));
 
 describe("WealthLevelsCard", () => {
-  it("shows the levels, then the nine steps in order, each under its own heading", () => {
+  it("shows the levels, then the steps not done, each under its own heading", () => {
     show(building());
+    const stepsShown = () =>
+      within(screen.getByRole("list", { name: "Steps" }))
+        .getAllByRole("listitem")
+        .map((li) => Number(/Step (\d)/.exec(li.textContent ?? "")?.[1]));
+    expect(stepsShown()).toEqual([5, 6, 7, 8, 9]);
+    fireEvent.click(screen.getByRole("button", { name: "Show all 9 steps" }));
+    expect(stepsShown()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(
       screen
         .getAllByRole("heading", { level: 4 })
@@ -32,11 +39,6 @@ describe("WealthLevelsCard", () => {
       "Your level: what you've built up",
       "Order of Operations: where your next dollar goes",
     ]);
-    expect(
-      within(screen.getByRole("list", { name: "Steps" }))
-        .getAllByRole("listitem")
-        .map((li) => Number(/Step (\d)/.exec(li.textContent ?? "")?.[1])),
-    ).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(screen.getByText("4 of 9 steps done")).toBeInTheDocument();
     expect(
       screen.getByText("Next dollar: step 5, Roth IRA & HSA"),
@@ -100,8 +102,8 @@ describe("WealthLevelsCard", () => {
         .getAllByRole("listitem")
         .map((li) => li.textContent),
     ).toEqual([
-      "✓Done: Save at least 15% of gross pay. You do.",
-      "○Open: Have $350,000 invested. You have $265,000. At that size, a year of growth at 8% matches the $28,000 you save.",
+      "Done: Save at least 15% of gross pay. You do.",
+      "Open: Have $350,000 invested. You have $265,000. At that size, a year of growth at 8% matches the $28,000 you save.",
     ]);
   });
 

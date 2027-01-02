@@ -6,6 +6,7 @@
  */
 import { useHighIncomeLine } from "@/lib/hooks/use-high-income-line";
 import { trpc, type RouterError } from "@/lib/trpc";
+import type { BoundaryQuery } from "@/components/ui/query-boundary";
 import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
 import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summary-input";
 import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
@@ -23,6 +24,8 @@ export function useMilestones(): {
   isLoading: boolean;
   /** Expected dates are still coming (the projection is computing). */
   projectionLoading: boolean;
+  /** The projection and what it waits for, so a page can say when it failed. */
+  projectionQueries: readonly BoundaryQuery[];
   /** The first of its queries' load errors. */
   error: RouterError | null;
   /** Fetches the failed queries again (a failed load's Retry). */
@@ -80,6 +83,7 @@ export function useMilestones(): {
       budgetLeft.isLoading ||
       highIncomeThreshold === undefined);
   const projectionLoading = projection.isLoading;
+  const projectionQueries = [projection, ...projection.gate];
   const refetch = () => {
     for (const q of [inputs, contribs, fullYear, savings, mortgage])
       if (q.error) void q.refetch();
@@ -89,6 +93,7 @@ export function useMilestones(): {
     return {
       isLoading,
       projectionLoading,
+      projectionQueries,
       error,
       refetch,
       input: null,
@@ -121,6 +126,7 @@ export function useMilestones(): {
   return {
     isLoading,
     projectionLoading,
+    projectionQueries,
     error,
     refetch,
     input,

@@ -1,6 +1,9 @@
 "use client";
 
+import { useState } from "react";
+import { Check, Circle } from "lucide-react";
 import { Card, ProgressBar } from "@/components/ui/card";
+import { DisclosureButton } from "@/components/ui/disclosure-button";
 import { WEALTH_LEVELS } from "@/lib/config/milestones";
 import type {
   MilestoneInput,
@@ -73,12 +76,14 @@ export function WealthLevelsCard({
   input: MilestoneInput;
   results: MilestoneResult[];
 }) {
+  const [showsDone, setShowsDone] = useState(false);
   const levels = wealthLevels(input, results);
   if (!levels) return null;
   const facts = { input, results, levels };
   const next = nextLevelWords(facts);
   const gap = earlyGapWords(facts);
   const { done, nextDollar } = stepsHeadline(facts);
+  const steps = FOO_STEPS.map((step) => ({ step, ...stepCell(step, facts) }));
   return (
     <Card title="Levels of Wealth and the Order of Operations">
       <h4 className={HALF_HEADING}>Your level: what you&apos;ve built up</h4>
@@ -126,12 +131,14 @@ export function WealthLevelsCard({
             >
               {next.needs.map(({ met, text }) => (
                 <li key={text} className="flex gap-2">
-                  <span
-                    aria-hidden="true"
-                    className={met ? STATUS_COLORS.green.text : undefined}
-                  >
-                    {met ? "✓" : "○"}
-                  </span>
+                  {met ? (
+                    <Check
+                      aria-hidden
+                      className={`mt-0.5 h-4 w-4 shrink-0 ${STATUS_COLORS.green.text}`}
+                    />
+                  ) : (
+                    <Circle aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
+                  )}
                   <span>
                     <span className="sr-only">
                       {STEP_STATE_LABELS[met ? "done" : "open"]}:{" "}
@@ -160,6 +167,17 @@ export function WealthLevelsCard({
         {nextDollar && (
           <span className="text-secondary text-sm">{nextDollar}</span>
         )}
+        {steps.some((step) => step.state === "done") && (
+          <DisclosureButton
+            open={showsDone}
+            onToggle={() => setShowsDone(!showsDone)}
+            className="text-caption text-blue-600 hover:underline sm:ml-auto"
+          >
+            {showsDone
+              ? "Hide done steps"
+              : `Show all ${FOO_STEPS.length} steps`}
+          </DisclosureButton>
+        )}
       </div>
 
       {gap && (
@@ -177,20 +195,19 @@ export function WealthLevelsCard({
           aria-label="Steps"
           className="grid gap-1.5 sm:grid-cols-3 @min-[92rem]:grid-cols-9"
         >
-          {FOO_STEPS.map((step) => {
-            const cell = stepCell(step, facts);
-            return (
+          {steps
+            .filter(({ state }) => showsDone || state !== "done")
+            .map(({ step, state, isCurrent, title, text }) => (
               <Tile
                 key={step}
                 kind="step"
-                isMet={cell.state === "done"}
-                isCurrent={cell.isCurrent}
-                label={`Step ${step} · ${STEP_STATE_LABELS[cell.state]}`}
-                name={cell.title}
-                figure={cell.text}
+                isMet={state === "done"}
+                isCurrent={isCurrent}
+                label={`Step ${step} · ${STEP_STATE_LABELS[state]}`}
+                name={title}
+                figure={text}
               />
-            );
-          })}
+            ))}
         </ol>
       </div>
 

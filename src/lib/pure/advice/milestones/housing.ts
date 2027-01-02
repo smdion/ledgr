@@ -90,7 +90,7 @@ export function housing(
               : "behind",
         value: { kind: "percent", amount: share },
         target: { kind: "percent", amount: HOUSING_COST_SHARE.max },
-        headline: `Housing costs ${formatCurrency(mortgage.monthlyHousingCost)}/mo, ${formatPercent(share, 1)} of gross pay`,
+        headline: `Housing costs ${formatCurrency(mortgage.monthlyHousingCost, 0)}/mo, ${formatPercent(share, 1)} of gross pay`,
         note:
           share > HOUSING_COST_SHARE.max && share <= HOUSING_COST_SHARE.stretch
             ? `Over ${formatPercent(HOUSING_COST_SHARE.max)}, within Money Guy's high-cost-area allowance`

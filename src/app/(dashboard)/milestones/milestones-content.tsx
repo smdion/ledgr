@@ -1,7 +1,7 @@
 "use client";
 
-/** Milestones page body: what's next and what's been reached, the levels of
- *  wealth over the FOO steps, then every milestone by group. */
+/** Milestones page body: the levels of wealth and the FOO steps, the milestones still open, then
+ *  the reached ones and the ones with no data, each folded to a line. */
 import { useFirstReached } from "@/app/(dashboard)/milestones/use-first-reached";
 import { RaiseHistoryTable } from "@/components/milestones/raise-history-table";
 import { AlwaysBuyingDetail } from "@/components/milestones/always-buying-detail";
@@ -10,8 +10,10 @@ import Link from "next/link";
 import { PageHeader } from "@/components/ui/page-header";
 import { ViewNote } from "@/components/ui/view-note";
 import { VIEW_NOTES } from "@/lib/config/display-labels/view-notes";
+import { MILESTONE_STATUS_LABELS } from "@/lib/config/display-labels";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
+import { QueryBoundary } from "@/components/ui/query-boundary";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { TextAction } from "@/components/ui/text-action";
 import { EMPTY_PAGE_LINKS } from "@/lib/config/display-labels/empty-pages";
@@ -20,20 +22,22 @@ import { CardQueryBoundary, queryPending } from "@/components/dashboard/utils";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useMilestones } from "@/lib/hooks/use-milestones";
 import {
-  MILESTONE_GROUPS,
   MILESTONE_SOURCE_LABELS,
   type MilestoneSource,
 } from "@/lib/config/milestones";
-import { MilestoneRow } from "@/components/milestones/milestone-row";
-import { hiddenAsNoData } from "@/lib/pure/advice/milestones/milestones.shared";
 import {
-  BalancedColumns,
-  type ColumnItem,
-} from "@/components/ui/balanced-columns";
-import { ChipToggle } from "@/components/ui/chip-toggle";
+  MilestoneRow,
+  STATUS_STYLE,
+} from "@/components/milestones/milestone-row";
+import { FoldedMilestones } from "@/components/milestones/folded-milestones";
+import {
+  milestoneTimeline,
+  sortMilestones,
+} from "@/lib/pure/advice/milestones/milestone-summaries";
+import type { MilestoneResult } from "@/lib/pure/advice/milestones/milestones.types";
 import { SavingsRateBreakdown } from "@/components/dashboard/savings-rate-breakdown";
 import { WealthLevelsCard } from "@/components/milestones/wealth-levels-card";
-import { MilestonesHero } from "@/components/milestones/milestones-hero";
+import { SinceLastYear } from "@/components/milestones/since-last-year";
 import {
   AddCustomGoal,
   CheckpointSourcePicker,
@@ -41,16 +45,6 @@ import {
   MilestoneChecklistEditor,
   useCustomGoalActions,
 } from "@/components/milestones/milestone-settings";
-
-/** Wins first, then what's coming; what's behind last (Recommendations
- *  covers what to do about it). */
-const STATUS_RANK = {
-  reached: 0,
-  covered: 0,
-  onTrack: 1,
-  unknown: 2,
-  behind: 3,
-} as const;
 
 const SOURCES: MilestoneSource[] = [
   "moneyGuy",
@@ -64,10 +58,9 @@ export function MilestonesContent() {
   const user = useUser();
   const canEdit = isAdmin(user);
   const milestones = useMilestones();
-  const { projectionLoading, input, results } = milestones;
+  const { projectionLoading, projectionQueries, input, results } = milestones;
   const firstReachedOf = useFirstReached(results);
   const [source, setSource] = useState<MilestoneSource | null>(null);
-  const [hideUnknown, setHideUnknown] = useState(false);
   const goalActions = useCustomGoalActions(input?.customGoals ?? []);
 
   const header = (
@@ -102,168 +95,179 @@ export function MilestonesContent() {
       </div>
     );
 
-  const shown = results.filter(
-    (r) =>
-      (source === null || r.source === source) &&
-      !(hideUnknown && hiddenAsNoData(r)),
+  const shown = results.filter((r) => source === null || r.source === source);
+  const { open, reached, noData } = sortMilestones(shown);
+  const timeline = milestoneTimeline(shown);
+  const latest = timeline.at(-1);
+  const justReached = reached
+    .filter((r) => firstReachedOf(r.id)?.isNew)
+    .map((r) => r.title);
+  const canAddGoal = canEdit && (source === null || source === "custom");
+
+  const detailOf = (r: MilestoneResult) => {
+    if (
+      (r.id === "savingsRate" || r.id === "pfRetirementRate") &&
+      input.savings
+    )
+      return (
+        <SavingsRateBreakdown
+          savings={input.savings.breakdown}
+          excludeMatch={!input.savings.matchCounted}
+          includePortfolio
+          highIncome={input.savings.highIncome}
+          highIncomeThreshold={input.savings.highIncomeThreshold}
+        />
+      );
+    if (r.id === "saveRaises" && input.raises)
+      return <RaiseHistoryTable raises={input.raises} />;
+    if (r.id === "alwaysBuying" && input.buying)
+      return (
+        <AlwaysBuyingDetail
+          months={input.buying.months}
+          downYears={input.buying.downYears}
+        />
+      );
+    return undefined;
+  };
+  const renderRow = (r: MilestoneResult) => (
+    <MilestoneRow
+      key={r.id}
+      result={r}
+      firstReached={firstReachedOf(r.id)}
+      detail={detailOf(r)}
+      extra={
+        r.group === "custom" && canEdit ? (
+          <TextAction
+            tone="danger"
+            disabled={goalActions.isPending}
+            onClick={() => goalActions.remove(r.id.replace(/^custom:/, ""))}
+          >
+            Remove goal
+          </TextAction>
+        ) : undefined
+      }
+    />
   );
 
   return (
     <div className="space-y-3">
       {header}
       <ViewNote text={VIEW_NOTES.milestones} className="" />
-      {projectionLoading && (
-        <p className="text-muted text-xs">Working out expected dates…</p>
+      {projectionQueries.some((q) => q.error) ? (
+        <QueryBoundary
+          query={projectionQueries}
+          what="the expected dates"
+          fallback={null}
+        />
+      ) : (
+        projectionLoading && (
+          <p className="text-muted text-xs">Working out expected dates…</p>
+        )
       )}
-      <MilestonesHero results={results} input={input} />
 
       {(source === null || source === "moneyGuy") && (
         <WealthLevelsCard results={results} input={input} />
       )}
+      <SinceLastYear years={input.years} />
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-caption text-muted mr-1">Source</span>
-        <SegmentedControl
-          ariaLabel="Source"
-          value={source ?? "all"}
-          onChange={(s) => setSource(s === "all" ? null : s)}
-          options={(["all", ...SOURCES] as const).map((s) => ({
-            value: s,
-            label: s === "all" ? "All" : MILESTONE_SOURCE_LABELS[s],
-          }))}
-        />
-        <span className="ml-auto">
-          <ChipToggle
-            isChecked={hideUnknown}
-            onChange={setHideUnknown}
-            label="Hide not enough data"
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+        <span className="flex flex-wrap items-center gap-1.5">
+          <span className="text-caption text-muted mr-1">Source</span>
+          <SegmentedControl
+            ariaLabel="Source"
+            value={source ?? "all"}
+            onChange={(s) => setSource(s === "all" ? null : s)}
+            options={(["all", ...SOURCES] as const).map((s) => ({
+              value: s,
+              label: s === "all" ? "All" : MILESTONE_SOURCE_LABELS[s],
+            }))}
           />
         </span>
+        <CheckpointSourcePicker
+          source={input.checkpointSource}
+          canEdit={canEdit}
+        />
+        <SavingsTargetSourcePicker
+          source={input.savingsTargetSource}
+          canEdit={canEdit}
+        />
       </div>
 
-      {/* Two columns that end level, whatever the cards hold. */}
-      <BalancedColumns
-        items={MILESTONE_GROUPS.filter((g) => g.key !== "foo")
-          .flatMap<ColumnItem>((g) => {
-            const rows = shown.filter((r) => r.group === g.key);
-            // The journey keeps its order — the sequence is the point.
-            const ordered =
-              g.key === "journey"
-                ? rows
-                : [...rows].sort(
-                    (a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status],
-                  );
-            const isGoals = g.key === "custom";
-            const canAddGoal =
-              isGoals && canEdit && (source === null || source === "custom");
-            if (rows.length === 0 && !canAddGoal) return [];
-            const picker =
-              g.key === "wealth" ? (
-                <CheckpointSourcePicker
-                  source={input.checkpointSource}
-                  canEdit={canEdit}
-                />
-              ) : g.key === "saving" ? (
-                <SavingsTargetSourcePicker
-                  source={input.savingsTargetSource}
-                  canEdit={canEdit}
-                />
-              ) : null;
-            const renderRow = (r: (typeof rows)[number]) => (
-              <MilestoneRow
-                key={r.id}
-                result={r}
-                firstReached={firstReachedOf(r.id)}
-                detail={
-                  (r.id === "savingsRate" || r.id === "pfRetirementRate") &&
-                  input.savings ? (
-                    <SavingsRateBreakdown
-                      savings={input.savings.breakdown}
-                      excludeMatch={!input.savings.matchCounted}
-                      includePortfolio
-                      highIncome={input.savings.highIncome}
-                      highIncomeThreshold={input.savings.highIncomeThreshold}
-                    />
-                  ) : r.id === "saveRaises" && input.raises ? (
-                    <RaiseHistoryTable raises={input.raises} />
-                  ) : r.id === "alwaysBuying" && input.buying ? (
-                    <AlwaysBuyingDetail
-                      months={input.buying.months}
-                      downYears={input.buying.downYears}
-                    />
-                  ) : undefined
-                }
-                extra={
-                  isGoals && canEdit ? (
-                    <TextAction
-                      tone="danger"
-                      disabled={goalActions.isPending}
-                      onClick={() =>
-                        goalActions.remove(r.id.replace(/^custom:/, ""))
-                      }
-                    >
-                      Remove goal
-                    </TextAction>
-                  ) : undefined
-                }
-              />
-            );
-            const card = (
-              <Card
-                title={g.title}
-                subtitle={g.blurb}
-                headerRight={
-                  picker ? (
-                    <span className="hidden sm:block">{picker}</span>
-                  ) : undefined
-                }
+      <Card title={`Working on (${open.length})`}>
+        {/* Ties the dates to the plan they come from. */}
+        <p className="text-caption text-muted mb-2">
+          Closest first. &ldquo;On pace for&rdquo; dates come from your
+          retirement projection —{" "}
+          <Link href="/retirement" className="text-blue-600 hover:underline">
+            see its assumptions on Retirement
+          </Link>
+          .
+        </p>
+        {open.length === 0 ? (
+          <p className="text-muted text-sm">Nothing is open.</p>
+        ) : (
+          <div className="grid items-start gap-x-6 lg:grid-cols-2">
+            {open.map(renderRow)}
+          </div>
+        )}
+        {canAddGoal && (
+          <div className="mt-2">
+            <AddCustomGoal
+              goals={input.customGoals}
+              asOfYear={input.asOfYear}
+            />
+          </div>
+        )}
+      </Card>
+
+      <FoldedMilestones
+        title={MILESTONE_STATUS_LABELS.reached}
+        summary={
+          justReached.length > 0
+            ? `New: ${justReached.join(", ")}`
+            : latest
+              ? `Latest: ${latest.label}, ${latest.year}`
+              : null
+        }
+        rows={reached}
+        renderRow={renderRow}
+      >
+        {timeline.length > 0 && (
+          <ol
+            aria-label="Reached so far"
+            className="mb-4 flex flex-wrap gap-1.5"
+          >
+            {timeline.map((t) => (
+              <li
+                key={`${t.id}-${t.label}`}
+                className={`text-caption rounded-full px-2 py-0.5 ${STATUS_STYLE.reached.chip}`}
               >
-                {/* On a phone the rule picker gets its own line. */}
-                {picker && <div className="mb-2 sm:hidden">{picker}</div>}
-                {ordered.map((r) => renderRow(r))}
-                {canAddGoal && (
-                  <div className="mt-2">
-                    <AddCustomGoal
-                      goals={input.customGoals}
-                      asOfYear={input.asOfYear}
-                    />
-                  </div>
-                )}
-              </Card>
-            );
-            return [
-              {
-                key: g.key,
-                node: card,
-                // A first guess: header, rows, the progress bars.
-                weight:
-                  2 +
-                  rows.length * 1.2 +
-                  rows.filter((r) => r.progress !== null).length * 0.3,
-              },
-            ];
-          })
-          .concat({
-            key: "checklist",
-            // A card like the rest: it joins whichever column ends shorter.
-            node: (
-              <Card
-                title="Checklist"
-                subtitle={
-                  canEdit
-                    ? "Things Ledgr can't see — tick them off as they're done."
-                    : "Ticked by an admin."
-                }
-              >
-                <MilestoneChecklistEditor
-                  checklist={input.checklist}
-                  canEdit={canEdit}
-                />
-              </Card>
-            ),
-            weight: 2 + Object.keys(input.checklist).length * 0.6,
-          })}
+                <span className="font-semibold">{t.year}</span> · {t.label}
+              </li>
+            ))}
+          </ol>
+        )}
+      </FoldedMilestones>
+      <FoldedMilestones
+        title={MILESTONE_STATUS_LABELS.unknown}
+        summary={noData.map((r) => r.title).join(", ")}
+        rows={noData}
+        renderRow={renderRow}
       />
+
+      <Card
+        title="Checklist"
+        subtitle={
+          canEdit
+            ? "Things Ledgr can't see — tick them off as they're done."
+            : "Ticked by an admin."
+        }
+      >
+        <MilestoneChecklistEditor
+          checklist={input.checklist}
+          canEdit={canEdit}
+        />
+      </Card>
       <Disclaimer />
     </div>
   );

@@ -19,6 +19,7 @@ import { MILESTONE_STATUS_LABELS } from "@/lib/config/display-labels";
 import { budgetFitNote } from "@/lib/config/display-labels/savings";
 import { STATUS_COLORS } from "@/lib/utils/colors";
 import { formatDate, maskAmountsInText } from "@/lib/utils/format";
+import { hasNoData } from "@/lib/pure/advice/milestones/milestones.shared";
 import type {
   MilestoneResult,
   MilestoneStatus,
@@ -111,12 +112,9 @@ export function MilestoneRow({
   // only the exceptions carry a word.
   const showPill =
     result.status === "behind" ||
-    result.status === "unknown" ||
-    result.status === "covered";
-  const showBar =
-    result.progress !== null &&
-    result.status !== "reached" &&
-    result.status !== "unknown";
+    result.status === "covered" ||
+    hasNoData(result);
+  const showBar = result.progress !== null && result.status !== "reached";
   return (
     <div
       ref={rowRef}
