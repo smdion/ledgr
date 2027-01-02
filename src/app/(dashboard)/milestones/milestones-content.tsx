@@ -94,9 +94,10 @@ export function MilestonesContent() {
       </div>
     );
 
-  const { won, rules, onPace, open, noData, reachedCount } = sortMilestones(
+  const { won, rules, onPace, open, noData } = sortMilestones(
     results.filter((r) => source === null || r.source === source),
   );
+  const projectionFailed = projectionQueries.some((q) => q.error);
   const showsMoneyGuy = source === null || source === "moneyGuy";
   const levels = showsMoneyGuy ? wealthLevels(input, results) : null;
   const facts = levels && { input, results, levels };
@@ -148,7 +149,7 @@ export function MilestonesContent() {
     <div className="space-y-3">
       {header}
       <ViewNote text={VIEW_NOTES.milestones} className="" />
-      {projectionQueries.some((q) => q.error) ? (
+      {projectionFailed ? (
         <QueryBoundary
           query={projectionQueries}
           what="the expected dates"
@@ -176,7 +177,6 @@ export function MilestonesContent() {
       <ReachedCard
         won={won}
         rules={rules}
-        count={reachedCount}
         firstYear={input.years[0]?.year}
         extrasOf={extrasOf}
       />
@@ -199,9 +199,12 @@ export function MilestonesContent() {
           .
         </p>
         {onPace.length === 0 ? (
-          <p className="text-secondary text-sm">
-            Nothing has an expected year yet.
-          </p>
+          !projectionLoading &&
+          !projectionFailed && (
+            <p className="text-secondary text-sm">
+              Nothing has an expected year yet.
+            </p>
+          )
         ) : (
           <ul className="grid gap-2 lg:grid-cols-2 2xl:grid-cols-3">
             {onPace.map((r) => (

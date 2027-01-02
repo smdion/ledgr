@@ -1,5 +1,6 @@
 /** What the Milestones page sums up from the judged results: what was reached and when, what
- *  is on pace, what is open, and the year's change. Apart from the judges, so the page doesn't load them. */
+ *  is on pace, what is open, and the year's change. Apart from the judges, so the page doesn't load
+ *  them. */
 import { hasNoData } from "@/lib/pure/advice/milestones/milestones.shared";
 import type {
   DatedWin,
@@ -13,25 +14,13 @@ export function datedWins(results: readonly MilestoneResult[]): DatedWin[] {
   const entries = results
     .flatMap((result) => result.achievements.map((a) => ({ ...a, result })))
     .sort((a, b) => a.year - b.year || a.label.localeCompare(b.label));
-  return entries.map(({ result, year, label }, i) => {
-    const { status, group, value, target } = result;
-    const isReached = status === "reached";
-    return {
-      result,
-      year,
-      label,
-      opens:
-        isReached &&
-        group !== "foo" &&
-        entries.findIndex((entry) => entry.result === result) === i,
-      isBelowNow:
-        isReached &&
-        value !== null &&
-        target !== null &&
-        value.kind === target.kind &&
-        value.amount < target.amount,
-    };
-  });
+  return entries.map((entry, i) => ({
+    ...entry,
+    opens:
+      entry.result.status === "reached" &&
+      entry.result.group !== "foo" &&
+      entries.findIndex(({ result }) => result === entry.result) === i,
+  }));
 }
 
 /** The milestones by what the page does with them. The FOO steps have their own card: only their
@@ -45,7 +34,6 @@ export function sortMilestones(results: readonly MilestoneResult[]): {
   /** Closest first; one already at its mark, or with no progress to measure, comes last. */
   open: MilestoneResult[];
   noData: MilestoneResult[];
-  reachedCount: number;
 } {
   const rows = results.filter((r) => r.group !== "foo");
   const reached = rows.filter(
@@ -69,7 +57,6 @@ export function sortMilestones(results: readonly MilestoneResult[]): {
       .filter((r) => !reached.includes(r) && !isOnPace(r) && !hasNoData(r))
       .sort((a, b) => closeness(b) - closeness(a)),
     noData: rows.filter(hasNoData),
-    reachedCount: reached.length,
   };
 }
 

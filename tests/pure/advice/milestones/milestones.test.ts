@@ -30,8 +30,7 @@ describe("summaries", () => {
 
   it("puts every milestone but the FOO steps in one list", () => {
     const results = run();
-    const { won, rules, onPace, open, noData, reachedCount } =
-      sortMilestones(results);
+    const { won, rules, onPace, open, noData } = sortMilestones(results);
     const opening = won.filter((win) => win.opens).map((win) => win.result);
     expect(
       [...opening, ...rules, ...onPace, ...open, ...noData]
@@ -43,7 +42,6 @@ describe("summaries", () => {
         .map((r) => r.id)
         .toSorted(),
     );
-    expect(reachedCount).toBe(opening.length + rules.length);
     expect(noData.every((r) => r.status === "unknown")).toBe(true);
   });
 

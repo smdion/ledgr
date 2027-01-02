@@ -271,7 +271,13 @@ export function amountMilestone(
       headline,
       reachedYear,
       note: reachedNote(reachedYear, input.years, current >= target),
-      achievements: [{ year: reachedYear, label: definition(id).title }],
+      achievements: [
+        {
+          year: reachedYear,
+          label: definition(id).title,
+          isBelowNow: current < target,
+        },
+      ],
     });
   }
   const project = opts.projected;
@@ -340,6 +346,7 @@ export function growthMilestone(
   });
   const reached = judged.find((y) => beats(y.gain, y.figure)) ?? null;
   const last = judged[judged.length - 1] ?? null;
+  const isBelowNow = last !== null && !beats(last.gain, last.figure);
   const pace = napkinGrowth(now.liquid);
   const target =
     opts.current !== null && opts.current > 0 ? opts.current : null;
@@ -382,11 +389,7 @@ export function growthMilestone(
         : `${formatCurrency(shown.growth, 0)} growth a year`,
     reachedYear: reached?.year ?? null,
     note: reached
-      ? reachedNote(
-          reached.year,
-          input.years,
-          last ? beats(last.gain, last.figure) : true,
-        )
+      ? reachedNote(reached.year, input.years, !isBelowNow)
       : onPace
         ? `On pace for ${input.asOfYear} · counts once it's finalized in Performance`
         : target === null && !expected
@@ -399,7 +402,7 @@ export function growthMilestone(
     expectedYear: onPace ? input.asOfYear : (expected?.year ?? null),
     expectedAge: onPace ? now.age : (expected?.age ?? null),
     achievements: reached
-      ? [{ year: reached.year, label: definition(id).title }]
+      ? [{ year: reached.year, label: definition(id).title, isBelowNow }]
       : [],
   });
 }

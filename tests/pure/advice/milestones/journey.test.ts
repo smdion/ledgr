@@ -13,7 +13,9 @@ describe("wealth journey", () => {
     expect(r.status).toBe("reached");
     expect(r.reachedYear).toBe(2024);
     expect(r.note).toBe("By 2024 (first year on record)");
-    expect(r.achievements).toEqual([{ year: 2024, label: "Your first $100k" }]);
+    expect(r.achievements).toEqual([
+      { year: 2024, label: "Your first $100k", isBelowNow: false },
+    ]);
   });
 
   it("keeps a reached date when the figure has since dipped below", () => {
@@ -64,7 +66,11 @@ describe("wealth journey", () => {
     expect(r.reachedYear).toBe(2025);
     expect(r.headline).toBe("2025: $40,000 growth vs $38,000 saved");
     expect(r.achievements).toEqual([
-      { year: 2025, label: "Investments save harder than you" },
+      {
+        year: 2025,
+        label: "Investments save harder than you",
+        isBelowNow: false,
+      },
     ]);
   });
 
@@ -76,6 +82,7 @@ describe("wealth journey", () => {
     expect(r.status).toBe("reached");
     expect(r.reachedYear).toBe(2024);
     expect(r.note).toContain("currently below");
+    expect(r.achievements).toMatchObject([{ year: 2024, isBelowNow: true }]);
   });
 
   it("never stamps the current year reached — on pace until it's finalized", () => {
@@ -234,7 +241,7 @@ describe("wealth journey", () => {
     expect(dipped.status).toBe("onTrack");
     expect(dipped.note).toContain("Reached 2025 · currently below");
     expect(dipped.achievements).toEqual([
-      { year: 2025, label: "Financial independence" },
+      { year: 2025, label: "Financial independence", isBelowNow: true },
     ]);
     input.years[2] = { ...input.years[2]!, fiProgress: 1.02 };
     expect(byId(evaluateMilestones(input), "fi")).toMatchObject({

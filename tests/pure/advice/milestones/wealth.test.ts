@@ -37,9 +37,35 @@ describe("income-multiple checkpoints", () => {
     const r = byId(run(), "moneyGuyCheckpoints");
     // 300k / 150k = 2.0 at 35, target 2.0
     expect(r.status).toBe("onTrack");
-    expect(r.achievements).toEqual([{ year: 2024, label: "1.0× income" }]);
+    expect(r.achievements).toEqual([
+      { year: 2024, label: "1.0× income", isBelowNow: false },
+    ]);
     expect(r.note).toContain("next 3.0× by 40");
-    expect(r.expectedYear).toBe(2031);
+    // The year is the next multiple's, not today's target's.
+    expect(r).toMatchObject({
+      expectedYear: 2031,
+      expectedLabel: "3.0× income",
+    });
+  });
+
+  it("marks a multiple, or the 2× score, that was reached and is below its mark now", () => {
+    const input = makeInput();
+    // $160,000 over $150,000 in 2025 is 1.07×; $120,000 now is 0.8×.
+    input.years[0] = { ...input.years[0]!, liquid: 50_000 };
+    input.years[1] = {
+      ...input.years[1]!,
+      liquid: 160_000,
+      grossIncome: 150_000,
+      wealthScore: 2.1,
+    };
+    input.years[2] = { ...input.years[2]!, liquid: 120_000, wealthScore: 1.7 };
+    const results = evaluateMilestones(input);
+    expect(byId(results, "moneyGuyCheckpoints").achievements).toEqual([
+      { year: 2025, label: "1.0× income", isBelowNow: true },
+    ]);
+    expect(byId(results, "wealthFormula").achievements).toEqual([
+      { year: 2025, label: "Prodigious Accumulator", isBelowNow: true },
+    ]);
   });
 
   it("dates a checkpoint this December's balance meets to this year", () => {
@@ -96,7 +122,7 @@ describe("income-multiple checkpoints", () => {
       "fidelityCheckpoints",
     );
     expect(pastUnknown.achievements).toEqual([
-      { year: 2025, label: "1.0× income (Fidelity)" },
+      { year: 2025, label: "1.0× income (Fidelity)", isBelowNow: false },
     ]);
     expect(pastUnknown.note).toContain("2024");
     // Money Guy counts liquid investments, which need no split.

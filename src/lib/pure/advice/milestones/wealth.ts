@@ -81,7 +81,13 @@ export function wealthFormula(
         : null,
     achievements:
       reachedYear !== null
-        ? [{ year: reachedYear, label: "Prodigious Accumulator" }]
+        ? [
+            {
+              year: reachedYear,
+              label: "Prodigious Accumulator",
+              isBelowNow: tier.tier !== "paw",
+            },
+          ]
         : [],
   });
 }
@@ -110,15 +116,12 @@ export function checkpoints(
     });
   }
   const target = incomeMultipleTarget(table, now.age);
+  const labelOf = (cp: IncomeCheckpoint) =>
+    `${multiple(cp.multiple)} income${id === "fidelityCheckpoints" ? " (Fidelity)" : ""}`;
   const achievements = table.flatMap((cp) => {
     const year = firstYearAtLeast(input.years, ratio, () => cp.multiple);
     return year !== null
-      ? [
-          {
-            year,
-            label: `${multiple(cp.multiple)} income${id === "fidelityCheckpoints" ? " (Fidelity)" : ""}`,
-          },
-        ]
+      ? [{ year, label: labelOf(cp), isBelowNow: current < cp.multiple }]
       : [];
   });
   const last = table[table.length - 1]!;
@@ -171,6 +174,7 @@ export function checkpoints(
     reachedYear: highest?.year ?? null,
     expectedYear: expected?.year ?? null,
     expectedAge: expected?.age ?? null,
+    expectedLabel: next ? labelOf(next) : undefined,
     achievements,
   });
 }

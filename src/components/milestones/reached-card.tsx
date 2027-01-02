@@ -14,13 +14,11 @@ import type {
 export function ReachedCard({
   won,
   rules,
-  count,
   firstYear,
   extrasOf,
 }: {
   won: readonly DatedWin[];
   rules: readonly MilestoneResult[];
-  count: number;
   /** The first year on record: what was met by then has no known year. */
   firstYear: number | undefined;
   extrasOf: (result: MilestoneResult) => MilestoneExtras;
@@ -32,6 +30,8 @@ export function ReachedCard({
   ]
     .filter(isNew)
     .map((r) => r.title);
+  // What the card shows, so the count can be checked by eye.
+  const count = won.length + rules.length;
   const latest = won.at(-1);
   const beside =
     fresh.length > 0
@@ -41,7 +41,7 @@ export function ReachedCard({
         : null;
   return (
     <Card title="What You've Reached" titleAs="h2">
-      {won.length === 0 && rules.length === 0 ? (
+      {count === 0 ? (
         <p className="text-secondary text-sm">
           None reached yet. They&apos;ll show here as you get to them.
         </p>

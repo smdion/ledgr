@@ -108,7 +108,13 @@ export function customGoal(
       progress: 1,
       note: reachedNote(reachedYear, input.years, current >= targetNow),
       reachedYear,
-      achievements: [{ year: reachedYear, label: goal.label }],
+      achievements: [
+        {
+          year: reachedYear,
+          label: goal.label,
+          isBelowNow: current < targetNow,
+        },
+      ],
     });
   }
   return result(def, {

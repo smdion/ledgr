@@ -20,7 +20,7 @@ import type {
 } from "@/lib/pure/advice/milestones/milestones.types";
 import { STATUS_COLORS } from "@/lib/utils/colors";
 
-const WON = `${STATUS_COLORS.green.bg} h-full w-full rounded-lg px-3 py-2.5 text-left`;
+const WON = `${STATUS_COLORS.green.bg} flex w-full flex-col rounded-lg px-3 py-2.5 hover:opacity-90`;
 
 /** A tile that opens into its milestone's detail, taking the whole row while open. */
 function OpeningTile({
@@ -44,7 +44,7 @@ function OpeningTile({
         open={open}
         onToggle={toggle}
         chevron="none"
-        className={className}
+        className={`${className} ${open ? "" : "h-full"}`}
       >
         {children(open)}
       </DisclosureButton>
@@ -88,11 +88,7 @@ export function WonTile({
   );
   if (opens)
     return (
-      <OpeningTile
-        result={result}
-        extras={extras}
-        className={`${WON} hover:opacity-90`}
-      >
+      <OpeningTile result={result} extras={extras} className={WON}>
         {() => face}
       </OpeningTile>
     );
@@ -100,7 +96,7 @@ export function WonTile({
     <li>
       <FocusLink
         focus={{ topic: "milestone", milestoneId: result.id }}
-        className={`${WON} block hover:opacity-90`}
+        className={`${WON} h-full`}
       >
         {face}
       </FocusLink>
@@ -116,12 +112,13 @@ export function ComingTile({
   result: MilestoneResult;
   extras: MilestoneExtras;
 }) {
-  const { title, headline, progress, expectedYear } = result;
+  const { headline, progress, expectedYear } = result;
+  const title = result.expectedLabel ?? result.title;
   return (
     <OpeningTile
       result={result}
       extras={extras}
-      className="bg-surface-sunken hover:bg-surface-strong grid h-full w-full grid-cols-[3.5rem_minmax(0,1fr)_1rem] gap-x-2 rounded-lg px-3 py-2.5 text-left"
+      className="bg-surface-sunken hover:bg-surface-strong grid w-full grid-cols-[3.5rem_minmax(0,1fr)_1rem] gap-x-2 rounded-lg px-3 py-2.5"
     >
       {(isOpen) => (
         <>

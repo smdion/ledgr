@@ -98,7 +98,13 @@ function fi(input: MilestoneInput, now: MilestoneYear): MilestoneResult {
   );
   const achievements =
     reachedYear !== null
-      ? [{ year: reachedYear, label: definition("fi").title }]
+      ? [
+          {
+            year: reachedYear,
+            label: definition("fi").title,
+            isBelowNow: now.fiProgress < 1,
+          },
+        ]
       : [];
   const value: MilestoneValue = { kind: "percent", amount: now.fiProgress };
   const headline = `${formatPercent(now.fiProgress)} of ${formatCurrency(fiTarget, 0)}`;

@@ -67,6 +67,10 @@ describe("MilestonesContent", () => {
     ]);
     const wins = within(screen.getByRole("list", { name: "Reached so far" }));
     expect(wins.getByText("Reaching zero")).toBeVisible();
+    // The count is what the card shows: each dated win and each rule met.
+    const card = screen.getByText("What You've Reached").closest(".shadow-sm")!;
+    const shown = within(card as HTMLElement).getAllByRole("listitem").length;
+    expect(card).toHaveTextContent(`${shown} milestones reached`);
   });
 
   it("opens a win and a coming milestone into how each is figured", () => {
@@ -78,6 +82,13 @@ describe("MilestonesContent", () => {
     expect(coming).toHaveTextContent(/^20\d\d/);
     fireEvent.click(coming);
     expect(coming).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("names what a coming year is for: the next income multiple", () => {
+    show();
+    expect(
+      screen.getByRole("button", { name: /^2031 ?3\.0× income/ }),
+    ).toBeVisible();
   });
 
   it("leaves Money Guy's two cards out of another source", () => {
