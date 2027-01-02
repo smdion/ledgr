@@ -3,6 +3,7 @@
  *  The Money Guy Show (adapted; `adaptedNote` says how), the Bogleheads, Fidelity, The Millionaire Next Door. */
 
 import type { Focus } from "./focus-topics";
+import type { MixSource } from "./published-mix";
 
 export type MilestoneSource =
   | "moneyGuy"
@@ -85,6 +86,8 @@ export type MilestoneDefinition = {
   rule: string;
   /** How The Money Guy Show's version differs from the original source. */
   adaptedNote?: string;
+  /** The document a published figure in the rule comes from. */
+  publishedSource?: MixSource;
   /** Where you act on it. */
   focus: Focus;
 };
@@ -93,8 +96,18 @@ export type MilestoneDefinition = {
 // Thresholds
 // ---------------------------------------------------------------------------
 
-/** Money Guy's napkin-math return for "investments save / work harder". */
+/** Money Guy's napkin-math return for "investments save / work harder". Its source works the same
+ *  sums ($7,000 a year at 8% needs $87,500; 12.5 times pay), and so does
+ *  https://moneyguy.com/episode/on-track-to-becoming-a-multi-millionaire-2026-edition/. */
 export const MONEY_GUY_NAPKIN_RETURN = 0.08;
+export const MONEY_GUY_NAPKIN_SOURCE: MixSource = {
+  publisher: "Money Guy",
+  product: "8% growth a year",
+  document: "There Are 5 Stages of Wealth Building",
+  date: "October 22, 2025",
+  url: "https://moneyguy.com/episode/there-are-5-stages-of-wealth-building-where-are-you-financially/",
+  note: "They give no reason for the 8%.",
+};
 export const FIRST_100K = 100_000;
 export const ONE_MILLION = 1_000_000;
 

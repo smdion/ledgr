@@ -1,8 +1,12 @@
 "use client";
 
 import { Card, ProgressBar } from "@/components/ui/card";
+import { PublishedSource } from "@/components/growth/published-source";
 import { LadderRow, MetIcon } from "@/components/milestones/ladder-row";
-import { WEALTH_LEVELS } from "@/lib/config/milestones";
+import {
+  MONEY_GUY_NAPKIN_SOURCE,
+  WEALTH_LEVELS,
+} from "@/lib/config/milestones";
 import {
   levelCell,
   levelHeadline,
@@ -84,7 +88,10 @@ export function WealthLevelsCard({ facts }: { facts: CardFacts }) {
         )}
       </div>
 
-      <p className="text-muted mt-auto pt-3 text-xs">{WEALTH_LEVELS_SOURCE}</p>
+      <div className="text-muted mt-auto space-y-1 pt-3 text-xs">
+        <p>{WEALTH_LEVELS_SOURCE}</p>
+        <PublishedSource source={MONEY_GUY_NAPKIN_SOURCE} />
+      </div>
     </Card>
   );
 }

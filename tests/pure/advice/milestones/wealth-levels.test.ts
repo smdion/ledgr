@@ -131,7 +131,7 @@ describe("the approved mock-up's households", () => {
     });
     expect(needs(facts)).toEqual([
       "✓ Save at least 15% of gross pay. You do.",
-      "○ Have $350,000 invested. You have $265,000. At that size, a year of growth at 8% matches the $28,000 you save.",
+      "○ Have $350,000 in investments and cash: a year of saving, employer match included ($28,000), divided by 8% growth. You have $265,000.",
     ]);
     expect(steps(input)).toEqual([
       "✓ Covered",
@@ -363,7 +363,7 @@ describe("level 3: growth beats saving, and at least 15% is saved", () => {
     // $16,800 ÷ 8% = $210,000, which $350,000 passes.
     expect(needs(low)).toEqual([
       "○ Save at least 15% of gross pay. You save 12%.",
-      "✓ Have $210,000 invested. You do.",
+      "✓ Have $210,000 in investments and cash: a year of saving, employer match included ($16,800), divided by 8% growth. You do.",
     ]);
   });
 

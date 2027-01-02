@@ -4,6 +4,7 @@ import { highInterestLineText } from "./debts";
 import {
   CAR_RULE,
   HIGH_INCOME_LINE,
+  MONEY_GUY_NAPKIN_SOURCE,
   STUDENT_LOAN_RULE,
   type MilestoneDefinition,
 } from "./milestones";
@@ -38,6 +39,7 @@ const MILESTONES = [
     title: "Investments save harder than you",
     rule: "A year's growth on your investments is bigger than a year of saving.",
     adaptedNote: `${GROWTH_JUDGED} A year of saving includes employer money and comes from your recorded contributions for past years, your paycheck plan for this year, and the retirement projection for future years.`,
+    publishedSource: MONEY_GUY_NAPKIN_SOURCE,
     focus: { topic: "investedAssets" },
   },
   {
@@ -63,6 +65,7 @@ const MILESTONES = [
     title: "Money works harder than you",
     rule: "A year's growth on your investments is bigger than your gross pay.",
     adaptedNote: GROWTH_JUDGED,
+    publishedSource: MONEY_GUY_NAPKIN_SOURCE,
     focus: { topic: "investedAssets" },
   },
   {

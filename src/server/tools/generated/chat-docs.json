@@ -2693,7 +2693,7 @@
         "id": "HH-81",
         "section": "Household math",
         "computes": "Level of wealth (1 to 5), how far the next one is, and what the card says of each level and step",
-        "authority": "Money Guy, 5 Levels of Wealth: the names, level 4's test (HH-25) and the steps level 2 asks for. Ledgr chose the other tests: 1, money left each month is $0 or more (HH-35); 2, three months in the emergency fund (HH-33) and none of steps 1 to 4 behind (HH-39); 3, 8% of liquid money is at least a year's saving with the match, and the savings rate (HH-40) is 15% or more; 5, the FI target is reached (HH-26), or Social Security covers the whole Retirement budget",
+        "authority": "Money Guy, 5 Levels of Wealth: the names, level 4's test (HH-25) and the steps level 2 asks for. The 8% is Money Guy's, with no reason given: There Are 5 Stages of Wealth Building, 2025-10-22. Ledgr chose the other tests: 1, money left each month is $0 or more (HH-35); 2, three months in the emergency fund (HH-33) and none of steps 1 to 4 behind (HH-39); 3, 8% of liquid money is at least a year's saving with the match, and the savings rate (HH-40) is 15% or more; 5, the FI target is reached (HH-26), or Social Security covers the whole Retirement budget",
         "status": "Ledgr's own rule",
         "tests": "A test compares it with an expected value worked out apart from Ledgr.",
         "gaps": "With no budget to size an FI target, level 5 isn't judged"

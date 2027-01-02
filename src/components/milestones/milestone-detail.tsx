@@ -2,6 +2,7 @@
 
 import { useRef, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { PublishedSource } from "@/components/growth/published-source";
 import { FocusLink } from "@/components/ui/focus-link";
 import { useScrollToFocus } from "@/components/ui/focus-target";
 import { FOCUS_HOMES } from "@/lib/config/focus-topics";
@@ -67,6 +68,9 @@ export function MilestoneDetail({
       )}
       {detail}
       {result.adaptedNote && <p>{result.adaptedNote}</p>}
+      {result.publishedSource && (
+        <PublishedSource source={result.publishedSource} />
+      )}
       {result.nextStep && (
         <p>
           <span className="text-primary font-medium">Next step: </span>

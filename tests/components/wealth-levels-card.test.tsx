@@ -12,6 +12,7 @@ import {
   type MilestoneInput,
 } from "@/lib/pure/advice/milestones/milestones";
 import { wealthLevels } from "@/lib/pure/advice/milestones/wealth-levels";
+import { MONEY_GUY_NAPKIN_SOURCE } from "@/lib/config/milestones";
 import { setPrivacyMode } from "@/lib/utils/privacy-mode";
 import {
   aheadWithAGap,
@@ -108,9 +109,14 @@ describe("the two cards", () => {
     expect(itemsOf("To level 3, Security").map((li) => li.textContent)).toEqual(
       [
         "Done: Save at least 15% of gross pay. You do.",
-        "Open: Have $350,000 invested. You have $265,000. At that size, a year of growth at 8% matches the $28,000 you save.",
+        "Open: Have $350,000 in investments and cash: a year of saving, employer match included ($28,000), divided by 8% growth. You have $265,000.",
       ],
     );
+    expect(
+      screen.getByRole("link", {
+        name: "There Are 5 Stages of Wealth Building",
+      }),
+    ).toHaveAttribute("href", MONEY_GUY_NAPKIN_SOURCE.url);
   });
 
   it("hide every amount in privacy mode", () => {

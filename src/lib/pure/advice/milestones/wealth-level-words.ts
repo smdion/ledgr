@@ -277,10 +277,10 @@ function levelNeeds(level: WealthLevel, facts: CardFacts): Need[] {
         {
           met: test.growthBeatsSaving,
           isAmount: true,
-          text: `Have ${dollars(test.needed)} invested. ${
+          text: `Have ${dollars(test.needed)} in investments and cash: a year of saving, employer match included (${dollars(test.saved)}), divided by ${formatPercent(MONEY_GUY_NAPKIN_RETURN)} growth. ${
             test.growthBeatsSaving
               ? "You do."
-              : `You have ${dollars(now.liquid)}. At that size, a year of growth at ${formatPercent(MONEY_GUY_NAPKIN_RETURN)} matches the ${dollars(test.saved)} you save.`
+              : `You have ${dollars(now.liquid)}.`
           }`,
         },
       ];
