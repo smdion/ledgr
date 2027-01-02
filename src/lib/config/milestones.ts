@@ -2,6 +2,7 @@
  *  once, and the MilestoneDefinition shape (the registry is in milestone-definitions.ts). Sources:
  *  The Money Guy Show (adapted; `adaptedNote` says how), the Bogleheads, Fidelity, The Millionaire Next Door. */
 
+import { formatPercent, formatSavingsRate } from "@/lib/utils/format";
 import type { Focus } from "./focus-topics";
 import type { MixSource } from "./published-mix";
 
@@ -204,22 +205,66 @@ export const PAID_OFF_HOME_BY_AGE = 60;
 /** The FOO's last step: debt-free, the mortgage included (`foo9`). */
 export const FOO_LAST_STEP = 9;
 
-/** Money Guy's five levels of wealth, lowest first.
- *  Source: https://moneyguy.com/guide/5-levels-of-wealth/ */
-export const WEALTH_LEVELS = [
-  { level: 1, name: "Stability" },
-  { level: 2, name: "Strategy" },
-  { level: 3, name: "Security" },
-  { level: 4, name: "Freedom" },
-  { level: 5, name: "Abundance" },
-] as const;
-export type WealthLevel = (typeof WEALTH_LEVELS)[number]["level"];
+/** Where the levels' names, level 2's steps and level 4's test come from. */
+export const WEALTH_LEVELS_GUIDE: MixSource = {
+  publisher: "Money Guy",
+  product: "5 levels of wealth",
+  document: "The 5 Levels of Wealth: Which One Are You On?",
+  date: "September 16, 2026",
+  url: "https://moneyguy.com/guide/5-levels-of-wealth",
+  note: null,
+};
 
-/** The FOO steps level 2 asks for, as Money Guy's table has them (same source). */
+/** The FOO steps level 2 asks for, as Money Guy's table has them (WEALTH_LEVELS_GUIDE). */
 export const STRATEGY_STEPS: readonly number[] = [1, 2, 3, 4];
 
 /** Level 3's savings rate (of gross pay): Ledgr's choice, the low end of the rates Money Guy gives. */
 export const SECURITY_SAVINGS_RATE = 0.15;
+
+/** Money Guy's five levels of wealth, lowest first: what each means, and the test wealthLevels
+ *  judges it by, with whose test it is. */
+export const WEALTH_LEVELS = [
+  {
+    level: 1,
+    name: "Stability",
+    meaning: "You can pay your bills and spend less than you make.",
+    test: "Take-home pay covers your budget.",
+    testBy: "Ledgr",
+  },
+  {
+    level: 2,
+    name: "Strategy",
+    meaning:
+      "Your money has a plan: savings go somewhere on purpose, and debt and emergencies are under control.",
+    test: `Steps ${Math.min(...STRATEGY_STEPS)} to ${Math.max(...STRATEGY_STEPS)} are done, with ${EMERGENCY_FUND_MONTHS.min} months in the emergency fund.`,
+    testBy: "Ledgr",
+  },
+  {
+    level: 3,
+    name: "Security",
+    meaning:
+      "You don't sweat the small stuff, and still live within your means.",
+    test: `A year of ${formatPercent(MONEY_GUY_NAPKIN_RETURN)} growth on your accounts and cash is at least what you and your employers put in, and you save ${formatSavingsRate(SECURITY_SAVINGS_RATE)} or more of gross pay.`,
+    testBy: "Ledgr",
+  },
+  {
+    level: 4,
+    name: "Freedom",
+    meaning:
+      "Your investments could cover what you need, so work becomes a choice.",
+    test: "Your net worth is twice Money Guy's formula for your age and income.",
+    testBy: "Money Guy",
+  },
+  {
+    level: 5,
+    name: "Abundance",
+    meaning:
+      "Money no longer limits you. It's about purpose, and what you leave behind.",
+    test: "You've reached your FI target, or Social Security covers your whole Retirement budget.",
+    testBy: "Ledgr",
+  },
+] as const;
+export type WealthLevel = (typeof WEALTH_LEVELS)[number]["level"];
 
 /** Bogleheads 5/25 rebalancing bands: rebalance when an asset class is off its target by more
  *  than 5 percentage points or 25% of the target. */

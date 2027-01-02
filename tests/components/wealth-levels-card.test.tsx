@@ -84,6 +84,48 @@ describe("the two cards", () => {
     );
   });
 
+  // The words the owner approved, typed here so a changed threshold shows.
+  it.each([
+    [
+      "Stability",
+      "You can pay your bills and spend less than you make.",
+      "Ledgr's test: Take-home pay covers your budget.",
+    ],
+    [
+      "Strategy",
+      "Your money has a plan: savings go somewhere on purpose, and debt and emergencies are under control.",
+      "Ledgr's test: Steps 1 to 4 are done, with 3 months in the emergency fund.",
+    ],
+    [
+      "Security",
+      "You don't sweat the small stuff, and still live within your means.",
+      "Ledgr's test: A year of 8% growth on your accounts and cash is at least what you and your employers put in, and you save 15% or more of gross pay.",
+    ],
+    [
+      "Freedom",
+      "Your investments could cover what you need, so work becomes a choice.",
+      "Money Guy's test: Your net worth is twice Money Guy's formula for your age and income.",
+    ],
+    [
+      "Abundance",
+      "Money no longer limits you. It's about purpose, and what you leave behind.",
+      "Ledgr's test: You've reached your FI target, or Social Security covers your whole Retirement budget.",
+    ],
+  ])("open %s into what it means and its test", (name, meaning, test) => {
+    show(building());
+    const levels = within(screen.getByRole("list", { name: "Levels" }));
+    const level = levels.getByRole("button", { name: new RegExp(name) });
+    expect(level).toHaveAttribute("aria-expanded", "false");
+    expect(levels.queryByText(meaning)).toBeNull();
+    fireEvent.click(level);
+    expect(level).toHaveAttribute("aria-expanded", "true");
+    expect(
+      [...level.closest("li")!.querySelectorAll("p")].map((p) => p.textContent),
+    ).toEqual([meaning, test]);
+    fireEvent.click(level);
+    expect(levels.queryByText(meaning)).toBeNull();
+  });
+
   it("show the gap only when an early step is open", () => {
     const { unmount } = show(aheadWithAGap());
     expect(screen.getByText(/^One early step is still open/)).toBeVisible();
@@ -117,6 +159,9 @@ describe("the two cards", () => {
         name: "There Are 5 Stages of Wealth Building",
       }),
     ).toHaveAttribute("href", MONEY_GUY_NAPKIN_SOURCE.url);
+    expect(
+      screen.getByRole("link", { name: /^The 5 Levels of Wealth/ }),
+    ).toHaveAttribute("href", "https://moneyguy.com/guide/5-levels-of-wealth");
   });
 
   it("hide every amount in privacy mode", () => {

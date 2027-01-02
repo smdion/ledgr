@@ -3,7 +3,11 @@
 import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
 import { OpeningLadderRow } from "@/components/milestones/ladder-row";
-import type { MilestoneExtras } from "@/components/milestones/milestone-detail";
+import {
+  MilestoneDetail,
+  useMilestoneReveal,
+  type MilestoneExtras,
+} from "@/components/milestones/milestone-detail";
 import type { MilestoneResult } from "@/lib/pure/advice/milestones/milestones.types";
 import {
   earlyGapWords,
@@ -41,28 +45,39 @@ export function OrderOfOperationsCard({
         </Callout>
       )}
       <ol aria-label="Steps" className="space-y-0.5">
-        {FOO_STEPS.map((step) => {
-          const { result, title, state, text, isCurrent } = stepCell(
-            step,
-            facts,
-          );
-          return (
-            <OpeningLadderRow
-              key={step}
-              result={result}
-              extras={extrasOf(result)}
-              label={`Step ${step}`}
-              name={title}
-              figure={text}
-              isMet={state === "done"}
-              current={
-                isCurrent ? { text: "Next dollar", color: "blue" } : null
-              }
-            />
-          );
-        })}
+        {FOO_STEPS.map((step) => (
+          <StepRow key={step} step={step} facts={facts} extrasOf={extrasOf} />
+        ))}
       </ol>
       <p className="text-muted mt-auto pt-3 text-xs">{FOO_SOURCE}</p>
     </Card>
+  );
+}
+
+/** One step, which opens into its milestone's detail. */
+function StepRow({
+  step,
+  facts,
+  extrasOf,
+}: {
+  step: number;
+  facts: CardFacts;
+  extrasOf: (result: MilestoneResult) => MilestoneExtras;
+}) {
+  const { result, title, state, text, isCurrent } = stepCell(step, facts);
+  const { ref, open, toggle } = useMilestoneReveal<HTMLLIElement>(result.id);
+  return (
+    <OpeningLadderRow
+      ref={ref}
+      open={open}
+      onToggle={toggle}
+      label={`Step ${step}`}
+      name={title}
+      figure={text}
+      isMet={state === "done"}
+      current={isCurrent ? { text: "Next dollar", color: "blue" } : null}
+    >
+      <MilestoneDetail result={result} {...extrasOf(result)} />
+    </OpeningLadderRow>
   );
 }

@@ -1,11 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import { Card, ProgressBar } from "@/components/ui/card";
 import { PublishedSource } from "@/components/growth/published-source";
-import { LadderRow, MetIcon } from "@/components/milestones/ladder-row";
+import { MetIcon, OpeningLadderRow } from "@/components/milestones/ladder-row";
 import {
   MONEY_GUY_NAPKIN_SOURCE,
   WEALTH_LEVELS,
+  WEALTH_LEVELS_GUIDE,
 } from "@/lib/config/milestones";
 import {
   levelCell,
@@ -30,19 +32,13 @@ export function WealthLevelsCard({ facts }: { facts: CardFacts }) {
         {levelHeadline(facts)}
       </p>
       <ol aria-label="Levels" className="space-y-0.5">
-        {WEALTH_LEVELS.map(({ level, name }) => {
-          const { met, isHere, text } = levelCell(level, facts);
-          return (
-            <LadderRow
-              key={level}
-              label={`Level ${level}`}
-              name={name}
-              figure={text}
-              isMet={met}
-              current={isHere ? { text: "You're here", color: "green" } : null}
-            />
-          );
-        })}
+        {WEALTH_LEVELS.map((definition) => (
+          <LevelRow
+            key={definition.level}
+            definition={definition}
+            facts={facts}
+          />
+        ))}
       </ol>
 
       <div className="border-surface-divider mt-3 border-t pt-3">
@@ -90,8 +86,42 @@ export function WealthLevelsCard({ facts }: { facts: CardFacts }) {
 
       <div className="text-muted mt-auto space-y-1 pt-3 text-xs">
         <p>{WEALTH_LEVELS_SOURCE}</p>
+        <PublishedSource source={WEALTH_LEVELS_GUIDE} />
         <PublishedSource source={MONEY_GUY_NAPKIN_SOURCE} />
       </div>
     </Card>
+  );
+}
+
+/** One level, which opens into what it means and the test it is judged by. */
+function LevelRow({
+  definition: { level, name, meaning, test, testBy },
+  facts,
+}: {
+  definition: (typeof WEALTH_LEVELS)[number];
+  facts: CardFacts;
+}) {
+  const [open, setOpen] = useState(false);
+  const { met, isHere, text } = levelCell(level, facts);
+  return (
+    <OpeningLadderRow
+      open={open}
+      onToggle={() => setOpen(!open)}
+      label={`Level ${level}`}
+      name={name}
+      figure={text}
+      isMet={met}
+      current={isHere ? { text: "You're here", color: "green" } : null}
+    >
+      <div className="text-secondary space-y-1.5 text-xs">
+        <p>{meaning}</p>
+        <p>
+          <span className="text-primary font-medium">
+            {testBy}&apos;s test:{" "}
+          </span>
+          {test}
+        </p>
+      </div>
+    </OpeningLadderRow>
   );
 }

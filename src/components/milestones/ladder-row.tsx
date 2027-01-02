@@ -1,17 +1,12 @@
 "use client";
 
+import type { ReactNode, Ref } from "react";
 import { Check, Circle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
   DisclosureButton,
   DisclosureChevron,
 } from "@/components/ui/disclosure-button";
-import {
-  MilestoneDetail,
-  useMilestoneReveal,
-  type MilestoneExtras,
-} from "@/components/milestones/milestone-detail";
-import type { MilestoneResult } from "@/lib/pure/advice/milestones/milestones.types";
 import { STATUS_COLORS } from "@/lib/utils/colors";
 
 /** Done or not, as an icon and in words for a screen reader. */
@@ -74,28 +69,19 @@ function LadderLine({ label, name, figure, isMet, current }: LadderRowProps) {
   );
 }
 
-/** One level of a ladder: where it stands, on one line. */
-export function LadderRow(props: LadderRowProps) {
-  return (
-    <li
-      aria-current={props.current ? "step" : undefined}
-      className={rowClass(props.current !== null)}
-    >
-      <LadderLine {...props} />
-    </li>
-  );
-}
-
-/** One step of a ladder that opens into its milestone's detail. */
+/** One row of a ladder: where it stands, on one line that opens into `children`. */
 export function OpeningLadderRow({
-  result,
-  extras,
+  ref,
+  open,
+  onToggle,
+  children,
   ...line
 }: LadderRowProps & {
-  result: MilestoneResult;
-  extras: MilestoneExtras;
+  ref?: Ref<HTMLLIElement>;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
 }) {
-  const { ref, open, toggle } = useMilestoneReveal<HTMLLIElement>(result.id);
   return (
     <li
       ref={ref}
@@ -104,20 +90,14 @@ export function OpeningLadderRow({
     >
       <DisclosureButton
         open={open}
-        onToggle={toggle}
+        onToggle={onToggle}
         chevron="none"
         className={`${rowClass(line.current !== null)} hover:bg-surface-sunken`}
       >
         <LadderLine {...line} />
         <DisclosureChevron open={open} className="text-secondary mt-0.5" />
       </DisclosureButton>
-      {open && (
-        <MilestoneDetail
-          result={result}
-          className="pt-1 pr-2 pb-3 pl-8.5"
-          {...extras}
-        />
-      )}
+      {open && <div className="pt-1 pr-2 pb-3 pl-8.5">{children}</div>}
     </li>
   );
 }
