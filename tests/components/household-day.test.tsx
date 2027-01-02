@@ -194,7 +194,10 @@ describe.each(CASES)("$name", ({ instant, browser, household, today }) => {
     const reached = { efund: today };
     setQuery("milestones.getFirstReached", { since: "2026-01-01", reached });
     at();
-    const { result } = renderHook(() => useFirstReached([]), { wrapper });
+    const { result } = renderHook(
+      () => useFirstReached([], { isDemoOnly: false }),
+      { wrapper },
+    );
     expect(result.current("efund")).toEqual({ date: today, isNew: true });
   });
 });

@@ -26,10 +26,11 @@ type Shown = { id: string; status: "reached" | "behind" };
 const reached = (id: string): Shown => ({ id, status: "reached" });
 const behind = (id: string): Shown => ({ id, status: "behind" });
 
-function visit(results: Shown[]) {
-  return renderHook((shown: Shown[]) => useFirstReached(shown), {
-    initialProps: results,
-  });
+function visit(results: Shown[], isDemoOnly = false) {
+  return renderHook(
+    (shown: Shown[]) => useFirstReached(shown, { isDemoOnly }),
+    { initialProps: results },
+  );
 }
 
 beforeEach(() => {
@@ -75,5 +76,12 @@ describe("useFirstReached", () => {
     const { rerender } = visit([]);
     rerender([reached("efund")]);
     expect(mutationCalls(RECORD)).toHaveLength(1);
+  });
+
+  it("sends nothing on a demo-only server, which refuses every write", () => {
+    setQuery(GET, null);
+    const { rerender } = visit([], true);
+    rerender([reached("efund")]);
+    expect(mutationCalls(RECORD)).toHaveLength(0);
   });
 });

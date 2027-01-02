@@ -3,7 +3,8 @@
 /**
  * When each milestone was first reached. A visit asks the server to record
  * them only when nothing is recorded yet or the page shows a reached one the
- * record lacks: every write clears the server's caches.
+ * record lacks: every write clears the server's caches. A demo-only server
+ * refuses every write, so a visit there never asks.
  */
 import { useEffect, useRef } from "react";
 import { trpc } from "@/lib/trpc";
@@ -14,6 +15,7 @@ import type { MilestoneResult } from "@/lib/pure/advice/milestones/milestones";
 
 export function useFirstReached(
   results: readonly Pick<MilestoneResult, "id" | "status">[],
+  { isDemoOnly }: { isDemoOnly: boolean },
 ): (id: string) => { date: string; isNew: boolean } | null {
   const utils = trpc.useUtils();
   const { data } = trpc.milestones.getFirstReached.useQuery();
@@ -32,10 +34,10 @@ export function useFirstReached(
       results.some((r) => r.status === "reached" && !(r.id in data.reached)));
   const asked = useRef(false);
   useEffect(() => {
-    if (asked.current || !somethingNew) return;
+    if (isDemoOnly || asked.current || !somethingNew) return;
     asked.current = true;
     record.mutate();
-  }, [record, somethingNew]);
+  }, [isDemoOnly, record, somethingNew]);
   const today = calendarDateOf(useToday());
   return (id) => {
     const date = data?.reached[id];

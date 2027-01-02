@@ -5,6 +5,8 @@
 
 import { MilestonesContent } from "./milestones-content";
 
+const isDemoOnly = process.env.DEMO_ONLY === "true";
+
 export default function MilestonesPage() {
-  return <MilestonesContent />;
+  return <MilestonesContent isDemoOnly={isDemoOnly} />;
 }

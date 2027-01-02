@@ -52,7 +52,7 @@ describe("the shared disclaimer", () => {
   it("Milestones shows it", async () => {
     const { MilestonesContent } =
       await import("@/app/(dashboard)/milestones/milestones-content");
-    renderWithApp(<MilestonesContent />, { role: "viewer" });
+    renderWithApp(<MilestonesContent isDemoOnly={false} />, { role: "viewer" });
     expect(screen.getByText(DISCLAIMER)).toBeInTheDocument();
   });
 

@@ -49,7 +49,8 @@ beforeEach(() => {
   state.retry.mockClear();
 });
 
-const show = () => renderWithApp(<MilestonesContent />, { role: "viewer" });
+const show = () =>
+  renderWithApp(<MilestonesContent isDemoOnly={false} />, { role: "viewer" });
 const row = (title: string) =>
   screen.queryByRole("button", { name: new RegExp(`^${title}`) });
 

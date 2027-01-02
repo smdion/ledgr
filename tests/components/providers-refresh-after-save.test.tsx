@@ -203,7 +203,7 @@ describe("a save no figure reads", () => {
 
   it("a visit that records a milestone refreshes no figure", async () => {
     function Milestones() {
-      useFirstReached([]);
+      useFirstReached([], { isDemoOnly: false });
       return null;
     }
     renderPage(

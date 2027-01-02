@@ -53,12 +53,12 @@ const SOURCES: MilestoneSource[] = [
   "custom",
 ];
 
-export function MilestonesContent() {
+export function MilestonesContent({ isDemoOnly }: { isDemoOnly: boolean }) {
   const user = useUser();
   const canEdit = isAdmin(user);
   const milestones = useMilestones();
   const { projectionLoading, projectionQueries, input, results } = milestones;
-  const firstReachedOf = useFirstReached(results);
+  const firstReachedOf = useFirstReached(results, { isDemoOnly });
   const [source, setSource] = useState<MilestoneSource | null>(null);
   const goalActions = useCustomGoalActions(input?.customGoals ?? []);
 
