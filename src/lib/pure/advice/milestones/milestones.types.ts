@@ -404,3 +404,15 @@ export type MilestoneResult = MilestoneDefinition & {
    *  `impact` that ranks recommendations. */
   yearlySaving?: number;
 };
+
+/** One dated achievement of a milestone. A milestone with steps to it has several. */
+export type DatedWin = {
+  result: MilestoneResult;
+  year: number;
+  label: string;
+  /** Opens into the milestone itself: the first win of one that is reached. The others link to
+   *  where the milestone is. */
+  opens: boolean;
+  /** Reached then, and under its mark today. */
+  isBelowNow: boolean;
+};

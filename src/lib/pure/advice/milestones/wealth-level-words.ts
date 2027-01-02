@@ -1,4 +1,5 @@
-/** What the Levels of Wealth card says of wealthLevels' facts and of the nine FOO steps. */
+/** What the Levels of Wealth and Financial Order of Operations cards say of wealthLevels' facts and
+ *  of the nine FOO steps. */
 import {
   EMERGENCY_FUND_MONTHS,
   FOO_LAST_STEP,
@@ -28,16 +29,18 @@ import {
 } from "@/lib/utils/format";
 import { formatList } from "@/lib/utils/format-list";
 
-export type StepState = "done" | "open" | "underWay" | "notNow";
-export const STEP_STATE_LABELS: Record<StepState, string> = {
-  done: "Done",
+type StepState = "done" | "open" | "underWay" | "notNow";
+/** Said before the figure of a step that isn't done; a check says the done ones. */
+const STEP_STATE_LABELS: Record<Exclude<StepState, "done">, string> = {
   open: "Open",
   underWay: "Under way",
   notNow: "Not now",
 };
 
+export const FOO_SOURCE =
+  "Step zero is generosity. The Bogleheads' investing order is much the same, and they stress it's a guide, not a rule.";
 export const WEALTH_LEVELS_SOURCE =
-  "Level names: The Money Guy Show. Level 4 uses their test; Ledgr chose the others. Step zero is generosity. The Bogleheads' investing order is much the same, and they stress it's a guide, not a rule.";
+  "Level names: The Money Guy Show. Level 4 uses their test; Ledgr chose the others.";
 
 /** The steps in order, 1 to the last. */
 export const FOO_STEPS: readonly number[] = Array.from(
@@ -396,14 +399,22 @@ function stepFigure(step: number, { input, results }: CardFacts): string {
         : debtBalance(input);
     }
     case 4:
-      return input.efundMonths === null ? short : efundCover(input.efundMonths);
+      if (input.efundMonths === null) return short;
+      return status === "reached"
+        ? `${upToOneDecimal(input.efundMonths)} months (goal ${EMERGENCY_FUND_MONTHS.min})`
+        : efundCover(input.efundMonths);
     case 5:
     case 6:
       return limitWords(r);
-    case 7:
-      return value && target
-        ? `${formatSavingsRate(value.amount)} of ${formatSavingsRate(target.amount)}`
-        : short;
+    case 7: {
+      if (!value || !target) return short;
+      const [rate, goal] = [value, target].map((v) =>
+        formatSavingsRate(v.amount),
+      );
+      return status === "reached"
+        ? `${rate} (goal ${goal})`
+        : `${rate} of ${goal}`;
+    }
     case FOO_LAST_STEP:
       // The mortgage is the last debt to go, or one of them.
       return status === "onTrack" &&
@@ -416,28 +427,39 @@ function stepFigure(step: number, { input, results }: CardFacts): string {
   }
 }
 
-/** One step's cell. */
+/** One step's row. */
 export function stepCell(
   step: number,
   facts: CardFacts,
-): { title: string; state: StepState; text: string; isCurrent: boolean } {
+): {
+  result: MilestoneResult;
+  title: string;
+  state: StepState;
+  /** Its figure, after where it stands unless it is done. */
+  text: string;
+  isCurrent: boolean;
+} {
   const { results, levels } = facts;
   const r = stepResult(results, step);
-  const isCurrent = levels.currentStep === step;
-  const cell = (state: StepState, text = stepFigure(step, facts)) => ({
+  const cell = (state: StepState, text: string) => ({
+    result: r,
     title: stepTitle(r),
     state,
     text,
-    isCurrent,
+    isCurrent: levels.currentStep === step,
   });
-  if (r.status === "reached") return cell("done");
+  const notDone = (
+    state: Exclude<StepState, "done">,
+    figure = stepFigure(step, facts),
+  ) => cell(state, `${STEP_STATE_LABELS[state]} · ${figure}`);
+  if (r.status === "reached") return cell("done", stepFigure(step, facts));
   if (step > 4 && laterWaits(levels)) return cell("notNow", "Later");
-  if (r.status === "unknown") return cell("notNow");
+  if (r.status === "unknown") return notDone("notNow");
   if (step === 6 && stepResult(results, 5).status === "behind")
-    return cell("notNow", "After step 5");
+    return notDone("notNow", "After step 5");
   // Steps 1 to 4 are done or open. A later one fills up over time, unless nothing measures it (a
   // debt that never pays off).
   return r.status === "behind" && (step <= 4 || r.progress === null)
-    ? cell("open")
-    : cell("underWay");
+    ? notDone("open")
+    : notDone("underWay");
 }

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { evaluateMilestones } from "@/lib/pure/advice/milestones/milestones";
 import {
-  milestoneTimeline,
+  datedWins,
   sinceLastYear,
   sortMilestones,
 } from "@/lib/pure/advice/milestones/milestone-summaries";
@@ -9,31 +9,55 @@ import { makeInput, makeYear } from "../../../fixtures/milestones";
 import { run } from "./milestones-helpers";
 
 describe("summaries", () => {
-  it("timeline lists reached milestones in date order", () => {
-    const timeline = milestoneTimeline(run());
-    expect(timeline.length).toBeGreaterThan(0);
-    const years = timeline.map((t) => t.year);
-    expect([...years].sort((a, b) => a - b)).toEqual(years);
+  it("lists every dated win in date order, and opens a reached milestone from its first one", () => {
+    const won = datedWins(run());
+    expect(won.length).toBeGreaterThan(0);
+    const years = won.map((win) => win.year);
+    expect(years.toSorted((a, b) => a - b)).toEqual(years);
+    const opening = won.filter((win) => win.opens).map((win) => win.result.id);
+    expect(new Set(opening).size).toBe(opening.length);
+    for (const win of won.filter((w) => opening.includes(w.result.id)))
+      expect(win.result.status).toBe("reached");
   });
 
-  it("sorts every milestone but the FOO steps into open, reached and no data, closest first", () => {
+  it("says when a win is under its mark today", () => {
+    const peak = makeYear({ year: 2025, isCurrent: false, liquid: 120_000 });
+    const won = datedWins(run({ years: [peak, makeYear({ liquid: 90_000 })] }));
+    const winOf = (id: string) => won.find((win) => win.result.id === id);
+    expect(winOf("first100k")).toMatchObject({ year: 2025, isBelowNow: true });
+    expect(winOf("zero")).toMatchObject({ year: 2025, isBelowNow: false });
+  });
+
+  it("puts every milestone but the FOO steps in one list", () => {
     const results = run();
-    const { open, reached, noData } = sortMilestones(results);
+    const { won, rules, onPace, open, noData, reachedCount } =
+      sortMilestones(results);
+    const opening = won.filter((win) => win.opens).map((win) => win.result);
     expect(
-      [...open, ...reached, ...noData].map((r) => r.id).toSorted(),
+      [...opening, ...rules, ...onPace, ...open, ...noData]
+        .map((r) => r.id)
+        .toSorted(),
     ).toEqual(
       results
         .filter((r) => r.group !== "foo")
         .map((r) => r.id)
         .toSorted(),
     );
-    const stillToGo = open.flatMap((r) =>
-      r.progress !== null && r.progress < 1 ? [r.progress] : [],
+    expect(reachedCount).toBe(opening.length + rules.length);
+    expect(noData.every((r) => r.status === "unknown")).toBe(true);
+  });
+
+  it("puts what is on pace soonest first, and what is open closest first", () => {
+    const { onPace, open } = sortMilestones(run());
+    const years = onPace.map((r) => r.expectedYear!);
+    expect(years.length).toBeGreaterThan(1);
+    expect(years).toEqual(years.toSorted((a, b) => a - b));
+    const stillToGo = sortMilestones(run({ projection: null })).open.flatMap(
+      (r) => (r.progress !== null && r.progress < 1 ? [r.progress] : []),
     );
     expect(stillToGo.length).toBeGreaterThan(1);
     expect(stillToGo).toEqual(stillToGo.toSorted((a, b) => b - a));
-    expect(reached.every((r) => r.status === "reached")).toBe(true);
-    expect(noData.every((r) => r.status === "unknown")).toBe(true);
+    expect(open.every((r) => !onPace.includes(r))).toBe(true);
   });
 
   it("keeps an amount with no projection open: it knows how far there is to go", () => {

@@ -1,40 +1,75 @@
-/** What the Milestones page sums up from the judged results: what is open, what was reached and
- *  when, and the year's change. Apart from the judges, so the page doesn't load them. */
+/** What the Milestones page sums up from the judged results: what was reached and when, what
+ *  is on pace, what is open, and the year's change. Apart from the judges, so the page doesn't load them. */
 import { hasNoData } from "@/lib/pure/advice/milestones/milestones.shared";
 import type {
+  DatedWin,
   MilestoneResult,
   MilestoneYear,
 } from "@/lib/pure/advice/milestones/milestones.types";
 import { safeDivide } from "@/lib/utils/math";
 
-/** Reached milestones in date order. */
-export function milestoneTimeline(
-  results: readonly MilestoneResult[],
-): { year: number; label: string; id: string }[] {
-  return results
-    .flatMap((r) => r.achievements.map((a) => ({ ...a, id: r.id })))
+/** Every dated win, in date order. */
+export function datedWins(results: readonly MilestoneResult[]): DatedWin[] {
+  const entries = results
+    .flatMap((result) => result.achievements.map((a) => ({ ...a, result })))
     .sort((a, b) => a.year - b.year || a.label.localeCompare(b.label));
+  return entries.map(({ result, year, label }, i) => {
+    const { status, group, value, target } = result;
+    const isReached = status === "reached";
+    return {
+      result,
+      year,
+      label,
+      opens:
+        isReached &&
+        group !== "foo" &&
+        entries.findIndex((entry) => entry.result === result) === i,
+      isBelowNow:
+        isReached &&
+        value !== null &&
+        target !== null &&
+        value.kind === target.kind &&
+        value.amount < target.amount,
+    };
+  });
 }
 
-/** The milestones by what the page does with them, the FOO steps left out (the levels card has
- *  them). Open ones come closest first; one already at its mark, or with no progress to measure,
- *  comes last. */
+/** The milestones by what the page does with them. The FOO steps have their own card: only their
+ *  dated wins are here. Each milestone is in one list, where a link to it lands. */
 export function sortMilestones(results: readonly MilestoneResult[]): {
+  won: DatedWin[];
+  /** Met today, with no date to it: a rule to keep. */
+  rules: MilestoneResult[];
+  /** On pace for a year the plan gives, soonest first. */
+  onPace: MilestoneResult[];
+  /** Closest first; one already at its mark, or with no progress to measure, comes last. */
   open: MilestoneResult[];
-  reached: MilestoneResult[];
   noData: MilestoneResult[];
+  reachedCount: number;
 } {
   const rows = results.filter((r) => r.group !== "foo");
-  const isReached = (r: MilestoneResult) =>
-    r.status === "reached" || r.status === "covered";
+  const reached = rows.filter(
+    (r) => r.status === "reached" || r.status === "covered",
+  );
+  const won = datedWins(results);
+  const opensAsWin = new Set(
+    won.filter((win) => win.opens).map((win) => win.result.id),
+  );
+  const isOnPace = (r: MilestoneResult) =>
+    r.status === "onTrack" && r.expectedYear !== null;
   const closeness = ({ progress }: MilestoneResult) =>
     progress === null || progress >= 1 ? -1 : progress;
   return {
+    won,
+    rules: reached.filter((r) => !opensAsWin.has(r.id)),
+    onPace: rows
+      .filter(isOnPace)
+      .sort((a, b) => a.expectedYear! - b.expectedYear!),
     open: rows
-      .filter((r) => !isReached(r) && !hasNoData(r))
+      .filter((r) => !reached.includes(r) && !isOnPace(r) && !hasNoData(r))
       .sort((a, b) => closeness(b) - closeness(a)),
-    reached: rows.filter(isReached),
     noData: rows.filter(hasNoData),
+    reachedCount: reached.length,
   };
 }
 

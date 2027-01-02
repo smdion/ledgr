@@ -1,7 +1,7 @@
 "use client";
 
-/** Milestones page body: the levels of wealth and the FOO steps, the milestones still open, then
- *  the reached ones and the ones with no data, each folded to a line. */
+/** Milestones page body: what has been reached, Money Guy's steps beside the levels they build up
+ *  to, then what is on pace and what is still open. */
 import { useFirstReached } from "@/app/(dashboard)/milestones/use-first-reached";
 import { RaiseHistoryTable } from "@/components/milestones/raise-history-table";
 import { AlwaysBuyingDetail } from "@/components/milestones/always-buying-detail";
@@ -25,16 +25,15 @@ import {
   MILESTONE_SOURCE_LABELS,
   type MilestoneSource,
 } from "@/lib/config/milestones";
-import {
-  MilestoneRow,
-  STATUS_STYLE,
-} from "@/components/milestones/milestone-row";
 import { FoldedMilestones } from "@/components/milestones/folded-milestones";
-import {
-  milestoneTimeline,
-  sortMilestones,
-} from "@/lib/pure/advice/milestones/milestone-summaries";
+import type { MilestoneExtras } from "@/components/milestones/milestone-detail";
+import { MilestoneRow } from "@/components/milestones/milestone-row";
+import { ComingTile } from "@/components/milestones/milestone-tile";
+import { OrderOfOperationsCard } from "@/components/milestones/order-of-operations-card";
+import { ReachedCard } from "@/components/milestones/reached-card";
+import { sortMilestones } from "@/lib/pure/advice/milestones/milestone-summaries";
 import type { MilestoneResult } from "@/lib/pure/advice/milestones/milestones.types";
+import { wealthLevels } from "@/lib/pure/advice/milestones/wealth-levels";
 import { SavingsRateBreakdown } from "@/components/dashboard/savings-rate-breakdown";
 import { WealthLevelsCard } from "@/components/milestones/wealth-levels-card";
 import { SinceLastYear } from "@/components/milestones/since-last-year";
@@ -66,7 +65,7 @@ export function MilestonesContent() {
   const header = (
     <PageHeader
       title="Milestones"
-      subtitle="What you've reached, where you stand, and what's next — The Money Guy Show's and the Bogleheads' rules, plus your own goals"
+      subtitle="What you've reached and what's on pace, by The Money Guy Show's and the Bogleheads' rules, plus your own goals"
     >
       <Link
         href="/recommendations"
@@ -95,14 +94,12 @@ export function MilestonesContent() {
       </div>
     );
 
-  const shown = results.filter((r) => source === null || r.source === source);
-  const { open, reached, noData } = sortMilestones(shown);
-  const timeline = milestoneTimeline(shown);
-  const latest = timeline.at(-1);
-  const justReached = reached
-    .filter((r) => firstReachedOf(r.id)?.isNew)
-    .map((r) => r.title);
-  const canAddGoal = canEdit && (source === null || source === "custom");
+  const { won, rules, onPace, open, noData, reachedCount } = sortMilestones(
+    results.filter((r) => source === null || r.source === source),
+  );
+  const showsMoneyGuy = source === null || source === "moneyGuy";
+  const levels = showsMoneyGuy ? wealthLevels(input, results) : null;
+  const facts = levels && { input, results, levels };
 
   const detailOf = (r: MilestoneResult) => {
     if (
@@ -129,24 +126,22 @@ export function MilestonesContent() {
       );
     return undefined;
   };
+  const extrasOf = (r: MilestoneResult): MilestoneExtras => ({
+    firstReached: firstReachedOf(r.id),
+    detail: detailOf(r),
+    extra:
+      r.group === "custom" && canEdit ? (
+        <TextAction
+          tone="danger"
+          disabled={goalActions.isPending}
+          onClick={() => goalActions.remove(r.id.replace(/^custom:/, ""))}
+        >
+          Remove goal
+        </TextAction>
+      ) : undefined,
+  });
   const renderRow = (r: MilestoneResult) => (
-    <MilestoneRow
-      key={r.id}
-      result={r}
-      firstReached={firstReachedOf(r.id)}
-      detail={detailOf(r)}
-      extra={
-        r.group === "custom" && canEdit ? (
-          <TextAction
-            tone="danger"
-            disabled={goalActions.isPending}
-            onClick={() => goalActions.remove(r.id.replace(/^custom:/, ""))}
-          >
-            Remove goal
-          </TextAction>
-        ) : undefined
-      }
-    />
+    <MilestoneRow key={r.id} result={r} extras={extrasOf(r)} />
   );
 
   return (
@@ -165,52 +160,56 @@ export function MilestonesContent() {
         )
       )}
 
-      {(source === null || source === "moneyGuy") && (
-        <WealthLevelsCard results={results} input={input} />
-      )}
-      <SinceLastYear years={input.years} />
-
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-        <span className="flex flex-wrap items-center gap-1.5">
-          <span className="text-caption text-muted mr-1">Source</span>
-          <SegmentedControl
-            ariaLabel="Source"
-            value={source ?? "all"}
-            onChange={(s) => setSource(s === "all" ? null : s)}
-            options={(["all", ...SOURCES] as const).map((s) => ({
-              value: s,
-              label: s === "all" ? "All" : MILESTONE_SOURCE_LABELS[s],
-            }))}
-          />
-        </span>
-        <CheckpointSourcePicker
-          source={input.checkpointSource}
-          canEdit={canEdit}
-        />
-        <SavingsTargetSourcePicker
-          source={input.savingsTargetSource}
-          canEdit={canEdit}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-caption text-muted mr-1">Source</span>
+        <SegmentedControl
+          ariaLabel="Source"
+          value={source ?? "all"}
+          onChange={(s) => setSource(s === "all" ? null : s)}
+          options={(["all", ...SOURCES] as const).map((s) => ({
+            value: s,
+            label: s === "all" ? "All" : MILESTONE_SOURCE_LABELS[s],
+          }))}
         />
       </div>
 
-      <Card title={`Working on (${open.length})`}>
+      <ReachedCard
+        won={won}
+        rules={rules}
+        count={reachedCount}
+        firstYear={input.years[0]?.year}
+        extrasOf={extrasOf}
+      />
+
+      {facts && (
+        <div className="grid gap-3 lg:grid-cols-2">
+          <OrderOfOperationsCard facts={facts} extrasOf={extrasOf} />
+          <WealthLevelsCard facts={facts} />
+        </div>
+      )}
+      <SinceLastYear years={input.years} />
+
+      <Card title="On Pace" titleAs="h2">
         {/* Ties the dates to the plan they come from. */}
         <p className="text-caption text-muted mb-2">
-          Closest first. &ldquo;On pace for&rdquo; dates come from your
-          retirement projection —{" "}
+          Soonest first. Years come from your retirement projection:{" "}
           <Link href="/retirement" className="text-blue-600 hover:underline">
             see its assumptions on Retirement
           </Link>
           .
         </p>
-        {open.length === 0 ? (
-          <p className="text-muted text-sm">Nothing is open.</p>
+        {onPace.length === 0 ? (
+          <p className="text-secondary text-sm">
+            Nothing has an expected year yet.
+          </p>
         ) : (
-          <div className="grid items-start gap-x-6 lg:grid-cols-2">
-            {open.map(renderRow)}
-          </div>
+          <ul className="grid gap-2 lg:grid-cols-2 2xl:grid-cols-3">
+            {onPace.map((r) => (
+              <ComingTile key={r.id} result={r} extras={extrasOf(r)} />
+            ))}
+          </ul>
         )}
-        {canAddGoal && (
+        {canEdit && (source === null || source === "custom") && (
           <div className="mt-2">
             <AddCustomGoal
               goals={input.customGoals}
@@ -220,53 +219,39 @@ export function MilestonesContent() {
         )}
       </Card>
 
-      <FoldedMilestones
-        title={MILESTONE_STATUS_LABELS.reached}
-        summary={
-          justReached.length > 0
-            ? `New: ${justReached.join(", ")}`
-            : latest
-              ? `Latest: ${latest.label}, ${latest.year}`
-              : null
-        }
-        rows={reached}
-        renderRow={renderRow}
-      >
-        {timeline.length > 0 && (
-          <ol
-            aria-label="Reached so far"
-            className="mb-4 flex flex-wrap gap-1.5"
-          >
-            {timeline.map((t) => (
-              <li
-                key={`${t.id}-${t.label}`}
-                className={`text-caption rounded-full px-2 py-0.5 ${STATUS_STYLE.reached.chip}`}
-              >
-                <span className="font-semibold">{t.year}</span> · {t.label}
-              </li>
-            ))}
-          </ol>
-        )}
-      </FoldedMilestones>
+      {open.length > 0 && (
+        <Card title="Still Open" subtitle="Closest first" titleAs="h2">
+          <ul className="grid items-start gap-x-6 lg:grid-cols-2 2xl:grid-cols-3">
+            {open.map(renderRow)}
+          </ul>
+        </Card>
+      )}
+
       <FoldedMilestones
         title={MILESTONE_STATUS_LABELS.unknown}
-        summary={noData.map((r) => r.title).join(", ")}
         rows={noData}
         renderRow={renderRow}
       />
 
       <Card
-        title="Checklist"
-        subtitle={
-          canEdit
-            ? "Things Ledgr can't see — tick them off as they're done."
-            : "Ticked by an admin."
-        }
+        title="Checklist and Rules"
+        subtitle={`Things Ledgr can't see, and which published rule to follow.${canEdit ? "" : " Set by an admin."}`}
+        titleAs="h2"
       >
         <MilestoneChecklistEditor
           checklist={input.checklist}
           canEdit={canEdit}
         />
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+          <CheckpointSourcePicker
+            source={input.checkpointSource}
+            canEdit={canEdit}
+          />
+          <SavingsTargetSourcePicker
+            source={input.savingsTargetSource}
+            canEdit={canEdit}
+          />
+        </div>
       </Card>
       <Disclaimer />
     </div>

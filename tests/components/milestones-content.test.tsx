@@ -1,9 +1,9 @@
 /**
- * The Milestones page: open milestones in full, the reached ones and the ones with no data folded
- * to a line each, and a projection that failed to load said as such.
+ * The Milestones page: the wins first and in full, Money Guy's steps before the levels, what is on
+ * pace, and a projection that failed to load said as such.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { MilestonesContent } from "@/app/(dashboard)/milestones/milestones-content";
 import { evaluateMilestones } from "@/lib/pure/advice/milestones/milestones";
 import { makeInput } from "../fixtures/milestones";
@@ -54,12 +54,37 @@ const row = (title: string) =>
   screen.queryByRole("button", { name: new RegExp(`^${title}`) });
 
 describe("MilestonesContent", () => {
-  it("shows an open milestone, and a reached one only once its line is opened", () => {
+  it("shows the wins first, then the steps before the levels, then what is on pace", () => {
     show();
-    expect(row("Liquid millionaire")).toBeInTheDocument();
-    expect(row("Reaching zero")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: /^Reached \(/ }));
-    expect(row("Reaching zero")).toBeInTheDocument();
+    const headings = screen
+      .getAllByRole("heading", { level: 2 })
+      .map((heading) => heading.textContent);
+    expect(headings.slice(0, 4)).toEqual([
+      "What You've Reached",
+      "Financial Order of Operations",
+      "Levels of Wealth",
+      "On Pace",
+    ]);
+    const wins = within(screen.getByRole("list", { name: "Reached so far" }));
+    expect(wins.getByText("Reaching zero")).toBeVisible();
+  });
+
+  it("opens a win and a coming milestone into how each is figured", () => {
+    show();
+    const win = screen.getByRole("button", { name: /Reaching zero/ });
+    fireEvent.click(win);
+    expect(win).toHaveAttribute("aria-expanded", "true");
+    const coming = screen.getByRole("button", { name: /Liquid millionaire/ });
+    expect(coming).toHaveTextContent(/^20\d\d/);
+    fireEvent.click(coming);
+    expect(coming).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("leaves Money Guy's two cards out of another source", () => {
+    show();
+    fireEvent.click(screen.getByRole("radio", { name: "Bogleheads" }));
+    expect(screen.queryByText("Levels of Wealth")).toBeNull();
+    expect(screen.queryByText("Financial Order of Operations")).toBeNull();
   });
 
   it("says when the projection failed, offers a retry, and keeps the progress", () => {

@@ -22,8 +22,7 @@ From v0.13.1, there is nothing to do before or after you upgrade.
 
 ### Changed
 
-- **Milestones shows what you're working on first.** Reached milestones, and ones without enough data, each fold to one line you can open. Amounts are in whole dollars.
-
+- **Milestones opens with what you've reached,** year by year. Then come the Financial Order of Operations, your level of wealth, what's on pace and when, and what's still open. Amounts are in whole dollars.
 - **Account types read "401(k)" and "403(b)".** Account names recorded for earlier years stay as they were.
 - **Assets says "Synced from Actual Budget" or "Synced from YNAB".**
 - **Deleting one month's extra-paycheck change asks first.**

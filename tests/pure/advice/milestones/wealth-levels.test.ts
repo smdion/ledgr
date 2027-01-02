@@ -15,7 +15,6 @@ import {
   levelCell,
   levelHeadline,
   nextLevelWords,
-  STEP_STATE_LABELS,
   stepCell,
   stepsHeadline,
 } from "@/lib/pure/advice/milestones/wealth-level-words";
@@ -55,7 +54,7 @@ const needs = (facts: ReturnType<typeof judged>) =>
 const steps = (input: MilestoneInput) =>
   Array.from({ length: 9 }, (_, i) => {
     const { state, text } = stepCell(i + 1, judged(input));
-    return `${STEP_STATE_LABELS[state]}: ${text}`;
+    return state === "done" ? `✓ ${text}` : text;
   });
 
 describe("the approved mock-up's households", () => {
@@ -90,15 +89,15 @@ describe("the approved mock-up's households", () => {
     expect(next?.progress).toBeCloseTo(3_600 / 11_800, 6);
     expect(earlyGapWords(facts)).toBeNull();
     expect(steps(input)).toEqual([
-      "Done: Covered",
-      "Done: $1,860 a year",
-      "Open: $2,800 at 24%",
-      "Open: 1.2 of 3 months",
-      "Not now: Later",
-      "Not now: Later",
-      "Not now: Later",
-      "Not now: Later",
-      "Not now: Later",
+      "✓ Covered",
+      "✓ $1,860 a year",
+      "Open · $2,800 at 24%",
+      "Open · 1.2 of 3 months",
+      "Later",
+      "Later",
+      "Later",
+      "Later",
+      "Later",
     ]);
   });
 
@@ -135,15 +134,15 @@ describe("the approved mock-up's households", () => {
       "○ Have $350,000 invested. You have $265,000. At that size, a year of growth at 8% matches the $28,000 you save.",
     ]);
     expect(steps(input)).toEqual([
-      "Done: Covered",
-      "Done: $5,600 a year",
-      "Done: None",
-      "Done: 4 of 3 months",
-      "Under way: $4,500 of $7,500",
-      "Not now: After step 5",
-      "Under way: 20% of 25%",
-      "Not now: Not ticked yet",
-      "Under way: Mortgage, 2047",
+      "✓ Covered",
+      "✓ $5,600 a year",
+      "✓ None",
+      "✓ 4 months (goal 3)",
+      "Under way · $4,500 of $7,500",
+      "Not now · After step 5",
+      "Under way · 20% of 25%",
+      "Not now · Not ticked yet",
+      "Under way · Mortgage, 2047",
     ]);
   });
 
@@ -181,14 +180,14 @@ describe("the approved mock-up's households", () => {
       "One early step is still open. Step 2: you're missing $1,800 a year of employer match.",
     );
     expect(steps(input).slice(1, 9)).toEqual([
-      "Open: $1,800 a year missed",
-      "Done: None",
-      "Done: 6 of 3 months",
-      "Done: Filled",
-      "Under way: $19,000 of $32,500",
-      "Under way: 18% of 25%",
-      "Done: Saving ahead",
-      "Under way: Mortgage, 2033",
+      "Open · $1,800 a year missed",
+      "✓ None",
+      "✓ 6 months (goal 3)",
+      "✓ Filled",
+      "Under way · $19,000 of $32,500",
+      "Under way · 18% of 25%",
+      "✓ Saving ahead",
+      "Under way · Mortgage, 2033",
     ]);
   });
 
@@ -209,15 +208,15 @@ describe("the approved mock-up's households", () => {
     ]);
     expect(nextLevelWords(facts)).toBeNull();
     expect(steps(input)).toEqual([
-      "Done: Covered",
-      "Not now: No pay",
-      "Done: None",
-      "Done: 12 of 3 months",
-      "Not now: No pay",
-      "Not now: No pay",
-      "Not now: No pay",
-      "Done: Saving ahead",
-      "Done: Debt-free",
+      "✓ Covered",
+      "Not now · No pay",
+      "✓ None",
+      "✓ 12 months (goal 3)",
+      "Not now · No pay",
+      "Not now · No pay",
+      "Not now · No pay",
+      "✓ Saving ahead",
+      "✓ Debt-free",
     ]);
   });
 });
@@ -268,7 +267,7 @@ describe("level 2: the emergency fund is full and steps 1 to 4 aren't behind", (
     expect(levelsOf(building({ efundMonths: 3 })).level).toBe(2);
     const under = judged(building({ efundMonths: 2.96 }));
     expect(under.levels.level).toBe(1);
-    expect(stepCell(4, under).text).toBe("2.9 of 3 months");
+    expect(stepCell(4, under).text).toBe("Open · 2.9 of 3 months");
   });
 
   it("is failed by a missed match or a high-interest debt alone", () => {
@@ -289,7 +288,7 @@ describe("level 2: the emergency fund is full and steps 1 to 4 aren't behind", (
     ]);
     const owing = judged(building({ debts: [cardDebt({ rate: null })] }));
     expect(owing.levels.level).toBe(1);
-    expect(stepCell(3, owing).text).toBe("$2,800");
+    expect(stepCell(3, owing).text).toBe("Open · $2,800");
   });
 
   it("names several debts together", () => {
@@ -328,7 +327,7 @@ describe("level 2: the emergency fund is full and steps 1 to 4 aren't behind", (
       "○ Keep 3 months in the emergency fund. Set up an emergency fund goal.",
     );
     // No early step is open, so the later ones show where they stand.
-    expect(stepCell(5, facts).text).toBe("$4,500 of $7,500");
+    expect(stepCell(5, facts).text).toBe("Under way · $4,500 of $7,500");
   });
 });
 
@@ -584,6 +583,10 @@ describe("the steps", () => {
     expect(stepCell(6, facts)).toMatchObject({
       state: "done",
       text: "Investing 26% for retirement before maxing out",
+    });
+    expect(stepCell(7, facts)).toMatchObject({
+      state: "done",
+      text: "26% (goal 25%)",
     });
   });
 
