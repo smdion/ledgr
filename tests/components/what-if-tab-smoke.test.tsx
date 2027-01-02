@@ -302,7 +302,7 @@ describe("WhatIfTab smoke", () => {
         ]);
         renderTab();
         expect(document.body).toHaveTextContent(
-          `+${formatCurrency(3100)} extra paycheck already included in this month’s income`,
+          `+${formatCurrency(3100)} extra this month, on top of the monthly figures above.`,
         );
         expect(document.body).toHaveTextContent(
           `${formatCurrency(2200)}/mo left over`,

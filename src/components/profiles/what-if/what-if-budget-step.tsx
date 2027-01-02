@@ -114,9 +114,8 @@ export function WhatIfBudgetStep({
       {budgetIncomeAdjustmentThisMonth != null &&
         budgetIncomeAdjustmentThisMonth !== 0 && (
           <p className="text-muted -mt-2 mb-3 text-xs">
-            +{formatCurrency(budgetIncomeAdjustmentThisMonth)} extra paycheck
-            already included in this month&rsquo;s income (not part of Net
-            above).
+            +{formatCurrency(budgetIncomeAdjustmentThisMonth)} extra this month,
+            on top of the monthly figures above.
           </p>
         )}
       {allColumnResults && allColumnResults.length > 0 ? (
