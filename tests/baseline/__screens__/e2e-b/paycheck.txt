@@ -17,7 +17,7 @@ $7,692.31
 Before-tax deductions?
 Medical
 -$250.00
-401k
+401(k)
 -$615.38
 HSA
 -$300.00
@@ -104,7 +104,7 @@ $2,916.67
 Before-tax deductions?
 Medical
 —
-401k
+401(k)
 -$175.00
 HSA
 —

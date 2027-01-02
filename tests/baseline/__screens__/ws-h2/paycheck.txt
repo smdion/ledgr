@@ -16,7 +16,7 @@ $3,000.00
 Before-tax deductions?
 Health insurance
 -$120.00
-401k
+401(k)
 -$150.00
 Federal taxable?
 $2,730.00
