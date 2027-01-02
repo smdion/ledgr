@@ -3,7 +3,7 @@
 import { HALF_CENT } from "@/lib/constants";
 import {
   PERF_CATEGORY_ALL,
-  PERFORMANCE_TAB_LABEL,
+  performanceCategoryLabel,
 } from "@/lib/config/display-labels";
 import {
   flowsDifferSays,
@@ -29,7 +29,7 @@ type InvestmentRow = ReturnType<typeof investmentRows>[number]["name"];
 
 const differ = (a: number | null, b: number) =>
   a === null || Math.abs(a - b) >= HALF_CENT;
-const ALL_ACCOUNTS = PERFORMANCE_TAB_LABEL[PERF_CATEGORY_ALL] ?? "";
+const ALL_ACCOUNTS = performanceCategoryLabel(PERF_CATEGORY_ALL);
 
 /** Where the year's household figures and Net Worth's part, and why. */
 function apartFrom(

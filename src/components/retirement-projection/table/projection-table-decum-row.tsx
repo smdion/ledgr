@@ -18,6 +18,7 @@ import {
   getAccountSegments,
   getAllCategories,
   ACCOUNT_TYPE_CONFIG,
+  getDisplayConfig,
   isOverflowTarget,
 } from "@/lib/config/account-types";
 import type { TooltipLineItem } from "../types";
@@ -570,10 +571,11 @@ export function DecumulationRow({
                     .map((c) => {
                       const balance =
                         dyr.preWithdrawalAcctBal![c as AccountCategory];
+                      const name = getDisplayConfig(c).displayLabel;
                       return "roth" in balance
                         ? // eslint-disable-next-line no-restricted-syntax -- type narrowing for untyped API response
-                          ` ${c} pre-wd: trad=${formatCurrency(deflate((balance as unknown as Record<string, number>).traditional ?? 0, yearRow.year))}, roth=${formatCurrency(deflate((balance as unknown as Record<string, number>).roth ?? 0, yearRow.year))}`
-                        : ` ${c} pre-wd: n/a`;
+                          ` ${name} pre-wd: trad=${formatCurrency(deflate((balance as unknown as Record<string, number>).traditional ?? 0, yearRow.year))}, roth=${formatCurrency(deflate((balance as unknown as Record<string, number>).roth ?? 0, yearRow.year))}`
+                        : ` ${name} pre-wd: n/a`;
                     })
                 : []),
               ...dyr.slots.map((s) => slotDebugLine(s, deflate, yearRow.year)),

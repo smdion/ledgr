@@ -14,8 +14,9 @@ import { SK_PAYCHECK_TAX_YEAR } from "@/lib/constants/settings-keys";
 
 function usePaycheckSummary(taxYearOverride: number | null) {
   // Independent axes, each the active profile.
-  const { queryInput: salaryProfileInput } = useEffectiveSalaryProfileId();
-  const { contributionProfileId, queryInput: contributionProfileInput } =
+  const { salaryProfileId, queryInput: salaryProfileInput } =
+    useEffectiveSalaryProfileId();
+  const { queryInput: contributionProfileInput } =
     useEffectiveContributionProfileId();
   const queryInput = {
     ...contributionProfileInput,
@@ -25,7 +26,7 @@ function usePaycheckSummary(taxYearOverride: number | null) {
   const query = trpc.paycheck.computeSummary.useQuery(
     Object.keys(queryInput).length > 0 ? queryInput : undefined,
   );
-  return { ...query, contributionProfileId };
+  return { ...query, salaryProfileId };
 }
 
 /** A paycheck summary query, as each hook here returns it. */

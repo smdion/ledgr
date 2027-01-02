@@ -22,9 +22,9 @@ export const BUCKET_META: Record<
       "Your own contributions come out first and are always open. Converted money and growth count as locked until 59½.",
   },
   rothEmployer: {
-    label: "Roth 401k / 403b",
+    label: "Roth 401(k) / 403(b)",
     helpText:
-      "IRS pro-rata rule: a distribution from a designated Roth 401k/403b can't cleanly isolate basis — the tax-free fraction is only realized on a full distribution.",
+      "IRS pro-rata rule: a distribution from a designated Roth 401(k)/403(b) can't cleanly isolate basis — the tax-free fraction is only realized on a full distribution.",
   },
   brokerage: { label: "Brokerage" },
   hsa: { label: "HSA" },

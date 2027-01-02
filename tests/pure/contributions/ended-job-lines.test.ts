@@ -102,10 +102,10 @@ describe("addPastMoneyLines", () => {
 
   it("is one line for the old plan's Traditional and Roth money, beside the new plan's card", () => {
     const [card, line] = cards(soFar);
-    expect(card).toMatchObject({ accountType: "401k", targetAnnual: 9000 });
+    expect(card).toMatchObject({ accountType: "401(k)", targetAnnual: 9000 });
     expect(card!.endedJob).toBeUndefined();
     expect(line).toMatchObject({
-      accountType: "401k (ended job)",
+      accountType: "401(k) (ended job)",
       employeeContrib: 0,
       targetAnnual: null,
       performanceAccountIds: [12, 13],
@@ -236,8 +236,8 @@ describe("addPastMoneyLines", () => {
     );
     expect(lines.map((l) => [l.accountType, l.views.ytd.totalContrib])).toEqual(
       [
-        ["401k (ended job)", 1300],
-        ["401k (switched off)", 400],
+        ["401(k) (ended job)", 1300],
+        ["401(k) (switched off)", 400],
       ],
     );
   });

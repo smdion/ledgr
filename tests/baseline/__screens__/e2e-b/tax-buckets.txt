@@ -14,12 +14,12 @@ Traditional
 $405,000.00
 accessible now$0.00locked$405,000.00
 Per-account detail (2)
-Jordan 401k (Contoso 401(k) plan)JordanTraditional 401k
+Jordan 401(k) (Contoso 401(k) plan)JordanTraditional 401(k)
 $310,000.00
 Rule of 55: not yet?
 Traditional$310,000.0010% penaltytaxable
 Still employed there — a separation date becomes available once you actually leave.
-Riley 401k (Fabrikam 401(k) plan)RileyTraditional 401k
+Riley 401(k) (Fabrikam 401(k) plan)RileyTraditional 401(k)
 $95,000.00
 Rule of 55: not yet?
 Traditional$95,000.0010% penaltytaxable

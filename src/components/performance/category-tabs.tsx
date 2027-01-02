@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/segmented-control";
 import { RetirementUnsplitNote } from "./retirement-unsplit-note";
 import {
-  PERFORMANCE_TAB_LABEL,
+  performanceCategoryLabel,
   type UnsplitYear,
 } from "@/lib/config/display-labels";
 
@@ -44,7 +44,7 @@ export function TabGroup({
         onChange={onCategoryChange}
         options={categories.map((cat) => ({
           value: cat,
-          label: PERFORMANCE_TAB_LABEL[cat] ?? cat,
+          label: performanceCategoryLabel(cat),
           title: CATEGORY_HELP[cat],
         }))}
       />

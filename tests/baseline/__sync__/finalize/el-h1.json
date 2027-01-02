@@ -107,7 +107,7 @@
        "complete": true,
        "accounts": [
         {
-         "account": "Dana 401k (Plan Co 401(k))",
+         "account": "Dana 401(k) (Plan Co 401(k))",
          "person": "Dana",
          "accountType": "401k",
          "taxTreatment": "pre_tax",
@@ -151,7 +151,7 @@
      "id": 1,
      "year": 2026,
      "institution": "Plan Co 401(k)",
-     "accountLabel": "Dana 401k (Plan Co 401(k))",
+     "accountLabel": "Dana 401(k) (Plan Co 401(k))",
      "ownerPersonId": 1,
      "beginningBalance": "810000",
      "totalContributions": "0",
@@ -217,7 +217,7 @@
      "id": 12,
      "year": 2027,
      "institution": "Plan Co 401(k)",
-     "accountLabel": "Dana 401k (Plan Co 401(k))",
+     "accountLabel": "Dana 401(k) (Plan Co 401(k))",
      "ownerPersonId": 1,
      "beginningBalance": "900000",
      "totalContributions": "0",
@@ -433,7 +433,7 @@
        "complete": true,
        "accounts": [
         {
-         "account": "Dana 401k (Plan Co 401(k))",
+         "account": "Dana 401(k) (Plan Co 401(k))",
          "person": "Dana",
          "accountType": "401k",
          "taxTreatment": "pre_tax",

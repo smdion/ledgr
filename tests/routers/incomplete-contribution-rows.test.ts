@@ -202,7 +202,7 @@ describe("a contribution row with no pay to run on", () => {
           [onJob(current)]: set,
         });
         // No tracked account: it is named by its own job's employer.
-        const note = endedNote("Sam 401k (Old Co)");
+        const note = endedNote("Sam 401(k) (Old Co)");
         expect(contribution.unknownTypeNotes).toEqual([note]);
         expect(paycheck.unknownTypeNotes).toEqual([note]);
       });
@@ -250,7 +250,7 @@ describe("a contribution row with no pay to run on", () => {
           ctx,
           Object.fromEntries(ids.map((id) => [id, set])),
         );
-        const notes = stillPays ? [] : [endedNote("Sam 401k (Example Bank)")];
+        const notes = stillPays ? [] : [endedNote("Sam 401(k) (Example Bank)")];
         expect(contribution.unknownTypeNotes).toEqual(notes);
         expect(paycheck.unknownTypeNotes).toEqual(notes);
       });

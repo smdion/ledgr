@@ -1,5 +1,6 @@
 import type { Dispatch, SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
+import { confirm } from "@/components/ui/confirm-dialog";
 import { TextAction } from "@/components/ui/text-action";
 import { formatCurrency } from "@/lib/utils/format";
 import type { ExtraPaycheckOverride } from "@/lib/db/schema-pg";
@@ -262,7 +263,10 @@ export function MonthOverrideList({
               </TextAction>
               <TextAction
                 tone="danger"
-                onClick={() => deleteOverride(o.month)}
+                onClick={async () => {
+                  if (await confirm(`Delete the change for ${fmt(o.month)}?`))
+                    deleteOverride(o.month);
+                }}
                 disabled={saveOverrideMutation.isPending}
                 aria-label="Delete month change"
               >

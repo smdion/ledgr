@@ -161,7 +161,7 @@ export function PayStub({
 
         <div className="border-subtle space-y-1 border-t pt-2">
           <GroupTitle
-            help="Taken from your pay before taxes, reducing your taxable income (e.g. health insurance, traditional 401k)"
+            help="Taken from your pay before taxes, reducing your taxable income (e.g. health insurance, traditional 401(k))"
             onAdd={onAddDeduction ? () => onAddDeduction(true) : undefined}
             addLabel="Add a before-tax deduction"
           >
@@ -227,7 +227,7 @@ export function PayStub({
 
         <div className="border-subtle space-y-1 border-t pt-2">
           <GroupTitle
-            help="Taken from your pay after taxes — does not reduce your taxable income (e.g. Roth 401k, disability)"
+            help="Taken from your pay after taxes — does not reduce your taxable income (e.g. Roth 401(k), disability)"
             onAdd={onAddDeduction ? () => onAddDeduction(false) : undefined}
             addLabel="Add an after-tax deduction"
           >

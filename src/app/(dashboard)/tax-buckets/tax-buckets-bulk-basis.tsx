@@ -75,7 +75,7 @@ export function BulkRothBasisForm({
   if (rows.length === 0) {
     return (
       <p className="text-muted text-sm">
-        No Roth accounts to update yet — link a Roth IRA or 401k/403b Roth
+        No Roth accounts to update yet — link a Roth IRA or 401(k)/403(b) Roth
         sub-account first.
       </p>
     );

@@ -14,6 +14,7 @@ import {
   describeCheck,
   PERF_STORED_FIELD_LABELS,
 } from "@/lib/config/performance-help";
+import { performanceCategoryLabel } from "@/lib/config/display-labels";
 import { openChecks } from "@/lib/pure/investments/performance-checks";
 import { RowDifference } from "./row-difference";
 import type { AccountRow } from "./types";
@@ -130,7 +131,7 @@ export function PastYearEditDialog({
               {p.rollups.map((r) => (
                 <div key={`${r.year}-${r.category}`} className="mt-1">
                   <div className="text-xs font-medium">
-                    {r.year} {r.category}
+                    {r.year} {performanceCategoryLabel(r.category)}
                   </div>
                   <ChangeList changes={r.changes} />
                 </div>

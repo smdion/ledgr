@@ -107,7 +107,7 @@
        "complete": true,
        "accounts": [
         {
-         "account": "Jordan 401k (Contoso 401(k) plan)",
+         "account": "Jordan 401(k) (Contoso 401(k) plan)",
          "person": "Jordan",
          "accountType": "401k",
          "taxTreatment": "pre_tax",
@@ -118,7 +118,7 @@
          }
         },
         {
-         "account": "Riley 401k (Fabrikam 401(k) plan)",
+         "account": "Riley 401(k) (Fabrikam 401(k) plan)",
          "person": "Riley",
          "accountType": "401k",
          "taxTreatment": "pre_tax",
@@ -167,7 +167,7 @@
      "id": 1,
      "year": 2026,
      "institution": "Contoso 401(k) plan",
-     "accountLabel": "Jordan 401k (Contoso 401(k) plan)",
+     "accountLabel": "Jordan 401(k) (Contoso 401(k) plan)",
      "ownerPersonId": 1,
      "beginningBalance": "279000",
      "totalContributions": "0",
@@ -189,7 +189,7 @@
      "id": 11,
      "year": 2027,
      "institution": "Contoso 401(k) plan",
-     "accountLabel": "Jordan 401k (Contoso 401(k) plan)",
+     "accountLabel": "Jordan 401(k) (Contoso 401(k) plan)",
      "ownerPersonId": 1,
      "beginningBalance": "310000",
      "totalContributions": "0",
@@ -211,7 +211,7 @@
      "id": 12,
      "year": 2027,
      "institution": "Fabrikam 401(k) plan",
-     "accountLabel": "Riley 401k (Fabrikam 401(k) plan)",
+     "accountLabel": "Riley 401(k) (Fabrikam 401(k) plan)",
      "ownerPersonId": 2,
      "beginningBalance": "95000",
      "totalContributions": "0",
@@ -299,7 +299,7 @@
      "id": 2,
      "year": 2026,
      "institution": "Fabrikam 401(k) plan",
-     "accountLabel": "Riley 401k (Fabrikam 401(k) plan)",
+     "accountLabel": "Riley 401(k) (Fabrikam 401(k) plan)",
      "ownerPersonId": 2,
      "beginningBalance": "85500",
      "totalContributions": "0",
@@ -493,7 +493,7 @@
        "complete": true,
        "accounts": [
         {
-         "account": "Jordan 401k (Contoso 401(k) plan)",
+         "account": "Jordan 401(k) (Contoso 401(k) plan)",
          "person": "Jordan",
          "accountType": "401k",
          "taxTreatment": "pre_tax",
@@ -504,7 +504,7 @@
          }
         },
         {
-         "account": "Riley 401k (Fabrikam 401(k) plan)",
+         "account": "Riley 401(k) (Fabrikam 401(k) plan)",
          "person": "Riley",
          "accountType": "401k",
          "taxTreatment": "pre_tax",

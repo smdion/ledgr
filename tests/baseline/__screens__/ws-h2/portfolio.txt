@@ -6,7 +6,7 @@ New Snapshot
 Account Balances
 $85,000.00
 By Account Type
-401k$85,000.00(100.0%)
+401(k)$85,000.00(100.0%)
 Total$85,000.00
 By Institution
 Lakeside 401(k) plan$85,000.00(100.0%)
@@ -21,7 +21,7 @@ Per Person Detail
 Taylor Traditional$85,000.00(100.0%)
 Total$85,000.00
 By Account
-Taylor 401k (Lakeside 401(k) plan)
+Taylor 401(k) (Lakeside 401(k) plan)
 $85,000.00
 Snapshot History
 (2 snapshots)

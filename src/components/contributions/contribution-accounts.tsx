@@ -217,7 +217,7 @@ export function ContributionAccountsSettings() {
             lines={[
               <>
                 <strong>Accounts</strong> — Real-world investment accounts (e.g.
-                your 401k at Fidelity). Click to expand and manage.
+                your 401(k) at Fidelity). Click to expand and manage.
               </>,
               "",
               "An account card's collapsible sections:",

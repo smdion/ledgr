@@ -38,7 +38,7 @@ describe("the Withdrawal Routing panel", () => {
       withdrawalOrder: ["brokerage", "ira", "401k", "403b", "hsa"],
     });
     expect(
-      screen.getByText("Waterfall · Brokerage → IRA → 401k → 403b → HSA"),
+      screen.getByText("Waterfall · Brokerage → IRA → 401(k) → 403(b) → HSA"),
     ).toBeInTheDocument();
   });
 
@@ -46,7 +46,7 @@ describe("the Withdrawal Routing panel", () => {
     renderPanel({ withdrawalOrder: ["brokerage", "ira", "401k", "403b"] });
     expect(
       screen.getByText(
-        "Bracket Filling · IRA → 401k → 403b → Roth/Brokerage/HSA (cost-ranked)",
+        "Bracket Filling · IRA → 401(k) → 403(b) → Roth/Brokerage/HSA (cost-ranked)",
       ),
     ).toBeInTheDocument();
   });
@@ -63,7 +63,7 @@ describe("the Withdrawal Routing panel", () => {
       },
     });
     const line = screen.getByText(/^Percentage · /).textContent;
-    expect(line).toContain("401k 70");
+    expect(line).toContain("401(k) 70");
     expect(line).toContain("IRA 0");
     expect(line).toContain("Brokerage 30");
   });

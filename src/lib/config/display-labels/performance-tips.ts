@@ -12,7 +12,7 @@ import {
 
 /** What each category tab covers, shown on hover. */
 export const PERFORMANCE_CATEGORY_HELP: Record<string, string> = {
-  [PERF_CATEGORY_DEFAULT]: "401k, 403b, and IRA accounts",
+  [PERF_CATEGORY_DEFAULT]: "401(k), 403(b), and IRA accounts",
   [PERF_CATEGORY_HSA]: "Health Savings Accounts",
   [PERF_CATEGORY_BROKERAGE]: "Taxable brokerage and ESPP accounts",
   [PERF_CATEGORY_RETIREMENT]:

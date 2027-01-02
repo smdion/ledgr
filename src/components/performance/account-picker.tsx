@@ -2,7 +2,10 @@
 
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { accountTypeToPerformanceCategory } from "@/lib/config/display-labels";
+import {
+  accountTypeToPerformanceCategory,
+  performanceCategoryLabel,
+} from "@/lib/config/display-labels";
 import { accountDisplayName } from "@/lib/utils/format";
 import type { MasterAccount } from "./types";
 import { Button } from "@/components/ui/button";
@@ -152,8 +155,8 @@ export function AccountPicker({
               return (
                 <div key={category} className="mb-1">
                   <div className="flex items-center justify-between px-1 py-0.5">
-                    <span className="text-caption text-muted font-semibold tracking-wider uppercase">
-                      {category}
+                    <span className="text-caption text-muted font-semibold tracking-wider">
+                      {performanceCategoryLabel(category)}
                     </span>
                     <TextAction
                       tone="link"

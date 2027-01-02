@@ -50,18 +50,15 @@ const VIEW_WORDS: Record<ViewMode, { pay: string; net: string }> = {
 
 function HouseholdIncomeCardImpl() {
   const { viewMode } = useScenario();
-  const { data: contributionProfiles } =
-    trpc.contributionProfile.list.useQuery();
+  const { data: salaryProfiles } = trpc.salaryProfile.list.useQuery();
   const summary = useHouseholdIncomeSummary();
-  const { data, contributionProfileId: activeContributionProfileId } = summary;
+  const { data, salaryProfileId } = summary;
   if (queryPending(summary))
     return <CardQueryBoundary title="Household Income" query={summary} />;
 
-  const activeProfileName =
-    activeContributionProfileId != null
-      ? (contributionProfiles?.find((p) => p.id === activeContributionProfileId)
-          ?.name ?? null)
-      : null;
+  const salaryProfileName = salaryProfiles?.find(
+    (p) => p.id === salaryProfileId,
+  )?.name;
 
   // Everyone paid in the view: someone between jobs has only their ended job's pay.
   const people = (data?.people ?? []).flatMap((d) =>
@@ -76,7 +73,9 @@ function HouseholdIncomeCardImpl() {
   return (
     <Card
       title="Household Income"
-      subtitle={activeProfileName ? `Profile: ${activeProfileName}` : undefined}
+      subtitle={
+        salaryProfileName ? `Salary Profile: ${salaryProfileName}` : undefined
+      }
       href="/paycheck"
     >
       <Metric

@@ -35,14 +35,14 @@ The words Ledgr uses on screen and in code. For the official definition of a tax
 
 ## Account types
 
-| Term          | Meaning                                                                                                                                                                              |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **401k**      | Employer-sponsored retirement plan, pre-tax or Roth. IRS §401(k).                                                                                                                    |
-| **403b**      | Same as 401k but for non-profits / schools. Shares the IRS elective deferral limit with 401k ("401k limit group"). A 457(b) has its own deferral limit and doesn't share this group. |
-| **IRA**       | Individual Retirement Arrangement. Traditional (pre-tax) or Roth (after-tax).                                                                                                        |
-| **HSA**       | Health Savings Account. Triple tax-advantaged: pre-tax in, tax-free growth, tax-free out for qualified medical. Best treatment of any account type.                                  |
-| **Brokerage** | Taxable investment account. After-tax dollars in; capital gains tax on growth at withdrawal.                                                                                         |
-| **ESPP**      | Employee Stock Purchase Plan. Brokerage sub-type with a discount on employer stock purchases.                                                                                        |
+| Term          | Meaning                                                                                                                                                                                     |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **401(k)**    | Employer-sponsored retirement plan, pre-tax or Roth. IRS §401(k).                                                                                                                           |
+| **403(b)**    | Same as a 401(k) but for non-profits / schools. Shares the IRS elective deferral limit with the 401(k) (one limit group). A 457(b) has its own deferral limit and doesn't share this group. |
+| **IRA**       | Individual Retirement Arrangement. Traditional (pre-tax) or Roth (after-tax).                                                                                                               |
+| **HSA**       | Health Savings Account. Triple tax-advantaged: pre-tax in, tax-free growth, tax-free out for qualified medical. Best treatment of any account type.                                         |
+| **Brokerage** | Taxable investment account. After-tax dollars in; capital gains tax on growth at withdrawal.                                                                                                |
+| **ESPP**      | Employee Stock Purchase Plan. Brokerage sub-type with a discount on employer stock purchases.                                                                                               |
 
 A 457(b) and a 529 plan aren't covered: only budget keyword matching knows their names (`normalizeContributionKey`, `lib/config/account-types.ts`).
 

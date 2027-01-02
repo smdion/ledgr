@@ -62,9 +62,7 @@ function renderTaxesSection(
 describe("TaxesSection: the brokerage gains rate", () => {
   it("varies with income, with a tip that says gains are taxed by bracket", () => {
     renderTaxesSection();
-    const entry = screen.getByText("Brokerage", {
-      selector: "span",
-    }).parentElement!;
+    const entry = screen.getByText("Varies with income").parentElement!;
     expect(entry.textContent).toBe("BrokerageVaries with income");
     expect(entry.querySelector("[title]")).toHaveAttribute(
       "title",
@@ -333,7 +331,7 @@ describe("TaxesSection — Withdrawal Order / Splits (persisted defaults)", () =
       withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
     });
     // Each account past the first has a "Move <cat> left" button.
-    fireEvent.click(screen.getByTitle("Move 403b left"));
+    fireEvent.click(screen.getByTitle("Move 403(b) left"));
     expect(mutate).toHaveBeenCalledTimes(1);
     const patch = mutate.mock.calls[0]![0];
     expect(patch.withdrawalOrder).toEqual([

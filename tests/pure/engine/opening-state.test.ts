@@ -430,7 +430,7 @@ describe("declareOpeningParts", () => {
       parts.filter((p) => p.origin === "projected").map((p) => p.taxType),
     ).toEqual(["afterTax", "preTax", "taxFree"]);
     expect(parts.find((p) => p.taxType === "preTax" && p.origin)!.name).toBe(
-      "Retirement 401k (projected)",
+      "Retirement 401(k) (projected)",
     );
   });
 
@@ -443,8 +443,8 @@ describe("declareOpeningParts", () => {
         .map((p) => p.name);
     const unnamed = declareOpeningParts(held, matching({ "401k": 0.04 }));
     expect(projected401k(unnamed)).toEqual([
-      "Retirement 401k (projected)",
-      "Retirement 401k (projected)",
+      "Retirement 401(k) (projected)",
+      "Retirement 401(k) (projected)",
     ]);
     expect(projected401k(declareOpeningParts(held, matching({})))).toEqual([]);
   });

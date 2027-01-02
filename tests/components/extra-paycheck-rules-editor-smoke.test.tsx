@@ -9,7 +9,7 @@
  * extra paychecks to route.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { screen, fireEvent, within } from "@testing-library/react";
+import { act, screen, fireEvent, within } from "@testing-library/react";
 import { formatCurrency } from "@/lib/utils/format";
 import { renderWithApp } from "../helpers/render-with-app";
 import type { ExtraPaycheckRoutingData } from "@/lib/db/schema-pg";
@@ -25,6 +25,8 @@ import {
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
+const confirm = vi.hoisted(() => vi.fn(() => Promise.resolve(true)));
+vi.mock("@/components/ui/confirm-dialog", () => ({ confirm }));
 
 import { ExtraPaycheckRulesEditor } from "@/components/savings/extra-paycheck-rules-editor";
 
@@ -266,7 +268,7 @@ describe("ExtraPaycheckRulesEditor smoke", () => {
     ]);
   });
 
-  it("a month override is listed, edited, deleted and added", () => {
+  it("a month override is listed, edited, deleted once confirmed, and added", async () => {
     setQuery("savings.extraPaycheckRouting.list", [
       {
         ...jobs[0]!,
@@ -282,9 +284,19 @@ describe("ExtraPaycheckRulesEditor smoke", () => {
     expect(text(months)).toBe(
       "Specific months+ Add a monthMay 2026Japan Trip 100%Edit×",
     );
-    fireEvent.click(
-      within(months).getByRole("button", { name: "Delete month change" }),
+    const deleteMonth = () =>
+      act(async () => {
+        fireEvent.click(
+          within(months).getByRole("button", { name: "Delete month change" }),
+        );
+      });
+    confirm.mockResolvedValueOnce(false);
+    await deleteMonth();
+    expect(confirm).toHaveBeenCalledWith("Delete the change for May 2026?");
+    expect(mutationCalls("savings.extraPaycheckRouting.saveOverride")).toEqual(
+      [],
     );
+    await deleteMonth();
     fireEvent.click(within(months).getByRole("button", { name: "Edit" }));
     expect(text(months)).toMatch(/^Specific monthsEditing May 2026Fund splits/);
     const [goal] = within(months).getAllByRole("combobox");

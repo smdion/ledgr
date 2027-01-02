@@ -1,7 +1,7 @@
 /** Every yearly `contribution_limits` figure Ledgr knows: name, Reference Data placement,
  *  display and allowed yearly move. Account-type limits come from ACCOUNT_TYPE_CONFIG's
  *  `irsLimitKeys`; a household key not listed shows as not used by Ledgr. */
-import { ACCOUNT_TYPE_CONFIG } from "./account-types";
+import { ACCOUNT_TYPE_CONFIG, getDisplayConfig } from "./account-types";
 import type { IrsLimitKeys } from "./account-types.types";
 
 /** How a figure may change year to year (CI bounds): `indexed` inflation-adjusted dollars
@@ -75,7 +75,7 @@ const OTHER_KEYS: TaxLimitKey[] = [
   {
     key: "401k_compensation_limit",
     label: "Most pay a plan counts (401(a)(17))",
-    group: "401k",
+    group: getDisplayConfig("401k").displayLabel,
     kind: "indexed",
     format: "currency",
   },

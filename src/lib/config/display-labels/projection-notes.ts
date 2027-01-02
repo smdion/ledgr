@@ -18,16 +18,14 @@ const wholeDollars = (amount: number) => dollars(Math.round(amount));
 const splitPercent = (share: number) =>
   formatPercent(share, Number.isInteger(+(share * 100).toFixed(6)) ? 0 : 2);
 const accountLabel = (category: AccountCategory) =>
-  getDisplayConfig(category).displayLabel.toUpperCase();
+  getDisplayConfig(category).displayLabel;
 
 /** What the year's splits add up to and how it reads them, naming any counted as 0%. */
 function splitsText({
   sum,
   belowZero,
 }: Extract<ProjectionReason, { kind: "withdrawal-splits-off" }>): string {
-  const names = formatList(
-    belowZero.map((category) => getDisplayConfig(category).displayLabel),
-  );
+  const names = formatList(belowZero.map(accountLabel));
   const why = `${belowZero.length === 1 ? "its split is" : "their splits are"} below 0%`;
   if (sum === 1)
     return `100% only with ${names} counted as 0%, because ${why}.`;
@@ -56,16 +54,16 @@ function projectionReasonText(reason: ProjectionReason): string {
     case "brokerage-goal-short":
       return `Brokerage goal "${reason.goal}" ${reason.partFunded ? "part-funded" : "unfunded"} — insufficient balance`;
     case "traditional-cap-unmet":
-      return `Traditional withdrawal cap hit — ${dollars(reason.unmet)} unmet from ${reason.category}`;
+      return `Traditional withdrawal cap hit — ${dollars(reason.unmet)} unmet from ${accountLabel(reason.category)}`;
     case "withdrawal-capped":
-      return `${reason.category} withdrawal capped at ${dollars(reason.cap)} — ${dollars(reason.remaining)} shifts to next account`;
+      return `${accountLabel(reason.category)} withdrawal capped at ${dollars(reason.cap)} — ${dollars(reason.remaining)} shifts to next account`;
     case "past-bracket-target":
       return `${wholeDollars(reason.amount)} went past your bracket target, because the other accounts couldn't cover the year's spending.`;
     case "withdrawal-splits-off":
       return `Withdrawal splits add up to ${splitsText(reason)}`;
     case "draw-unallocated": {
       const side = { roth: " Roth", traditional: " traditional" };
-      return `Individual-account shortfall: $${reason.amount.toFixed(2)} of ${reason.category}${reason.side ? side[reason.side] : ""} withdrawal could not be allocated to any tracked account`;
+      return `Individual-account shortfall: $${reason.amount.toFixed(2)} of ${accountLabel(reason.category)}${reason.side ? side[reason.side] : ""} withdrawal could not be allocated to any tracked account`;
     }
     case "rmd-owner-missing":
       return "A Traditional account has no owner — its required withdrawal (RMD) is counted with the primary person's. Give it an owner so the required withdrawal falls on the right person.";

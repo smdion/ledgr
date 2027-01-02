@@ -14,6 +14,7 @@ import { netWorthChangeBetween } from "@/lib/pure/net-worth/year-end-change";
 import {
   CASH_BASIS_HELP,
   combineCashBasisGainLoss,
+  performanceCategoryLabel,
 } from "@/lib/config/display-labels";
 import { categoryHasDistributions } from "@/lib/config/account-types";
 import { PERFORMANCE_STALE_DAYS } from "@/lib/constants";
@@ -103,18 +104,19 @@ function buildRowConfigs(
 
   // Add performance category rows — derived from data keys, not hardcoded
   for (const category of categoryKeys) {
+    const name = performanceCategoryLabel(category);
     rows.push({
-      label: `${category} Value`,
+      label: `${name} Value`,
       accessor: (r) => r.performanceByCategory[category]?.endingBalance ?? null,
       flowType: "balance",
     });
     rows.push({
-      label: `${category} - Contributions`,
+      label: `${name} - Contributions`,
       accessor: (r) => r.performanceByCategory[category]?.contributions ?? null,
       flowType: "contribution",
     });
     rows.push({
-      label: `${category} - Gains/Losses`,
+      label: `${name} - Gains/Losses`,
       accessor: (r) => r.performanceByCategory[category]?.gainLoss ?? null,
       flowType: "market",
       cashBasisAccessor: (r) => {
@@ -129,7 +131,7 @@ function buildRowConfigs(
     // Add distributions row for categories that have them (e.g., HSA)
     if (categoryHasDistributions(category)) {
       rows.push({
-        label: `${category} - Distributions`,
+        label: `${name} - Distributions`,
         accessor: (r) =>
           r.performanceByCategory[category]?.distributions ?? null,
         flowType: "market",

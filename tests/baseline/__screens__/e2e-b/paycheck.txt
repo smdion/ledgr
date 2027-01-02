@@ -155,8 +155,8 @@ Household Contribution Snapshot
 Per paycheck
 Monthly
 Annual
-Account types:401k — employer-sponsored retirementIRA — individual retirementHSA — health savings (tax-free)Brokerage — taxable investmentESPP — employee stock purchase
-401k
+Account types:401(k) — employer-sponsored retirementIRA — individual retirementHSA — health savings (tax-free)Brokerage — taxable investmentESPP — employee stock purchase
+401(k)
 Jordan
 $16,000.00(8% of pay)
 +$8,000.00match

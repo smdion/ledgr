@@ -10,6 +10,7 @@ import { AddToggle } from "@/components/ui/add-toggle";
 import { DeleteRowButton } from "@/components/ui/delete-row-button";
 import { FormInput } from "@/components/forms";
 import { useToday } from "@/lib/hooks/use-today";
+import { budgetApiServiceLabel } from "@/lib/config/display-labels";
 import { trpc } from "@/lib/trpc";
 import { isAdmin, useUser } from "@/lib/context/user-context";
 import { Card, Metric } from "@/components/ui/card";
@@ -133,7 +134,7 @@ export function AssetsContent() {
             value={currencyOrDash(enteredCash(current))}
             label={
               current.cashSource !== "manual"
-                ? `Synced from ${apiLabel.toUpperCase()}`
+                ? `Synced from ${budgetApiServiceLabel(apiLabel)}`
                 : current.cashEntered
                   ? "Manual entry"
                   : "Not entered"

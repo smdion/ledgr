@@ -54,7 +54,7 @@ const fra = (y: number) => {
 };
 
 /** One entry per IRS limit group (401k and 403b share one), e.g.
- *  "401k 50 · IRA 50 · HSA 55" — read from the account config: the first
+ *  "401(k) 50 · IRA 50 · HSA 55" — read from the account config: the first
  *  of a type's catch-ups that `ages` words. */
 function catchUpAges(ages: (c: CatchUp) => string | null): string {
   const seen = new Set<string>();

@@ -10,6 +10,7 @@ import * as schema from "@/lib/db/schema";
 import type { AccountMapping } from "@/lib/db/schema";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { log } from "@/lib/logger";
+import { budgetApiServiceLabel } from "@/lib/config/display-labels";
 import { loansFedBySimplefin } from "./loan-feed";
 import { HOME_LOCAL_ID, isPullMapping } from "@/lib/pure/sync/account-mapping";
 import { toDecimalColumn } from "@/lib/utils/math";
@@ -129,6 +130,7 @@ export async function applyPullMapping(
   // Its row is gone (the asset was deleted): skip rather than resurrect it.
   if (!assetRow) return { applied: false };
   const assetName = assetRow.name;
+  const note = `Synced from ${budgetApiServiceLabel(service)}`;
 
   const existing = await db
     .select()
@@ -144,7 +146,7 @@ export async function applyPullMapping(
           apiBalance,
           "an asset value from the budget app",
         ),
-        note: `Synced from ${service.toUpperCase()}`,
+        note,
       })
       .where(eq(schema.otherAssetItems.id, existing.id));
   } else {
@@ -152,7 +154,7 @@ export async function applyPullMapping(
       name: assetName,
       year: currentYear,
       value: toDecimalColumn(apiBalance, "an asset value from the budget app"),
-      note: `Synced from ${service.toUpperCase()}`,
+      note,
     });
   }
   return { applied: true, kind: "asset" };

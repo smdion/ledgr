@@ -36,7 +36,7 @@ describe("rebookedRowsWarning", () => {
     expect(rest).toEqual([]);
     expect(note).toMatch(/is saved as After-tax/);
     expect(note).toMatch(
-      /for a 401k account, so it counts this balance as Traditional/,
+      /for a 401\(k\) account, so it counts this balance as Traditional/,
     );
   });
 

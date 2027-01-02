@@ -164,7 +164,7 @@ export function ContributionsSection({
         <SectionHeader>
           <span className="flex items-center gap-1.5">
             Contribution Accounts
-            <HelpTip text="Retirement and investment accounts you contribute to from each paycheck (401k, IRA, HSA, etc.)" />
+            <HelpTip text="Retirement and investment accounts you contribute to from each paycheck (401(k), IRA, HSA, etc.)" />
             <span className="text-faint text-caption font-normal tracking-normal normal-case">
               ({rawContribs.length})
             </span>

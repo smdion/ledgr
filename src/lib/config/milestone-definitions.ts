@@ -125,7 +125,7 @@ const MILESTONES = [
     group: "foo",
     source: "moneyGuy",
     title: "6 · Max out retirement",
-    rule: "Fill the IRS limit of every account in the Retirement category (401k/403b, IRA, HSA) with your own contributions — or reach 25% of gross pay into Retirement accounts first (Portfolio money is step 7's).",
+    rule: "Fill the IRS limit of every account in the Retirement category (401(k)/403(b), IRA, HSA) with your own contributions — or reach 25% of gross pay into Retirement accounts first (Portfolio money is step 7's).",
     adaptedNote:
       "Money Guy's step 6 is the employer plans; Ledgr counts every account you've put in the Retirement category, so step 5's IRA and HSA are part of it. Employer match isn't counted — the IRS limit is for your own deferrals (an HSA's limit includes employer money). Money Guy says hitting 25% before maxing out is enough to move on \"if you don't have a high income\" but gives no number; Ledgr's high-income line only decides whether the match counts toward the 25%.",
     focus: { topic: "contributionElections" },
@@ -231,7 +231,7 @@ const MILESTONES = [
     group: "saving",
     source: "personalFinance",
     title: "Mega backdoor Roth room",
-    rule: "After the 401k is full, some plans take after-tax contributions up to the IRS total-additions limit (employee + employer + after-tax), converted to Roth.",
+    rule: "After the 401(k) is full, some plans take after-tax contributions up to the IRS total-additions limit (employee + employer + after-tax), converted to Roth.",
     adaptedNote:
       "Only if your plan allows after-tax contributions and in-plan Roth conversions or in-service withdrawals — ask HR. Catch-up contributions don't count toward the limit.",
     focus: { topic: "contributionElections" },
@@ -329,7 +329,7 @@ const MILESTONES = [
     group: "investing",
     source: "personalFinance",
     title: "Low-cost funds, fund by fund",
-    rule: "Domestic stock index funds under 0.1%, international stock under 0.2%, bond funds under 0.1% — r/personalfinance's bar for a good 401k lineup.",
+    rule: "Domestic stock index funds under 0.1%, international stock under 0.2%, bond funds under 0.1% — r/personalfinance's bar for a good 401(k) lineup.",
     focus: { topic: "fundCosts" },
   },
 ] as const satisfies readonly MilestoneDefinition[];

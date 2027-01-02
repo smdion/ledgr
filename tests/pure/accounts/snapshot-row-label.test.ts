@@ -46,7 +46,7 @@ describe("snapshotRowLabel", () => {
       ),
     ).toBe("HSA");
     expect(snapshotRowLabel(row({ perfAccountType: null }))).toBe(
-      "401k (Traditional)",
+      "401(k) (Traditional)",
     );
   });
 

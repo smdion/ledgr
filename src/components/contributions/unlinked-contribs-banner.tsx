@@ -85,7 +85,8 @@ export function UnlinkedContributionsBanner({
       <div className="mt-2 space-y-1.5">
         {unlinkedContributions.map((c) => {
           const taxLabel = TAX_LABELS[c.taxTreatment] ?? c.taxTreatment;
-          const accountType = c.subType ?? c.accountType;
+          const accountType =
+            c.subType ?? getDisplayConfig(c.accountType).displayLabel;
           const matchText = formatEmployerMatch(
             c.employerMatchType,
             c.employerMatchValue,

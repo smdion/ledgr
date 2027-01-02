@@ -356,7 +356,7 @@ Sam HSA (Fidelity)
 HSA
 No contributions
 Accumulation Engine?
-Puts contributions into 401k, IRA, HSA, and brokerage accounts as you entered them. Handles IRS limit growth, catch-up contributions (SECURE 2.0), employer matches, and Roth/Traditional splits.
+Puts contributions into 401(k), IRA, HSA, and brokerage accounts as you entered them. Handles IRS limit growth, catch-up contributions (SECURE 2.0), employer matches, and Roth/Traditional splits.
 Full methodology →
 Decumulation Engine?
 Computes annual need (budget × inflation − Social Security from each person's start age), grosses up for taxes, and routes withdrawals via bracket filling (Traditional to bracket cap, then whichever of Roth or Brokerage is cheaper that year, HSA last). Enforces required withdrawals, optional Roth conversions, 8 dynamic spending strategies (Morningstar), and Medicare surcharge cliff awareness.
@@ -369,7 +369,7 @@ Sam IRA (Schwab) has no Roth basis entered, so its basis counts as $0 and early 
 Alex IRA (Schwab) has no Roth basis entered, so its basis counts as $0 and early draws from it count as taxed, penalized earnings. Enter its basis on the Tax Buckets page.
 Retirement year (2024) is this year or earlier — entire projection will be in decumulation.
 Withdrawal Routing
-?Bracket Filling · 401k → 403b → IRA → Roth/Brokerage/HSA (cost-ranked)
+?Bracket Filling · 401(k) → 403(b) → IRA → Roth/Brokerage/HSA (cost-ranked)
 Change in Profiles → Retirement
 Endowment sizes spending from your balance; your Retirement budget is what "vs budget" and Coast FIRE measure against. This section picks the accounts that pay.
 Changes by year

@@ -101,7 +101,7 @@ describe("ws-h1: single, $58,000, biweekly, health $60 pre-tax, Roth 401(k) 6%",
   // of pay, = 1,740.
   it("baseline/ws-h1-contribution [LIM-19]", () => {
     const account = (name: string) =>
-      figure("ws-h1", "Contributions", name, "Avery, 401k, Retirement");
+      figure("ws-h1", "Contributions", name, "Avery, 401(k), Retirement");
     cents(
       { employee: account("Yours"), match: account("Employer match") },
       { employee: 3480, match: 1740 },

@@ -38,7 +38,7 @@ Gain/Loss
 End Bal
 Return %
 Investments
-401k
+401(k)
 Cash
 House
 Home Imp

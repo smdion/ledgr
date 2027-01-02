@@ -119,7 +119,7 @@ describe("CloseYearReview", () => {
     const headers = screen
       .getAllByRole("columnheader")
       .map((th) => th.textContent);
-    expect(headers).toEqual(["Field", "401k/IRA", "HSA"]);
+    expect(headers).toEqual(["Field", "401(k)/IRA", "HSA"]);
     // 178,050 + 24,000 + 400,000 + 12,000 - 180,000 - 3,500
     expect(
       screen.getByText("Net worth on December 31, 2026").parentElement,
@@ -185,7 +185,7 @@ describe("CloseYearReview", () => {
 
   it("names a category whose money no account counts", () => {
     show({ rows: [rows[0]!, { ...rows[1]!, uncountedByAccounts: true }] });
-    const header = screen.getByRole("columnheader", { name: /^401k\/IRA/ });
+    const header = screen.getByRole("columnheader", { name: /^401\(k\)\/IRA/ });
     press(within(header).getByText(UNCOUNTED_ROW_LABEL), "touch");
     expect(screen.getByRole("tooltip")).toHaveTextContent(UNCOUNTED_ROW_HELP);
   });

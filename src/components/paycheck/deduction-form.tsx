@@ -69,7 +69,7 @@ export function DeductionForm({
           type="text"
           value={deductionName}
           onChange={(e) => setDeductionName(e.target.value)}
-          placeholder="e.g. Dental, Vision, 401k Loan"
+          placeholder="e.g. Dental, Vision, 401(k) Loan"
         />
       </FormField>
 

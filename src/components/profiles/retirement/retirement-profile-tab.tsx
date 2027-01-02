@@ -316,7 +316,7 @@ export function RetirementProfileTab({
               <div>
                 <span className="text-muted">
                   IRS Limit Growth
-                  <HelpTip text="How fast 401k/IRA/HSA contribution limits are assumed to rise in years past the newest IRS figures. Click the rate to change it in Reference Data." />
+                  <HelpTip text="How fast 401(k)/IRA/HSA contribution limits are assumed to rise in years past the newest IRS figures. Click the rate to change it in Reference Data." />
                 </span>
                 <Link
                   href="/settings?tab=taxdata&section=limits"

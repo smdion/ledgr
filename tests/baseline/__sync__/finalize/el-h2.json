@@ -104,7 +104,7 @@
        "complete": true,
        "accounts": [
         {
-         "account": "Quinn 401k (Plan Co 401(k))",
+         "account": "Quinn 401(k) (Plan Co 401(k))",
          "person": "Quinn",
          "accountType": "401k",
          "taxTreatment": "pre_tax",
@@ -153,7 +153,7 @@
      "id": 1,
      "year": 2026,
      "institution": "Plan Co 403(b)",
-     "accountLabel": "Robin 403b (Plan Co 403(b))",
+     "accountLabel": "Robin 403(b) (Plan Co 403(b))",
      "ownerPersonId": 1,
      "beginningBalance": "1350000",
      "totalContributions": "0",
@@ -175,7 +175,7 @@
      "id": 2,
      "year": 2026,
      "institution": "Plan Co 401(k)",
-     "accountLabel": "Quinn 401k (Plan Co 401(k))",
+     "accountLabel": "Quinn 401(k) (Plan Co 401(k))",
      "ownerPersonId": 2,
      "beginningBalance": "369000",
      "totalContributions": "0",
@@ -197,7 +197,7 @@
      "id": 5,
      "year": 2027,
      "institution": "Plan Co 401(k)",
-     "accountLabel": "Quinn 401k (Plan Co 401(k))",
+     "accountLabel": "Quinn 401(k) (Plan Co 401(k))",
      "ownerPersonId": 2,
      "beginningBalance": "410000",
      "totalContributions": "0",
@@ -219,7 +219,7 @@
      "id": 6,
      "year": 2027,
      "institution": "Plan Co 403(b)",
-     "accountLabel": "Robin 403b (Plan Co 403(b))",
+     "accountLabel": "Robin 403(b) (Plan Co 403(b))",
      "ownerPersonId": 1,
      "beginningBalance": "1500000",
      "totalContributions": "0",
@@ -344,7 +344,7 @@
        "complete": true,
        "accounts": [
         {
-         "account": "Quinn 401k (Plan Co 401(k))",
+         "account": "Quinn 401(k) (Plan Co 401(k))",
          "person": "Quinn",
          "accountType": "401k",
          "taxTreatment": "pre_tax",

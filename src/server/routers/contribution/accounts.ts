@@ -228,7 +228,7 @@ export const contributionAccountsProcedures = {
           if (!cfg.supportsPriorYearContrib) {
             throw new TRPCError({
               code: "BAD_REQUEST",
-              message: `Prior-year contributions are not supported for ${data.accountType} accounts`,
+              message: `Prior-year contributions are not supported for ${cfg.displayLabel} accounts`,
             });
           }
         }
@@ -342,7 +342,7 @@ export const contributionAccountsProcedures = {
         if (!cfg.supportsPriorYearContrib) {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: `Prior-year contributions are not supported for ${row.accountType} accounts`,
+            message: `Prior-year contributions are not supported for ${cfg.displayLabel} accounts`,
           });
         }
         const priorYear = ctx.scope.asOf.getFullYear() - 1;

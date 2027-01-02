@@ -13,6 +13,7 @@ import { accountDisplayName } from "@/lib/utils/format";
 import { IconButton } from "@/components/ui/button";
 import { TextAction } from "@/components/ui/text-action";
 import {
+  getDisplayConfig,
   getAllCategories,
   type AccountCategory,
 } from "@/lib/config/account-types";
@@ -481,7 +482,9 @@ export function WhatIfContributionsEditor({
                         className="bg-surface-primary rounded border border-amber-400 px-1 py-0.5 text-xs font-medium text-amber-600"
                       >
                         {getAllCategories().map((t) => (
-                          <option key={t}>{t}</option>
+                          <option key={t} value={t}>
+                            {getDisplayConfig(t).displayLabel}
+                          </option>
                         ))}
                       </select>
                       <select

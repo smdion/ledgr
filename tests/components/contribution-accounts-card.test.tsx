@@ -86,7 +86,8 @@ const defaultProps = {
 describe("AccountCard", () => {
   it("renders the account name, institution and category", () => {
     render(<AccountCard {...defaultProps} />);
-    expect(screen.getByText("401(k)")).toBeInTheDocument();
+    // The account's name, and its type's badge.
+    expect(screen.getAllByText("401(k)")).toHaveLength(2);
     expect(screen.getByText("Fidelity")).toBeInTheDocument();
     expect(screen.getByText("Retirement")).toBeInTheDocument();
   });

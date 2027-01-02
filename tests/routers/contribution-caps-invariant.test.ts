@@ -472,7 +472,7 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
           id: b403Id,
           isActive: true,
         }),
-      ).rejects.toThrow(/^Test Person 403b: \$[\d,]+ over the IRS limit/);
+      ).rejects.toThrow(/^Test Person 403\(b\): \$[\d,]+ over the IRS limit/);
     });
   });
 
