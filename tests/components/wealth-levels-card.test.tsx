@@ -1,6 +1,6 @@
 /**
- * The Levels of Wealth card: the level, the way to the next one, and the nine steps under the
- * level each leads to. What it says is tested in tests/pure/advice/milestones/wealth-levels.test.ts.
+ * The Levels of Wealth card: the level, the way to the next one, and the nine steps
+ * apart from them. What it says is tested in tests/pure/advice/milestones/wealth-levels.test.ts.
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { screen, within } from "@testing-library/react";
@@ -22,22 +22,25 @@ const show = (input: MilestoneInput) =>
 afterEach(() => setPrivacyMode(false));
 
 describe("WealthLevelsCard", () => {
-  it("groups the nine steps as Money Guy's table does", () => {
+  it("shows the levels, then the nine steps in order, each under its own heading", () => {
     show(building());
-    const groups = screen
-      .getAllByRole("heading", { level: 4 })
-      .map((heading) => [
-        heading.textContent,
-        within(heading.parentElement!)
-          .getAllByRole("listitem")
-          .map((li) => Number(/Step (\d)/.exec(li.textContent ?? "")?.[1])),
-      ]);
-    expect(groups).toEqual([
-      ["The way to level 2", [1, 2, 3, 4]],
-      ["The way to level 3", [5]],
-      ["The way to level 4", [6, 7]],
-      ["The way to level 5", [8, 9]],
+    expect(
+      screen
+        .getAllByRole("heading", { level: 4 })
+        .map((heading) => heading.textContent),
+    ).toEqual([
+      "Your level: what you've built up",
+      "Order of Operations: where your next dollar goes",
     ]);
+    expect(
+      within(screen.getByRole("list", { name: "Steps" }))
+        .getAllByRole("listitem")
+        .map((li) => Number(/Step (\d)/.exec(li.textContent ?? "")?.[1])),
+    ).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(screen.getByText("4 of 9 steps done")).toBeInTheDocument();
+    expect(
+      screen.getByText("Next dollar: step 5, Roth IRA & HSA"),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(
         "Level names: The Money Guy Show. Level 4 uses their test; Ledgr chose the others. Step zero is generosity. The Bogleheads' investing order is much the same, and they stress it's a guide, not a rule.",
@@ -80,14 +83,26 @@ describe("WealthLevelsCard", () => {
       .filter((name) => /grid-(cols|flow)|auto-cols/.test(name));
     expect(new Set(columns)).toEqual(
       new Set([
-        // A level's name beside its figure, on a phone only (sm:block).
-        "grid-cols-[8.5em_minmax(0,1fr)]",
+        // A tile's name beside its figure, on a phone only (sm:block).
+        "grid-cols-[9.5rem_minmax(0,1fr)]",
         "sm:grid-cols-5",
-        "sm:auto-cols-fr",
-        "sm:grid-flow-col",
-        "xl:grid-cols-[4fr_1fr_2fr_2fr]",
+        "sm:grid-cols-3",
+        "@min-[92rem]:grid-cols-9",
       ]),
     );
+  });
+
+  it("lists what the next level asks for, each done or open in words too", () => {
+    show(building());
+    const list = screen.getByRole("list", { name: "To level 3, Security" });
+    expect(
+      within(list)
+        .getAllByRole("listitem")
+        .map((li) => li.textContent),
+    ).toEqual([
+      "✓Done: Save at least 15% of gross pay. You do.",
+      "○Open: Have $350,000 invested. You have $265,000. At that size, a year of growth at 8% matches the $28,000 you save.",
+    ]);
   });
 
   it("hides every amount in privacy mode", () => {

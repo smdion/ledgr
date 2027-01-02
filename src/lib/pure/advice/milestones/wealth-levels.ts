@@ -4,6 +4,7 @@
 import {
   EMERGENCY_FUND_MONTHS,
   SECURITY_SAVINGS_RATE,
+  STRATEGY_STEPS,
   WEALTH_LEVELS,
   type WealthLevel,
 } from "@/lib/config/milestones";
@@ -163,7 +164,7 @@ export function wealthLevels(
   const now = input.years.at(-1);
   if (!now) return null;
   const openEarlySteps = results.flatMap((r) => {
-    const step = WEALTH_LEVELS[1].steps.find((n) => r.id === `foo${n}`);
+    const step = STRATEGY_STEPS.find((n) => r.id === `foo${n}`);
     return step !== undefined && isOpenFooStep(r) ? [step] : [];
   });
   const security = securityTest(input, now);

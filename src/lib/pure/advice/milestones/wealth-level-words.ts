@@ -39,14 +39,18 @@ export const STEP_STATE_LABELS: Record<StepState, string> = {
 export const WEALTH_LEVELS_SOURCE =
   "Level names: The Money Guy Show. Level 4 uses their test; Ledgr chose the others. Step zero is generosity. The Bogleheads' investing order is much the same, and they stress it's a guide, not a rule.";
 
+/** The steps in order, 1 to the last. */
+export const FOO_STEPS: readonly number[] = Array.from(
+  { length: FOO_LAST_STEP },
+  (_, i) => i + 1,
+);
+
 const NO_PAY = "No pay";
 
 const dollars = (amount: number) => formatCurrency(amount, 0);
 /** Rounded down, so a figure just short of its target never reads as there: 1.96 is "1.9". */
 const upToOneDecimal = (value: number) =>
   String(Math.floor(Number((value * 10).toFixed(6))) / 10);
-const capitalized = (text: string) =>
-  text.charAt(0).toUpperCase() + text.slice(1);
 const nameOf = (level: WealthLevel) => WEALTH_LEVELS[level - 1]!.name;
 
 /** What a step or a level reads: the input, its results, the levels judged from them. */
@@ -78,25 +82,30 @@ const debtBalance = (input: MilestoneInput) =>
 const laterWaits = ({ level, openEarlySteps }: WealthLevels) =>
   level < 2 && openEarlySteps.length > 0;
 
-/** The line at the top: the level, and where the next dollar goes. */
-export function levelHeadline({ results, levels }: CardFacts): {
-  title: string;
-  nextDollar: string;
+/** The line at the top: the level the household is at. */
+export function levelHeadline({ levels: { level, met } }: CardFacts): string {
+  if (level !== 0) return `Level ${level}: ${nameOf(level)}`;
+  return met[1] === null
+    ? MILESTONE_STATUS_LABELS.unknown
+    : "Not at level 1 yet";
+}
+
+/** The line over the steps: how many are done, and where the next dollar goes (null: no step is
+ *  behind). */
+export function stepsHeadline({ results, levels }: CardFacts): {
+  done: string;
+  nextDollar: string | null;
 } {
-  const { level, met, currentStep } = levels;
+  const done = FOO_STEPS.filter(
+    (step) => stepResult(results, step).status === "reached",
+  ).length;
+  const { currentStep } = levels;
   return {
-    title:
-      level !== 0
-        ? `Level ${level}: ${nameOf(level)}`
-        : met[1] === null
-          ? MILESTONE_STATUS_LABELS.unknown
-          : "Not at level 1 yet",
+    done: `${done} of ${FOO_LAST_STEP} steps done`,
     nextDollar:
-      currentStep !== null
-        ? `Next dollar: step ${currentStep}, ${stepTitle(stepResult(results, currentStep))}`
-        : level === 5
-          ? "No step left to do"
-          : "No step is open",
+      currentStep === null
+        ? null
+        : `Next dollar: step ${currentStep}, ${stepTitle(stepResult(results, currentStep))}`,
   };
 }
 
@@ -189,47 +198,110 @@ export function levelCell(
   };
 }
 
-/** What closes level 2's gaps, in step order. */
-function strategyWords({ input, results }: CardFacts): string {
+/** One thing a level asks for, with what the household has now. */
+type Need = {
+  met: boolean;
+  text: string;
+  /** Only an amount to reach: time and growth close it, not an action. */
+  isAmount?: true;
+};
+
+/** Level 2's needs: the steps that lead to it. */
+function strategyNeeds(facts: CardFacts): Need[] {
+  const { input, results } = facts;
   const { fund } = strategyGaps(input);
-  const high = highInterestDebts(input.debts ?? []);
-  const isOpen = (step: number) =>
-    stepResult(results, step).status === "behind";
-  const actions = [
-    isOpen(2)
-      ? `get the full employer match (${matchMissed(results)} a year)`
-      : null,
-    isOpen(3)
-      ? high.length === 1 && high[0]!.kind === "credit_card"
-        ? `pay off the ${debtBalance(input)} card`
-        : `pay off the ${debtBalance(input)} of high-interest debt`
-      : null,
-    fund && fund.gap > 0
-      ? `add ${dollars(fund.gap)} to the emergency fund`
-      : null,
-    stepResult(results, 4).status === "unknown"
-      ? stepResult(results, 4).headline.replace(/^S/, "s")
-      : null,
-  ].filter((action) => action !== null);
-  return `${capitalized(actions.join(", then "))}.`;
+  const missing = (step: number) => `${stepFigure(step, facts)}.`;
+  /** `behind` is only worded for a step that is: its figures are known then. */
+  const need = (step: number, ask: string, behind: () => string): Need => {
+    const { status } = stepResult(results, step);
+    if (status === "reached") return { met: true, text: ask };
+    const now = status === "behind" ? behind() : missing(step);
+    return { met: false, text: `${ask} ${now}` };
+  };
+  return [
+    // A box to tick: it is never behind.
+    need(1, "Cover your deductibles.", () => missing(1)),
+    need(
+      2,
+      "Get the full employer match.",
+      () => `You're missing ${matchMissed(results)} a year.`,
+    ),
+    need(
+      3,
+      "Pay off high-interest debt.",
+      () => `You owe ${debtBalance(input)}.`,
+    ),
+    need(
+      4,
+      `Keep ${EMERGENCY_FUND_MONTHS.min} months in the emergency fund.`,
+      () => {
+        const cover = upToOneDecimal(input.efundMonths!);
+        return `You have ${cover} ${cover === "1" ? "month" : "months"}.${fund ? ` Add ${dollars(fund.gap)}.` : ""}`;
+      },
+    ),
+  ];
 }
 
-function securityWords({ input, levels }: CardFacts): string | null {
-  const test = securityTest(input, thisYear(input));
-  if (!test) return null;
-  return [
-    test.growthBeatsSaving
-      ? null
-      : `At ${dollars(test.needed)} invested, a year of growth at ${formatPercent(MONEY_GUY_NAPKIN_RETURN)} matches the ${dollars(test.saved)} you save.`,
-    test.savesEnough
-      ? null
-      : `Level 3 needs you to save at least ${formatSavingsRate(SECURITY_SAVINGS_RATE)} of gross pay. You save ${formatSavingsRate(test.rate)}.`,
-    levels.currentStep !== null
-      ? `Step ${levels.currentStep} is where the next dollar goes.`
-      : null,
-  ]
-    .filter(Boolean)
-    .join(" ");
+/** What a level asks for. With a figure missing, its row says what is missing. */
+function levelNeeds(level: WealthLevel, facts: CardFacts): Need[] {
+  const { input } = facts;
+  const now = thisYear(input);
+  const missing = `${levelFigure(level, facts)}.`;
+  switch (level) {
+    case 1: {
+      const left = input.budgetLeft;
+      return [
+        {
+          met: false,
+          text: `Have take-home pay cover your budget. ${left == null ? missing : `Your budget is ${dollars(-left)} a month more than your take-home pay.`}`,
+        },
+      ];
+    }
+    case 2:
+      return strategyNeeds(facts);
+    case 3: {
+      const test = securityTest(input, now);
+      const save = `Save at least ${formatSavingsRate(SECURITY_SAVINGS_RATE)} of gross pay.`;
+      if (!test) return [{ met: false, text: `${save} ${missing}` }];
+      return [
+        {
+          met: test.savesEnough,
+          text: `${save} ${test.savesEnough ? "You do." : `You save ${formatSavingsRate(test.rate)}.`}`,
+        },
+        {
+          met: test.growthBeatsSaving,
+          isAmount: true,
+          text: `Have ${dollars(test.needed)} invested. ${
+            test.growthBeatsSaving
+              ? "You do."
+              : `You have ${dollars(now.liquid)}. At that size, a year of growth at ${formatPercent(MONEY_GUY_NAPKIN_RETURN)} matches the ${dollars(test.saved)} you save.`
+          }`,
+        },
+      ];
+    }
+    case 4: {
+      const target = prodigiousNetWorth(now);
+      return [
+        target === null
+          ? { met: false, text: missing }
+          : {
+              met: false,
+              isAmount: true,
+              text: `Have a net worth of ${dollars(target)}. You have ${dollars(now.netWorth)}. That is twice Money Guy's formula for your age and income.`,
+            },
+      ];
+    }
+    case 5:
+      return [
+        !input.fiTarget
+          ? { met: false, text: missing }
+          : {
+              met: false,
+              isAmount: true,
+              text: `Have your FI target of ${dollars(input.fiTarget)} invested. You have ${dollars(now.liquid)}.`,
+            },
+      ];
+  }
 }
 
 /** The way to the next level; null at the last one. */
@@ -237,42 +309,30 @@ export function nextLevelWords(facts: CardFacts): {
   title: string;
   toGo: string | null;
   progress: number | null;
-  how: string;
+  needs: Need[];
+  /** What to do about it, under the list. */
+  closing: string | null;
 } | null {
   const { input, levels } = facts;
   const next = levels.next;
   if (!next) return null;
-  const now = thisYear(input);
-  const how = (): string | null => {
-    switch (next.level) {
-      case 1:
-        return input.budgetLeft == null
-          ? null
-          : `Your budget is ${dollars(-input.budgetLeft)} a month more than your take-home pay.`;
-      case 2:
-        return strategyWords(facts);
-      case 3:
-        return securityWords(facts);
-      case 4: {
-        const target = prodigiousNetWorth(now);
-        return target === null
-          ? null
-          : `${dollars(now.netWorth)} of a ${dollars(target)} net worth target.`;
-      }
-      case 5:
-        return next.toGo === null || input.fiTarget === null
-          ? null
-          : `${dollars(now.liquid)} of a ${dollars(input.fiTarget)} FI target.`;
-    }
-  };
+  const needs = levelNeeds(next.level, facts);
+  const isOnTrack =
+    securityTest(input, thisYear(input))?.savesEnough === true &&
+    needs.every((need) => need.met || need.isAmount);
   return {
     title: `To level ${next.level}, ${nameOf(next.level)}`,
     toGo: next.toGo
       ? `${dollars(next.toGo.amount)}${next.toGo.per === "month" ? " a month" : ""} to go`
       : null,
     progress: next.progress,
-    // With nothing to measure, what the test is missing.
-    how: how() ?? `${levelFigure(next.level, facts)}.`,
+    needs,
+    closing:
+      levels.currentStep !== null
+        ? `Step ${levels.currentStep} is where the next dollar goes.`
+        : isOnTrack
+          ? "Your saving is on track. Time and growth do the rest."
+          : null,
   };
 }
 

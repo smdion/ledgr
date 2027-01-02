@@ -17,6 +17,7 @@ import {
   nextLevelWords,
   STEP_STATE_LABELS,
   stepCell,
+  stepsHeadline,
 } from "@/lib/pure/advice/milestones/wealth-level-words";
 import { WEALTH_LEVELS } from "@/lib/config/milestones";
 import {
@@ -46,6 +47,11 @@ const withYear = (input: MilestoneInput, year: Partial<MilestoneYear>) => ({
 });
 const cells = (input: MilestoneInput) =>
   WEALTH_LEVELS.map(({ level }) => levelCell(level, judged(input)));
+/** The next level's checklist, a row a line. */
+const needs = (facts: ReturnType<typeof judged>) =>
+  nextLevelWords(facts)?.needs.map(
+    ({ met, text }) => `${met ? "✓" : "○"} ${text}`,
+  );
 const steps = (input: MilestoneInput) =>
   Array.from({ length: 9 }, (_, i) => {
     const { state, text } = stepCell(i + 1, judged(input));
@@ -56,8 +62,9 @@ describe("the approved mock-up's households", () => {
   it("Starting out: level 1, the next dollar on the card balance", () => {
     const input = startingOut();
     const facts = judged(input);
-    expect(levelHeadline(facts)).toEqual({
-      title: "Level 1: Stability",
+    expect(levelHeadline(facts)).toBe("Level 1: Stability");
+    expect(stepsHeadline(facts)).toEqual({
+      done: "2 of 9 steps done",
       nextDollar: "Next dollar: step 3, High-interest debt",
     });
     expect(cells(input).map((c) => c.text)).toEqual([
@@ -72,8 +79,14 @@ describe("the approved mock-up's households", () => {
     expect(next).toMatchObject({
       title: "To level 2, Strategy",
       toGo: "$8,200 to go",
-      how: "Pay off the $2,800 card, then add $5,400 to the emergency fund.",
+      closing: "Step 3 is where the next dollar goes.",
     });
+    expect(needs(facts)).toEqual([
+      "✓ Cover your deductibles.",
+      "✓ Get the full employer match.",
+      "○ Pay off high-interest debt. You owe $2,800.",
+      "○ Keep 3 months in the emergency fund. You have 1.2 months. Add $5,400.",
+    ]);
     expect(next?.progress).toBeCloseTo(3_600 / 11_800, 6);
     expect(earlyGapWords(facts)).toBeNull();
     expect(steps(input)).toEqual([
@@ -92,8 +105,9 @@ describe("the approved mock-up's households", () => {
   it("Building: level 2, 76% of the way to level 3", () => {
     const input = building();
     const facts = judged(input);
-    expect(levelHeadline(facts)).toEqual({
-      title: "Level 2: Strategy",
+    expect(levelHeadline(facts)).toBe("Level 2: Strategy");
+    expect(stepsHeadline(facts)).toEqual({
+      done: "4 of 9 steps done",
       nextDollar: "Next dollar: step 5, Roth IRA & HSA",
     });
     expect(cells(input).map((c) => c.text)).toEqual([
@@ -114,8 +128,12 @@ describe("the approved mock-up's households", () => {
     expect(nextLevelWords(facts)).toMatchObject({
       title: "To level 3, Security",
       toGo: "$85,000 to go",
-      how: "At $350,000 invested, a year of growth at 8% matches the $28,000 you save. Step 5 is where the next dollar goes.",
+      closing: "Step 5 is where the next dollar goes.",
     });
+    expect(needs(facts)).toEqual([
+      "✓ Save at least 15% of gross pay. You do.",
+      "○ Have $350,000 invested. You have $265,000. At that size, a year of growth at 8% matches the $28,000 you save.",
+    ]);
     expect(steps(input)).toEqual([
       "Done: Covered",
       "Done: $5,600 a year",
@@ -132,8 +150,9 @@ describe("the approved mock-up's households", () => {
   it("Ahead, with a gap: level 4 stays, and the open step is named", () => {
     const input = aheadWithAGap();
     const facts = judged(input);
-    expect(levelHeadline(facts)).toEqual({
-      title: "Level 4: Freedom",
+    expect(levelHeadline(facts)).toBe("Level 4: Freedom");
+    expect(stepsHeadline(facts)).toEqual({
+      done: "5 of 9 steps done",
       nextDollar: "Next dollar: step 2, Employer match",
     });
     expect(cells(input).map((c) => c.text)).toEqual([
@@ -153,8 +172,11 @@ describe("the approved mock-up's households", () => {
     expect(nextLevelWords(facts)).toMatchObject({
       title: "To level 5, Abundance",
       toGo: "$1,090,000 to go",
-      how: "$1,310,000 of a $2,400,000 FI target.",
+      closing: "Step 2 is where the next dollar goes.",
     });
+    expect(needs(facts)).toEqual([
+      "○ Have your FI target of $2,400,000 invested. You have $1,310,000.",
+    ]);
     expect(earlyGapWords(facts)).toBe(
       "One early step is still open. Step 2: you're missing $1,800 a year of employer match.",
     );
@@ -173,9 +195,10 @@ describe("the approved mock-up's households", () => {
   it("Retired: level 5 covers the levels under it", () => {
     const input = retired();
     const facts = judged(input);
-    expect(levelHeadline(facts)).toEqual({
-      title: "Level 5: Abundance",
-      nextDollar: "No step left to do",
+    expect(levelHeadline(facts)).toBe("Level 5: Abundance");
+    expect(stepsHeadline(facts)).toEqual({
+      done: "5 of 9 steps done",
+      nextDollar: null,
     });
     expect(cells(input)).toEqual([
       { met: true, isHere: false, text: "Covered by level 5" },
@@ -207,13 +230,19 @@ describe("level 1: take-home pay covers the budget", () => {
     expect(at(0).levels.level).toBe(1);
     const short = at(-1);
     expect(short.levels.level).toBe(0);
-    expect(levelHeadline(short).title).toBe("Not at level 1 yet");
+    expect(levelHeadline(short)).toBe("Not at level 1 yet");
     expect(levelCell(1, short).text).toBe("$1 a month short");
     expect(nextLevelWords(short)).toEqual({
       title: "To level 1, Stability",
       toGo: "$1 a month to go",
       progress: null,
-      how: "Your budget is $1 a month more than your take-home pay.",
+      needs: [
+        {
+          met: false,
+          text: "Have take-home pay cover your budget. Your budget is $1 a month more than your take-home pay.",
+        },
+      ],
+      closing: "Step 3 is where the next dollar goes.",
     });
   });
 
@@ -221,13 +250,15 @@ describe("level 1: take-home pay covers the budget", () => {
     for (const missing of [null, undefined]) {
       const facts = at(missing);
       expect(facts.levels.met[1]).toBeNull();
-      expect(levelHeadline(facts).title).toBe("Not enough data");
+      expect(levelHeadline(facts)).toBe("Not enough data");
       expect(levelCell(1, facts).text).toBe("Needs a paycheck and a budget");
       expect(nextLevelWords(facts)).toMatchObject({
         toGo: null,
         progress: null,
-        how: "Needs a paycheck and a budget.",
       });
+      expect(needs(facts)).toEqual([
+        "○ Have take-home pay cover your budget. Needs a paycheck and a budget.",
+      ]);
     }
   });
 });
@@ -249,8 +280,13 @@ describe("level 2: the emergency fund is full and steps 1 to 4 aren't behind", (
     expect(nextLevelWords(missed)).toMatchObject({
       toGo: null,
       progress: null,
-      how: "Get the full employer match ($1,800 a year).",
     });
+    expect(needs(missed)).toEqual([
+      "✓ Cover your deductibles.",
+      "○ Get the full employer match. You're missing $1,800 a year.",
+      "✓ Pay off high-interest debt.",
+      "✓ Keep 3 months in the emergency fund.",
+    ]);
     const owing = judged(building({ debts: [cardDebt({ rate: null })] }));
     expect(owing.levels.level).toBe(1);
     expect(stepCell(3, owing).text).toBe("$2,800");
@@ -258,11 +294,21 @@ describe("level 2: the emergency fund is full and steps 1 to 4 aren't behind", (
 
   it("names several debts together", () => {
     const loan = cardDebt({ name: "Loan", kind: "auto_loan", balance: 1_200 });
-    expect(
-      nextLevelWords(judged(startingOut({ debts: [cardDebt(), loan] })))?.how,
-    ).toBe(
-      "Pay off the $4,000 of high-interest debt, then add $5,400 to the emergency fund.",
+    expect(needs(judged(startingOut({ debts: [cardDebt(), loan] })))).toContain(
+      "○ Pay off high-interest debt. You owe $4,000.",
     );
+  });
+
+  it("lists a step that waits for information as open, with what it needs", () => {
+    const facts = judged(
+      startingOut({ checklist: {}, match: null, efundMonths: 1 }),
+    );
+    expect(needs(facts)).toEqual([
+      "○ Cover your deductibles. Not ticked yet.",
+      "○ Get the full employer match. Needs a paycheck set up.",
+      "○ Pay off high-interest debt. You owe $2,800.",
+      "○ Keep 3 months in the emergency fund. You have 1 month. Add $6,000.",
+    ]);
   });
 
   it("passes a step that is only waiting for information", () => {
@@ -279,8 +325,10 @@ describe("level 2: the emergency fund is full and steps 1 to 4 aren't behind", (
     expect(nextLevelWords(facts)).toMatchObject({
       toGo: null,
       progress: null,
-      how: "Set up an emergency fund goal.",
     });
+    expect(needs(facts)).toContain(
+      "○ Keep 3 months in the emergency fund. Set up an emergency fund goal.",
+    );
     // No early step is open, so the later ones show where they stand.
     expect(stepCell(5, facts).text).toBe("$4,500 of $7,500");
   });
@@ -315,9 +363,46 @@ describe("level 3: growth beats saving, and at least 15% is saved", () => {
     const next = nextLevelWords(low);
     expect(next?.toGo).toBe("$350 a month to go");
     expect(next?.progress).toBeCloseTo(0.8, 6);
-    expect(next?.how).toBe(
-      "Level 3 needs you to save at least 15% of gross pay. You save 12%. Step 5 is where the next dollar goes.",
+    // $16,800 ÷ 8% = $210,000, which $350,000 passes.
+    expect(needs(low)).toEqual([
+      "○ Save at least 15% of gross pay. You save 12%.",
+      "✓ Have $210,000 invested. You do.",
+    ]);
+  });
+
+  it("says time and growth do the rest only with no step to take and enough saved", () => {
+    const filled = building().limits!.map((l) => ({
+      ...l,
+      contributed: l.limit,
+    }));
+    const closing = (rate: number, overrides: Partial<MilestoneInput> = {}) =>
+      nextLevelWords(
+        judged(
+          building({
+            limits: filled,
+            savings: makeSavings({
+              rate,
+              retirementRate: rate,
+              saved: rate * 140_000,
+              savedWithMatch: rate * 140_000,
+              compensation: 140_000,
+            }),
+            ...overrides,
+          }),
+        ),
+      )?.closing;
+    expect(closing(0.26)).toBe(
+      "Your saving is on track. Time and growth do the rest.",
     );
+    expect(closing(0.2)).toBe("Step 7 is where the next dollar goes.");
+    // Level 1's shortfall is not an amount that grows.
+    expect(
+      closing(0.26, {
+        budgetLeft: -50,
+        efundMonths: null,
+        efundEssentialMonthly: null,
+      }),
+    ).toBeNull();
   });
 
   it("isn't judged with no pay", () => {
@@ -327,8 +412,10 @@ describe("level 3: growth beats saving, and at least 15% is saved", () => {
     expect(nextLevelWords(facts)).toMatchObject({
       toGo: null,
       progress: null,
-      how: "Needs a paycheck set up.",
     });
+    expect(needs(facts)).toEqual([
+      "○ Save at least 15% of gross pay. Needs a paycheck set up.",
+    ]);
   });
 });
 
@@ -358,7 +445,12 @@ describe("level 4: Money Guy's net worth formula", () => {
       title: "To level 4, Freedom",
       toGo: "$930,000 to go",
       progress: 0.25,
-      how: "$310,000 of a $1,240,000 net worth target.",
+      needs: [
+        {
+          met: false,
+          text: "Have a net worth of $1,240,000. You have $310,000. That is twice Money Guy's formula for your age and income.",
+        },
+      ],
     });
   });
 
@@ -367,7 +459,7 @@ describe("level 4: Money Guy's net worth formula", () => {
     expect(facts.levels.met[4]).toBeNull();
     expect(nextLevelWords(facts)).toMatchObject({
       toGo: null,
-      how: "Needs income and birth dates.",
+      needs: [{ met: false, text: "Needs income and birth dates." }],
     });
   });
 
@@ -398,7 +490,7 @@ describe("level 5: the FI target is reached", () => {
     const input = withYear(building({ fiTarget: null }), { fiProgress: null });
     const covered = judged(input);
     expect(covered.levels).toMatchObject({ level: 5, next: null });
-    expect(levelHeadline(covered).title).toBe("Level 5: Abundance");
+    expect(levelHeadline(covered)).toBe("Level 5: Abundance");
     expect(nextLevelWords(covered)).toBeNull();
     expect(cells(input).map((c) => c.text)).toEqual([
       "Covered by level 5",
@@ -417,7 +509,7 @@ describe("level 5: the FI target is reached", () => {
     expect(nextLevelWords(facts)).toMatchObject({
       toGo: null,
       progress: null,
-      how: "Set a budget to get an FI target.",
+      needs: [{ met: false, text: "Set a budget to get an FI target." }],
     });
   });
 
@@ -462,7 +554,7 @@ describe("no pay, short of the FI target", () => {
     expect(nextLevelWords(facts)).toMatchObject({
       title: "To level 3, Security",
       toGo: null,
-      how: "No pay.",
+      needs: [{ met: false, text: "Save at least 15% of gross pay. No pay." }],
     });
   });
 
@@ -510,7 +602,10 @@ describe("the steps", () => {
       match: { captured: 6_000, available: 6_000 },
       savings: makeSavings({ rate: 0.26, retirementRate: 0.26 }),
     });
-    expect(levelHeadline(judged(allDone)).nextDollar).toBe("No step is open");
+    expect(stepsHeadline(judged(allDone))).toEqual({
+      done: "8 of 9 steps done",
+      nextDollar: null,
+    });
   });
 
   it("have no levels with no history", () => {

@@ -12,22 +12,60 @@ import {
   levelCell,
   levelHeadline,
   nextLevelWords,
+  FOO_STEPS,
   STEP_STATE_LABELS,
   stepCell,
+  stepsHeadline,
   WEALTH_LEVELS_SOURCE,
-  type StepState,
 } from "@/lib/pure/advice/milestones/wealth-level-words";
 import { STATUS_COLORS } from "@/lib/utils/colors";
 
-const STEP_STATE_COLOR: Record<StepState, string> = {
-  done: STATUS_COLORS.green.text,
-  open: STATUS_COLORS.amber.text,
-  underWay: STATUS_COLORS.blue.text,
-  notNow: "text-muted",
+/** The ring on the level reached, and on the step where the next dollar goes. */
+const CURRENT_RING = {
+  level: "border-green-600 ring-1 ring-green-600",
+  step: "border-blue-500 ring-1 ring-blue-500",
 };
 
-/** Money Guy's five levels of wealth, the way to the next one, and the nine FOO steps under the
- *  level each leads to. */
+/** A level or a step: green once met. On a phone its figure sits beside its name. */
+function Tile({
+  kind,
+  isMet,
+  isCurrent,
+  label,
+  name,
+  figure,
+}: {
+  kind: keyof typeof CURRENT_RING;
+  isMet: boolean;
+  isCurrent: boolean;
+  label?: string;
+  name: string;
+  figure: string;
+}) {
+  return (
+    <li
+      aria-current={isCurrent ? "step" : undefined}
+      className={`grid min-w-0 grid-cols-[9.5rem_minmax(0,1fr)] items-baseline gap-2 rounded border px-3 py-2 text-xs sm:block ${
+        isMet
+          ? `${STATUS_COLORS.green.bg} ${STATUS_COLORS.green.text}`
+          : "bg-surface-sunken text-secondary"
+      } ${isCurrent ? CURRENT_RING[kind] : "border-transparent"}`}
+    >
+      <span>
+        {label && <span className="block">{label}</span>}
+        <strong className="text-primary block text-sm font-semibold">
+          {name}
+        </strong>
+      </span>
+      <span>{figure}</span>
+    </li>
+  );
+}
+
+const HALF_HEADING = "text-secondary text-sm font-semibold";
+
+/** Money Guy's five levels of wealth and the way to the next one, then the nine FOO steps. They
+ *  stand apart: a step is a habit today, a level is what has built up. */
 export function WealthLevelsCard({
   input,
   results,
@@ -38,40 +76,28 @@ export function WealthLevelsCard({
   const levels = wealthLevels(input, results);
   if (!levels) return null;
   const facts = { input, results, levels };
-  const headline = levelHeadline(facts);
   const next = nextLevelWords(facts);
   const gap = earlyGapWords(facts);
+  const { done, nextDollar } = stepsHeadline(facts);
   return (
     <Card title="Levels of Wealth and the Order of Operations">
-      <div className="mb-4 flex flex-wrap items-baseline gap-x-7 gap-y-1.5">
-        <span className="text-primary text-2xl font-semibold">
-          {headline.title}
-        </span>
-        <span className="text-secondary text-sm">{headline.nextDollar}</span>
-      </div>
+      <h4 className={HALF_HEADING}>Your level: what you&apos;ve built up</h4>
+      <p className="text-primary mt-1 mb-4 text-2xl font-semibold">
+        {levelHeadline(facts)}
+      </p>
 
       <ol aria-label="Levels" className="grid gap-1.5 sm:grid-cols-5">
         {WEALTH_LEVELS.map(({ level, name }) => {
           const cell = levelCell(level, facts);
           return (
-            <li
+            <Tile
               key={level}
-              aria-current={cell.isHere ? "step" : undefined}
-              className={`grid grid-cols-[8.5em_minmax(0,1fr)] items-baseline gap-2 rounded border px-3 py-2 text-xs sm:block ${
-                cell.met
-                  ? `${STATUS_COLORS.green.bg} ${STATUS_COLORS.green.text}`
-                  : "bg-surface-sunken text-muted"
-              } ${
-                cell.isHere
-                  ? "border-green-600 ring-1 ring-green-600"
-                  : "border-transparent"
-              }`}
-            >
-              <strong className="text-primary block text-sm font-semibold">
-                {level}. {name}
-              </strong>
-              <span>{cell.text}</span>
-            </li>
+              kind="level"
+              isMet={cell.met}
+              isCurrent={cell.isHere}
+              name={`${level}. ${name}`}
+              figure={cell.text}
+            />
           );
         })}
       </ol>
@@ -94,12 +120,45 @@ export function WealthLevelsCard({
                 />
               </div>
             )}
-            <p className="text-muted mt-1.5 text-xs">{next.how}</p>
+            <ul
+              aria-label={next.title}
+              className="text-secondary mt-2 space-y-1 text-sm"
+            >
+              {next.needs.map(({ met, text }) => (
+                <li key={text} className="flex gap-2">
+                  <span
+                    aria-hidden="true"
+                    className={met ? STATUS_COLORS.green.text : undefined}
+                  >
+                    {met ? "✓" : "○"}
+                  </span>
+                  <span>
+                    <span className="sr-only">
+                      {STEP_STATE_LABELS[met ? "done" : "open"]}:{" "}
+                    </span>
+                    {text}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {next.closing && (
+              <p className="text-secondary mt-2 text-sm">{next.closing}</p>
+            )}
           </>
         ) : (
           <p className="text-muted text-xs">
             You&apos;ve reached the last level.
           </p>
+        )}
+      </div>
+
+      <div className="border-surface-divider mb-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 border-t pt-4">
+        <h4 className={HALF_HEADING}>
+          Order of Operations: where your next dollar goes
+        </h4>
+        <span className="text-secondary text-sm">{done}</span>
+        {nextDollar && (
+          <span className="text-secondary text-sm">{nextDollar}</span>
         )}
       </div>
 
@@ -111,52 +170,28 @@ export function WealthLevelsCard({
         </p>
       )}
 
-      {/* Each group as wide as its steps, from the widths where nine fit across. */}
-      <div className="grid gap-3.5 xl:grid-cols-[4fr_1fr_2fr_2fr]">
-        {WEALTH_LEVELS.filter(({ steps }) => steps.length > 0).map(
-          ({ level, steps }) => {
-            const cells = steps.map((step) => ({
-              step,
-              ...stepCell(step, facts),
-            }));
+      {/* All nine on one row only where the longest name fits: by the card's own width, which the
+          sidebar changes. */}
+      <div className="@container">
+        <ol
+          aria-label="Steps"
+          className="grid gap-1.5 sm:grid-cols-3 @min-[92rem]:grid-cols-9"
+        >
+          {FOO_STEPS.map((step) => {
+            const cell = stepCell(step, facts);
             return (
-              <section key={level} className="flex min-w-0 flex-col">
-                <h4
-                  className={`text-secondary mb-1.5 border-t-[3px] pt-2 text-xs font-semibold ${
-                    cells.some((c) => c.isCurrent)
-                      ? "border-blue-500"
-                      : "border-default"
-                  }`}
-                >
-                  The way to level {level}
-                </h4>
-                <ol className="grid flex-1 gap-1.5 sm:auto-cols-fr sm:grid-flow-col">
-                  {cells.map((c) => (
-                    <li
-                      key={c.step}
-                      aria-current={c.isCurrent ? "step" : undefined}
-                      className={`min-w-0 rounded border px-2 py-1.5 text-xs ${
-                        c.isCurrent
-                          ? "bg-surface-sunken border-blue-500 ring-1 ring-blue-500"
-                          : "border-default"
-                      }`}
-                    >
-                      <span className={STEP_STATE_COLOR[c.state]}>
-                        Step {c.step} · {STEP_STATE_LABELS[c.state]}
-                      </span>
-                      <span className="text-primary my-0.5 block font-semibold break-words">
-                        {c.title}
-                      </span>
-                      <span className={STEP_STATE_COLOR[c.state]}>
-                        {c.text}
-                      </span>
-                    </li>
-                  ))}
-                </ol>
-              </section>
+              <Tile
+                key={step}
+                kind="step"
+                isMet={cell.state === "done"}
+                isCurrent={cell.isCurrent}
+                label={`Step ${step} · ${STEP_STATE_LABELS[cell.state]}`}
+                name={cell.title}
+                figure={cell.text}
+              />
             );
-          },
-        )}
+          })}
+        </ol>
       </div>
 
       <p className="text-muted mt-3.5 text-xs">{WEALTH_LEVELS_SOURCE}</p>
