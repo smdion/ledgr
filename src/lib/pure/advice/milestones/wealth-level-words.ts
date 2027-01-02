@@ -144,9 +144,8 @@ function levelFigure(
         results,
         "wealthFormula",
       );
-      return value && target
-        ? `${upToOneDecimal(value.amount)}× of ${target.amount}×`
-        : headline;
+      if (!value || !target) return isRetired(input) ? NO_PAY : headline;
+      return `${upToOneDecimal(value.amount)}× of ${target.amount}×`;
     }
     case 5: {
       const { value, headline } = milestoneById(results, "fi");

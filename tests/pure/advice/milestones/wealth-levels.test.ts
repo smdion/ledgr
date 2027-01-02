@@ -456,7 +456,7 @@ describe("no pay, short of the FI target", () => {
       "No pay",
       "12 months in cash",
       "No pay",
-      "Needs income and birth dates",
+      "No pay",
       "75% of FI target",
     ]);
     expect(nextLevelWords(facts)).toMatchObject({
@@ -479,6 +479,7 @@ describe("no pay, short of the FI target", () => {
       const facts = judged(short({ projection }));
       expect(levelCell(1, facts).text).toBe("Needs a paycheck and a budget");
       expect(levelCell(3, facts).text).toBe("Needs a paycheck set up");
+      expect(levelCell(4, facts).text).toBe("Needs income and birth dates");
     }
   });
 });
