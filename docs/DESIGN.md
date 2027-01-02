@@ -537,7 +537,7 @@ Some rules come from no law. Ledgr chose them. This part states each one as the 
 ### Year-end history and returns
 
 - Every year-level figure reads `buildYearEndHistory`. A closed year starts from its stored row, and the current year is built live.
-- Three readers are exceptions. The Net Worth comparison reads the snapshot nearest each date. Performance edits the tables the history reads. Historical and Compare Years add the year just ended before it is closed (`withYearJustEnded`).
+- Three readers are exceptions. The Net Worth comparison reads the snapshot nearest each date. Performance edits the tables the history reads. Historical, Compare Years and Milestones add the year just ended before it is closed (`rowsWithYearJustEnded`). Milestones dates balances and multiples by it. Its growth and money in count once it is closed.
 - A year's return divides the gain by the starting balance plus half the net flows. Total contributions already include employer money.
 - An account's return is always computed. A category's is too, unless one was typed for a closed year.
 - A year whose capital is zero or less shows its return with a note, or a dash. Linked returns leave such years out (`linkableReturn`).

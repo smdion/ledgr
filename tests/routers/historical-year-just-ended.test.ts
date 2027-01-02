@@ -1,6 +1,6 @@
 /**
  * Historical in January: the year that just ended keeps a row until it is closed, holding what
- * closing it would store. No other page reads that row. Invented households.
+ * closing it would store. Net Worth and Assets don't read that row. Invented households.
  */
 import "./setup-mocks";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -371,7 +371,7 @@ describe("Historical in January, before the year that ended is closed", () => {
       expect(yearsOf(await history(ctx))).toEqual([2025, 2028]);
     }));
 
-  it("reaches no other page: Net Worth, its spreadsheet and Assets keep their years", () =>
+  it("doesn't reach Net Worth, its spreadsheet or Assets, which keep their years", () =>
     household(async (ctx, perfId) => {
       await snapshots(ctx, perfId, {
         "2026-12-31": "1650",

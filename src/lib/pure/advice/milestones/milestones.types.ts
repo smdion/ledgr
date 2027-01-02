@@ -39,6 +39,9 @@ import type { CompositionBucket, DebtKind } from "@/lib/config/enum-values";
 export type MilestoneYear = {
   year: number;
   isCurrent: boolean;
+  /** The year that just ended, until it is closed: its balances and pay stand, its flows aren't
+   *  final. */
+  notClosed?: true;
   /** Household age (average of the people): metrics judge on this. */
   age: number;
   /** Market-value net worth. */
@@ -52,7 +55,7 @@ export type MilestoneYear = {
   /** Gross pretax income — see wealthFormulaIncome; null: not known. In a MilestoneInput
    *  this year's is a full year at today's rate (atFullYearPay). */
   grossIncome: number | null;
-  /** A finalized year's contributions incl. employer money; null while accruing or when unknown. */
+  /** A finalized year's contributions incl. employer money; null until it is closed or when unknown. */
   contributions: number | null;
   /** The year's recorded investment gain (Performance, all accounts), finalized years only. */
   gain: number | null;

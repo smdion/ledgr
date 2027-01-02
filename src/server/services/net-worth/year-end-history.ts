@@ -407,9 +407,10 @@ async function computeYearEndHistory(
     notes: leftOutMortgageNotes(mortgageLoans),
     /** Each job whose pay the live row's gross income leaves out. */
     payNotes,
-    /** What the rows were built from (`withYearJustEnded` and Compare Years read it). */
+    /** What the rows were built from (`rowsWithYearJustEnded` and Compare Years read it). */
     inputs: {
       stored,
+      homeImprovements: homeImprovementItems,
       totals: totals.rows,
       closedYears,
       settings,

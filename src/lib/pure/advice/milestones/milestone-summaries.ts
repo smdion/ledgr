@@ -68,7 +68,9 @@ export function sinceLastYear(years: readonly MilestoneYear[]): {
   wealthScore: [number, number] | null;
 } | null {
   const now = years[years.length - 1];
-  const before = [...years].reverse().find((y) => !y.isCurrent && y !== now);
+  const before = [...years]
+    .reverse()
+    .find((y) => !y.isCurrent && !y.notClosed && y !== now);
   if (!now || !before) return null;
   const mult = (y: MilestoneYear) =>
     y.grossIncome === null ? null : safeDivide(y.liquid, y.grossIncome, null);

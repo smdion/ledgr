@@ -59,6 +59,17 @@ describe("input builders", () => {
     expect(milestoneYearFromHistory({ ...row, isCurrent: true })).toMatchObject(
       { contributions: null, gain: null },
     );
+    // Ended and not closed: its balances and pay stand, its flows aren't final.
+    expect(milestoneYearFromHistory({ ...row, notClosed: true })).toMatchObject(
+      {
+        isCurrent: false,
+        notClosed: true,
+        liquid: 240_000,
+        grossIncome: 150_000,
+        contributions: null,
+        gain: null,
+      },
+    );
     expect(
       milestoneYearFromHistory({ ...row, perfContributions: null }),
     ).toMatchObject({ contributions: null });

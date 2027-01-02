@@ -16,6 +16,7 @@ import { loadHoldingsOverview } from "@/server/services/investments/holdings-ove
 import { loadBuyingMonths } from "@/server/services/investments/buying-months";
 import { listBrokerageGoals } from "@/server/data/brokerage-goals";
 import { buildYearEnd } from "@/server/services/net-worth/year-end-history";
+import { rowsWithYearJustEnded } from "@/server/services/net-worth/year-just-ended";
 import { wealthFormulaIncome } from "@/lib/pure/net-worth/net-worth";
 import {
   SK_MILESTONE_CHECKLIST,
@@ -160,7 +161,7 @@ export async function loadMilestoneInputs(
   const asOfDate = scope.asOf;
   const [
     {
-      rows: history,
+      history,
       fi: { fiTarget },
       inputs: { planPeople },
     }, // today's target, from the rows' own build
@@ -176,7 +177,11 @@ export async function loadMilestoneInputs(
     buildYearEnd(db, asOfDate, {
       budgetProfileId: input?.budgetProfileId,
       budgetColumn: input?.budgetColumn,
-    }),
+    }).then(async (yearEnd) => ({
+      ...yearEnd,
+      // Without the year that just ended, what it reached would be dated a year late.
+      history: await rowsWithYearJustEnded(db, asOfDate, yearEnd),
+    })),
     db
       .select()
       .from(schema.appSettings)

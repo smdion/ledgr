@@ -74,6 +74,7 @@ function payoffYearOf(payoffDate: Date | string): number {
 export function milestoneYearFromHistory(row: {
   year: number;
   isCurrent: boolean;
+  notClosed?: true;
   averageAge: number;
   netWorthMarket: number;
   portfolioTotal: number;
@@ -103,9 +104,11 @@ export function milestoneYearFromHistory(row: {
       : row.portfolioTotal === 0
         ? 0
         : null;
+  const areFlowsFinal = !row.isCurrent && !row.notClosed;
   return {
     year: row.year,
     isCurrent: row.isCurrent,
+    notClosed: row.notClosed,
     age: row.averageAge,
     ...yearEndMoney(row),
     cash: row.cash,
@@ -113,8 +116,8 @@ export function milestoneYearFromHistory(row: {
     brokerage:
       retirement === null ? null : Math.max(0, row.portfolioTotal - retirement),
     grossIncome: row.grossIncome,
-    contributions: !row.isCurrent ? row.perfContributions : null,
-    gain: !row.isCurrent ? row.perfGainLoss : null,
+    contributions: areFlowsFinal ? row.perfContributions : null,
+    gain: areFlowsFinal ? row.perfGainLoss : null,
     wealthScore: row.wealthScoreMarket,
     fiProgress: row.fiProgress,
     mortgageBalance: row.mortgageBalance,
