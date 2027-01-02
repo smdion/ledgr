@@ -1,0 +1,57 @@
+"use client";
+
+import { CardBoundary } from "@/components/dashboard/utils";
+import { HouseholdIncomeCard } from "@/components/dashboard/household-income-card";
+import { SavingsGoalsCard } from "@/components/dashboard/savings-goals-card";
+import { RetirementCard } from "@/components/dashboard/retirement-card";
+import { NetWorthCard } from "@/components/dashboard/net-worth-card";
+import { LinkedBalanceCard } from "@/components/dashboard/linked-balance-card";
+import { ContributionsCard } from "@/components/dashboard/contributions-card";
+import { FinancialCheckupCard } from "@/components/dashboard/financial-checkup-card";
+import { LivingCostsCard } from "@/components/dashboard/living-costs-card";
+
+/** The Dashboard's Advanced view: every card, each with its own queries. */
+export function AdvancedDashboard() {
+  return (
+    <>
+      {/* Primary metrics row. Each card holds its `held` part's loaded
+          height while it loads, so a late card doesn't push the rows below
+          it down. */}
+      <div className="mb-3 grid grid-cols-[repeat(auto-fit,minmax(300px,1fr))] gap-3">
+        <CardBoundary title="Net Worth" held="dashboardTopRow">
+          <NetWorthCard />
+        </CardBoundary>
+        <CardBoundary title="Current Balances" held="dashboardTopRow">
+          <LinkedBalanceCard />
+        </CardBoundary>
+        <CardBoundary title="Household Income" held="dashboardTopRow">
+          <HouseholdIncomeCard />
+        </CardBoundary>
+        <CardBoundary title="Financial Checkup" held="dashboardTopRow">
+          <FinancialCheckupCard />
+        </CardBoundary>
+      </div>
+
+      {/* This year's money: the goals savings fund, the budget and
+          spending, and what's going into savings */}
+      <div className="mb-3 grid grid-cols-[repeat(auto-fit,minmax(340px,1fr))] gap-3">
+        <CardBoundary title="Savings Goals" held="dashboardSavingsGoals">
+          <SavingsGoalsCard />
+        </CardBoundary>
+        <CardBoundary title="Budget & Spending" held="dashboardLivingCosts">
+          <LivingCostsCard />
+        </CardBoundary>
+        <CardBoundary title="Contributions" held="dashboardContributions">
+          <ContributionsCard />
+        </CardBoundary>
+      </div>
+
+      {/* Retirement outlook, with its benchmarks */}
+      <div className="grid gap-3">
+        <CardBoundary title="Retirement" held="dashboardRetirement">
+          <RetirementCard />
+        </CardBoundary>
+      </div>
+    </>
+  );
+}

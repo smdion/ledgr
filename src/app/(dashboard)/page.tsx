@@ -3,7 +3,12 @@
  * client's). The cards fetch on the client: their inputs come from client-resolved profiles.
  */
 
+import { cookies } from "next/headers";
 import { HydrationBoundary } from "@tanstack/react-query";
+import {
+  DASHBOARD_VIEW_COOKIE,
+  dashboardViewOf,
+} from "@/lib/config/dashboard-view";
 import { prefetchForPage } from "@/server/trpc-server";
 import { DashboardContent } from "./dashboard-content";
 
@@ -13,10 +18,13 @@ export default async function DashboardPage() {
       .prefetch()
       .catch(() => undefined);
   });
+  const savedView = dashboardViewOf(
+    (await cookies()).get(DASHBOARD_VIEW_COOKIE)?.value,
+  );
 
   return (
     <HydrationBoundary state={dehydratedState}>
-      <DashboardContent />
+      <DashboardContent savedView={savedView} />
     </HydrationBoundary>
   );
 }

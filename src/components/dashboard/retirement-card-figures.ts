@@ -19,9 +19,20 @@ export function retirementCardFigures(
     year: new Date().getFullYear(),
     age: 0,
   };
+  const figures = retirementFigures(
+    projected,
+    firstRow.age,
+    nestEgg?.atRetirement,
+  );
+  const yearOf = (age: number) => yearOfPlanAge(firstRow, age);
+  const retirementYear = yearOf(figures.retirementAge);
   return {
-    ...retirementFigures(projected, firstRow.age, nestEgg?.atRetirement),
+    ...figures,
     settings: projected.settings,
-    yearOf: (age: number) => yearOfPlanAge(firstRow, age),
+    yearOf,
+    firstYear: firstRow.year,
+    retirementYear,
+    /** A year already past has no countdown to it. */
+    retired: retirementYear < firstRow.year,
   };
 }

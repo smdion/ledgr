@@ -1,6 +1,6 @@
 /** The Dashboard Savings Goals card's line for each goal: `goalStatus`, the Savings page's rule,
  *  put into the card's dots and caption lines. */
-import { goalStatusLabel } from "@/lib/config/display-labels/goal-status";
+import type { GoalStatus } from "@/lib/config/display-labels/goal-status";
 import type { GoalProjection } from "@/components/savings/types";
 import { goalStatus, monthsUntil } from "@/lib/pure/savings/goal-status";
 import { formatDate } from "@/lib/utils/format";
@@ -18,8 +18,9 @@ export type CardGoalLine =
   | { kind: "needed"; needed: number; noContribution: boolean }
   /** On track: the rest to save, and the months until the projection reaches the target. */
   | { kind: "toGo"; needed: number; months: number }
-  /** A shortfall by the target date, or a date past the chosen years: a note. */
-  | { kind: "note"; label: string };
+  /** A shortfall by the target date, or a date past the chosen years: the card words either as
+   *  the Savings page does. */
+  | Extract<GoalStatus, { kind: "short" | "pastView" }>;
 
 const GREEN_DOT = "bg-green-500";
 
@@ -31,7 +32,8 @@ export const CARD_GOAL_DOT: Record<CardGoalLine["kind"], string> = {
   overdrawn: "bg-red-500",
   needed: "bg-red-500",
   toGo: "bg-amber-500",
-  note: "bg-amber-500",
+  short: "bg-amber-500",
+  pastView: "bg-amber-500",
 };
 
 function overdrawnMonths(gp: GoalProjection, monthDates: readonly Date[]) {
@@ -84,7 +86,7 @@ export function cardGoalLine(
       };
     case "short":
     case "pastView":
-      return { kind: "note", label: goalStatusLabel(status) };
+      return status;
     case "bucket":
     case "spendingCovered":
     case "accumulating":

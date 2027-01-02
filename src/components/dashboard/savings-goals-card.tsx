@@ -2,52 +2,30 @@
 
 import { FocusLink } from "@/components/ui/focus-link";
 import { memo } from "react";
-import { useToday } from "@/lib/hooks/use-today";
 import { trpc } from "@/lib/trpc";
 import { Card, ProgressBar } from "@/components/ui/card";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { goalStatusLabel } from "@/lib/config/display-labels/goal-status";
 import { formatCurrency, formatNumber } from "@/lib/utils/format";
-import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
 import { sumBy } from "@/lib/utils/math";
-import { useSavingsProjectionYears } from "@/lib/hooks/use-savings-projection-years";
-import {
-  monthStarts,
-  upcomingOccurrences,
-  plannedWithdrawals,
-} from "@/lib/pure/savings/savings-projection";
-import {
-  goalProjectionsOf,
-  poolByYearOf,
-} from "@/lib/pure/savings/goal-projections";
 import { usePoolInputs } from "@/lib/hooks/use-pool-inputs";
 import { isAdmin, useUser } from "@/lib/context/user-context";
 import { CardQueryBoundary, LoadingCard, queryPending } from "./utils";
-import { SK_EFUND_BUDGET_COLUMN } from "@/lib/constants/settings-keys";
 import { renderEfundNeeded } from "./savings-goals-card-efund";
-import { CARD_GOAL_DOT, cardGoalLine } from "./savings-goals-card-status";
+import { CARD_GOAL_DOT } from "./savings-goals-card-status";
+import { useGoalLines } from "./use-goal-lines";
 
 function SavingsGoalsCardImpl() {
-  const now = useToday();
   const canEdit = isAdmin(useUser()); // the column is saved for the household
-  const [efundBudgetColumn, setEfundBudgetColumn] = useIntegerSetting(
-    SK_EFUND_BUDGET_COLUMN,
-    -1,
-  );
-  const efundTierInput =
-    efundBudgetColumn >= 0
-      ? { budgetTierOverride: efundBudgetColumn }
-      : undefined;
-  const summary = trpc.savings.computeSummary.useQuery(efundTierInput);
+  const { summary, goalLines, projectionYears, setEfundBudgetColumn } =
+    useGoalLines(usePoolInputs());
   const { data } = summary;
   const { data: reimbursementsData } =
     trpc.savings.listEfundReimbursements.useQuery();
-  const [projectionYears, , yearsLoaded] = useSavingsProjectionYears();
-  const pay = usePoolInputs();
   if (queryPending(summary))
     return <CardQueryBoundary title="Savings Goals" query={summary} />;
   if (!data) return null;
-  // The verdicts below read the chosen years: wait for the stored value.
-  if (!yearsLoaded) return <LoadingCard title="Savings Goals" />;
+  if (!goalLines) return <LoadingCard title="Savings Goals" />;
 
   const {
     savings,
@@ -55,27 +33,7 @@ function SavingsGoalsCardImpl() {
     budgetTierLabels,
     efundTierIndex,
     goals: rawGoals,
-    plannedTransactions,
   } = data;
-
-  // Each goal judged by the Savings page's rule, on the Savings page's projection of it.
-  const months = projectionYears * 12;
-  const monthDates = monthStarts(now, months);
-  const poolByYear = poolByYearOf(
-    pay.paycheckData,
-    pay.maxMonthlyFunding,
-    pay.budgetMonthlyTotal,
-    { startYear: now.getFullYear(), projectionYears },
-  );
-  const goalLines = new Map(
-    goalProjectionsOf(data, poolByYear, now, months).map((gp) => {
-      const rows = plannedTransactions.filter((t) => t.goalId === gp.goalId);
-      const upcoming = upcomingOccurrences(rows, now, months);
-      const planned = plannedWithdrawals(upcoming);
-      const totalPlanned = sumBy(planned, (o) => -o.tx.amount);
-      return [gp.goalId, cardGoalLine(gp, monthDates, now, totalPlanned)];
-    }),
-  );
 
   return (
     <Card title="Savings Goals" href="/savings">
@@ -233,9 +191,10 @@ function SavingsGoalsCardImpl() {
                     <span className="text-caption text-amber-600">
                       {formatCurrency(status.needed)} to go — ~{status.months}mo
                     </span>
-                  ) : status?.kind === "note" ? (
+                  ) : status?.kind === "short" ||
+                    status?.kind === "pastView" ? (
                     <span className="text-caption text-amber-600">
-                      {status.label}
+                      {goalStatusLabel(status)}
                     </span>
                   ) : status?.kind === "funded" ? (
                     <span className="text-caption text-green-600">Funded</span>

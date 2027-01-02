@@ -23,6 +23,7 @@ import {
   type ColumnItem,
 } from "@/components/ui/balanced-columns";
 import { DismissControls } from "@/components/recommendations/dismiss-controls";
+import { fromMilestoneOf } from "@/components/recommendations/from-milestone";
 import { formatDate } from "@/lib/utils/format";
 import { useRecommendationDismissals } from "@/lib/hooks/use-recommendation-dismissals";
 import {
@@ -43,10 +44,6 @@ const savesIn = (y: EngineYearProjection) =>
 export function RecommendationsContent() {
   const advice = useRecommendations();
   const { recommendations, dismissed, results } = advice;
-  // A recommendation from a milestone links back to it.
-  const milestoneOf = new Map(
-    results.map((m) => [m.id, { id: m.id, title: m.title }]),
-  );
   // A yearly amount in retirement terms, at the return rates of the plan's years that save.
   const planYears = useDashboardProjection().data?.result?.projectionByYear;
   const saving = (planYears ?? []).filter(savesIn);
@@ -59,8 +56,7 @@ export function RecommendationsContent() {
     if (amount === null || firstRetired === undefined) return null;
     return { amount: Math.round(amount / 100) * 100, year: firstRetired.year };
   };
-  const fromOf = (r: Recommendation) =>
-    r.source === "ledgr" ? null : (milestoneOf.get(r.id) ?? null);
+  const fromOf = fromMilestoneOf(results);
   const dismissals = useRecommendationDismissals();
   /** Dismiss/snooze controls — admins only (household-wide setting). */
   const actionsFor = (r: Recommendation) =>

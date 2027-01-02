@@ -2,21 +2,17 @@ import { formatCurrency } from "@/lib/utils/format";
 
 export function PlanTimeRows({
   yearsToRet,
-  result,
-  yearOf,
-  retirementAge,
+  firstYear,
+  retirementYear,
+  retired,
   portfolioTotal,
 }: {
   yearsToRet: number;
-  result: { projectionByYear: { year: number }[] };
-  yearOf: (age: number) => number;
-  retirementAge: number;
+  firstYear: number;
+  retirementYear: number;
+  retired: boolean;
   portfolioTotal: number;
 }) {
-  const firstYear = result.projectionByYear[0]?.year;
-  const retirementYear = yearOf(retirementAge);
-  // A year already past has no countdown to it.
-  const retired = firstYear !== undefined && retirementYear < firstYear;
   return (
     <>
       <div className="flex justify-between">

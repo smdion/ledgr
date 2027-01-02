@@ -189,6 +189,7 @@ export const PAGES: ManifestPage[] = [
     route: "/",
     file: "page.tsx",
     prefetch: [call("settings.getOnboardingStatus")],
+    // The Advanced view's queries: the heavier load, and every query of the Basic view is in it.
     calls: [
       call("settings.getOnboardingStatus"),
       ...RECOMMENDATION_READS,

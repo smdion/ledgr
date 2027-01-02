@@ -5,8 +5,10 @@ export const PAGE_CONTENTS = [
   {
     page: "Dashboard",
     shows:
-      "A summary of net worth, balances, income, savings goals, spending, contributions and retirement.",
+      "Two views, picked beside the title. Basic, the one it opens on: what to do now, net worth, and answers on take-home pay, the budget, the emergency fund, saving, savings goals, retirement and financial independence. Advanced: a card each for net worth, balances, income, savings goals, spending, contributions and retirement.",
     cards: [
+      "What to Do Now",
+      "Where You Stand",
       "Net Worth",
       "Current Balances",
       "Household Income",

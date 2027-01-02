@@ -1,52 +1,20 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { resetTrpcMock, setQuery } from "../trpc-mock";
+import {
+  DASHBOARD_VIEW_COOKIE,
+  dashboardViewOf,
+  type DashboardView,
+} from "@/lib/config/dashboard-view";
+// Loaded here, so the stand-in the pages get after a module reset is the one `setQuery` fills.
+import "@/lib/trpc";
+import { setQuery } from "../trpc-mock";
 
-// Mock all dashboard card components to isolate the page test
-vi.mock("@/components/dashboard/household-income-card", () => ({
-  HouseholdIncomeCard: () => (
-    <div data-testid="household-income">HouseholdIncome</div>
-  ),
+// Each view stands in for its cards: this tests the page that picks between them.
+vi.mock("@/components/dashboard/basic/basic-dashboard", () => ({
+  BasicDashboard: () => <div data-testid="basic">Basic</div>,
 }));
-vi.mock("@/components/dashboard/savings-goals-card", () => ({
-  SavingsGoalsCard: () => <div data-testid="savings-goals">SavingsGoals</div>,
-}));
-vi.mock("@/components/dashboard/retirement-card", () => ({
-  RetirementCard: () => <div data-testid="retirement">Retirement</div>,
-}));
-vi.mock("@/components/dashboard/net-worth-card", () => ({
-  NetWorthCard: () => <div data-testid="net-worth">NetWorth</div>,
-}));
-vi.mock("@/components/dashboard/linked-balance-card", () => ({
-  LinkedBalanceCard: () => (
-    <div data-testid="linked-balance">LinkedBalance</div>
-  ),
-}));
-vi.mock("@/components/dashboard/contributions-card", () => ({
-  ContributionsCard: () => <div data-testid="contributions">Contributions</div>,
-}));
-vi.mock("@/components/dashboard/financial-checkup-card", () => ({
-  FinancialCheckupCard: () => (
-    <div data-testid="financial-checkup">FinancialCheckup</div>
-  ),
-}));
-vi.mock("@/components/dashboard/living-costs-card", () => ({
-  LivingCostsCard: () => <div data-testid="living-costs">LivingCosts</div>,
-}));
-
-vi.mock("@/components/dashboard/utils", () => ({
-  CardBoundary: ({ children }: { children: React.ReactNode }) => (
-    <>{children}</>
-  ),
-}));
-
-vi.mock("@/components/ui/page-header", () => ({
-  PageHeader: ({ title, subtitle }: { title: string; subtitle?: string }) => (
-    <div data-testid="page-header">
-      <h1>{title}</h1>
-      {subtitle && <p>{subtitle}</p>}
-    </div>
-  ),
+vi.mock("@/components/dashboard/advanced-dashboard", () => ({
+  AdvancedDashboard: () => <div data-testid="advanced">Advanced</div>,
 }));
 
 vi.mock("@/components/onboarding/onboarding-wizard", () => ({
@@ -74,56 +42,105 @@ vi.mock("@/lib/context/user-context", async (importOriginal) => ({
   useUser: () => user.current,
 }));
 
-describe("DashboardPage", () => {
-  beforeEach(() => {
-    user.current = { name: "Alex", role: "admin" };
-    resetTrpcMock();
+const FIRST_VISIT = "This is the new Basic view.";
+const savedInBrowser = () =>
+  dashboardViewOf(
+    document.cookie
+      .split("; ")
+      .find((c) => c.startsWith(`${DASHBOARD_VIEW_COOKIE}=`))
+      ?.split("=")[1],
+  );
+
+/** A fresh page load: the pick made since the last one is gone, the cookie isn't. */
+async function open(
+  savedView: DashboardView | null,
+  { complete = true }: { complete?: boolean } = {},
+) {
+  vi.resetModules();
+  setQuery("settings.getOnboardingStatus", { complete });
+  const { DashboardContent } =
+    await import("@/app/(dashboard)/dashboard-content");
+  const ui = () => <DashboardContent savedView={savedView} />;
+  const view = render(ui());
+  const finishSetup = () => {
     setQuery("settings.getOnboardingStatus", { complete: true });
+    view.rerender(ui());
+  };
+  return { ...view, finishSetup };
+}
+
+beforeEach(() => {
+  user.current = { name: "Alex", role: "admin" };
+  document.cookie = `${DASHBOARD_VIEW_COOKIE}=;path=/;max-age=0`;
+});
+
+describe("the Dashboard's two views", () => {
+  it("opens on Basic, with the first visit's note, and loads nothing of Advanced", async () => {
+    await open(null);
+    expect(await screen.findByTestId("basic")).toBeInTheDocument();
+    expect(screen.queryByTestId("advanced")).toBeNull();
+    expect(screen.getByRole("radio", { name: "Basic" })).toBeChecked();
+    expect(screen.getByRole("note")).toHaveTextContent(FIRST_VISIT);
+    // Showing it isn't a pick.
+    expect(savedInBrowser()).toBeNull();
   });
 
-  it("renders all dashboard cards", async () => {
-    const { default: DashboardPage } =
-      await import("@/app/(dashboard)/dashboard-content").then((m) => ({
-        default: m.DashboardContent,
-      }));
-    render(<DashboardPage />);
-
-    expect(screen.getByTestId("net-worth")).toBeInTheDocument();
-    expect(screen.getByTestId("linked-balance")).toBeInTheDocument();
-    expect(screen.getByTestId("household-income")).toBeInTheDocument();
-    expect(screen.getByTestId("financial-checkup")).toBeInTheDocument();
-    expect(screen.getByTestId("savings-goals")).toBeInTheDocument();
-    expect(screen.getByTestId("retirement")).toBeInTheDocument();
-    expect(screen.getByTestId("contributions")).toBeInTheDocument();
-    expect(screen.getByTestId("living-costs")).toBeInTheDocument();
+  it("opens on the browser's pick, without the note", async () => {
+    await open("advanced");
+    expect(await screen.findByTestId("advanced")).toBeInTheDocument();
+    expect(screen.queryByTestId("basic")).toBeNull();
+    expect(screen.queryByText(FIRST_VISIT)).toBeNull();
   });
 
+  it.each([
+    ["the switch", "radio", "Advanced", "advanced"],
+    ["the switch, on the view it shows", "radio", "Basic", "basic"],
+    ["the note", "button", "Use Advanced", "advanced"],
+    ["the note", "button", "Keep Basic", "basic"],
+  ] as const)(
+    "picking on %s (%s %s) saves it in the browser and puts the note away",
+    async (_where, role, name, picked) => {
+      await open(null);
+      fireEvent.click(screen.getByRole(role, { name }));
+      expect(await screen.findByTestId(picked)).toBeInTheDocument();
+      expect(screen.queryByText(FIRST_VISIT)).toBeNull();
+      expect(savedInBrowser()).toBe(picked);
+    },
+  );
+
+  it("a remount keeps the pick, whatever the HTML was drawn with", async () => {
+    const { unmount } = await open(null);
+    fireEvent.click(screen.getByRole("radio", { name: "Advanced" }));
+    unmount();
+    const { DashboardContent } =
+      await import("@/app/(dashboard)/dashboard-content");
+    render(<DashboardContent savedView={null} />);
+    expect(await screen.findByTestId("advanced")).toBeInTheDocument();
+  });
+
+  it("reads a cookie it doesn't know as no pick", () => {
+    expect(dashboardViewOf("compact")).toBeNull();
+    expect(dashboardViewOf(undefined)).toBeNull();
+  });
+});
+
+describe("setup", () => {
   it("does not show onboarding wizard when complete", async () => {
-    const { default: DashboardPage } =
-      await import("@/app/(dashboard)/dashboard-content").then((m) => ({
-        default: m.DashboardContent,
-      }));
-    render(<DashboardPage />);
+    await open(null);
     expect(screen.queryByTestId("onboarding-wizard")).toBeNull();
   });
 
-  it("shows an admin the wizard while setup is incomplete", async () => {
-    setQuery("settings.getOnboardingStatus", { complete: false });
-    const { DashboardContent } =
-      await import("@/app/(dashboard)/dashboard-content");
-    render(<DashboardContent />);
+  it("shows an admin the wizard while setup is incomplete, and no first-visit note", async () => {
+    await open(null, { complete: false });
     expect(screen.getByTestId("onboarding-wizard")).toBeInTheDocument();
     expect(screen.queryByText(/can finish setting up/)).toBeNull();
+    expect(screen.queryByText(FIRST_VISIT)).toBeNull();
   });
 
   it("keeps the wizard open for its answer once the save completes setup, until it finishes", async () => {
-    setQuery("settings.getOnboardingStatus", { complete: false });
-    const { DashboardContent } =
-      await import("@/app/(dashboard)/dashboard-content");
-    const { rerender } = render(<DashboardContent />);
+    const { finishSetup } = await open(null, { complete: false });
     fireEvent.click(screen.getByRole("button", { name: "save" }));
-    setQuery("settings.getOnboardingStatus", { complete: true });
-    rerender(<DashboardContent />);
+    finishSetup();
     expect(screen.getByTestId("onboarding-wizard")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "finish" }));
     await waitFor(() =>
@@ -133,11 +150,10 @@ describe("DashboardPage", () => {
 
   it("shows a viewer no wizard while setup is incomplete, and says who can finish it", async () => {
     user.current = { name: "Alex", role: "viewer" };
-    setQuery("settings.getOnboardingStatus", { complete: false });
-    const { DashboardContent } =
-      await import("@/app/(dashboard)/dashboard-content");
-    render(<DashboardContent />);
-    expect(screen.getByTestId("page-header")).toBeInTheDocument();
+    await open(null, { complete: false });
+    expect(
+      screen.getByRole("heading", { name: "Dashboard" }),
+    ).toBeInTheDocument();
     expect(screen.queryByTestId("onboarding-wizard")).toBeNull();
     expect(
       screen.getByText("An admin can finish setting up Ledgr."),

@@ -84,10 +84,12 @@ function RetirementCardImpl() {
     settings,
     retirementResult,
     retirementPortfolio,
-    retirementAge,
     endAge,
     currentAge,
     yearOf,
+    firstYear,
+    retirementYear,
+    retired,
     portfolioTotal,
     annualContributions,
     employerContributions,
@@ -111,9 +113,9 @@ function RetirementCardImpl() {
           <div className="mt-3 space-y-1 text-sm">
             <PlanTimeRows
               yearsToRet={yearsToRetirement}
-              result={retirementResult}
-              yearOf={yearOf}
-              retirementAge={retirementAge}
+              firstYear={firstYear}
+              retirementYear={retirementYear}
+              retired={retired}
               portfolioTotal={portfolioTotal}
             />
             <RetirementAccountsBreakdown

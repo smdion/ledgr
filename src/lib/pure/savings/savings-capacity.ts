@@ -47,6 +47,34 @@ export function computeMaxMonthlyFunding(
   return monthlyNet === null ? null : monthlyNet - budgetMonthlyTotal;
 }
 
+/**
+ * A month's take-home, budget and what's left in whole dollars that still add up: each person's
+ * take-home sums to the total, and the total less the budget is what's left. Take-home and what's
+ * left are rounded; the budget and the largest take-home absorb the odd dollar.
+ */
+export function wholeDollarMonth(
+  takeHomes: readonly number[],
+  maxMonthlyFunding: number | null,
+): {
+  takeHomes: number[];
+  takeHome: number;
+  budget: number | null;
+  left: number | null;
+} {
+  const takeHome = Math.round(sumBy(takeHomes, (t) => t));
+  const rounded = takeHomes.map((t) => Math.round(t));
+  const largest = takeHomes.indexOf(Math.max(...takeHomes));
+  if (largest !== -1) rounded[largest]! += takeHome - sumBy(rounded, (t) => t);
+  const left =
+    maxMonthlyFunding === null ? null : Math.round(maxMonthlyFunding);
+  return {
+    takeHomes: rounded,
+    takeHome,
+    budget: left === null ? null : takeHome - left,
+    left,
+  };
+}
+
 /** One active goal's funding in a budget profile: a % goal when its percent is set. */
 export interface GoalFunding {
   allocationPercent: number | null;

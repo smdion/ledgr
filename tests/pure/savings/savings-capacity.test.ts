@@ -7,6 +7,7 @@ import {
   lockInPercents,
   type CapacityPerson,
   type GoalFunding,
+  wholeDollarMonth,
 } from "@/lib/pure/savings/savings-capacity";
 
 describe("computeMaxMonthlyFunding", () => {
@@ -90,6 +91,39 @@ const dollars = (monthlyContribution: number): GoalFunding => ({
 const percent = (p: number, stored = 0): GoalFunding => ({
   allocationPercent: p,
   monthlyContribution: stored,
+});
+
+describe("wholeDollarMonth: the amounts on screen add up", () => {
+  it("rounding each alone would be a dollar out: the budget and the largest pay absorb it", () => {
+    // 4,520.50 + 3,380.50 = 7,901.00; alone they'd round to 4,521 + 3,381 = 7,902.
+    // Less a 6,060.60 budget leaves 1,840.40; alone 7,901 − 6,061 = 1,840 holds.
+    const m = wholeDollarMonth([4_520.5, 3_380.5], 1_840.4);
+    expect(m).toEqual({
+      takeHomes: [4_520, 3_381],
+      takeHome: 7_901,
+      budget: 6_061,
+      left: 1_840,
+    });
+  });
+
+  it.each([
+    [[3_000.49, 2_000.49], 1_500.5],
+    [[2_999.5], -210.5],
+    [[1_666.67, 1_666.67, 1_666.67], 0.49],
+  ])("%j with %d left", (takeHomes, left) => {
+    const m = wholeDollarMonth(takeHomes, left);
+    expect(m.takeHomes.reduce((a, b) => a + b, 0)).toBe(m.takeHome);
+    expect(m.takeHome - m.budget!).toBe(m.left);
+  });
+
+  it("no budget: no budget amount and nothing left to show", () => {
+    expect(wholeDollarMonth([5_000], null)).toEqual({
+      takeHomes: [5_000],
+      takeHome: 5_000,
+      budget: null,
+      left: null,
+    });
+  });
 });
 
 describe("fillSavingsPool", () => {

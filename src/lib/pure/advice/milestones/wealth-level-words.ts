@@ -48,7 +48,7 @@ export const FOO_STEPS: readonly number[] = Array.from(
   (_, i) => i + 1,
 );
 
-const NO_PAY = "No pay";
+export const NO_PAY = "No pay";
 
 const dollars = (amount: number) => formatCurrency(amount, 0);
 /** Rounded down, so a figure just short of its target never reads as there: 1.96 is "1.9". */
@@ -65,7 +65,7 @@ export type CardFacts = {
 
 const thisYear = (input: MilestoneInput) => input.years.at(-1)!;
 /** No pay today, and the plan has none from its first year on: retired, not a paycheck to enter. */
-const isRetired = (input: MilestoneInput) =>
+export const isRetired = (input: MilestoneInput) =>
   thisYear(input).grossIncome === null &&
   input.projection?.years[0]?.salary === null;
 const stepResult = (results: readonly MilestoneResult[], step: number) =>

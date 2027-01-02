@@ -174,7 +174,19 @@ export function SimulatedSuccessRow({ reading }: { reading?: PlanVerdict }) {
   );
 }
 
-/** The plan verdict reading's Projection half; none until the reading is in. */
+/** How long the plan's money lasts, from the plan verdict reading's Projection half; null until
+ *  the reading is in, or with no projection. */
+export function planDuration(reading: PlanVerdict | undefined, endAge: number) {
+  if (!reading || !("holds" in reading.baseline)) return null;
+  const { failure } = reading.baseline;
+  const text = !failure
+    ? `Lasts to ${endAge}+`
+    : failure.reason === "depleted"
+      ? `Runs out ${failure.year}`
+      : `Falls short ${failure.year}`;
+  return { failure, text };
+}
+
 export function DurationRow({
   endAge,
   reading,
@@ -182,22 +194,21 @@ export function DurationRow({
   endAge: number;
   reading?: PlanVerdict;
 }) {
-  if (!reading || !("holds" in reading.baseline)) return null;
-  const { failure } = reading.baseline;
+  const duration = planDuration(reading, endAge);
+  if (!duration) return null;
+  const { failure, text } = duration;
   return (
     <div className="flex justify-between">
       <span className="text-muted">Duration</span>
       {!failure ? (
-        <span className="font-medium text-green-600">Lasts to {endAge}+</span>
+        <span className="font-medium text-green-600">{text}</span>
       ) : (
         <FocusLink
           focus={{ topic: "projectionYear", year: failure.year }}
           className="font-medium text-red-600 hover:underline"
           title={failure.label}
         >
-          {failure.reason === "depleted"
-            ? `Runs out ${failure.year}`
-            : `Falls short ${failure.year}`}
+          {text}
         </FocusLink>
       )}
     </div>

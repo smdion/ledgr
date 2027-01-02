@@ -27,6 +27,7 @@ import {
 } from "@/lib/config/counts-as";
 import { budgetByCountsAs, rangeStanding } from "@/lib/pure/budget/counts-as";
 import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
+import { spentThisMonth } from "@/lib/pure/budget/spent-this-month";
 import {
   RETURN_NOT_COVERED,
   THIRD_ADULT_LEFT_OUT,
@@ -69,10 +70,7 @@ function BudgetSummary({
   const monthly = weighted
     ? (weightedAnnualTotal ?? 0) / 12
     : result.totalMonthly;
-  const rows = actuals?.actuals ?? [];
-  const budgeted = sumBy(rows, (a) => a.budgeted);
-  const spent = sumBy(rows, (a) => Math.max(0, -a.activity));
-  const spentShare = safeDivide(spent, budgeted, null);
+  const spending = spentThisMonth(actuals);
   return (
     <div className="border-subtle mb-3 border-b pb-3">
       <div className="flex items-baseline justify-between gap-3">
@@ -87,12 +85,12 @@ function BudgetSummary({
           {formatCurrency(result.discretionaryTotal)}
         </span>
       </div>
-      {actuals?.service && rows.length > 0 && spentShare !== null && (
+      {spending && (
         <div className="mt-2">
           <ProgressBar
-            value={spentShare}
-            label={`Spent this month${actuals.month ? ` (${formatDate(actuals.month, "short")})` : ""}`}
-            tooltip={`${formatCurrency(spent)} spent of ${formatCurrency(budgeted)} budgeted (linked categories only)`}
+            value={spending.share}
+            label={`Spent this month${actuals?.month ? ` (${formatDate(actuals.month, "short")})` : ""}`}
+            tooltip={`${formatCurrency(spending.spent)} spent of ${formatCurrency(spending.budgeted)} budgeted (linked categories only)`}
             variant="success"
             allowOver
             small

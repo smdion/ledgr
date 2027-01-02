@@ -97,9 +97,10 @@ export function HelpContent() {
           </li>
         </ol>
         <p>
-          Once these basics are in place, the Dashboard will populate with
-          meaningful cards. You can always refine things later &mdash; every
-          page works independently.
+          Once these basics are in place, the Dashboard&apos;s Basic view
+          answers the main questions. Its Advanced view has every card, and your
+          browser remembers which one you picked. You can always refine things
+          later &mdash; every page works independently.
         </p>
       </ProseSection>
 

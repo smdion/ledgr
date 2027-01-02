@@ -13,16 +13,16 @@ import { Disclaimer } from "@/components/ui/disclaimer";
 import { ViewNote } from "@/components/ui/view-note";
 import { formatSavingsRate } from "@/lib/utils/format";
 import { CHECKUP_MILESTONES } from "@/lib/config/milestone-definitions";
-import { type MilestoneResult } from "@/lib/pure/advice/milestones/milestones";
 import { useRecommendations } from "@/lib/hooks/use-recommendations";
 import { CardQueryBoundary, queryPending } from "./utils";
+import { checkupStatus, type CheckupLight } from "./checkup-status";
 import { SavingsRateBreakdown } from "./savings-rate-breakdown";
 import { useSavingsRateReading } from "@/lib/hooks/use-savings-rate-reading";
 
 type CheckupStep = {
   label: string;
   helpTip?: string;
-  status: "green" | "yellow" | "red" | "gray";
+  status: CheckupLight;
   text: string;
   subText?: string;
   focus: Focus;
@@ -149,19 +149,6 @@ function CheckupRow({ step }: { step: CheckupStep }) {
       {open && step.detail}
     </div>
   );
-}
-
-/** A milestone's status as the Checkup's traffic light. */
-function checkupStatus(r: MilestoneResult): CheckupStep["status"] {
-  if (r.alert) return "red";
-  if (
-    r.status === "reached" ||
-    r.status === "covered" ||
-    r.status === "onTrack"
-  )
-    return "green";
-  if (r.status === "behind") return "yellow";
-  return "gray";
 }
 
 function FinancialCheckupCardImpl() {

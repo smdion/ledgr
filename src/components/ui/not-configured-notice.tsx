@@ -13,7 +13,7 @@ import { Callout } from "./callout";
 const PROFILE = profilesHref("retirement");
 
 /** The reasons the household fixes on a page of its own, each with its link. */
-const FIXED_ON: Partial<
+export const FIXED_ON: Partial<
   Record<ProjectionNotConfigured, { href: string; words: string }>
 > = {
   no_growth_choice: { href: PROFILE, words: CHOOSE_GROWTH },

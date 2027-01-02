@@ -1,5 +1,7 @@
 Dashboard
 Financial overview
+Basic
+Advanced
 Net Worth?
 $77,000.00
 Market

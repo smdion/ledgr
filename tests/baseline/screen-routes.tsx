@@ -6,6 +6,7 @@
  * benchmarks, milestones, recommendations, profiles and data-browser.
  */
 import type { ComponentType } from "react";
+import type { DashboardView } from "@/lib/config/dashboard-view";
 import { SK_RETIREMENT_ADJUST_OPEN } from "@/lib/constants/settings-keys";
 
 export interface ScreenRoute {
@@ -18,12 +19,25 @@ export interface ScreenRoute {
   opens?: string;
 }
 
+/** The Dashboard in a browser that picked `view`. */
+async function dashboardIn(view: DashboardView): Promise<ComponentType> {
+  const { DashboardContent } =
+    await import("@/app/(dashboard)/dashboard-content");
+  return function Dashboard() {
+    return <DashboardContent savedView={view} />;
+  };
+}
+
 export const SCREEN_ROUTES: ScreenRoute[] = [
   {
-    route: "/",
+    route: "/ (Basic)",
+    file: "dashboard-basic",
+    load: () => dashboardIn("basic"),
+  },
+  {
+    route: "/ (Advanced)",
     file: "dashboard",
-    load: async () =>
-      (await import("@/app/(dashboard)/dashboard-content")).DashboardContent,
+    load: () => dashboardIn("advanced"),
   },
   {
     route: "/assets",

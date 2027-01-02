@@ -24,10 +24,11 @@ export function usePoolInputs() {
     contribution: activeContributionProfileId,
     salary: activeSalaryProfileId,
   };
-  const { data: budgetData } = trpc.budget.computeActiveSummary.useQuery({
+  const budget = trpc.budget.computeActiveSummary.useQuery({
     selectedColumn: budgetColumn,
     selection: paySelection,
   });
+  const { data: budgetData } = budget;
 
   const paycheckInput = {
     ...(activeContributionProfileId != null
@@ -37,9 +38,10 @@ export function usePoolInputs() {
       ? { salaryProfileId: activeSalaryProfileId }
       : {}),
   };
-  const { data: paycheckData } = trpc.paycheck.computeSummary.useQuery(
+  const paycheck = trpc.paycheck.computeSummary.useQuery(
     Object.keys(paycheckInput).length > 0 ? paycheckInput : undefined,
   );
+  const { data: paycheckData } = paycheck;
 
   // ── Budget leftover ──
   const budgetMonthlyTotal = deriveBudgetMonthlyTotal(budgetData);
@@ -52,6 +54,8 @@ export function usePoolInputs() {
       : null;
 
   return {
+    paycheck,
+    budget,
     activeContributionProfileId,
     budgetLabel: budgetData?.columnLabels?.[budgetColumn], // columnLabels is stored jsonb, typed by $type only: kept guarded.
     paycheckData,
