@@ -54,7 +54,6 @@ import {
   NoteableValue,
   ReadOnlyLineItemCell,
   PerfDetailCell,
-  PerfEndBalanceCell,
   EditableCell,
   EditableRateCell,
   changeColor,
@@ -286,7 +285,6 @@ type HistoricalRow = {
     endingBalance: number;
   }[];
   perfLastUpdated: string | null;
-  snapshotDate: string | null;
   cash: number;
   cashEntered: boolean;
   houseValue: number;
@@ -646,21 +644,11 @@ function HistoricalTable({
                       field="gainLoss"
                       change
                     />
-                    {row.isCurrent &&
-                    row.perfLastUpdated &&
-                    row.snapshotDate ? (
-                      <PerfEndBalanceCell
-                        value={row.perfEndingBalance}
-                        perfLastUpdated={row.perfLastUpdated}
-                        snapshotDate={row.snapshotDate}
-                      />
-                    ) : (
-                      <PerfDetailCell
-                        value={row.perfEndingBalance}
-                        accounts={row.perfByAccount}
-                        field="endingBalance"
-                      />
-                    )}
+                    <PerfDetailCell
+                      value={row.perfEndingBalance}
+                      accounts={row.perfByAccount}
+                      field="endingBalance"
+                    />
                     <td className="px-1.5 py-1.5 text-right">
                       {row.perfReturnPct !== null
                         ? formatPercent(row.perfReturnPct, 1)

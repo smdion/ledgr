@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useRef, useEffect } from "react";
-import { formatCurrency, formatDate, formatPercent } from "@/lib/utils/format";
+import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { TABLE_FIXED_CELL } from "@/components/ui/table-frame";
 import { TextAction } from "@/components/ui/text-action";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -302,46 +302,6 @@ export function PerfDetailCell({
       ) : (
         display
       )}
-    </td>
-  );
-}
-
-/** End Bal cell for current year — shows snapshot value with tooltip explaining the difference */
-export function PerfEndBalanceCell({
-  value,
-  perfLastUpdated,
-  snapshotDate,
-}: {
-  value: number | null;
-  perfLastUpdated: string;
-  snapshotDate: string;
-}) {
-  const fmtDate = (iso: string) => formatDate(iso, "medium");
-
-  return (
-    <td className="px-1.5 py-1.5 text-right">
-      <span className="inline-flex items-center gap-0.5">
-        <span>{value !== null ? formatCurrency(value) : "\u2014"}</span>
-        <Tooltip
-          maxWidth={260}
-          content={
-            <>
-              <span className="mb-0.5 block font-semibold">
-                End Bal uses latest snapshot
-              </span>
-              This value comes from the portfolio snapshot (
-              {fmtDate(snapshotDate)}) which is more current than the
-              performance data (last updated {fmtDate(perfLastUpdated)}). Other
-              fields (contributions, match, gain/loss) reflect the last update,
-              so they won&apos;t sum to this total.
-            </>
-          }
-        >
-          <span className="text-micro tap-area relative inline-block h-3 w-3 cursor-help rounded-full bg-blue-100 text-center leading-3 font-bold text-blue-600">
-            ?
-          </span>
-        </Tooltip>
-      </span>
     </td>
   );
 }
