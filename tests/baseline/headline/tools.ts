@@ -112,7 +112,6 @@ export function taxOptimizationFigures(read: Read) {
   return page({
     ...table(years, (y) => y.year, {
       "Tax by year": (y) => y.federalTax,
-      "Tax added up": (y) => y.cumulativeTax,
       "Effective rate": (y) => y.effectiveTaxRate,
       "Taxable Social Security": (y) => y.taxableSocialSecurity,
       "Medicare surcharge": (y) => y.irmaaSurcharge,

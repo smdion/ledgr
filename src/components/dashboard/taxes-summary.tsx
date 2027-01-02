@@ -2,8 +2,8 @@
 
 /**
  * Household taxes for the selected view, on the Household Income card. Projected / year-end
- * use the household-level tax (one standard deduction, SS capped per person); Actual YTD
- * uses paycheck withholding so far.
+ * use the household-level tax (the return's standard deduction, more for each person at 65; SS
+ * capped per person); Actual YTD uses paycheck withholding so far.
  */
 import { HelpTip } from "@/components/ui/help-tip";
 import { DASHBOARD_TIPS } from "@/lib/config/display-labels/dashboard";

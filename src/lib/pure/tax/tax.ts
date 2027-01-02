@@ -1,7 +1,8 @@
 /**
- * Annual federal tax liability: one standard deduction and brackets on combined income, SS and
- * Medicare per person, and 0.9% Additional Medicare above the LIABILITY threshold. Tax-exempt
- * interest isn't in provisional income for SS taxation (no muni data model).
+ * Annual federal tax liability: the return's standard deduction (more for each person at 65) and
+ * brackets on combined income, SS and Medicare per person, and 0.9% Additional Medicare above the
+ * LIABILITY threshold. Tax-exempt interest isn't in provisional income for SS taxation (no muni
+ * data model).
  */
 import type { PayrollTaxTerms } from "../paycheck/paycheck.types";
 import {

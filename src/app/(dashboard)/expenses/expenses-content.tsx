@@ -70,20 +70,6 @@ const SpendingPie = dynamic(
   { loading: () => <SkeletonChart />, ssr: false },
 );
 
-// ── Types ──
-
-type ApiCategoryGroup = {
-  id: string;
-  name: string;
-  categories: {
-    id: string;
-    name: string;
-    budgeted: number;
-    activity: number;
-    balance: number;
-  }[];
-};
-
 // ── Helpers ──
 
 function formatSafePercent(value: number, total: number): string {
@@ -169,7 +155,7 @@ export function ExpensesContent() {
 
   // Build budget-vs-actual by matching API categories to budget items
   const budgetVsActual = useMemo(() => {
-    const groups = (apiCategories?.groups ?? []) as ApiCategoryGroup[];
+    const groups = apiCategories?.groups ?? [];
     // budgetData.result is null only on the router's "no active profile"
     // branch, the one without rawItems, so narrowing on it needs no cast.
     const items = budgetData?.result ? budgetData.rawItems : [];

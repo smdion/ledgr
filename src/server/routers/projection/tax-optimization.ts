@@ -157,8 +157,6 @@ type TaxYearRow = {
   rothConversionTax: number;
   ltcgRate: number;
   effectiveTaxRate: number;
-  /** Running Σ of federalTax + niit + irmaaSurcharge + rothConversionTax. */
-  cumulativeTax: number;
   retirementBalance: number;
   balanceByTaxType: EngineDecumulationYear["balanceByTaxType"];
   rmdExcess: number;
@@ -167,10 +165,7 @@ type TaxYearRow = {
   flags: string[];
 };
 
-function toTaxYearRow(
-  y: EngineDecumulationYear,
-  cumulativeTax: number,
-): TaxYearRow {
+function toTaxYearRow(y: EngineDecumulationYear): TaxYearRow {
   const otherWithdrawal = Math.max(
     0,
     y.totalWithdrawal - y.totalTraditionalWithdrawal - y.totalRothWithdrawal,
@@ -193,7 +188,6 @@ function toTaxYearRow(
     rothConversionTax: y.rothConversionTaxCost,
     ltcgRate: y.ltcgRate,
     effectiveTaxRate: y.effectiveTaxRate,
-    cumulativeTax,
     retirementBalance: y.retirementBalance,
     balanceByTaxType: y.balanceByTaxType,
     rmdExcess: y.rmdExcessAmount,
@@ -206,7 +200,7 @@ function toTaxYearRow(
 export const taxOptimizationRouter = createTRPCRouter({
   /**
    * Year-by-year tax projection through decumulation from one deterministic run:
-   * income sources, taxes, effective rate, balances, running lifetime tax and flags.
+   * income sources, taxes, effective rate, balances and flags.
    */
   computeTaxProjection: protectedProcedure
     .input(taxOptimizationBaseInput)
@@ -220,16 +214,8 @@ export const taxOptimizationRouter = createTRPCRouter({
           notConfigured: run,
         };
 
-      const years = decumulationYears(run.result.projectionByYear);
-      let cumulative = 0;
-      const rows = years.map((y) => {
-        // NIIT is already in `taxCost` and `rothConversionTaxCost`; don't add `y.niitAmount`.
-        cumulative += y.taxCost + y.irmaaCost + y.rothConversionTaxCost;
-        return toTaxYearRow(y, cumulative);
-      });
-
       return {
-        rows,
+        rows: decumulationYears(run.result.projectionByYear).map(toTaxYearRow),
         notes: setupNotes(run.engineInput),
         meta: {
           bracketsThroughYear: run.taxBracketsYear,
