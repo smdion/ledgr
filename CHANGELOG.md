@@ -8,6 +8,40 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 # v0.13
 
+## [0.13.2] - 2027-01-01
+
+From v0.13.1, there is nothing to do before or after you upgrade.
+
+### Changed figures
+
+- **On Historical, this year's End Bal is now Performance's own balance,** like every earlier year's. It was the latest snapshot's total. Take a made-up household that updates Performance to $1,700 after a $1,650 snapshot: End Bal goes from $1,650 to $1,700. Net worth doesn't change.
+
+### Added
+
+- **Milestones shows Money Guy's five levels of wealth:** your level, what the next one takes, and the nine steps of the Financial Order of Operations under the level they lead to. Level 4 uses Money Guy's test. Ledgr chose the others, and the card says so.
+
+### Changed
+
+- **Account types read "401(k)" and "403(b)".** Account names recorded for earlier years stay as they were.
+- **Assets says "Synced from Actual Budget" or "Synced from YNAB".**
+- **Deleting one month's extra-paycheck change asks first.**
+- **On Historical, the "?" beside this year's End Bal shows only when it is needed:** when a snapshot is newer than your last Performance update.
+
+### Fixed
+
+- **Budget and What-If say this month's extra paycheck is on top of the monthly figures.** They said it was already included.
+- **The Household Income card names the Salary Profile,** where its pay comes from. It named the Contribution Profile.
+- **Error messages say what is wrong** in the forms that showed raw codes.
+- **The last browser pop-ups are Ledgr's own messages.**
+- **A category search with no match says so.** It told you to sync your budget app.
+- **Screen readers get headings in the right order** on Assets, Tax Buckets and Taxes.
+
+### If you run your own scripts
+
+- `projection.computeTaxProjection` rows no longer have `cumulativeTax`.
+
+---
+
 ## [0.13.1] - 2027-01-01
 
 From v0.13.0, there is nothing to do before or after you upgrade.
