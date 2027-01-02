@@ -19,7 +19,12 @@ import {
   stepCell,
 } from "@/lib/pure/advice/milestones/wealth-level-words";
 import { WEALTH_LEVELS } from "@/lib/config/milestones";
-import { makeSavings, makeYear } from "../../../fixtures/milestones";
+import {
+  makeProjection,
+  makeSavings,
+  makeYear,
+  PRICES,
+} from "../../../fixtures/milestones";
 import {
   aheadWithAGap,
   building,
@@ -389,15 +394,30 @@ describe("level 5: the FI target is reached", () => {
     expect(levelCell(5, under).text).toBe("99% of FI target");
   });
 
-  it("isn't judged without a target", () => {
-    const covered = judged(
-      withYear(aheadWithAGap({ fiTarget: null }), { fiProgress: null }),
+  it("is passed when Social Security covers the whole Retirement budget", () => {
+    const input = withYear(building({ fiTarget: null }), { fiProgress: null });
+    const covered = judged(input);
+    expect(covered.levels).toMatchObject({ level: 5, next: null });
+    expect(levelHeadline(covered).title).toBe("Level 5: Abundance");
+    expect(nextLevelWords(covered)).toBeNull();
+    expect(cells(input).map((c) => c.text)).toEqual([
+      "Covered by level 5",
+      "Covered by level 5",
+      "Covered by level 5",
+      "Covered by level 5",
+      "Social Security covers the Retirement budget",
+    ]);
+  });
+
+  it("isn't judged with no budget to size a target", () => {
+    const facts = judged(
+      withYear(aheadWithAGap({ fiTarget: 0 }), { fiProgress: null }),
     );
-    expect(covered.levels).toMatchObject({ level: 4, met: { 5: null } });
-    expect(nextLevelWords(covered)).toMatchObject({
+    expect(facts.levels).toMatchObject({ level: 4, met: { 5: null } });
+    expect(nextLevelWords(facts)).toMatchObject({
       toGo: null,
       progress: null,
-      how: "Social Security covers the Retirement budget.",
+      how: "Set a budget to get an FI target.",
     });
   });
 
@@ -413,6 +433,53 @@ describe("level 5: the FI target is reached", () => {
     expect(earlyGapWords(facts)).toBe(
       "Two early steps are still open. Step 3: $2,800 of high-interest debt. Step 4: 2 of 3 months in the emergency fund.",
     );
+  });
+});
+
+describe("no pay, short of the FI target", () => {
+  /** A plan whose first year has this salary: none once retired. */
+  const planWith = (salary: number | null): MilestoneInput["projection"] => ({
+    years: makeProjection(2026, 1_350_000, 0.05, 63).map((y) => ({
+      ...y,
+      salary,
+    })),
+    prices: PRICES,
+  });
+  const short = (overrides: Partial<MilestoneInput>) =>
+    withYear(retired(overrides), { liquid: 1_350_000, fiProgress: 0.75 });
+
+  it("reads No pay for a retired household", () => {
+    const input = short({ projection: planWith(null) });
+    const facts = judged(input);
+    expect(facts.levels.level).toBe(2);
+    expect(cells(input).map((c) => c.text)).toEqual([
+      "No pay",
+      "12 months in cash",
+      "No pay",
+      "Needs income and birth dates",
+      "75% of FI target",
+    ]);
+    expect(nextLevelWords(facts)).toMatchObject({
+      title: "To level 3, Security",
+      toGo: null,
+      how: "No pay.",
+    });
+  });
+
+  it("names a retired household's missing budget", () => {
+    const input = withYear(short({ projection: planWith(null), fiTarget: 0 }), {
+      fiProgress: null,
+    });
+    expect(levelCell(1, judged(input)).text).toBe("Needs a budget");
+    expect(levelCell(3, judged(input)).text).toBe("No pay");
+  });
+
+  it("asks for a paycheck when the plan still works, or there is no plan to tell", () => {
+    for (const projection of [planWith(0), null]) {
+      const facts = judged(short({ projection }));
+      expect(levelCell(1, facts).text).toBe("Needs a paycheck and a budget");
+      expect(levelCell(3, facts).text).toBe("Needs a paycheck set up");
+    }
   });
 });
 

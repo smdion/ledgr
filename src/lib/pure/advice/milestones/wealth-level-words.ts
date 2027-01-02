@@ -37,7 +37,9 @@ export const STEP_STATE_LABELS: Record<StepState, string> = {
 };
 
 export const WEALTH_LEVELS_SOURCE =
-  "Level names: The Money Guy Show. Level 4 uses their test; Ledgr chose the others.";
+  "Level names: The Money Guy Show. Level 4 uses their test; Ledgr chose the others. Step zero is generosity. The Bogleheads' investing order is much the same, and they stress it's a guide, not a rule.";
+
+const NO_PAY = "No pay";
 
 const dollars = (amount: number) => formatCurrency(amount, 0);
 /** Rounded down, so a figure just short of its target never reads as there: 1.96 is "1.9". */
@@ -55,6 +57,10 @@ export type CardFacts = {
 };
 
 const thisYear = (input: MilestoneInput) => input.years.at(-1)!;
+/** No pay today, and the plan has none from its first year on: retired, not a paycheck to enter. */
+const isRetired = (input: MilestoneInput) =>
+  thisYear(input).grossIncome === null &&
+  input.projection?.years[0]?.salary === null;
 const stepResult = (results: readonly MilestoneResult[], step: number) =>
   results.find((r) => r.id === `foo${step}`)!;
 /** "5 · Roth IRA & HSA" without its number. */
@@ -102,7 +108,13 @@ function levelFigure(
   switch (level) {
     case 1: {
       const left = input.budgetLeft;
-      if (left == null) return "Needs a paycheck and a budget";
+      if (left == null) {
+        if (!isRetired(input)) return "Needs a paycheck and a budget";
+        // An FI target that can't be judged is one with no budget to size it.
+        return milestoneById(results, "fi").value === null
+          ? "Needs a budget"
+          : NO_PAY;
+      }
       return left >= 0
         ? `${dollars(left)} a month left over`
         : `${dollars(-left)} a month short`;
@@ -117,7 +129,10 @@ function levelFigure(
     }
     case 3: {
       const test = securityTest(input, thisYear(input));
-      if (!test) return milestoneById(results, "foo7").headline;
+      if (!test)
+        return isRetired(input)
+          ? NO_PAY
+          : milestoneById(results, "foo7").headline;
       if (!test.growthBeatsSaving)
         return `${formatPercent(test.growthProgress)} of the way`;
       return test.savesEnough
@@ -303,7 +318,7 @@ function stepFigure(step: number, { input, results }: CardFacts): string {
     [2, 5, 6, 7].includes(step) &&
     thisYear(input).grossIncome === null
   )
-    return "No pay";
+    return NO_PAY;
   switch (step) {
     case 2:
       if (!value) return short;

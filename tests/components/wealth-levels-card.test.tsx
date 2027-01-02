@@ -40,7 +40,7 @@ describe("WealthLevelsCard", () => {
     ]);
     expect(
       screen.getByText(
-        "Level names: The Money Guy Show. Level 4 uses their test; Ledgr chose the others.",
+        "Level names: The Money Guy Show. Level 4 uses their test; Ledgr chose the others. Step zero is generosity. The Bogleheads' investing order is much the same, and they stress it's a guide, not a rule.",
       ),
     ).toBeInTheDocument();
   });

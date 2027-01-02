@@ -177,8 +177,10 @@ export function wealthLevels(
         : milestoneById(results, "foo4").status === "reached" || null,
     3: security && security.growthBeatsSaving && security.savesEnough,
     4: formula === "unknown" ? null : formula === "reached",
-    // No value: no FI target to reach, or no figure for it.
-    5: fi.value === null ? null : fi.status === "reached",
+    // Covered: Social Security pays the whole Retirement budget, so nothing is left to fund.
+    5:
+      fi.status === "covered" ||
+      (fi.value === null ? null : fi.status === "reached"),
   };
   const passed = WEALTH_LEVELS.findLast((l) => met[l.level] === true);
   const level = passed ? passed.level : 0;

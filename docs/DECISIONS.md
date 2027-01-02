@@ -129,7 +129,7 @@ Settled product and architecture choices. A changed decision replaces its entry;
 - **The savings target and a couple's accumulator score use the household's average age.** (12-27)
 - **Net Worth keeps the share of income earned beside it,** under its own name and with the years on record. (12-29)
 - **Money Guy's and Fidelity's checkpoint tables both stay.** (11-02)
-- **One card shows the five levels of wealth over the order of operations.** The level is the highest one whose test is passed, and an early step still open is named. Money Guy's names are credited, and level 4 uses their test. Ledgr chose the other four, and the card says so. The nine steps are grouped as Money Guy's own table does. (12-27, 2027-01-01)
+- **One card shows the five levels of wealth over the order of operations.** The level is the highest one whose test is passed, and an early step still open is named. Money Guy's names are credited, and level 4 uses their test. Ledgr chose the other four, and the card says so. A household whose whole Retirement budget Social Security covers is at level 5: nothing is left to fund. The nine steps are grouped as Money Guy's own table does. (12-27, 2027-01-01)
 - **Growth follows Know Your Number:** the primary person's age today sets the rate, until the year they turn 65. From then on it is 5.5%, whenever the plan retires. Money Guy publishes no rate for each year past 65, so that change is Ledgr's own step, and the page says so. Balanced supplies the swings. (12-27)
 
 ## Code and releases
