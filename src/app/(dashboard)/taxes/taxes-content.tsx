@@ -46,7 +46,7 @@ export function TaxesContent() {
         <div className="grid gap-4 lg:grid-cols-2">
           <TaxBreakdown data={data} />
           {!data.householdTax && (
-            <Card title="Filing Status">
+            <Card title="Filing Status" titleAs="h2">
               {data.returnNotCovered ? (
                 <Callout tone="warn" role="note" className="mb-2">
                   {RETURN_NOT_COVERED[data.returnNotCovered]}

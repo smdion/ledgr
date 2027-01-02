@@ -5,7 +5,7 @@
  * accessibility violations.  These are lightweight smoke tests — they catch
  * missing labels, invalid roles, color-contrast markup issues, etc.
  *
- * Pages: every page the screens baseline mounts except NOT_SWEPT's
+ * Pages: every page the screens baseline mounts
  * (tests/baseline/screens.test.tsx), for its three households, mounted the
  * same way. Each page's violations, counted by rule in elements, must
  * equal `axe-baseline.json`, which only shrinks: a fix lowers its count in
@@ -241,11 +241,6 @@ type AxeBaseline = Record<string, Record<string, { count: number }>>;
 
 const AXE_BASELINE = path.join(__dirname, "axe-baseline.json");
 
-/** Pages with one `heading-order` violation each, an h1 followed by a card's h3, which the
- *  baseline doesn't record. Delete a page here once its headings are in order. */
-const NOT_SWEPT = new Set(["assets", "tax-buckets", "taxes"]);
-const SWEPT_ROUTES = SCREEN_ROUTES.filter((r) => !NOT_SWEPT.has(r.file));
-
 function countsByRule(violations: axe.Result[]): AxeBaseline[string] {
   return Object.fromEntries(
     violations
@@ -274,7 +269,7 @@ describe("axe per page", () => {
   it("has an entry only for a page it mounts", () => {
     const pages = new Set(
       SCREEN_HOUSEHOLDS.flatMap((key) =>
-        SWEPT_ROUTES.map((r) => `${key}/${r.file}`),
+        SCREEN_ROUTES.map((r) => `${key}/${r.file}`),
       ),
     );
     expect(Object.keys(recorded).filter((k) => !pages.has(k))).toEqual([]);
@@ -290,7 +285,7 @@ describe("axe per page", () => {
     }, 120_000);
     afterAll(() => h.close());
 
-    it.each(SWEPT_ROUTES.map((r) => [r.route, r] as const))(
+    it.each(SCREEN_ROUTES.map((r) => [r.route, r] as const))(
       "%s",
       async (_route, r) => {
         const container = await mountPage(

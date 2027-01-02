@@ -49,6 +49,7 @@ export function TaxBucketSummary({
           return (
             <Card
               key={key}
+              titleAs="h2"
               title={
                 <span className="inline-flex items-center gap-1">
                   {meta.label}

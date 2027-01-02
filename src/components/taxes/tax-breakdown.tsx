@@ -57,6 +57,7 @@ export function TaxBreakdown({ data }: { data: PaycheckSummary }) {
   return (
     <Card
       title="Expected tax"
+      titleAs="h2"
       subtitle={`Tax year ${data.taxYear}`}
       reading="paycheck"
     >
