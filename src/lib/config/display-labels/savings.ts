@@ -99,7 +99,7 @@ export const SAVINGS_TIPS = {
   stillNeeded:
     "How much more you need to save to reach your target months of coverage, after subtracting outstanding self-loan repayment from the target. Pending reimbursements are shown separately below for reference.",
   monthlyAllocated:
-    "Total amount allocated to sinking funds each month across all goals",
+    "Everything set to go into your savings funds each month, the emergency fund included",
   monthsCovered:
     "How many months of essential expenses your emergency fund can cover",
   planPool: "Take-home pay minus budget spending — what savings goals can use.",

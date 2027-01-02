@@ -84,10 +84,9 @@ export type YearEndRow = {
     gainLoss: number;
     endingBalance: number;
   }[];
-  /** When performance data was last synced (ISO string). Set for current year to explain
-   *  why End Bal (from snapshot) may differ from Beg + Contribs + Gain/Loss. */
+  /** When Performance was last updated (ISO string). Null for prior years. */
   perfLastUpdated: string | null;
-  /** Snapshot date used for End Bal on current year (ISO string). */
+  /** The latest snapshot's date, the day of the current year's portfolioTotal (ISO string). */
   snapshotDate: string | null;
   /** How many days old the snapshot is (current-year row only). Null for prior years. */
   snapshotAgeDays: number | null;

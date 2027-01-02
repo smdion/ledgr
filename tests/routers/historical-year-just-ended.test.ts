@@ -129,6 +129,78 @@ const yearRow = async (ctx: Ctx, year = 2026) =>
   (await history(ctx)).find((row) => row.year === year);
 const yearsOf = (rows: readonly { year: number }[]) => rows.map((r) => r.year);
 
+describe("Historical's row for this year", () => {
+  beforeEach(() => {
+    vi.setSystemTime(DECEMBER);
+  });
+
+  it("ends at the balance Performance recorded after the snapshot, so the row adds up", () =>
+    household(async (ctx, perfId) => {
+      await snapshots(ctx, perfId, { "2026-12-01": "1650" });
+      const record = ctx.db.select().from(schema.accountPerformance).get()!;
+      await ctx.caller.performance.batchUpdateAccounts({
+        accounts: [
+          {
+            id: record.id,
+            totalContributions: "560",
+            employerContributions: "0",
+            distributions: "0",
+            rollovers: "0",
+            fees: "0",
+            yearlyGainLoss: "140",
+            endingBalance: "1700",
+          },
+        ],
+      });
+      // 1,000 + 560 + 140 = 1,700. Net worth stays at the snapshot's 1,650, plus 2,500 cash.
+      expect(await yearRow(ctx)).toMatchObject({
+        isCurrent: true,
+        perfBeginningBalance: 1000,
+        perfContributions: 560,
+        perfGainLoss: 140,
+        perfEndingBalance: 1700,
+        portfolioTotal: 1650,
+        netWorth: 4150,
+      });
+    }));
+
+  it("ends at a later snapshot too, whose balances the records take, before the gain is updated", () =>
+    household(async (ctx, perfId) => {
+      await snapshots(ctx, perfId, { "2026-12-01": "1650" });
+      // 1,000 + 500 + 100 is 1,600: the other 50 is gain nobody has recorded yet.
+      expect(await yearRow(ctx)).toMatchObject({
+        perfBeginningBalance: 1000,
+        perfContributions: 500,
+        perfGainLoss: 100,
+        perfEndingBalance: 1650,
+        portfolioTotal: 1650,
+      });
+    }));
+
+  it("leaves out a snapshot account that Performance doesn't track", () =>
+    household(async (ctx, perfId) => {
+      const account = {
+        institution: "Example Funds",
+        taxType: "preTax" as const,
+        accountType: "401k" as const,
+        ownerPersonId: null,
+      };
+      await ctx.caller.netWorth.portfolioSnapshots.create({
+        snapshotDate: "2026-12-01",
+        accounts: [
+          { ...account, amount: "1600", performanceAccountId: perfId },
+          { ...account, amount: "300", performanceAccountId: null },
+        ],
+      });
+      // 1,000 + 500 + 100 = 1,600; the snapshot holds 1,900.
+      expect(await yearRow(ctx)).toMatchObject({
+        perfEndingBalance: 1600,
+        portfolioTotal: 1900,
+        netWorth: 4400,
+      });
+    }));
+});
+
 describe("Historical in January, before the year that ended is closed", () => {
   it("keeps that year's row, at its own last balances", () =>
     household(async (ctx, perfId) => {

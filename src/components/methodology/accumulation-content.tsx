@@ -16,9 +16,9 @@ export function AccumulationMethodologyContent() {
           The accumulation engine models your <strong>working years</strong> —
           from your current age to retirement. Each year it computes your
           salary, determines how much you contribute, routes those contributions
-          across tax-advantaged accounts (401k, IRA, HSA) and brokerage, applies
-          employer matches, and grows all balances by the simulated return for
-          that year.
+          across tax-advantaged accounts (401(k), IRA, HSA) and brokerage,
+          applies employer matches, and grows all balances by the simulated
+          return for that year.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
@@ -70,11 +70,12 @@ export function AccumulationMethodologyContent() {
         </h4>
         <p>
           For accounts that support both Roth and Traditional contributions
-          (401k, 403b, IRA), you configure a <strong>Roth fraction</strong> —
-          the percentage of employee contributions that go to the Roth side. For
-          example, a 0.7 Roth fraction on a 401k means 70% of that 401k&apos;s
-          contributions are Roth and 30% are Traditional. HSA contributions are
-          always pre-tax, and brokerage contributions are always after-tax.
+          (401(k), 403(b), IRA), you configure a <strong>Roth fraction</strong>{" "}
+          — the percentage of employee contributions that go to the Roth side.
+          For example, a 0.7 Roth fraction on a 401(k) means 70% of that
+          401(k)&apos;s contributions are Roth and 30% are Traditional. HSA
+          contributions are always pre-tax, and brokerage contributions are
+          always after-tax.
         </p>
       </ProseSection>
 
@@ -107,8 +108,9 @@ export function AccumulationMethodologyContent() {
                 <td className="pr-3">Record</td>
                 <td>
                   Roth fraction per account type in the first projection year
-                  (e.g. {"{"}401k: 0.7, ira: 1.0{"}"} = 70% Roth 401k, 100% Roth
-                  IRA). Later years use each contribution&apos;s own Roth share
+                  (e.g. {"{"}401k: 0.7, ira: 1.0{"}"} = 70% Roth 401(k), 100%
+                  Roth IRA). Later years use each contribution&apos;s own Roth
+                  share
                 </td>
               </tr>
             </tbody>
@@ -130,7 +132,7 @@ export function AccumulationMethodologyContent() {
           </li>
           <li>
             <strong>limitGrowthRate</strong> — annual IRS limit inflation rate
-            (used to project future 401k/IRA/HSA limits)
+            (used to project future 401(k)/IRA/HSA limits)
           </li>
           <li>
             <strong>catch-up age</strong> — age at which catch-up contributions

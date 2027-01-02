@@ -118,7 +118,7 @@ describe("investment_performance meets the reading contract", () => {
     const envelope = await envelopeOf(reading, {
       category: PERF_CATEGORY_DEFAULT,
     });
-    expect(envelope.scope).toContain(PERF_CATEGORY_DEFAULT);
+    expect(envelope.scope).toContain("401(k)/IRA");
     expect(of(envelope, "year").map((f) => f.shownOn.card)).toEqual([
       "Annual Performance",
     ]);

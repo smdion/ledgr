@@ -17,6 +17,7 @@ import {
 import { NO_GROWTH_CHOICE_LABEL } from "@/lib/config/display-labels/growth-choice";
 import { RETURN_SOURCES } from "@/lib/constants/return-source";
 import { GROWTH_CARD_HREF } from "@/lib/config/growth-links";
+import { FormError } from "@/components/ui/form-error";
 import { SettingChip, chipSelectCls } from "@/components/ui/setting-chip";
 import { useProfileGrowthWrites } from "./use-profile-growth-writes";
 
@@ -159,10 +160,8 @@ export function ProfileGrowthChips({
           {cardLink}
         </Link>
       )}
-      {editable && writes.error && (
-        <p role="alert" className="order-last basis-full text-red-600">
-          {writes.error.message}
-        </p>
+      {editable && (
+        <FormError error={writes.error} className="order-last basis-full" />
       )}
     </>
   );

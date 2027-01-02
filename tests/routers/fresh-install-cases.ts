@@ -530,7 +530,7 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
           .map((a) => a.accountLabel)
           .sort(),
       ).toEqual([
-        "Robin 401k (Example Plans)",
+        "Robin 401(k) (Example Plans)",
         "Robin IRA (Example Funds)",
         "Sasha IRA (Example Funds)",
       ]);
@@ -582,7 +582,7 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
         await admin.performance.performanceAccounts.list();
       expect(twin).toBeUndefined();
       expect(account).toMatchObject({
-        accountLabel: "Robin 401k (Example Funds)",
+        accountLabel: "Robin 401(k) (Example Funds)",
         parentCategory: "Retirement",
       });
       const linked = { performanceAccountId: account!.id };
@@ -628,7 +628,7 @@ export function freshInstallCases(fresh: () => Promise<FreshInstall>): void {
           a.parentCategory,
         ]),
       ).toEqual([
-        ["Robin 401k (Example Funds)", "Retirement"],
+        ["Robin 401(k) (Example Funds)", "Retirement"],
         ["Joint Brokerage (Example Brokers)", "Portfolio"],
       ]);
       // Its money isn't a gain.

@@ -10,7 +10,7 @@ Mortgage-$456,396.14
 5% paid · payoff May 2052
 Snapshot Mar 1, 2026
 Household Income
-Profile: Current
+Salary Profile: Current
 $300,000.00
 Projected (salary + bonus)
 Jordan
@@ -70,7 +70,7 @@ Per paycheck
 Monthly
 Annual
 Jordan
-401kEstimated
+401(k)Estimated
 $16,000.00(8% of pay)
 65% of $24,500.00-$8,500.00
 Match does not count toward IRS limit
@@ -80,7 +80,7 @@ $7,800.00
 89% of $8,750.00-$950.00
 Nearly set to max
 Riley
-401kEstimated
+401(k)Estimated
 $4,200.00(6% of pay)
 17% of $24,500.00-$20,300.00
 Match does not count toward IRS limit

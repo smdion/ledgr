@@ -192,7 +192,7 @@ describe("answer key: a part year's money over a limit", () => {
         invested: 0,
       });
       expect(noteTexts(yearOf(2026).warnings)).toEqual([
-        "401K contributions over the IRS limit (joint) — they stop at the limit, so $16,500 isn't saved",
+        "401(k) contributions over the IRS limit (joint) — they stop at the limit, so $16,500 isn't saved",
       ]);
     },
   );

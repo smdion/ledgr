@@ -45,6 +45,13 @@ describe("stripInstitutionSuffix", () => {
     expect(stripInstitutionSuffix("IRA (Vanguard)")).toBe("IRA");
   });
 
+  it("keeps the (k) and (b) of an account type", () => {
+    expect(stripInstitutionSuffix("Alice 401(k) (Fidelity)")).toBe(
+      "Alice 401(k)",
+    );
+    expect(stripInstitutionSuffix("Alice 403(b)")).toBe("Alice 403(b)");
+  });
+
   it("strips surrounding whitespace before the paren group", () => {
     expect(stripInstitutionSuffix("Bob HSA   (HSA Bank)")).toBe("Bob HSA");
   });
@@ -270,7 +277,7 @@ describe("buildAccountLabel", () => {
         accountType: "401k",
         institution: "Fidelity",
       }),
-    ).toBe("Alice 401k (Fidelity)");
+    ).toBe("Alice 401(k) (Fidelity)");
   });
 
   it("uses the config display label for proper casing (hsa → HSA)", () => {
@@ -353,7 +360,7 @@ describe("accountDisplayName", () => {
       },
       "Bob",
     );
-    expect(result).toBe("Bob 401k (Fidelity)");
+    expect(result).toBe("Bob 401(k) (Fidelity)");
   });
 
   it("builds the label from its parts when the owner is known, whatever was stored", () => {
@@ -363,16 +370,18 @@ describe("accountDisplayName", () => {
       accountType: "401k",
       institution: "Fidelity",
     };
-    expect(accountDisplayName(account, "Alice")).toBe("Alice 401k (Fidelity)");
+    expect(accountDisplayName(account, "Alice")).toBe(
+      "Alice 401(k) (Fidelity)",
+    );
     // A rename shows at once; a stored label that starts with the new name
     // ("Al" of "Alice") reads the new name too.
     expect(accountDisplayName(account, "Alicia")).toBe(
-      "Alicia 401k (Fidelity)",
+      "Alicia 401(k) (Fidelity)",
     );
-    expect(accountDisplayName(account, "Al")).toBe("Al 401k (Fidelity)");
+    expect(accountDisplayName(account, "Al")).toBe("Al 401(k) (Fidelity)");
     expect(
       accountDisplayName({ ...account, ownershipType: "joint" }, "Alice"),
-    ).toBe("Joint 401k (Fidelity)");
+    ).toBe("Joint 401(k) (Fidelity)");
   });
 
   it("reads the stored label when the caller names no owner", () => {
@@ -436,9 +445,6 @@ describe("accountDisplayName", () => {
   });
 
   it("routes the last-resort fallback through getDisplayConfig rather than the raw key", () => {
-    // The config's displayLabel for "401k" happens to match the raw key,
-    // but for types like "hsa" → "HSA" the lookup matters. Verify the
-    // lookup path is taken for a type where casing differs.
     expect(accountDisplayName({ label: null, accountType: "hsa" })).toBe("HSA");
   });
 });

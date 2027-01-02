@@ -4,17 +4,22 @@ Thanks for helping. This page has the conventions and the commands. [`docs/RULES
 
 ## Set up
 
+You need Node.js 26 (`.nvmrc` pins the exact version) and pnpm (`npm install -g pnpm`). PostgreSQL 16 or newer is optional.
+
 1. Fork and clone the repo.
 2. Copy `.env.example` to `.env` and set `NEXTAUTH_SECRET` and `CRON_SECRET`. The database is SQLite unless you set another. To save an integration's credentials, set `ENCRYPTION_KEY` too (`openssl rand -base64 32`). For the local setup wizard, set `ALLOW_DEV_MODE=true`.
 3. Install dependencies: `pnpm install`
 4. Run migrations: `pnpm db:migrate`
-5. Start the dev server: `pnpm dev`
+5. Optional: load a made-up household into the empty database: `pnpm seed`
+6. Start the dev server: `pnpm dev`, then open [http://localhost:3000](http://localhost:3000)
+
+`next dev` has no sign-in: you are an admin with `ALLOW_DEV_MODE=true`, otherwise a read-only viewer. `pnpm db:studio` opens a browser for the database. A production build (`pnpm build`) runs with `node server.js` from its standalone output, not with `pnpm start`.
 
 ## Before your first change
 
 1. Read [RULES](docs/RULES.md). It takes about ten minutes.
 2. Answer its five questions (§ Should we build or fix this?) in an issue or in the pull request. "Ledgr doesn't cover this" is a good answer to a rare case.
-3. Follow one figure through the code: [README](README.md), "One figure, traced".
+3. Follow one figure through the code: [DESIGN § How one paycheck is worked out](docs/DESIGN.md#2-how-one-paycheck-is-worked-out).
 
 [DESIGN](docs/DESIGN.md) says how each part works, and [CALCULATIONS](docs/CALCULATIONS.md) lists every calculation with its source. Look things up there. You don't need to read them first.
 
@@ -82,7 +87,7 @@ What an account type does comes from `ACCOUNT_TYPE_CONFIG` (`src/lib/config/acco
 - Percents and dates use `formatPercent()` and `formatDate()`. If one lacks the precision you need, extend it.
 - **A colour that means something comes from `@/lib/utils/colors.ts`:** account types (`accountColor()`), tax types (`taxTypeTextColor()`), status (`STATUS_COLORS`) and chart series (`CHART_COLORS`). Never write a hex value for one in a component. A badge that isn't about an account type doesn't use an account colour.
 - **Labels** come from `@/lib/config/display-labels`, one file per area.
-- **Look in `src/components/ui/` first.** `EmptyState`, `HelpTip`, `PageHeader`, `QueryBoundary`, `Modal`, `Tabs` and `ChartFrame` are there, among others.
+- **Look in `src/components/ui/` first.** `EmptyState`, `HelpTip`, `PageHeader`, `QueryBoundary`, `Modal` and `Tabs` are there, among others. A chart goes in `ChartFrame` (`src/components/charts/chart-frame.tsx`).
 - **A mutation hook returns its mutators directly:** `{ createX, updateX, deleteX, isPending }`. Name it for its exact domain (`useBudgetItemMutations`). It takes no callback that changes the page's state: the page waits for `mutateAsync()` and does that itself.
 
 ## Constants, inputs and tables
@@ -130,6 +135,7 @@ Check these before you ask for a review:
 
 ```bash
 pnpm vitest run tests/pure/engine   # one area; use this while you work
+pnpm test:watch                     # runs again as you edit
 pnpm test                           # everything but the benchmarks
 pnpm test:benchmarks                # the engine against published research
 pnpm test:coverage                  # with the coverage limits
@@ -188,15 +194,7 @@ The lint counts for casts, fallbacks, clock reads and unlabelled controls only f
 
 ## Sending tax figures
 
-The yearly tax figures live in `tax-data/us-federal/`, one file a year, and every install picks them up. You don't need the app running to change them:
-
-```sh
-pnpm install
-pnpm tax-data:new-year 2028   # a new year: every figure blank, to fill in
-pnpm tax-data:check           # the same checks CI runs, in seconds
-```
-
-Cite the published document for every figure, and link it in the year's `sources`. Never use an estimate. `new-year` also writes a blank `tests/fixtures/irs-published/<year>.ts`. Key it by hand from the same documents: CI compares the two. The format is in [`tax-data/README.md`](tax-data/README.md).
+The yearly tax figures live in `tax-data/us-federal/`, one file a year, and every install picks them up. You don't need the app running to change them. Cite the published document for every figure, and never use an estimate. [`tax-data/README.md`](tax-data/README.md#adding-a-year) has the steps and the format.
 
 ## Issues and licence
 

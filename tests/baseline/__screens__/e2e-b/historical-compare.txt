@@ -86,7 +86,7 @@ Not recorded
 Not recorded
 —
 —
-Jordan 401k (Contoso 401(k) plan)
+Jordan 401(k) (Contoso 401(k) plan)
 Start of year
 Not recorded
 $310,000.00
@@ -112,7 +112,7 @@ Not recorded
 Not recorded
 —
 —
-Riley 401k (Fabrikam 401(k) plan)
+Riley 401(k) (Fabrikam 401(k) plan)
 Start of year
 Not recorded
 $95,000.00
@@ -343,22 +343,22 @@ Figure
 2027
 Change
 Change %
-401k: Annual limit
+401(k): Annual limit
 $24,500.00
 $25,500.00
 +$1,000.00
 +4.1%
-401k: Catch-up (50+)
+401(k): Catch-up (50+)
 $8,000.00
 $8,500.00
 +$500.00
 +6.3%
-401k: Super catch-up (60–63)
+401(k): Super catch-up (60–63)
 $11,250.00
 $11,750.00
 +$500.00
 +4.4%
-401k: Total additions (employee + employer)
+401(k): Total additions (employee + employer)
 $72,000.00
 $75,000.00
 +$3,000.00

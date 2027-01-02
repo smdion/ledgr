@@ -369,6 +369,13 @@ export type MilestoneValue = {
   amount: number;
 };
 
+type Achievement = {
+  year: number;
+  label: string;
+  /** Reached then, and under its mark today. Left out for what can't be undone: a debt paid off. */
+  isBelowNow?: boolean;
+};
+
 export type MilestoneResult = MilestoneDefinition & {
   status: MilestoneStatus;
   /** Needs action now (the Checkup's red). */
@@ -396,11 +403,21 @@ export type MilestoneResult = MilestoneDefinition & {
   expectedYear: number | null;
   expectedAge: number | null;
   /** Everything this milestone contributes to the timeline. */
-  achievements: { year: number; label: string }[];
+  achievements: Achievement[];
+  /** What the expected year is for, where it isn't the milestone itself: its next step up. */
+  expectedLabel?: string;
   /** The dollars closing the gap would move — set where the gap is already
    *  worked out, so Recommendations rank by it without re-deriving it. */
   impact: MilestoneImpact | null;
   /** A yearly saving to show in retirement terms, when it isn't the
    *  `impact` that ranks recommendations. */
   yearlySaving?: number;
+};
+
+/** An achievement as the page shows it. A milestone with steps to it has several. */
+export type DatedWin = Achievement & {
+  result: MilestoneResult;
+  /** Opens into the milestone itself: the first win of one that is reached. The others link to
+   *  where the milestone is. */
+  opens: boolean;
 };

@@ -114,10 +114,12 @@ export function friendlyMutationError(error: unknown): string | null {
 
 /**
  * Inline error text for a screen: the server's sentence when a service
- * failed, else the error's own message (else `fallback`).
+ * failed, the field at fault when the input was refused (its message is a Zod
+ * dump), else the error's own message (else `fallback`).
  */
 export function errorText(error: unknown, fallback = "Unknown error"): string {
   const e = shapeOf(error);
   if (e.data?.userMessage) return e.data.userMessage;
+  if (e.data?.zodError) return friendlyMutationError(error) ?? fallback;
   return typeof e.message === "string" ? e.message : fallback;
 }

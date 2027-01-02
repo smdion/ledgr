@@ -30,19 +30,19 @@
       "properties": {
         "401k_employee_limit": {
           "$ref": "#/$defs/limit",
-          "description": "Annual limit (401k; inflation-indexed, currency)"
+          "description": "Annual limit (401(k); inflation-indexed, currency)"
         },
         "401k_catchup_limit": {
           "$ref": "#/$defs/limit",
-          "description": "Catch-up (50+) (401k; inflation-indexed, currency)"
+          "description": "Catch-up (50+) (401(k); inflation-indexed, currency)"
         },
         "401k_super_catchup_limit": {
           "$ref": "#/$defs/limit",
-          "description": "Super catch-up (60–63) (401k; inflation-indexed, currency)"
+          "description": "Super catch-up (60–63) (401(k); inflation-indexed, currency)"
         },
         "401k_total_additions_limit": {
           "$ref": "#/$defs/limit",
-          "description": "Total additions (employee + employer) (401k; inflation-indexed, currency)"
+          "description": "Total additions (employee + employer) (401(k); inflation-indexed, currency)"
         },
         "ira_limit": {
           "$ref": "#/$defs/limit",
@@ -66,7 +66,7 @@
         },
         "401k_compensation_limit": {
           "$ref": "#/$defs/limit",
-          "description": "Most pay a plan counts (401(a)(17)) (401k; inflation-indexed, currency)"
+          "description": "Most pay a plan counts (401(a)(17)) (401(k); inflation-indexed, currency)"
         },
         "standard_deduction_mfj": {
           "$ref": "#/$defs/limit",

@@ -102,7 +102,7 @@ describe("the note on a lump sum that picks no single account", () => {
     renderCard();
     expect(
       await screen.findByText(
-        'Lump sum "Old plan rollover" of $5,000.00 in 2035 matches no single account: no account is named "Closed 401k". It is shared by balance among the Traditional 401k accounts in Retirement.',
+        'Lump sum "Old plan rollover" of $5,000.00 in 2035 matches no single account: no account is named "Closed 401k". It is shared by balance among the Traditional 401(k) accounts in Retirement.',
       ),
     ).toBeInTheDocument();
     expect(screen.getAllByText(/matches no single account/)).toHaveLength(1);

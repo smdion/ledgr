@@ -15,7 +15,7 @@ export function BracketSaveNotes({
 }) {
   return (
     <>
-      <FormError message={error?.message} className="mb-3" />
+      <FormError error={error} className="mb-3" />
       <StoredDataNotes notes={data?.warning ? [data.warning] : []} />
     </>
   );

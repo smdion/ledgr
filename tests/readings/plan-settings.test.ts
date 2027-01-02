@@ -168,8 +168,8 @@ describe("plan_settings meets the reading contract", () => {
       ages: [{ age: 84 }, { age: 81 }],
     });
     expect(k["planSettings.accountEmptied"]).toMatchObject([
-      { value: 2045, ages: [{ age: 79 }, { age: 76 }], row: "401k Trad" },
-      { value: 2049, row: "401k Roth" },
+      { value: 2045, ages: [{ age: 79 }, { age: 76 }], row: "401(k) Trad" },
+      { value: 2049, row: "401(k) Roth" },
     ]);
     // A half year's 30,000 is 60,000 a year; five years at 3% deflate it to today's.
     expect(k["planSettings.budgetYearOneNominal"]?.[0]).toMatchObject({

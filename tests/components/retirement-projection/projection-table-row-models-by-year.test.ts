@@ -459,7 +459,7 @@ describe("privacy mode", () => {
     masked(taxTypeCellText([], "preTax", 3000, deflate, year), (a) => `-${a}`);
     masked(
       slotDebugLine(slot, deflate, YEAR),
-      (a) => ` 401k: -${a} \\(trad ${a}, roth ${a}\\)`,
+      (a) => ` 401\\(k\\): -${a} \\(trad ${a}, roth ${a}\\)`,
     );
     const tooltip = moneyOf(
       totalWithdrawalTooltip(

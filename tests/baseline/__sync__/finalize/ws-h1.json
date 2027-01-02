@@ -103,7 +103,7 @@
        "complete": true,
        "accounts": [
         {
-         "account": "Avery 401k (Fidelity)",
+         "account": "Avery 401(k) (Fidelity)",
          "person": "Avery",
          "accountType": "401k",
          "taxTreatment": "pre_tax",
@@ -147,7 +147,7 @@
      "id": 1,
      "year": 2026,
      "institution": "Fidelity",
-     "accountLabel": "Avery 401k (Fidelity)",
+     "accountLabel": "Avery 401(k) (Fidelity)",
      "ownerPersonId": 1,
      "beginningBalance": "37800",
      "totalContributions": "0",
@@ -191,7 +191,7 @@
      "id": 5,
      "year": 2027,
      "institution": "Fidelity",
-     "accountLabel": "Avery 401k (Fidelity)",
+     "accountLabel": "Avery 401(k) (Fidelity)",
      "ownerPersonId": 1,
      "beginningBalance": "42000",
      "totalContributions": "0",
@@ -337,7 +337,7 @@
        "complete": true,
        "accounts": [
         {
-         "account": "Avery 401k (Fidelity)",
+         "account": "Avery 401(k) (Fidelity)",
          "person": "Avery",
          "accountType": "401k",
          "taxTreatment": "pre_tax",

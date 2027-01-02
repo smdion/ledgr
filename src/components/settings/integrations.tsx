@@ -403,7 +403,7 @@ function ServiceCard({
             </div>
             {updateExternalUrlMut.isError && (
               <ConnectionResultMessage tone="error">
-                {updateExternalUrlMut.error.message}
+                {errorText(updateExternalUrlMut.error)}
               </ConnectionResultMessage>
             )}
           </div>

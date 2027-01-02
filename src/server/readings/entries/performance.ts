@@ -4,7 +4,7 @@ import { z } from "zod/v4";
 import {
   PERF_CATEGORY_DISPLAY_ORDER,
   PERF_CATEGORY_RETIREMENT,
-  PERFORMANCE_TAB_LABEL,
+  performanceCategoryLabel,
   UNCOUNTED_ROW_HELP,
 } from "@/lib/config/display-labels";
 import { formatCurrency } from "@/lib/utils/format";
@@ -70,9 +70,6 @@ const SPECS = {
 type F = FigureBuilder<keyof typeof SPECS>;
 type Reading = QueryOutput<"projection.readings.getPerformance">;
 type Year = Reading["years"][number];
-
-const categoryName = (category: string) =>
-  PERFORMANCE_TAB_LABEL[category] ?? category;
 
 /** The summary cards' figures: all accounts together, whatever category was asked for. */
 function lifetimeAnswer(r: Reading, f: F): Answer[] {
@@ -185,7 +182,7 @@ const ANNUAL_WHERE = { page: ledgr(ANNUAL.page), card: ledgr(ANNUAL.card) };
 /** No records at all, a category the records don't hold, or the Retirement years the rollup
  *  can't split. */
 function missingOf(r: Reading): Missing<LedgrText>[] {
-  const name = categoryName(r.category);
+  const name = performanceCategoryLabel(r.category);
   const unsplit = unsplitOf(r);
   // A Retirement rollup with every year unsplit is held, just not split.
   const none: Missing<LedgrText>[] =
@@ -229,7 +226,7 @@ function performanceParts(r: Reading, f: F): EnvelopeParts {
   return {
     asOf: null,
     scope: ledgr(
-      `The ${categoryName(r.category)} category (${PERFORMANCE_CATEGORY_HELP[r.category]}) for each year; the lifetime totals cover all accounts.`,
+      `The ${performanceCategoryLabel(r.category)} category (${PERFORMANCE_CATEGORY_HELP[r.category]}) for each year; the lifetime totals cover all accounts.`,
     ),
     answers: [...lifetimeAnswer(r, f), ...yearAnswers(r, f)],
     missing: missingOf(r),

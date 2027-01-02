@@ -9,7 +9,7 @@ Cash$6,000.00
 Other debts-$14,000.00
 Snapshot Mar 1, 2026
 Household Income
-Profile: Current
+Salary Profile: Current
 $72,000.00
 Projected (salary + bonus)
 Taylor
@@ -56,7 +56,7 @@ Per paycheck
 Monthly
 Annual
 Taylor
-401kTarget met
+401(k)Target met
 $3,600.00(5% of pay)
 31% of $24,500.00-$16,927.00
 Need +23% to max

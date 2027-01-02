@@ -8,8 +8,10 @@ export const PAYSTUB_STATUS_LABELS = {
   skipped: "Not compared",
 } as const;
 
-/** Deduction names shown in capitals, by their lowercase name. */
+/** Deduction names with an official spelling, by their lowercase name. */
 export const DEDUCTION_ACRONYMS: Record<string, string> = {
+  "401k": "401(k)",
+  "403b": "403(b)",
   hsa: "HSA",
   ira: "IRA",
   fsa: "FSA",

@@ -22,10 +22,16 @@ export const PERF_CATEGORY_HSA = "HSA";
 /** Performance category for every account combined; stored as "Portfolio". */
 export const PERF_CATEGORY_ALL = "Portfolio";
 
-/** A performance category's tab name, where it isn't the category itself. */
-export const PERFORMANCE_TAB_LABEL: Partial<Record<string, string>> = {
+/** A category's name on screen, where it isn't the stored category itself. */
+const PERFORMANCE_CATEGORY_LABELS: Partial<Record<string, string>> = {
   [PERF_CATEGORY_ALL]: "All accounts",
+  [PERF_CATEGORY_DEFAULT]: "401(k)/IRA",
 };
+
+/** A performance category's name on screen: its tab's name. */
+export function performanceCategoryLabel(category: string): string {
+  return PERFORMANCE_CATEGORY_LABELS[category] ?? category;
+}
 
 /** Performance category for the combined Retirement rollup. */
 export const PERF_CATEGORY_RETIREMENT = "Retirement";

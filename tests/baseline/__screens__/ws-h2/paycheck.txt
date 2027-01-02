@@ -16,7 +16,7 @@ $3,000.00
 Before-tax deductions?
 Health insurance
 -$120.00
-401k
+401(k)
 -$150.00
 Federal taxable?
 $2,730.00
@@ -63,8 +63,8 @@ Household Contribution Snapshot
 Per paycheck
 Monthly
 Annual
-Account types:401k — employer-sponsored retirementIRA — individual retirementHSA — health savings (tax-free)Brokerage — taxable investmentESPP — employee stock purchase
-401k
+Account types:401(k) — employer-sponsored retirementIRA — individual retirementHSA — health savings (tax-free)Brokerage — taxable investmentESPP — employee stock purchase
+401(k)
 $3,600.00(5% of pay)
 31% of $24,500.00-$16,927.00
 Need +23% to max

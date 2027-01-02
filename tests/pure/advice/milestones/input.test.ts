@@ -70,7 +70,7 @@ describe("input builders", () => {
       byId(evaluateMilestones({ ...input, years }), "investmentsSaveHarder"),
     ).toMatchObject({
       reachedYear: 2025,
-      headline: "2025: $32,000.00 growth vs $30,000.00 saved",
+      headline: "2025: $32,000 growth vs $30,000 saved",
     });
     // The tax-location breakdown (Retirement part only read) comes first.
     expect(
@@ -210,7 +210,7 @@ describe("input builders", () => {
         checksLeft: null,
         checkRoom: null,
         owner: "Pat",
-        label: "401k",
+        label: "401(k)",
         contributed: 15_000,
         limit: 23_500,
       },
@@ -367,7 +367,7 @@ describe("input builders", () => {
       spouses: [],
     });
     expect(limits).toMatchObject([
-      { owner: "Sam", label: "401k", contributed: 9_000, limit: 24_500 },
+      { owner: "Sam", label: "401(k)", contributed: 9_000, limit: 24_500 },
     ]);
     expect(limitRoomLeft(limits)).toBe(15_500);
   });

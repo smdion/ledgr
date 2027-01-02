@@ -5,7 +5,10 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
-import { DeductionRow } from "@/components/paycheck/deduction-row";
+import {
+  DeductionRow,
+  deductionDisplayName,
+} from "@/components/paycheck/deduction-row";
 import {
   DEDUCTION_PRESETS,
   deductionPresetFor,
@@ -14,6 +17,15 @@ import {
 vi.mock("@/components/ui/inline-edit", () => ({
   InlineEdit: ({ value }: { value: string }) => <span>{value}</span>,
 }));
+
+it("a pay stub line named by its account type reads the official way", () => {
+  expect(["401k", "403b", "hsa", "Dental"].map(deductionDisplayName)).toEqual([
+    "401(k)",
+    "403(b)",
+    "HSA",
+    "Dental",
+  ]);
+});
 
 describe("deduction presets", () => {
   it("every valid flag pair has a preset", () => {

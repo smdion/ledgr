@@ -48,9 +48,7 @@ export function ExtraPaycheckBudgetNote() {
         employerName: j.employerName,
         months,
         amount: j.netPay?.perCheck,
-        // The current month's extra paycheck already landed as real income
-        // this cycle — surfaced as a separate line below, not merged into the
-        // "expected" list.
+        // The current month's extra paycheck gets a line of its own below.
         landsThisMonth: months.includes(thisMonthKey),
       };
     })
@@ -76,8 +74,8 @@ export function ExtraPaycheckBudgetNote() {
           </p>
           {e.landsThisMonth && e.amount != null && (
             <p className="text-secondary font-medium">
-              +{formatCurrency(e.amount)} already included in{" "}
-              {fmtMonth(thisMonthKey)}&rsquo;s income.
+              +{formatCurrency(e.amount)} extra this month, on top of the totals
+              above.
             </p>
           )}
         </div>

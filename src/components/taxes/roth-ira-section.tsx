@@ -37,7 +37,7 @@ export function RothIraSection({ summary }: { summary: PaycheckSummaryQuery }) {
 
   if (!view) {
     return (
-      <Card title="Roth IRA">
+      <Card title="Roth IRA" titleAs="h2">
         <div className="flex justify-between text-sm">
           <span className="inline-flex items-center">
             AGI from wages (est.)
@@ -81,7 +81,7 @@ export function RothIraSection({ summary }: { summary: PaycheckSummaryQuery }) {
   ];
 
   return (
-    <Card title="Roth IRA">
+    <Card title="Roth IRA" titleAs="h2">
       <div className="space-y-1 text-sm">
         <div className="flex justify-between">
           <span className="inline-flex items-center">

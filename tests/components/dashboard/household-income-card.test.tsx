@@ -188,6 +188,15 @@ describe("HouseholdIncomeCard", () => {
     expect(screen.getByText("$49,900.00")).toBeInTheDocument();
   });
 
+  it("names the Salary Profile its pay comes from", () => {
+    setQuery("salaryProfile.list", [
+      { id: 1, name: "Current Pay", isActive: true },
+      { id: 2, name: "Part-time", isActive: false },
+    ]);
+    renderWithApp(<HouseholdIncomeCard />, user);
+    expect(screen.getByText("Salary Profile: Current Pay")).toBeInTheDocument();
+  });
+
   it("shows a dash for gross and net until someone's pay is entered", () => {
     setQuery("paycheck.computeSummary", {
       ...summary,

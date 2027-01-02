@@ -671,7 +671,7 @@
   "localAccounts": [
    {
     "balance": 310000,
-    "label": "Jordan 401k (Contoso 401(k) plan)",
+    "label": "Jordan 401(k) (Contoso 401(k) plan)",
     "ownerPersonId": 1,
     "performanceAccountId": 1
    },
@@ -683,7 +683,7 @@
    },
    {
     "balance": 95000,
-    "label": "Riley 401k (Fabrikam 401(k) plan)",
+    "label": "Riley 401(k) (Fabrikam 401(k) plan)",
     "ownerPersonId": 2,
     "performanceAccountId": 2
    },

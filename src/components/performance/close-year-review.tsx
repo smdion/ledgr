@@ -10,6 +10,7 @@ import {
   isRollupCategory,
   PERF_CATEGORY_DISPLAY_ORDER,
   PERF_CATEGORY_RETIREMENT,
+  performanceCategoryLabel,
 } from "@/lib/config/display-labels";
 import { netWorthLabel } from "@/lib/config/close-year-words";
 import { openChecks } from "@/lib/pure/investments/performance-checks";
@@ -126,7 +127,7 @@ function CategoryTotals({ rows }: { rows: CategoryAnnualRow[] }) {
                 key={row.category}
                 className="text-muted px-3 py-2 text-right font-medium"
               >
-                {row.category}
+                {performanceCategoryLabel(row.category)}
                 <UncountedNote row={row} />
               </th>
             ))}
@@ -152,7 +153,7 @@ function CategoryTotals({ rows }: { rows: CategoryAnnualRow[] }) {
         {rows.map((row) => (
           <section key={row.category}>
             <h3 className="border-b pb-1 text-sm font-semibold">
-              {row.category}
+              {performanceCategoryLabel(row.category)}
               <UncountedNote row={row} />
             </h3>
             <AmountList

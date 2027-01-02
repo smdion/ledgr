@@ -14,6 +14,7 @@ import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { isAdmin, useUser } from "@/lib/context/user-context";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
+import { FormError } from "@/components/ui/form-error";
 import { TextAction } from "@/components/ui/text-action";
 import { Tooltip } from "@/components/ui/tooltip";
 import {
@@ -164,7 +165,7 @@ export function FactsForm({
           Mix adds up to {formatNumber(mixTotal, 1)}%, not 100%.
         </p>
       )}
-      {save.isError && <p className="text-red-600">{save.error.message}</p>}
+      <FormError error={save.error} />
       <div className="flex gap-2">
         <Button
           size="xs"

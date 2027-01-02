@@ -19,6 +19,7 @@ vi.mock("@/lib/hooks/use-milestones", () => ({
   useMilestones: () => ({
     isLoading: false,
     projectionLoading: false,
+    projectionQueries: [],
     error: false,
     input,
     results: evaluateMilestones(input),
@@ -37,17 +38,8 @@ vi.mock("@/components/milestones/milestone-settings", () => ({
   MilestoneChecklistEditor: () => null,
   useCustomGoalActions: () => ({ isPending: false, remove: vi.fn() }),
 }));
-vi.mock("@/components/milestones/milestones-hero", () => ({
-  MilestonesHero: () => null,
-}));
-vi.mock("@/components/milestones/foo-ladder", () => ({
-  FooLadder: () => null,
-}));
-vi.mock("@/components/milestones/milestone-row", () => ({
-  MilestoneRow: () => null,
-}));
-vi.mock("@/components/ui/balanced-columns", () => ({
-  BalancedColumns: () => null,
+vi.mock("@/components/milestones/wealth-levels-card", () => ({
+  WealthLevelsCard: () => null,
 }));
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,

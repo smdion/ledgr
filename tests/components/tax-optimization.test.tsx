@@ -46,7 +46,6 @@ function row(overrides: Partial<TaxYearRow> = {}): TaxYearRow {
     rothConversionTax: 2200,
     ltcgRate: 0.15,
     effectiveTaxRate: 0.087,
-    cumulativeTax: 5700,
     retirementBalance: 1000000,
     balanceByTaxType: {
       preTax: 500000,

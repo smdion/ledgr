@@ -36,12 +36,13 @@ export const MONTH_NAMES_SHORT = [
 
 /**
  * Strip trailing institution suffix from an account label.
- * e.g. "Alice 401k (Fidelity)" → "Alice 401k"
+ * e.g. "Alice 401(k) (Fidelity)" → "Alice 401(k)"
  *
- * Handles balanced parens only — won't strip if no closing paren at end.
+ * The suffix starts after a space, so the "(k)" of "401(k)" stays. Handles
+ * balanced parens only — won't strip if no closing paren at end.
  */
 export function stripInstitutionSuffix(label: string): string {
-  return label.replace(/\s*\([^)]*\)\s*$/, "").trim();
+  return label.replace(/\s+\([^)]*\)\s*$/, "").trim();
 }
 
 /** Each account name without its institution suffix, except where two names

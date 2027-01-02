@@ -290,7 +290,7 @@ export function TaxesSection({
           <span className="text-muted text-xs font-medium tracking-wide uppercase">
             Withdrawal Order
           </span>
-          <HelpTip text="The order your accounts are drawn in. Waterfall mode drains accounts in exactly this sequence; Bracket Filling uses the 401k/403b/IRA part of it to decide which Traditional account fills the bracket first. Required withdrawals are enforced regardless of order." />
+          <HelpTip text="The order your accounts are drawn in. Waterfall mode drains accounts in exactly this sequence; Bracket Filling uses the 401(k)/403(b)/IRA part of it to decide which Traditional account fills the bracket first. Required withdrawals are enforced regardless of order." />
         </div>
         <WithdrawalOrderEditor
           order={persistedOrder}

@@ -43,7 +43,6 @@ import {
   accountTypeToPerformanceCategory,
   PERF_CATEGORY_ALL,
 } from "@/lib/config/display-labels";
-import { sumAccounts, computeReturn } from "@/lib/pure/investments/returns";
 import { recordedThrough } from "@/lib/pure/investments/recorded-through";
 import { isTypedInto } from "@/lib/pure/investments/year-records";
 import { listClosedYears } from "@/server/data/performance-rows";
@@ -315,23 +314,7 @@ async function computeYearEndHistory(
 
     // Until someone types into the year, its $0 money in and gain are missing.
     if (currentYearAccountPerf.some(isTypedInto)) {
-      const sums = sumAccounts(currentYearAccountPerf);
-      perfSummary = {
-        beginningBalance: sums.beginBal,
-        contributions: sums.contribs,
-        employerMatch: sums.employer,
-        gainLoss: sums.gainLoss,
-        // Use snapshot total (most current) instead of stale performance ending balance
-        endingBalance: portfolioTotal,
-        returnPct: computeReturn(
-          sums.beginBal,
-          sums.contribs,
-          sums.gainLoss,
-          sums.distributions,
-          sums.fees,
-          sums.rollovers,
-        ),
-      };
+      perfSummary = perfSummaryByYear.get(currentYear) ?? null;
     } else if (currentYearAccountPerf.length === 0 && currentPortfolioRow) {
       perfSummary = portfolioSummary(currentPortfolioRow);
     }

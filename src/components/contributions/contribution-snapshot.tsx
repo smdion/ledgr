@@ -91,7 +91,7 @@ export function ContributionSnapshot() {
     {
       key: "retirement",
       label: "Retirement",
-      help: "Accounts with parentCategory 'Retirement': 401k, IRA, HSA, and retirement-tagged brokerage.",
+      help: "Accounts with parentCategory 'Retirement': 401(k), IRA, HSA, and retirement-tagged brokerage.",
       without: groupTotal(withoutMatch.all, "retirement"),
       with: groupTotal(withMatch.all, "retirement"),
       soFar: withMatch.all.soFar.retirement,
@@ -133,7 +133,7 @@ export function ContributionSnapshot() {
         <span className="text-muted font-medium">Account types:</span>
         <span className="flex items-center gap-1">
           <span className={`h-2 w-2 rounded ${accountColor("401k")}`} />
-          401k — employer-sponsored retirement
+          401(k) — employer-sponsored retirement
         </span>
         <span className="flex items-center gap-1">
           <span className={`h-2 w-2 rounded ${accountColor("ira")}`} />
@@ -359,7 +359,7 @@ export function ContributionSnapshot() {
                             <p className="text-caption mt-0.5 text-amber-600">
                               * Includes ~
                               {formatCurrency(at.bonusContrib * mult)}
-                              {periodSuffix} estimated 401k from bonus
+                              {periodSuffix} estimated 401(k) from bonus
                             </p>
                           )}
                           {/* Trad/Roth split */}

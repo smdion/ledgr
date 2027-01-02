@@ -20,7 +20,7 @@ Lifetime Account fees?
 $0
 Charged to your accounts
 By Account?
-401k/IRA
+401(k)/IRA
 Rollup?
 Retirement
 All accounts

@@ -1,8 +1,8 @@
 # Ledgr: how it works
 
-This page explains how Ledgr works to a developer who is new to the code. It starts with the path from a paycheck to the Retirement headline, because every other part hangs off that path. Then it covers each other area in a few paragraphs.
+This page explains how Ledgr works to a developer who is new to the code. It starts with the path from a paycheck to the Retirement headline, because every other part hangs off that path. Then it covers each other area.
 
-It describes the code as it is today. Where today's behaviour is a known wrong answer, the text says what the code does and points to [Not true yet](#not-true-yet). That section lists the changes already decided.
+It describes the code as it is today. [Not true yet](#not-true-yet) lists the changes decided and not built.
 
 It leaves out what another file already says:
 
@@ -71,7 +71,7 @@ The Paycheck page calls `paycheck.computeSummary`. The work is in `computePayche
 7. The year schedule: every payday, the bonus in its month, Social Security stopping at the wage base.
 8. The next pay date.
 
-The year's tax return is a second calculation on the same income. `computeAnnualEarnings` (`src/lib/pure/household/household-income.ts`) sums every job a person holds in the year. `calculateHouseholdTax` (`src/lib/pure/tax/tax.ts`) then works out federal income tax with one standard deduction, plus Social Security and Medicare per person. The Paycheck and Taxes pages show both: what is withheld and what is owed.
+The year's tax return is a second calculation on the same income. `computeAnnualEarnings` (`src/lib/pure/household/household-income.ts`) sums every job a person holds in the year. `calculateHouseholdTax` (`src/lib/pure/tax/tax.ts`) then works out federal income tax with the return's standard deduction (more for each person at 65), plus Social Security and Medicare per person. The Paycheck and Taxes pages show both: what is withheld and what is owed.
 
 Federal tax only: no state tax is in either figure. The child tax credit comes off the return once the children's birth years are typed on Taxes (`src/lib/pure/tax/child-tax-credit.ts`), and off each check when the job's W-4 claims it in Step 3. The Projection takes it off the tax on a working year's pay, for the children still under 17 in the year. Retired years count no credit. The return takes off a Traditional IRA contribution, less as income rises for someone who has a plan at work, or whose spouse has one (`src/lib/pure/tax/ira-deduction.ts`). Withholding never reads it.
 
@@ -106,7 +106,7 @@ The result is cached. `projectionResultFor` (`projection-result.ts`, with the re
 
 ### 4. The yearly loop
 
-`calculateProjection` (`src/lib/pure/engine/projection.ts`) holds no money logic. It checks the input, builds a context and a state, and loops over the years. Each year runs `runPreYearSetup`, then one of two handlers. `isWorkingYear` (`year-phase.ts`) picks: every year before the retirement year is a working year.
+`calculateProjection` (`src/lib/pure/engine/projection.ts`) checks the input, builds a context and a state, and loops over the years. Each year runs `runPreYearSetup`, then one of two handlers. `isWorkingYear` (`year-phase.ts`) picks: every year before the retirement year is a working year.
 
 `runPreYearSetup` settles what every year needs: the growth rate at the primary person's age, pay with its raise, any profile switch, and the spending target.
 
@@ -172,7 +172,7 @@ The Dashboard and the chat call the same query, so they show the same number.
 
 ### Where today's design makes the path long
 
-A typed salary crosses many files and changes shape many times before it reaches the tile. These are the places a reader gets lost. Most have an entry in [Not true yet](#not-true-yet).
+A typed salary crosses many files and changes shape many times before it reaches the tile. These are the places a reader gets lost.
 
 - **Many engine inputs.** `ProjectionInput` (`engine/types/projection-result.ts`) has dozens of fields, most optional. A person's age has several copies.
 - **Two contribution paths.** One `if` in `contribution-slots.ts` picks. The first year reads the paycheck's totals. Later years read the specs, so a household with none entered saves nothing: a Retirement Contribution Cap only holds saving down.
@@ -252,7 +252,7 @@ Take-home and tax read the view's own contributions. Each job's checks are price
 
 The room under a yearly limit counts the money in, in every view (`limitMoney`). So a card can show $24,000 a year at today's rate beside a bar that has counted $8,250. What-If's yearly contributions are Contributions' own total in the view, Portfolio money always counted, and a Paycheck row's employer match follows the view. So do the Brokerage page's direct contributions; its year-by-year table is the Projection's in every view. Paycheck's "used" and Auto Maximize lines are about the room, so they don't. The Retirement card's room is the milestones' (`householdLimits`): each limit less that money, an ended job's included.
 
-**Judged on a full year.** Budget & Spending, Milestones and the Financial Checkup compare with a yearly budget or goal, so the buttons don't change them. All three ask for a full year at today's rate (`isFullYear`), and so does the Dashboard's Readiness: the jobs held today as if held from January 1 to December 31 (`fullYearJobs`), on today's contributions, with no money in counted. For anyone who didn't change jobs, that is Projected. In the example above it reads $100,000, because the budget beside it is a whole year's too. Someone with no job today has no income to compare with.
+**Judged on a full year.** Budget & Spending, Milestones, the Financial Checkup and the Dashboard's Readiness compare with a yearly budget or goal, so the buttons don't change them. They ask for a full year at today's rate (`isFullYear`): the jobs held today as if held from January 1 to December 31 (`fullYearJobs`), on today's contributions, with no money in counted. For anyone who didn't change jobs, that is Projected. In the example above it reads $100,000. Someone with no job today has no income to compare with.
 
 **The year's pay reads the money in.** Year-end's take-home and tax, and the take-home a year's close records, take each limited contribution's money so far plus what the paychecks left bring, spread evenly over the year's checks. All of a 401(k)'s or 403(b)'s own money came from a paycheck. An HSA or IRA paid through payroll can also hold money from the bank, and the record doesn't say which is which. So Ledgr counts as from pay at most what the plan has for the checks paid, an ended job's too, and the rest as from the bank (`fromBank`). That part never lowers take-home, and the return deducts it by its own rules. When a job's contribution to the same account is now off or at $0, what its checks took isn't known, and all of the money counts as from pay. No earlier amount is stored, so after an amount is lowered during the year, what the checks took above today's amount counts as the bank's. A close on December 31 or later records the take-home of an ended year, so a once-a-year amount counts what was recorded. The plan verdict it records is the Retirement page's of that day, with the Simulation that page ran. On December 31 itself that page still counts the plan.
 
@@ -269,12 +269,12 @@ The room under a yearly limit counts the money in, in every view (`limitMoney`).
 
 Four tables sit around them:
 
-- `performance_history` holds the money and returns no account's record has, as amounts to add: years typed as a category's total, and lifetime money from before the first record. An upgrade fills it.
+- `performance_history` holds the money and returns no account's record has, as amounts to add: years typed as a category's total, and lifetime money from before the first record.
 - `net_worth_annual` holds one row per closed year.
 - `year_close_records` holds one row per closed year: what the plan and pay said on the day of the close. A year is closed when it has one. A year closed in an earlier version has one with nothing recorded.
 - `account_basis` holds Roth basis by account, person and year.
 
-**The one calculation.** `performanceTotals` (`src/lib/pure/investments/performance-totals.ts`) adds up the accounts' records and the history rows into each year's category, Portfolio and Retirement totals, with their lifetimes. Every reader uses it. The return is `computeReturn` (`src/lib/pure/investments/returns.ts`): gain over the year's starting balance plus half its net flows. A return typed on a history row is shown instead, until that year's money is edited.
+**The one calculation.** `performanceTotals` (`src/lib/pure/investments/performance-totals.ts`) adds up the accounts' records and the history rows into each year's category, Portfolio and Retirement totals, with their lifetimes. Every reader uses it. The return is `computeReturn` (`src/lib/pure/investments/returns.ts`), by the rules in [Year-end history and returns](#year-end-history-and-returns). A return typed on a history row is shown instead, until that year's money is edited.
 
 **Code.** Saving a snapshot is `createPortfolioSnapshot` (`src/server/services/net-worth/snapshot-write.ts`). It also makes the missing year records and copies each account's total to its record. Typing flows is in `src/server/routers/performance/year-records.ts`. Editing a history row is `editHistoryRow` (`src/server/services/performance/history-edits.ts`): a category with accounts is edited on its accounts. Closing a year is `finalizePerformanceYear` (`src/server/services/performance/finalize-year.ts`). One close makes the year's missing records, starts next year's, writes the `net_worth_annual` row and writes the close record.
 
@@ -312,7 +312,7 @@ The history is one reader, `buildYearEndHistory` (`src/server/services/net-worth
 
 ## The budget and the two budget apps
 
-**Data.** A Budget profile is a row of `budget_profiles` with its column labels. A column is one spending level. Each `budget_items` row holds one amount per column, as a JSON array. A column is identified by its position, so removing one renumbers every stored reference (`shiftStoredColumnSettings`). The active Budget profile is a flag on the row. The active column is the app setting `budget_active_column`. Each stored column setting has one use: today's budget, the emergency fund or the Retirement budget. Don't add another.
+**Data.** A Budget profile is a row of `budget_profiles` with its column labels. A column is one spending level. Each `budget_items` row holds one amount per column, as a JSON array. A column is identified by its position, which means the same spending level in every Budget profile. So removing one renumbers every stored reference (`shiftStoredColumnSettings`). The active Budget profile is a flag on the row. The active column is the app setting `budget_active_column`. Each stored column setting has one use: today's budget, the emergency fund or the Retirement budget. Don't add another.
 
 The Retirement budget is chosen on the Retirement Profile: a Budget profile and column, or a typed yearly amount (`resolveRetirementBudget`, `src/lib/pure/budget/retirement-budget.ts`).
 
@@ -330,16 +330,16 @@ Savings goals are in `savings_goals`, with monthly balances, planned transaction
 
 `syncAll` (`src/server/services/sync/sync-all.ts`) pulls. Pushes send budget amounts (`budget-amounts-sync.ts`), savings targets (`savings-goal-push.ts`) and investment balances (`budget-api-push.ts`). A sync runs from a button, or from the browser when the cache is stale. One conformance test runs every client method against both apps.
 
-SimpleFIN, the bank feed, is separate (`src/server/services/sync/simplefin/`). It syncs once a day. It stores balances, holdings and transactions as sent, except that the merchant on HSA medical spending is removed. It only suggests fills that the user accepts.
+SimpleFIN, the bank feed, is separate (`src/server/services/sync/simplefin/`). It syncs once a day. It stores balances, holdings and transactions as sent, except that the merchant on HSA medical spending is removed. It only suggests fills that the user accepts. An account that returns under a new id is never paired with its old row without asking (`src/lib/pure/sync/simplefin-reidentify.ts`).
 
 **Odd today.**
 
-- Columns and the synced profile are stored as positions and loose ids.
+- The synced profile is stored as a loose id.
 - An investment account's link saved by an older version can read the budget app's balance ("pull" or "both"). It keeps doing so until a click on it in Settings.
 
 ## Profiles and Plans
 
-**Data.** There are four kinds of profile. Only the active one of each kind counts. There is no default profile outside the tables.
+**Data.** There are four kinds of profile. Only the active one of each kind counts.
 
 - **Salary** and **Contribution** profiles: the JSON maps from step 1.
 - **Budget** profiles: above.
@@ -356,7 +356,7 @@ Each kind's active profile is the row marked `is_active`, and the database refus
 - the Roth conversion bracket;
 - account routing, for withdrawals.
 
-They belong to a Retirement Profile, and are copied with it. They are stored in three tables: `projection_overrides`, `retirement_salary_overrides` and `retirement_budget_changes`. The first also holds the household's one `brokerage` row: the Brokerage page's planned events, which the Retirement page's plan doesn't read. In the engine, `override-resolution.ts` turns contribution and withdrawal changes into a year's settings. Salary, Contribution Profile and Retirement budget changes are read in `projection-year-handlers/context.ts`, and lump sums in `lump-sum-targets.ts`.
+They belong to a Retirement Profile, and are copied with it. They are stored in three tables: `projection_overrides`, `retirement_salary_overrides` and `retirement_budget_changes`. The first also holds the household's one `brokerage` row: the Brokerage page's planned events, which the Retirement page's plan doesn't read. [The engine's own rules](#the-engines-own-rules) say which module reads each.
 
 **What-If** is the Profiles page's sandbox. Its edits live in the browser only and are sent with each query. `applyActiveSalary` and `applyContribActiveFields` lay them over the active profiles.
 
@@ -431,12 +431,12 @@ Only an admin exports, imports or restores a backup, and none of them changes wh
 
 **Data.** Ledgr runs on SQLite or PostgreSQL. `DATABASE_URL` picks: a `postgres://` address means PostgreSQL, anything else means SQLite. The schema is written once, for PostgreSQL, in `src/lib/db/pg/`. `scripts/gen-sqlite-schema.ts` generates the SQLite copy; never edit it by hand. Differences between the two stay in `src/lib/db/compat.ts`.
 
-**Stored JSON.** Each JSON column has a schema in `src/lib/db/shapes/` and a reader in `src/lib/db/stored-*.ts`. A reader checks the stored value against its shape. Today it reads leniently: a value it cannot read is kept, noted, and left out or defaulted, and reading never rewrites it.
+**Stored JSON.** Each JSON column has a schema in `src/lib/db/shapes/` and a reader in `src/lib/db/stored-*.ts`. A reader checks the stored value against its shape, and reading never rewrites it. Where a page needs a value Ledgr can't use, the page stops, names it and links to where to set it again (`src/server/services/stored-values/`). [FALLBACKS.md](FALLBACKS.md) lists the values that are read another way.
 
 **Migrations.** Each database has its own folder, `drizzle/` and `drizzle-sqlite/`, with the same tags. The first migration is a squashed baseline. At startup `db-migrate.ts`:
 
 1. Refuses any database but a new one, one on its own journal, and one that recorded every migration of v0.12.8 (`installState`). Each refusal says what to do, and changes nothing. The list is `src/lib/db/migrate/bridge-line.json`, each migration by its file's hash. A lost record is refused too: the tables can't show whether v0.12.8 converted the data.
-2. Takes a backup, and refuses to migrate without one unless the operator sets `LEDGR_SKIP_PREMIGRATION_BACKUP=true`.
+2. Takes a backup when it will change an existing database (a JSON file on PostgreSQL, an exact copy of the file on SQLite), and refuses to migrate without one unless the operator sets `LEDGR_SKIP_PREMIGRATION_BACKUP=true`.
 3. Runs every pending migration in one transaction, and checks the schema before it commits.
 4. Reconciles the shipped tax data ([Tax data by year](#tax-data-by-year)).
 
@@ -475,7 +475,7 @@ An install can also fetch a signed tax-data file between releases (`src/server/s
 
 **Odd today.**
 
-- A year added by hand in an earlier version can lack a tax table. It then reads the nearest complete year's.
+- A year added by hand in an earlier version can lack a tax table.
 - Grown limits are not rounded to the IRS's steps.
 
 ## Demo mode
@@ -492,7 +492,7 @@ On PostgreSQL each demo profile gets its own schema, built from the seed (`src/s
 
 ## Ledgr's own rules, by area
 
-Some rules come from no law. Ledgr chose them. This part states each one as the code follows it today, so a CALCULATIONS row can name it. A line marked **Changes** has an entry in [Not true yet](#not-true-yet).
+Some rules come from no law. Ledgr chose them. This part states each one as the code follows it today, so a CALCULATIONS row can name it.
 
 ### Retirement money and Portfolio money
 
@@ -504,7 +504,7 @@ Some rules come from no law. Ledgr chose them. This part states each one as the 
 - Traditional money is always Retirement money, so a required withdrawal never touches Portfolio money. It is paid from its owner's own accounts and never spills to a spouse (`enforceOwnerRmds`).
 - A working year's draw covers spending only. Saving paid from the bank (an IRA, a brokerage account) and all Portfolio saving come from the pay left after spending. When that doesn't cover them, each is cut by the same share, and what is skipped gets a warning (`gap-year-saving.ts`). Retirement saving taken from the paycheck goes on.
 - One judge decides whether a plan works: `assessPlan`. Unmet spending under $50, or under 1% of the year's need, counts as met.
-- Social Security is one amount per person, at full retirement age, typed in today's dollars. It is adjusted for the claiming age and feeds the spousal benefit. It grows with inflation and is paid from the claim month (`social-security-income.ts`).
+- Social Security is one amount per person, at full retirement age, typed in today's dollars. It is adjusted for the claiming age and feeds the spousal benefit. It grows with inflation and is paid from the claim month (`social-security-income.ts`). Until a person's amount is entered, every retirement answer is marked "Social Security not entered" (`socialSecurityMark`).
 - Each dollar of an account is open or locked in a year (`computeWithdrawalEligibility`). `routeForMode` draws open money first, in the household's own order, then money locked at 10%, then an HSA's at 20%. The penalty shows on the year. "Unmet" means nothing is left to draw, a yearly cap and Portfolio money aside.
   - Brokerage and cash: always open.
   - Traditional IRA: locked until 59½. The Rule of 55 never opens an IRA.
@@ -536,7 +536,7 @@ Some rules come from no law. Ledgr chose them. This part states each one as the 
 
 ### Year-end history and returns
 
-- Every year-level figure reads `buildYearEndHistory`. A closed year comes from its stored row, and the current year is built live. **Changes.**
+- Every year-level figure reads `buildYearEndHistory`. A closed year starts from its stored row, and the current year is built live.
 - Three readers are exceptions. The Net Worth comparison reads the snapshot nearest each date. Performance edits the tables the history reads. Historical and Compare Years add the year just ended before it is closed (`withYearJustEnded`).
 - A year's return divides the gain by the starting balance plus half the net flows. Total contributions already include employer money.
 - An account's return is always computed. A category's is too, unless one was typed for a closed year.
@@ -549,11 +549,10 @@ Some rules come from no law. Ledgr chose them. This part states each one as the 
 Figures are worked out when read, with these exceptions:
 
 - **`projection_cache`.** A cache of Projection, Simulation and Coast FIRE results. Its key holds every input, and it expires.
-- **`net_worth_annual`.** A closed year's facts that cannot be rebuilt: cash, the home's value, other assets and debts, income, taxes and the FI target. It also holds copies of totals. **Changes.**
+- **`net_worth_annual`.** A closed year's facts that cannot be rebuilt: cash, the home's value, other assets and debts, income, taxes and the FI target. It also holds copies of totals ([RULES § Not true yet](RULES.md#not-true-yet)).
 - **`year_close_records`.** What the plan and pay said on the day of a close. It is never rebuilt.
 - **`performance_history`.** Money and returns no account's record holds. Nothing else can give them back.
-- **`annual_performance_before_bridge`.** The yearly totals versions before v0.12.8 stored, as its upgrade read them, kept to repair a fault in the conversion. Nothing reads it. **Changes.**
-- **`loan_home_values_before_bridge`.** The home values versions before v0.12.8 stored on each loan, as its upgrade read them, kept to repair a fault in the conversion. Nothing reads it. **Changes.**
+- **`annual_performance_before_bridge` and `loan_home_values_before_bridge`.** The yearly totals, and the home values on each loan, as v0.12.8's upgrade read them. They are kept to repair a fault in its conversion, and nothing reads them ([Not true yet](#not-true-yet)).
 - **A utility's monthly cost filled from the budget app** (`utility_reading`). The budget app's transactions do not reach back far enough to rebuild it.
 
 Two more facts. An account type is stored as text and checked against the config, so a new type needs no migration. The Simulation's shipped mixes and asset classes are seeded only into empty tables.
@@ -584,9 +583,8 @@ Each of these settles one figure that could reasonably have gone another way.
 
 ### Profiles and Plans: the rules
 
-- Each profile is its own world. No profile is a default or a baseline, and an edit saves to the profile it belongs to.
+- No profile is a default or a baseline, and an edit saves to the profile it belongs to.
 - A Plan holds four profile ids and no values. Which Plan is in use is worked out, not stored (`planMatchesActive`).
-- Only an admin applies a Plan.
 - A profile that a Plan uses cannot be deleted (`assertNoPlanUses`). Nor can one that a Changes by year row switches to (`assertNoYearUses`).
 - A page shows its own selection, else the active profile (`useEffectiveProfileId`, and `resolveProfileSelection` on the server). Budget columns have no profiles of their own.
 - With no Salary or Contribution Profile active, none is used, and a plan run says so in a note. Once a household has a Retirement profile, one is always active: the first one made is, and the active one can't be deleted.
@@ -594,7 +592,6 @@ Each of these settles one figure that could reasonably have gone another way.
 - A Contribution Profile never changes a job. Whether a contribution is also taken from bonus checks is set per account (`takesFromBonusCheck`).
 - A match is figured on base salary. The bonus counts only when that account's match group is taken from bonus checks.
 - The levers depend on each other one way: Contributions, then Budget, then Savings. An earlier one changes the later ones' numbers, never the reverse.
-- Changes by year stay in force until the next change, except a lump sum, which happens once. They belong to a Retirement Profile.
 
 ### Where a setting lives and how pages link
 
@@ -621,18 +618,20 @@ These nine choices say how a stock plan's statement becomes Performance figures.
 - Correlations come from the same history, on 12-month returns, with shorter histories joined to longer ones (`class-correlations.ts`). They apply through one Cholesky factor per run.
 - The year's mix is the glide path at the primary person's age. The built-in mixes are published ones and follow the plan's retirement age (`reference-data/simulation-presets.json`, `published-mix.ts`).
 - Every account earns the year's one blended return. A year's return is the draw above inflation, times that trial's inflation.
-- Trial `i` draws from the run's seed plus `i`. Every run takes the same seed, whatever the plan.
-- With inflation risk on, each year draws one independent shock. **Changes.**
+- Trial `i` draws from the one seed plus `i`.
+- With inflation risk on, each year draws one independent shock.
 - A band is a percentile of one year's retirement balance across all trials. Failed trials stay in at the balance they have left, which is $0 once the money has run out. Today's dollars use each trial's own prices.
 - The Fixed-return plan grows at the profile's growth choice (`growth-model.ts`, `growthLine`). A mix grows at the rate its classes compound at together, at each age, with the plan's inflation on top (`mix-rates.ts`). So higher inflation moves the plan and the Simulation the same way.
-- The "Money Guy" choice grows at the rate Money Guy publishes for the primary person's age today, compounded monthly. From the year they turn 65 it grows at 5.5%, retired or not. Money Guy publishes no rate for each year past 65, so that change is Ledgr's own step. The rule is in `reference-data/return-rates.json`; `growth-rule.ts` (`growthRuleLine`) turns it into the plan's rates. Its Simulation takes its swings from Balanced's mix, scaled to the rate at each age (`glide-path-picks.ts`, `return-centre.ts`).
+- The "Money Guy" choice grows at the rate Money Guy publishes for the primary person's age today, compounded monthly. From the year they turn 65 it grows at 5.5%, retired or not ([why](DECISIONS.md#money-guy)). The rule is in `reference-data/return-rates.json`; `growth-rule.ts` (`growthRuleLine`) turns it into the plan's rates. Its Simulation takes its swings from Balanced's mix, scaled to the rate at each age (`glide-path-picks.ts`, `return-centre.ts`).
 - The "Your rates by age" choice grows each year at the rate typed for the primary person's age (`return_rate_table`, one set for the household). A rate applies until the next age typed, and the last one to every age after. With no rate for today's age the plan asks for one. Its swings come from Balanced's mix too, scaled to the rate at each age.
 
 ### Milestones
 
 - One function judges every financial rule: `evaluateMilestones` (`src/lib/pure/advice/milestones/`). Its input is built once (`buildMilestoneInput`), and the thresholds are config. No page judges a rule itself.
 - A reached year comes from the year-end history, this year included. The day Ledgr first saw it is stored. An expected date comes from the Projection, with today's cash held flat.
+- The page celebrates, so the wins come first and are never folded. Then the Financial Order of Operations beside the Levels of Wealth, what is on pace by year, and what is still open, closest first. Only the ones with no data fold to a line. Each milestone is in one list, where a link to it lands (`sortMilestones`). One that only lacks its expected date is still open, and a projection that fails to load is said at the top.
 - FI milestones count every account plus cash, Portfolio money included.
+- The five levels of wealth read the milestones already judged, and judge no rule twice (`wealth-levels.ts`; its words are in `wealth-level-words.ts`). A step is a habit kept today and a level is what has built up, so each has its own card. The levels card lists each thing the next level asks for, done or open. Level 3 compares a year's growth at 8% on today's money with a year's saving. The "Investments save harder" milestone also counts a past year's recorded gain, so it can be reached first. Level 5 is also met when Social Security covers the whole Retirement budget; with no budget it isn't judged. A household with no pay reads "No pay" once its plan has none from the first year on.
 - Where two published sources differ, a household setting picks one for every surface: the checkpoints by age, and the savings-rate target.
 - The savings-rate milestone counts the employer match below a high-income line and leaves it out above. It is judged to whole percents, so 14.5% meets 15% (`meetsRateTarget`).
 - The savings target uses the household's average age, on the Dashboard and on Milestones. That average is over the people the plan is for (`planPeople`), so a listed child, or a parent with no job, isn't in it. Every year on record averages the same people. With no filing status, the high-income line counts the same people.
@@ -653,10 +652,10 @@ These nine choices say how a stock plan's statement becomes Performance figures.
 
 ### The financial philosophy and its stated deviations
 
-These are choices with no calculation behind them. DECISIONS.md holds them; this is the short form.
+These are choices with no calculation behind them.
 
 - From YNAB: every dollar has a job, and large rare costs become monthly saving. Ledgr is the planning layer above the budget app.
-- From the Money Guy Show: the order of operations, checkpoints by age, a 25% savings rate, and money spread across tax types. Where Ledgr shows a Money Guy figure, it means to match Money Guy's. **Changes.**
+- From the Money Guy Show: the order of operations, checkpoints by age, a 25% savings rate, and money spread across tax types. Where Ledgr shows a Money Guy figure, it matches what they publish.
 - From the Bogleheads: balances by account, not by fund; the whole history kept; low costs.
 
 Three places where the code departs from its own rules, on purpose:
@@ -669,44 +668,7 @@ Three places where the code departs from its own rules, on purpose:
 
 These changes are decided and not built. Until each lands, the sections above are the truth. Delete an entry here when its change lands, and fix the section it names.
 
-**The joins between steps**
-
-- The pay-stub check compares a stub with Ledgr's paycheck and suggests no cause.
-
-**What Ledgr covers**
-
-- Ledgr says where it stops, on the page where the number is. That covers state income tax, the Roth-only catch-up for high earners, and the total limit on an after-tax 401(k).
-- Paycheck and Contributions say, beside the match, that contributions are spread over the year and a true-up is not checked.
-- Later, and small: a partner's death, as one switch. The survivor files single, keeps the larger benefit, and spends a percentage of the budget or a Budget profile.
-
-**What a household that touches nothing gets**
-
-- Setup asks for Social Security. Until it is answered, the retirement answer is marked "Social Security not entered".
-- A new brokerage account asks for its category when it is created.
-
-**A tax year is whole, or it is not used**
-
-- One check runs when a tax year is saved. The several ways of handling a missing figure go.
-
-**Levers**
-
-- The Simulation's headline and the strategy comparison share one run.
-- A Milestones card shows Money Guy's five levels of wealth. The tests Money Guy does not publish are named on the card as Ledgr's own.
-- The Projection's notes say what the plan did.
-
-**The engine's shape**
-
-- One input per person: a household is a list of people.
-- One path for a year's contributions.
-- Whole years with one part year, counted in months.
-
-**Outside the calculations**
-
-- A budget column stays known by its position, which means the same spending level in every Budget profile. Budget-app links that never sent anything are removed.
-- A pull gives each owner's part of an account its own linked balance.
-- Turning a budget item into a savings goal keeps its amount: each Budget profile's goal gets that profile's own amount.
-- A bank account that returns to the feed is never paired without asking.
-
-**Old data**
-
-- The release after v0.13.0 drops what v0.12.8 kept for a repair: the columns its conversions read, and the two tables whose names end in `_before_bridge`.
+- **A partner's death, and saving more in the chat's what-if.** [DECISIONS § Decided, not built yet](DECISIONS.md#decided-not-built-yet) says what each does.
+- **A missing tax table.** The step that reads a table from the nearest complete year goes, because every tax year is whole.
+- **The engine's shape.** One input per person: a household is a list of people. One path for a year's contributions. Whole years with one part year, counted in months.
+- **Old data.** A later release drops what v0.12.8 kept for a repair: the columns its conversions read, and the two tables whose names end in `_before_bridge`.

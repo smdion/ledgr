@@ -120,7 +120,7 @@ function contributionsRow(years: Years) {
   );
   const row = markup
     .split("<tr")
-    .find((r) => r.includes("401k/IRA - Contributions"))!;
+    .find((r) => r.includes("401(k)/IRA - Contributions"))!;
   return `<tr${row}`
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ")
@@ -196,7 +196,7 @@ describe("the yearly comparison in January, updated in December", () => {
   ])("%s", async (_, now, job, change) => {
     const { years } = await yearsOn(now, LAST_YEAR, job);
     expect(contributionsRow(years)).toBe(
-      `401k/IRA - Contributions - YTD $0.00 $12,000.00 ${change}`,
+      `401(k)/IRA - Contributions - YTD $0.00 $12,000.00 ${change}`,
     );
   });
 });

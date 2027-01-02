@@ -170,7 +170,7 @@ export function UpdateBasisForm({
   if (basisEligible.length === 0) {
     return (
       <div className="text-muted p-4 text-sm">
-        No Roth-basis-tracking accounts (401k/403b/IRA) are active for{" "}
+        No Roth-basis-tracking accounts (401(k)/403(b)/IRA) are active for{" "}
         {currentYear}.
       </div>
     );

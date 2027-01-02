@@ -1,3 +1,4 @@
+import { confirm } from "@/components/ui/confirm-dialog";
 import { toast } from "@/lib/hooks/use-toast";
 import type { ProjectionState } from "../projection-table-types";
 
@@ -6,13 +7,13 @@ import type { ProjectionState } from "../projection-table-types";
 export function useClearProjectionCache(
   mutation: ProjectionState["clearProjectionCacheMutation"],
 ) {
-  return () => {
+  return async () => {
     // Whole-table wipe (no per-household scoping column exists) — confirm
     // since it affects every cached projection, not just this page's.
     if (
-      !window.confirm(
+      !(await confirm(
         "Clear all cached projection results? Every projection page will recompute on next load.",
-      )
+      ))
     ) {
       return;
     }

@@ -75,11 +75,11 @@ describe("distributeWithdrawals", () => {
   );
 
   it.each([
-    ["a brokerage", { withdrawal: 500 }, "brokerage"],
+    ["a brokerage", { withdrawal: 500 }, "Brokerage"],
     [
       "a 401(k)'s Roth side",
       { withdrawal: 500, rothWithdrawal: 500 },
-      "401k Roth",
+      "401(k) Roth",
     ],
   ] as const)(
     "a draw on %s with no Retirement part of it is reported, not skipped",
@@ -94,7 +94,7 @@ describe("distributeWithdrawals", () => {
         }),
       ];
       const indBal = new Map([[indKey(accounts[0]!), 1000]]);
-      const category = label === "brokerage" ? "brokerage" : "401k";
+      const category = label === "Brokerage" ? "brokerage" : "401k";
       const { decumulationIndWithdrawal, warnings } = distributeWithdrawals(
         [makeDecumulationSlot(category, slot)],
         accounts,

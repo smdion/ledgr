@@ -102,9 +102,6 @@
     }
   },
   "src/app/(dashboard)/expenses/expenses-content.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 1
     },
@@ -216,9 +213,6 @@
     }
   },
   "src/app/(dashboard)/tools/tools-content.tsx": {
-    "no-alert": {
-      "count": 1
-    },
     "ratchet/no-raw-input": {
       "count": 1
     }
@@ -237,9 +231,6 @@
   "src/app/(dashboard)/versions/versions-content.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
-    },
-    "no-alert": {
-      "count": 2
     },
     "ratchet/no-raw-input": {
       "count": 1
@@ -634,7 +625,7 @@
       "count": 2
     },
     "ratchet/no-abbreviation": {
-      "count": 3
+      "count": 2
     },
     "ratchet/no-raw-button": {
       "count": 1
@@ -728,11 +719,6 @@
   },
   "src/components/milestones/always-buying-detail.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
-  "src/components/milestones/milestone-row.tsx": {
-    "ratchet/no-raw-button": {
       "count": 1
     }
   },
@@ -1176,11 +1162,6 @@
   "src/components/retirement-projection/simulation/projection-mc-results.tsx": {
     "ratchet/no-abbreviation": {
       "count": 2
-    }
-  },
-  "src/components/retirement-projection/simulation/use-clear-projection-cache.ts": {
-    "no-alert": {
-      "count": 1
     }
   },
   "src/components/retirement-projection/spending-stability-chart.tsx": {
@@ -2080,14 +2061,6 @@
   },
   "src/lib/pure/advice/milestones/investing.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "ratchet/no-unregistered-fallback": {
-      "count": 2
-    }
-  },
-  "src/lib/pure/advice/milestones/milestones.ts": {
-    "ratchet/no-guarded-division": {
       "count": 1
     },
     "ratchet/no-unregistered-fallback": {

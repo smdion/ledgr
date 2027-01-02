@@ -4,6 +4,7 @@
 
 import { useState, useRef } from "react";
 import { trpc } from "@/lib/trpc";
+import { toast } from "@/lib/hooks/use-toast";
 import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
@@ -31,7 +32,7 @@ async function handleExport() {
     const res = await fetch("/api/versions/export");
     if (!res.ok) {
       const err = await res.json().catch(() => ({ error: res.statusText }));
-      alert(`Export failed: ${err.error ?? res.statusText}`);
+      toast.error(`Export failed: ${err.error ?? res.statusText}`);
       return;
     }
     const blob = await res.blob();
@@ -46,7 +47,7 @@ async function handleExport() {
     a.click();
     URL.revokeObjectURL(url);
   } catch {
-    alert("Export failed: network error");
+    toast.error("Export failed: network error");
   }
 }
 

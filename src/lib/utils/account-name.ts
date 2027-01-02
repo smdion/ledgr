@@ -12,7 +12,7 @@ export function opensWithOwner(label: string, ownerName: string): boolean {
 
 /**
  * Programmatic account label: {Owner?} {Label?} {SubType || Type} ({Institution}?),
- * cased by the config displayLabel (e.g. "Alice 401k (Fidelity)"). A label that
+ * cased by the config displayLabel (e.g. "Alice 401(k) (Fidelity)"). A label that
  * opens with the owner's name names the owner, so the name isn't said twice.
  */
 export function buildAccountLabel(params: {

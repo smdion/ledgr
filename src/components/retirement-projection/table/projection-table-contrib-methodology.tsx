@@ -86,9 +86,9 @@ export function ContributionMethodologySection({
                   <HelpTip text={METHODOLOGY_TIPS.accumulation} />
                 </h5>
                 <p className="text-muted mb-2">
-                  Puts contributions into 401k, IRA, HSA, and brokerage accounts
-                  as you entered them. Handles IRS limit growth, catch-up
-                  contributions (SECURE 2.0), employer matches, and
+                  Puts contributions into 401(k), IRA, HSA, and brokerage
+                  accounts as you entered them. Handles IRS limit growth,
+                  catch-up contributions (SECURE 2.0), employer matches, and
                   Roth/Traditional splits.
                 </p>
                 <button

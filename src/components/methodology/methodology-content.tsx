@@ -65,10 +65,10 @@ export function MethodologyContent() {
         </p>
         <p>
           <strong>Advanced mode</strong> models your actual multi-account
-          structure (401k, IRA, HSA, brokerage) with realistic tax treatment on
-          each withdrawal. Traditional accounts are taxed as income, brokerage
-          withdrawals are taxed on gains only (basis-adjusted), and Roth
-          withdrawals and an HSA&apos;s after 65 are tax-free. The engine
+          structure (401(k), IRA, HSA, brokerage) with realistic tax treatment
+          on each withdrawal. Traditional accounts are taxed as income,
+          brokerage withdrawals are taxed on gains only (basis-adjusted), and
+          Roth withdrawals and an HSA&apos;s after 65 are tax-free. The engine
           grosses up the expense needs to cover the tax cost, which reduces the
           effective withdrawal rate and typically lowers the success rate by 3-8
           percentage points compared to Simple mode.
@@ -276,7 +276,7 @@ export function MethodologyContent() {
               <tr>
                 <td className="py-1.5 pr-2">Multi-account</td>
                 <td className="pr-2 font-medium">
-                  Yes (401k, IRA, HSA, brokerage)
+                  Yes (401(k), IRA, HSA, brokerage)
                 </td>
                 <td className="pr-2">No</td>
                 <td className="pr-2">No</td>

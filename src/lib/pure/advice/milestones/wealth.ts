@@ -29,6 +29,17 @@ import type {
 /** A multiple to one decimal, e.g. `1.5×`. */
 const multiple = (n: number) => `${formatNumber(n, 1)}×`;
 
+/** The net worth that scores 2× at this year's age and income; null when the score can't give one. */
+export function prodigiousNetWorth(
+  now: Pick<MilestoneYear, "netWorth" | "wealthScore">,
+): number | null {
+  if (now.wealthScore === null) return null;
+  const expectedNetWorth = safeDivide(now.netWorth, now.wealthScore, 0);
+  return expectedNetWorth > 0
+    ? expectedNetWorth * WEALTH_FORMULA_MULTIPLIER
+    : null;
+}
+
 export function wealthFormula(
   input: MilestoneInput,
   now: MilestoneYear,
@@ -46,8 +57,7 @@ export function wealthFormula(
     input.years,
     (y) => y.wealthScore !== null && y.wealthScore >= WEALTH_TIER_PAW_MIN,
   );
-  const expectedNetWorth = safeDivide(now.netWorth, score, 0);
-  const pawNetWorth = expectedNetWorth * WEALTH_FORMULA_MULTIPLIER;
+  const pawNetWorth = prodigiousNetWorth(now);
   return result("wealthFormula", {
     status:
       tier.tier === "paw"
@@ -66,12 +76,18 @@ export function wealthFormula(
         ? reachedNote(reachedYear, input.years, tier.tier === "paw")
         : null,
     nextStep:
-      tier.tier !== "paw" && expectedNetWorth > 0
-        ? `PAW at ${formatCurrency(pawNetWorth)} net worth — ${formatCurrency(Math.max(0, pawNetWorth - now.netWorth))} to go`
+      tier.tier !== "paw" && pawNetWorth !== null
+        ? `PAW at ${formatCurrency(pawNetWorth, 0)} net worth — ${formatCurrency(Math.max(0, pawNetWorth - now.netWorth), 0)} to go`
         : null,
     achievements:
       reachedYear !== null
-        ? [{ year: reachedYear, label: "Prodigious Accumulator" }]
+        ? [
+            {
+              year: reachedYear,
+              label: "Prodigious Accumulator",
+              isBelowNow: tier.tier !== "paw",
+            },
+          ]
         : [],
   });
 }
@@ -100,15 +116,12 @@ export function checkpoints(
     });
   }
   const target = incomeMultipleTarget(table, now.age);
+  const labelOf = (cp: IncomeCheckpoint) =>
+    `${multiple(cp.multiple)} income${id === "fidelityCheckpoints" ? " (Fidelity)" : ""}`;
   const achievements = table.flatMap((cp) => {
     const year = firstYearAtLeast(input.years, ratio, () => cp.multiple);
     return year !== null
-      ? [
-          {
-            year,
-            label: `${multiple(cp.multiple)} income${id === "fidelityCheckpoints" ? " (Fidelity)" : ""}`,
-          },
-        ]
+      ? [{ year, label: labelOf(cp), isBelowNow: current < cp.multiple }]
       : [];
   });
   const last = table[table.length - 1]!;
@@ -152,7 +165,7 @@ export function checkpoints(
     note: notes.length ? notes.join(" · ") : null,
     nextStep:
       current < target
-        ? `${formatCurrency((target - current) * now.grossIncome)} more ${counted} reaches ${multiple(target)} your income, the target for your household's average age, ${Math.round(now.age)}`
+        ? `${formatCurrency((target - current) * now.grossIncome, 0)} more ${counted} reaches ${multiple(target)} your income, the target for your household's average age, ${Math.round(now.age)}`
         : null,
     impact:
       current < target
@@ -161,6 +174,7 @@ export function checkpoints(
     reachedYear: highest?.year ?? null,
     expectedYear: expected?.year ?? null,
     expectedAge: expected?.age ?? null,
+    expectedLabel: next ? labelOf(next) : undefined,
     achievements,
   });
 }

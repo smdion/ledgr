@@ -8,8 +8,10 @@ import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { ReplacesNote } from "@/components/versions/replaces-note";
 import { DataLossWarning } from "@/components/versions/restore-notices";
 import { Button } from "@/components/ui/button";
+import { FormError } from "@/components/ui/form-error";
 import { Modal, ModalCancel } from "@/components/ui/modal";
 import { Checkbox } from "@/components/ui/checkbox";
+import { errorText } from "@/lib/utils/mutation-error";
 
 type RestoreDialogProps = {
   restoreTarget: { id: number; name: string } | null;
@@ -56,7 +58,7 @@ export function RestoreDialog({
           .then(
             () => true,
             (err: unknown) => {
-              const why = err instanceof Error ? `: ${err.message}` : "";
+              const why = err instanceof Error ? `: ${errorText(err)}` : "";
               setBackupError(
                 `The backup failed, so nothing was restored${why}`,
               );
@@ -136,14 +138,8 @@ export function RestoreDialog({
           <Button variant="secondary">Cancel</Button>
         </ModalCancel>
       </div>
-      {backupError && (
-        <p className="mt-2 text-xs text-red-600">{backupError}</p>
-      )}
-      {restoreMutation.isError && (
-        <p className="mt-2 text-xs text-red-600">
-          {restoreMutation.error.message}
-        </p>
-      )}
+      <FormError message={backupError} />
+      <FormError error={restoreMutation.error} />
     </Modal>
   );
 }

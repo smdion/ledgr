@@ -5,6 +5,7 @@
 import { useId } from "react";
 import type { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
+import { FormError } from "@/components/ui/form-error";
 import { Modal } from "@/components/ui/modal";
 
 type CreateVersionDialogProps = {
@@ -92,11 +93,7 @@ export function CreateVersionDialog({
           Cancel
         </Button>
       </div>
-      {createMutation.isError && (
-        <p className="mt-2 text-xs text-red-600">
-          {createMutation.error.message}
-        </p>
-      )}
+      <FormError error={createMutation.error} />
     </Modal>
   );
 }

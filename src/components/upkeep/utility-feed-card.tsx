@@ -11,6 +11,7 @@ import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { FormError } from "@/components/ui/form-error";
 import { formatCurrency } from "@/lib/utils/format";
 import { budgetApiServiceLabel } from "@/lib/config/display-labels";
 
@@ -246,11 +247,7 @@ export function UtilityFeedCard() {
                 </div>
               )}
               <FeedPlanNotes plan={plan} name={name} label={label} />
-              {apply.isError && (
-                <p className="mb-2 text-xs text-red-600">
-                  {apply.error.message}
-                </p>
-              )}
+              <FormError error={apply.error} className="mb-2" />
               {plan.changes.length > 0 && (
                 <Button
                   variant="primary"

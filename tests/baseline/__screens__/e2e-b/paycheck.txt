@@ -17,7 +17,7 @@ $7,692.31
 Before-tax deductions?
 Medical
 -$250.00
-401k
+401(k)
 -$615.38
 HSA
 -$300.00
@@ -104,7 +104,7 @@ $2,916.67
 Before-tax deductions?
 Medical
 —
-401k
+401(k)
 -$175.00
 HSA
 —
@@ -155,8 +155,8 @@ Household Contribution Snapshot
 Per paycheck
 Monthly
 Annual
-Account types:401k — employer-sponsored retirementIRA — individual retirementHSA — health savings (tax-free)Brokerage — taxable investmentESPP — employee stock purchase
-401k
+Account types:401(k) — employer-sponsored retirementIRA — individual retirementHSA — health savings (tax-free)Brokerage — taxable investmentESPP — employee stock purchase
+401(k)
 Jordan
 $16,000.00(8% of pay)
 +$8,000.00match

@@ -6,7 +6,7 @@ New Snapshot
 Account Balances
 $618,000.00
 By Account Type
-401k$405,000.00(65.5%)
+401(k)$405,000.00(65.5%)
 Brokerage$140,000.00(22.7%)
 IRA$45,000.00(7.3%)
 HSA$28,000.00(4.5%)
@@ -37,11 +37,11 @@ Riley Roth$45,000.00(7.3%)
 Jordan HSA$28,000.00(4.5%)
 Total$618,000.00
 By Account
-Jordan 401k (Contoso 401(k) plan)
+Jordan 401(k) (Contoso 401(k) plan)
 $310,000.00
 Joint Brokerage (Schwab)
 $140,000.00
-Riley 401k (Fabrikam 401(k) plan)
+Riley 401(k) (Fabrikam 401(k) plan)
 $95,000.00
 Riley IRA (Vanguard)
 $45,000.00

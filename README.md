@@ -1,54 +1,56 @@
 # Ledgr
 
-A self-hosted personal finance dashboard for tracking income, budgets, investments, net worth, and retirement projections — all in one place. Runs on SQLite with zero configuration, or PostgreSQL; both are supported equally. No external SaaS dependencies; budget-provider sync is an optional integration.
-
-## Features
-
-### Planning & projections
-
-- **Retirement planning** — A full accumulation-and-decumulation projection engine with Monte Carlo simulation (labeled **Simulation** in the app), validated against Trinity Study benchmarks. Per-person retirement ages, Social Security amounts and start ages, and pre-retirement raise rates. Nine withdrawal strategies (Fixed, Forgo Inflation After Loss, Spending Decline, Constant Percentage, Endowment, Vanguard Dynamic, Variable Percentage Withdrawal, Guyton-Klinger, RMD Spending) and three withdrawal-routing modes (**Bracket Filling** — Traditional up to a target tax bracket, then the cheapest remaining source each year; **Waterfall** — accounts in a set priority order; **Percentage** — fixed shares). Retirement answers count retirement accounts only — savings tagged Portfolio never prop up the plan. Models RMDs, the age-65+ standard deduction and the temporary OBBBA senior deduction, IRMAA cliff detection with a two-year MAGI lookback, Rule-of-55 and early-withdrawal-penalty rules, lump-sum injections and withdrawals, and a multi-year Roth-conversion bracket-target optimizer.
-- **Profiles and Plans** — Salary, Contribution, Budget and Retirement profiles, each its own complete set of assumptions; a **Plan** is a saved set of one of each, applied in one step. A Retirement Profile can keep a specific tax year's tables so an old projection reproduces exactly.
-- **Projection Health** — A card that surfaces glide-path mismatches and rosy-assumption flags.
-- **Print Full Report** — A multi-page document: executive summary, Monte Carlo risk analysis with worst-case framing, a withdrawal-strategy narrative, a watchlist (Medicare surcharges and missed required withdrawals), action items, and a condensed year-by-year table.
-- **Coast FIRE** — Automatic Coast FIRE age plus a custom-age check for any age between now and your planned retirement.
-- **Tax Buckets** — Per-account analysis of how much of each balance is reachable now, split into penalty-free and tax-free portions, with Roth ordering rules and Rule-of-55 eligibility applied.
-- **What-If** — Try changes in a sandbox that never touches your active profiles; save the result as profiles when you want to keep it.
-- **Milestones & Recommendations** — Money Guy, Bogleheads and Fidelity rules and your own goals judged once (reached, on track, behind), plus a ranked list of what to do next.
-
-### Core modules
-
-- **Paycheck Calculator** — Gross-to-net breakdown with federal tax withholding, FICA, Additional Medicare Tax, deductions, and 401k/HSA/IRA contributions. Multiple pay frequencies and filing statuses; a tax-year toggle to compare years.
-- **Budget** — Category-based budgeting with per-profile funding, extra-paycheck handling, and optional two-way sync with YNAB or Actual Budget. Track spending against targets with drift detection.
-- **Portfolio** — Multi-account portfolio with asset allocation, performance history, tax-location analysis, contribution-account tracking, and rebalancing tools. Snapshot pushes to YNAB/Actual post as reconciled.
-- **Contributions** — Household contribution analysis: savings-rate summary, per-person account breakdown, employer-match analysis, IRS-limit enforcement, prior-year tax contributions, and multiple contribution profiles with a swap-diff compare view.
-- **Net Worth** — Year-over-year net worth with asset and liability breakdowns, trend visualization, and a financial-independence progress card.
-- **Savings Goals** — Fund-based savings tracking with per-profile contribution allocation, planned transactions, and projections; optional category links to YNAB/Actual.
-- **Mortgage** — Amortization tables, refinance comparison, and extra-payment modeling.
-- **Expenses** — Expense tracking and categorization across accounts.
-- **Assets & Liabilities** — Detailed tracking of real estate, vehicles, and other assets alongside debts and obligations.
-- **Performance & Historical** — Investment performance analytics and historical data views.
-- **Investments & Benchmarks** — Holdings and fund facts from SimpleFIN, allocation vs your target glide path, costs, and how the same money would have done in an index.
-- **Taxes** — This year's household tax, Roth IRA eligibility (MAGI), and a tax-optimization view of retirement withdrawals.
-- **Tools** — Relocation analysis: compare projected cost of living and net outcome across locations.
-- **Upkeep** — Track utility services and meter readings over time.
-- **Chat** (optional) — Ask questions about your own figures and transactions, answered by Claude. It is off until an admin saves an Anthropic API key.
-
-### Platform
-
-- **Tax engine** — Federal tax with each shipped year's brackets (2025 to 2027) checked against the IRS's published figures (Publication 15-T and the year's Rev. Proc.), FICA, Additional Medicare Tax, LTCG graduated rates (progressive stacking), NIIT surtax, SECURE 2.0 super catch-up contributions, and Social Security taxation. Contribution limits, tax brackets, LTCG brackets, IRMAA brackets, and Federal Poverty Level figures live in the database with year and filing-status versioning, editable from Settings. A CI freshness check fails the build if the calendar year moves past the latest pinned tax year without a deliberate override.
-- **Credential encryption at rest** — YNAB, Actual Budget, and SimpleFIN tokens are encrypted with AES-256-GCM before being stored.
-- **SSRF protection** — YNAB, SimpleFIN, Tiingo and SEC requests must be `https` to a public host, checked both before sending and at the address connected (RFC1918, loopback, link-local and single-label hosts are refused). The Actual Budget server URL is used as entered (§ Integrations), so only an admin can save or test a budget connection (YNAB or Actual): it can point Ledgr's requests at a host on its network. Redirects stay on the same host for every service, so credentials never reach another one.
-- **Two roles** — An admin edits; a viewer looks. A local admin is always an admin. With Authentik OIDC, the people in one group are admins and everyone else is a viewer. Only an admin opens the pages that hold keys and connections, runs a sync, or exports and restores a backup.
-- **Onboarding wizard & demo mode** — Guided first-run setup. A read-only demo runs as its own server (`DEMO_ONLY`), with a profile chooser and no login.
-- **Dark mode & accessibility** — Full dark/light theming with semantic design tokens and a CI-enforced theme audit. WCAG AA-aligned contrast, `prefers-reduced-motion` support, keyboard skip-to-content, focus trapping in dialogs, screen-reader error announcements, and ARIA coverage on inline icons and table semantics.
-- **Versioning & backup** — Scheduled database snapshots (daily by default), plus a backup before an upgrade's migrations. A backup made by v0.12.8 or later can be imported; an older one goes through v0.12.8 first ([Upgrading](#upgrading-from-v012-or-older)). Only an admin exports, imports or restores. A backup holds no local admins, and an import or restore never changes who can sign in: this server's local admins and Authentik Admin group stay. `pnpm backup:export` / `pnpm backup:import` for headless use, and `scripts/encrypted-backup.sh` encrypts a `pnpm backup:export` file with `age`.
-- **Raw Data Browser** — Admin-only live database table viewer with row counts, column metadata, pagination, and JSON export.
-- **Help & Guide** — A walkthrough of every feature by section, plus an in-app glossary for finance jargon.
-- **Health checks** — `/api/health` for container orchestration; `/api/health/detailed` (gated by `CRON_SECRET`) exposes pool stats, integration status and each scheduled job's last result.
+A self-hosted personal finance dashboard for income, budgets, investments, net worth and retirement projections, all in one place. It runs on SQLite with no configuration, or on PostgreSQL; both are supported equally. It needs no outside service. Syncing with a budget app is optional.
 
 ## What Ledgr covers
 
 Ledgr covers what is common to American households: one or two adults on one federal return, with W-2 pay. It does not cover everyone: state income tax, self-employment and separate returns are not in it. The full list is in [RULES § What Ledgr covers](docs/RULES.md#what-ledgr-covers).
+
+## Features
+
+### Planning and projections
+
+- **Retirement planning:** a year-by-year Projection from today to the end of retirement, and a **Simulation** (Monte Carlo) beside it, checked against the Trinity Study.
+  - Each person's retirement age, Social Security amount and start age, and raises before retirement.
+  - Nine withdrawal strategies: Fixed, Forgo Inflation After Loss, Spending Decline, Constant Percentage, Endowment, Vanguard Dynamic, Variable Percentage Withdrawal, Guyton-Klinger and RMD Spending.
+  - Three ways to choose which account pays. **Bracket Filling** draws Traditional money up to a target tax bracket, then the cheapest remaining source each year. **Waterfall** draws accounts in a set order. **Percentage** draws fixed shares.
+  - Required withdrawals (RMDs), the age-65+ standard deduction, the temporary OBBBA senior deduction, the Medicare surcharge (IRMAA) with its two-year lookback, the Rule of 55, early-withdrawal penalties, lump sums, and Roth conversions with a search for the best target bracket.
+  - Retirement answers count retirement accounts only. Savings tagged Portfolio never prop up the plan.
+- **Profiles and Plans:** Salary, Contribution, Budget and Retirement profiles, each its own complete set of assumptions. A **Plan** is a saved set of one of each, applied in one step. A Retirement Profile can keep a specific tax year's tables.
+- **Projection Health:** a card that flags a glide-path mismatch or rosy assumptions.
+- **Print Full Report:** an executive summary, the Simulation's risk analysis, the withdrawal strategy in words, a watchlist of Medicare surcharges, action items and a short year-by-year table.
+- **Coast FIRE:** your Coast FIRE age, and a check for any age between now and your planned retirement.
+- **Tax Buckets:** how much of each balance you can reach now, free of penalty and free of tax.
+- **What-If:** try changes in a sandbox that never touches your active profiles, and save the result as profiles if you want to keep it.
+- **Milestones and Recommendations:** Money Guy, Bogleheads and Fidelity rules and your own goals, judged once, and a ranked list of what to do next.
+
+### Core modules
+
+- **Paycheck:** gross to net, with federal withholding, FICA, Additional Medicare Tax, deductions and 401k/HSA/IRA contributions, for several pay schedules, filing statuses and tax years.
+- **Budget:** budgets by category and profile, extra paychecks, spending against targets, and optional two-way sync with YNAB or Actual Budget.
+- **Portfolio:** balances over time for every account, by snapshot. A snapshot can be pushed to YNAB or Actual.
+- **Contributions:** savings rate, each person's accounts, employer match, IRS limits, money for the prior tax year, and a comparison of contribution profiles.
+- **Net Worth:** assets and debts year over year, the trend, and progress to financial independence.
+- **Savings Goals:** funds with an allocation per profile, planned transactions and projections, with optional links to YNAB or Actual categories.
+- **Mortgage:** amortization tables, refinance comparison and extra payments.
+- **Expenses:** spending by category.
+- **Assets and Liabilities:** real estate, vehicles and other assets, beside your debts.
+- **Performance and Historical:** each account's money in, gain and return, and each year's record.
+- **Benchmarks:** holdings and fund facts, your mix against your target glide path, costs, and how the same money would have done in an index.
+- **Taxes:** this year's household tax, Roth IRA eligibility, and a comparison of retirement withdrawal choices.
+- **Relocation** (in Tools): the earliest safe year to move, and what the move does to your plan.
+- **Upkeep:** utility services and meter readings.
+- **Chat** (optional): ask questions about your own figures and transactions, answered by Claude. It is off until an admin saves an Anthropic API key.
+
+### Platform
+
+- **Tax figures as cited data.** Each shipped year (2025 to 2027) is checked against the IRS's published figures. They are stored by year and filing status, and an admin can edit them in Settings.
+- **Two roles.** An admin edits; a viewer looks. A local admin is always an admin. With Authentik OIDC, the people in one group are admins and everyone else is a viewer. Only an admin opens the pages that hold keys and connections, runs a sync, or exports and restores a backup.
+- **Backups.** Scheduled database snapshots (daily by default), a backup before an upgrade's migrations, and export and import ([OPS § Backups](docs/OPS.md#backups)).
+- **Setup wizard and demo.** Guided first-run setup. A read-only demo runs as its own server (`DEMO_ONLY`), with a profile chooser and no login.
+- **Raw Data Browser.** An admin-only view of every table, with JSON export.
+- **Help.** A walkthrough of every feature, and a glossary.
+- **Dark mode and accessibility.** Light and dark themes, WCAG AA contrast, reduced motion, keyboard navigation and screen-reader support.
 
 ## Quick Start
 
@@ -67,7 +69,7 @@ docker compose up -d
 # docker compose -f docker-compose.postgres.yml up -d
 ```
 
-By default Ledgr uses SQLite — no database setup required. On first launch, migrations run automatically, the sign-in page asks you to create the first admin, and the onboarding wizard then sets up your household.
+On first launch, migrations run by themselves and the sign-in page asks you to create the first admin. The onboarding wizard then sets up your household.
 
 Creating the first admin needs the one-time setup code from the server's log, so nobody else can claim a new install:
 
@@ -77,7 +79,7 @@ docker logs ledgr 2>&1 | grep setup_code
 
 Use the newest line. Each restart makes a new code, until an admin exists.
 
-Both compose files pass every variable in `.env` to the container, so the optional ones below (Authentik, `TZ`, `LEDGR_BACKUP_DIR`, …) need no compose edits. Until each required variable is set, `docker compose` refuses to start and names the one that's missing.
+Both compose files pass every variable in `.env` to the container, so the optional ones below need no compose edits. Until each required variable is set, `docker compose` refuses to start and names the one that's missing.
 
 ### Generate secrets
 
@@ -88,21 +90,21 @@ openssl rand -base64 32   # CRON_SECRET
 openssl rand -base64 32   # ENCRYPTION_KEY
 ```
 
-`ENCRYPTION_KEY` protects at-rest encryption of budget-provider API tokens. In `DEMO_ONLY` mode it can be omitted — demo mode blocks all credential writes at the server layer.
+Keep `ENCRYPTION_KEY` with your backups: the saved credentials in a backup can't be read without it.
 
 ## Configuration
 
-All configuration is through environment variables. Copy `.env.example` to `.env` and adjust.
+Ledgr is configured with environment variables. Copy `.env.example` to `.env` and adjust.
 
 ### Required
 
-| Variable          | Description                                                                                                                               | Default             |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| `NEXTAUTH_URL`    | Full URL where the app is hosted (e.g. `http://localhost:3000`)                                                                           | _(none — must set)_ |
-| `NEXTAUTH_SECRET` | Random secret for session encryption. `openssl rand -base64 32`                                                                           | _(none — must set)_ |
-| `AUTH_TRUST_HOST` | Trust the `X-Forwarded-Host` header (set `true` behind a reverse proxy)                                                                   | `true`              |
-| `CRON_SECRET`     | Secret token for authenticating cron/health API calls. Required in production — startup fails without it                                  | _(none — must set)_ |
-| `ENCRYPTION_KEY`  | 32-byte base64 key for AES-256-GCM encryption of integration credentials at rest. Required in production; **not required in `DEMO_ONLY`** | _(none — must set)_ |
+| Variable          | Description                                                                                                                                                                                     | Default                                           |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `NEXTAUTH_URL`    | Full URL where the app is hosted. Set it when that isn't the default                                                                                                                            | `http://localhost:3000` (the sample compose file) |
+| `NEXTAUTH_SECRET` | Random secret for session encryption                                                                                                                                                            | _(none — must set)_                               |
+| `AUTH_TRUST_HOST` | Trust the `X-Forwarded-Host` header (set `true` behind a reverse proxy)                                                                                                                         | `true` (the sample compose file)                  |
+| `CRON_SECRET`     | Secret token for cron and health API calls. In production, startup fails without it                                                                                                             | _(none — must set)_                               |
+| `ENCRYPTION_KEY`  | 32-byte base64 key that encrypts saved credentials (AES-256-GCM). In production, startup fails without it. A `DEMO_ONLY` server runs without it, but the sample compose files still ask for one | _(none — must set)_                               |
 
 ### Optional — database
 
@@ -119,136 +121,28 @@ All configuration is through environment variables. Copy `.env.example` to `.env
 
 ### Optional — authentication
 
-| Variable                | Description                                                                                                                                                                                                                                                                                                                                                                                   |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ALLOW_DEV_MODE`        | `next dev` only: `true` skips sign-in and makes every request an admin (without it, a read-only viewer). Refused in production builds                                                                                                                                                                                                                                                         |
-| `AUTH_AUTHENTIK_ISSUER` | Authentik OIDC issuer URL (e.g. `https://auth.example.com/application/o/ledgr`). Without it, sign-in is local admin only. Read at runtime: the login page offers Authentik when the running server has it                                                                                                                                                                                     |
-| `AUTH_AUTHENTIK_ID`     | Authentik OIDC client ID                                                                                                                                                                                                                                                                                                                                                                      |
-| `AUTH_AUTHENTIK_SECRET` | Authentik OIDC client secret                                                                                                                                                                                                                                                                                                                                                                  |
-| `DEMO_ONLY`             | Set `true` for demo-only mode — no login, read-only, with a profile chooser                                                                                                                                                                                                                                                                                                                   |
-| `TRUSTED_PROXY_HEADER`  | Which header names the client for rate limits and the sign-in throttle: unset uses X-Real-IP, else the last X-Forwarded-For hop (safe only behind a proxy that overwrites them, like SWAG); `x-real-ip` or `x-forwarded-for` trusts only that one; `none` (no proxy in front) puts every visitor in one shared bucket, so 5 failed sign-ins from anyone lock every visitor out for 15 minutes |
+| Variable                | Description                                                                                                                                                                                                                                                                                                                                                                                  |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AUTH_AUTHENTIK_ISSUER` | Authentik OIDC issuer URL (e.g. `https://auth.example.com/application/o/ledgr`). Without it, sign-in is local admin only                                                                                                                                                                                                                                                                     |
+| `AUTH_AUTHENTIK_ID`     | Authentik OIDC client ID                                                                                                                                                                                                                                                                                                                                                                     |
+| `AUTH_AUTHENTIK_SECRET` | Authentik OIDC client secret                                                                                                                                                                                                                                                                                                                                                                 |
+| `DEMO_ONLY`             | `true` for a demo-only server: no login, read-only, with a profile chooser. Choosing a profile needs PostgreSQL                                                                                                                                                                                                                                                                              |
+| `TRUSTED_PROXY_HEADER`  | Which header names the client for rate limits and the sign-in throttle. Unset uses X-Real-IP, else the last X-Forwarded-For hop: safe only behind a proxy that overwrites them, like SWAG. `x-real-ip` or `x-forwarded-for` trusts only that one. `none` (no proxy in front) puts every visitor in one shared bucket, so 5 failed sign-ins from anyone lock every visitor out for 15 minutes |
+| `ALLOW_DEV_MODE`        | `next dev` only: `true` skips sign-in and makes every request an admin (without it, a read-only viewer). Refused in production builds                                                                                                                                                                                                                                                        |
 
 ### Optional — alerts
 
-| Variable                  | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Default        |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| `LEDGR_ALERT_WEBHOOK_URL` | An `http` or `https` URL that gets a JSON POST (`source`, `job`, `event`, `ok`, `message`, `startedAt`; no figures or secrets) when a scheduled job starts failing (`failed`), every 24 h while it still fails (`still_failing`) and once when it recovers (`recovered`). Any service that takes a JSON webhook works. A user name or password in the URL isn't accepted (nothing is sent): use a URL with a token in its path or query, as ntfy, Gotify and Discord do. The alert state is in memory, so a restart clears it: after a redeploy a job that recovered posts no `recovered`, and one still failing posts `failed` again. Each job's last result is also in `/api/health/detailed` | _(none — off)_ |
+| Variable                  | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Default        |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| `LEDGR_ALERT_WEBHOOK_URL` | An `http` or `https` URL that gets a JSON POST (`source`, `job`, `event`, `ok`, `message`, `startedAt`; no figures or secrets) about a scheduled job: when it starts failing (`failed`), every 24 h while it still fails (`still_failing`) and once when it recovers (`recovered`). A URL with a user name or password in it isn't accepted (nothing is sent): use one with a token in its path or query, as ntfy, Gotify and Discord do. A restart clears the alert state, so a job that recovered posts no `recovered`, and one still failing posts `failed` again | _(none — off)_ |
 
-### Integrations
-
-YNAB, Actual Budget, SimpleFIN and Tiingo credentials and the SEC contact are **not** configured via environment variables. Sign in as an admin and set them up in **Settings → Integrations**; that page and everything on it are admin-only. Whatever you enter is encrypted at rest with AES-256-GCM using `ENCRYPTION_KEY` before being stored in `api_connections`.
-
-## Architecture
-
-```
-┌──────────────────────────────────────────────┐
-│                  Browser                      │
-│            (React 19 + Recharts)              │
-└──────────────┬───────────────────────────────┘
-               │ tRPC (type-safe RPC)
-┌──────────────▼───────────────────────────────┐
-│                Next.js 16                     │
-│           App Router + API Routes             │
-│    NextAuth (Authentik OIDC / local admin)    │
-├──────────────────────────────────────────────┤
-│                tRPC Routers                   │
-│     (paycheck, budget, portfolio, …)          │
-├──────────────────────────────────────────────┤
-│             Drizzle ORM (strict)             │
-└──────────────┬───────────────────────────────┘
-               │ SQL
-┌──────────────▼───────────────────────────────┐
-│      SQLite (default) or PostgreSQL 16        │
-│      (migrations managed by Drizzle Kit)      │
-└──────────────────────────────────────────────┘
-```
-
-**Layers** (one manifest, `.dependency-cruiser.mjs`; `pnpm check:layers` holds the import directions in CI):
-
-| Layer          | Where                                                         | Holds                                                               |
-| -------------- | ------------------------------------------------------------- | ------------------------------------------------------------------- |
-| UI             | `src/app/`, `src/components/`, `src/lib/hooks/`               | pages and components; reads through tRPC, never imports server code |
-| Routers        | `src/server/routers/`                                         | parse input, call a service, a read or a pure function, return      |
-| Services       | `src/server/services/`                                        | composition that needs I/O                                          |
-| Data           | `src/server/data/`                                            | shared reads                                                        |
-| Infrastructure | `src/lib/db/`, `src/lib/budget-api/`, `src/lib/simplefin/`, … | database, outside services, crypto                                  |
-| Pure           | `src/lib/pure/<area>/`, engine in `src/lib/pure/engine/`      | every calculation; no I/O                                           |
-| Foundation     | `src/lib/config/`, `src/lib/constants/`, `src/lib/utils/`     | config, constants, small helpers                                    |
-
-**One figure, traced:** the Budget page's take-home pay reads `paycheck.computeSummary` (`src/server/routers/paycheck.ts`), which calls `computePaycheckSummary` (`src/server/services/paycheck/summary.ts`); that loads the active profiles, the people and the year's tax tables (`tax_brackets`, `tax_params`, seeded from `tax-data/us-federal/`) and calls `calculatePaycheck` (`src/lib/pure/paycheck/per-check.ts`), which does the math.
-
-**Key design decisions** (the full list: [docs/DECISIONS.md](docs/DECISIONS.md)):
-
-- **End-to-end type safety** — TypeScript strict mode from the database schema (Drizzle) through the API (tRPC) to the UI (React).
-- **Data-driven design** — Account-type behavior is declared in one config record. A look-alike account type is one entry; new tax behaviour is engine work. Tax tables and limits are data, versioned by year.
-- **Single source of truth for schema** — `src/lib/db/pg/*.ts` (re-exported by `schema-pg.ts`) define the model; `schema-sqlite.ts` is generated from it. Each release line starts from a squashed baseline; later migrations are incremental.
-- **Self-hosted** — No external SaaS dependencies. SQLite by default, PostgreSQL supported. Budget-provider sync is optional.
-
-## Development
-
-### Prerequisites
-
-- Node.js 26 (`.nvmrc` and `package.json` pin the exact version)
-- pnpm (`npm install -g pnpm`)
-- PostgreSQL 16+ _(optional — SQLite is used by default)_
-
-### Setup
-
-```bash
-pnpm install
-
-cp .env.example .env
-# Edit .env — set NEXTAUTH_SECRET and CRON_SECRET; optionally DATABASE_URL for PostgreSQL
-
-pnpm db:migrate
-pnpm dev
-```
-
-Open [http://localhost:3000](http://localhost:3000). On first launch you'll see the onboarding wizard.
-
-### Commands
-
-| Command              | Description                                                 |
-| -------------------- | ----------------------------------------------------------- |
-| `pnpm dev`           | Start the development server                                |
-| `pnpm build`         | Production build                                            |
-| `pnpm start`         | Not for this build: standalone output runs `node server.js` |
-| `pnpm test`          | Run all tests                                               |
-| `pnpm test:watch`    | Run tests in watch mode                                     |
-| `pnpm test:e2e`      | End-to-end browser tests (Playwright)                       |
-| `pnpm test:coverage` | Run with coverage thresholds                                |
-| `pnpm lint`          | ESLint + Prettier check                                     |
-| `pnpm format`        | Auto-format with Prettier                                   |
-| `pnpm db:generate`   | Generate a migration from schema changes                    |
-| `pnpm db:migrate`    | Run pending migrations                                      |
-| `pnpm seed [name]`   | Load an invented demo household into an empty dev database  |
-| `pnpm db:studio`     | Open Drizzle Studio (visual DB browser)                     |
-| `pnpm backup:export` | Export all data to JSON (stdout or `--out`)                 |
-| `pnpm backup:import` | Import a JSON backup (supports `--dry-run`)                 |
-
-After editing `src/lib/db/pg/*.ts`, regenerate the SQLite schema with `npx tsx scripts/gen-sqlite-schema.ts` — never edit `schema-sqlite.ts` by hand.
-
-### Authentication modes
-
-| Mode               | When                           | How                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ------------------ | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Local Admin**    | Always available               | Email/password against a `local_admins` table. On a fresh install, `/login` offers "Create the first admin", with the setup code from the server's log, until one exists (with Authentik on, until setup has added a person). Sign-ins are throttled: after 5 attempts from one address, or 10 for one email (from an address that already failed), that address or email waits up to 15 minutes; a sign-in resets both counts. |
-| **Authentik OIDC** | `AUTH_AUTHENTIK_ISSUER` is set | Single sign-on; one Authentik group decides who is an admin. Shown alongside the local-admin form.                                                                                                                                                                                                                                                                                                                              |
-| **Dev Mode**       | Running `next dev`             | No sign-in: a fixed session, admin with `ALLOW_DEV_MODE=true`, otherwise a read-only viewer. Never in production.                                                                                                                                                                                                                                                                                                               |
-
-Local admin is the default install's sign-in: Authentik is optional, and without `AUTH_AUTHENTIK_ISSUER` the login page offers only the local-admin form. With Authentik configured, the local-admin form stays on purpose: it is the break-glass sign-in when Authentik is down or its groups are misconfigured, throttled the same way. Keep at least one local admin with a strong password, and keep it out of everyday use.
+`.env.example` lists the rest, such as `TZ` and `LEDGR_BACKUP_DIR`.
 
 ## Deployment
 
 ### Docker (production)
 
-The included `Dockerfile` is a multi-stage build producing a minimal image:
-
-1. **deps** — `pnpm install --frozen-lockfile`
-2. **builder** — Next.js standalone build
-3. **runner** — minimal Alpine image with only the standalone build, migrations, and a non-root `nextjs` user
-
-`docker-entrypoint.sh` runs pending migrations before starting the server.
+The `Dockerfile` builds a small Alpine image with the standalone app, its migrations and a non-root user. `docker-entrypoint.sh` runs pending migrations before it starts the server.
 
 ```bash
 docker compose up -d --build
@@ -256,32 +150,18 @@ docker compose logs -f ledgr
 docker compose restart ledgr
 ```
 
-**Production notes:**
+- It listens on port **3000**. The sample compose files publish it on `127.0.0.1` only.
+- Its health check calls `/api/health` every 30 seconds.
+- `docker-compose.yml` sets a memory limit of **1 GB**.
+- For HTTPS, put a reverse proxy (NGINX, Caddy, Traefik, …) in front and set `NEXTAUTH_URL` to your public URL and `AUTH_TRUST_HOST=true`. NGINX's default time limits are fine. If your proxy holds an answer back until it is complete, or limits a request's total time, let it pass answers on as they arrive and allow at least 10 minutes: a long Simulation can take several.
+- **SQLite:** the `ledgr_data` volume keeps the database file across restarts. **PostgreSQL:** data lives in the PostgreSQL instance, and the `ledgr_data` volume keeps the migrator's pre-upgrade backups.
 
-- Listens on port **3000** by default.
-- Built-in healthcheck hits `/api/health` every 30 seconds.
-- Memory limit of **1 GB** is set in `docker-compose.yml`.
-- For HTTPS, put a reverse proxy (NGINX, Caddy, Traefik, …) in front and set `NEXTAUTH_URL` to your public URL and `AUTH_TRUST_HOST=true`. NGINX's default time limits are fine; if your proxy holds an answer back until it is complete, or limits a request's total time, let it pass answers on as they arrive and allow at least 10 minutes, because a long Simulation can take several.
-- **SQLite mode:** the `ledgr_data` volume persists the database file across restarts. **PostgreSQL mode:** data lives in the PostgreSQL instance; the `ledgr_data` volume keeps the migrator's pre-upgrade backups.
+[OPS](docs/OPS.md) covers backups, monitoring, key rotation and rollback.
 
-### Schema migrations
+### Sign-in
 
-Migrations are managed by Drizzle Kit: each release line starts from a squashed baseline (`0000_v<N>_initial_schema`) and adds incremental migrations. On startup `db-migrate.ts` writes a pre-upgrade JSON backup, applies pending migrations, then reconciles the reference tax data. A database that v0.12.8 has converted moves onto this version's baseline in one step. Any other is refused before anything changes.
-
-### Upgrading from v0.12 or older
-
-**Start v0.12.8 once before you upgrade to v0.13.0.** v0.12.8 converts your data. v0.13.0 opens only databases and backups that v0.12.8 or a later v0.12 has converted.
-
-1. Back up your data, as you do before any upgrade.
-2. Upgrade to **v0.12.8** and start it once. It converts your database and your saved versions when it starts. **Wait until a page opens:** then it is done.
-3. Look in the server's log for `saved_version_not_converted`. v0.13.0 will refuse each saved version it names. Its original is in the backup folder, as a file whose name begins with `saved-version-`.
-4. Upgrade to **v0.13.0**.
-
-If you are on v0.11.2 or older, start v0.11.3 first; v0.12.8 will tell you so.
-
-**If you skip v0.12.8,** v0.13.0 stops with a message in the server's log and leaves your data as it was. Go back to the version you were running, or start v0.12.8, and follow the steps above.
-
-**A backup file made by a version older than v0.12.8** can't be restored directly. Start v0.12.8 on an empty database, import the backup there, then upgrade that database to v0.13.0. Keep a copy of v0.12.8 if you hold old backups you may want to open later.
+- **Local admin** is the default: an email and password. After 5 attempts from one address, or 10 for one email (from an address that already failed), that address or email waits up to 15 minutes. A sign-in resets both counts.
+- **Authentik OIDC** is optional single sign-on. One Authentik group decides who is an admin. The local-admin form stays beside it on purpose, for when Authentik is down or its groups are wrong. Keep at least one local admin with a strong password, and keep it out of everyday use.
 
 ### Authentik OIDC setup
 
@@ -290,46 +170,54 @@ If you are on v0.11.2 or older, start v0.11.3 first; v0.12.8 will tell you so.
 3. Put the client ID and secret into `AUTH_AUTHENTIK_ID` / `AUTH_AUTHENTIK_SECRET`.
 4. Set `AUTH_AUTHENTIK_ISSUER` to the issuer URL.
 
+### Upgrading from v0.12 or older
+
+**Start v0.12.8 once before you upgrade to v0.13.** v0.12.8 converts your data. v0.13 opens only databases and backups that v0.12.8 or a later v0.12 has converted.
+
+1. Back up the database itself ([OPS § Backups](docs/OPS.md#backups)). It is your only way back.
+2. Upgrade to **v0.12.8** and start it once. It converts your database and your saved versions when it starts. **Wait until a page opens:** then it is done.
+3. Look in the server's log for `saved_version_not_converted`. v0.13 will refuse each saved version it names. Its original is in the backup folder, as a file whose name begins with `saved-version-`.
+4. Back up the database again, so you can return to v0.12.8.
+5. Upgrade to **v0.13**.
+
+If you are on v0.11.2 or older, start v0.11.3 first; v0.12.8 will tell you so.
+
+**If you skip v0.12.8,** v0.13 stops with a message in the server's log and leaves your data as it was. Go back to the version you were running, or start v0.12.8, and follow the steps above.
+
+**A backup file made by a version older than v0.12.8** can't be restored directly. Start v0.12.8 on an empty database, import the backup there, then upgrade that database to v0.13. Keep a copy of v0.12.8 if you hold old backups you may want to open later.
+
 ## Integrations
 
-All of these are configured from **Settings → Integrations**, by an admin — there are no credential environment variables. Only one budget provider (YNAB or Actual) can be active at a time; SimpleFIN, Tiingo and SEC EDGAR run alongside either.
+An admin sets these up in **Settings → Integrations**. No environment variable holds their credentials: what you enter is encrypted with `ENCRYPTION_KEY` before it is stored. Only one budget app (YNAB or Actual) can be active at a time. SimpleFIN, Tiingo and SEC EDGAR run beside either.
 
-- **YNAB (You Need A Budget)** — Generate a personal access token at [YNAB Developer Settings](https://app.ynab.com/settings/developer), paste it in, and pick a budget. Syncs accounts, categories, monthly summaries, and transactions. Two-way: category-goal targets and portfolio snapshots can be pushed back.
-- **Actual Budget** — Requires a running [Actual Budget HTTP API](https://github.com/jhonderson/actual-http-api) wrapper in front of your Actual server. Enter the server URL, API key, and budget sync ID. Any host you enter is used, LAN addresses and Docker service names (such as `http://actual-http-api:5007`) included; the URL must be `http` or `https` with no user name or password in it. Pin the wrapper to `jhonderson/actual-http-api` 26.10.0 (commit 8ef9a0ca), and move it together with `actual-server` to the same version. The wrapper checks its API key only when `NODE_ENV=production` (its Docker image sets it). Set the wrapper's `TZ` to the household's time zone: it reads the end and cutoff dates Ledgr sends with each list and balance read as its own local dates.
-- **SimpleFIN Bridge** — Read-only daily data per linked account: balances, holdings and investment transactions (used for live balances, benchmarks, holdings history and suggested Performance fills). A SimpleFIN account linked to a mortgage feeds that loan's balance; while it does, budget pulls leave the loan alone. No budget sync.
-- **Tiingo** — An API key for end-of-day index prices, used for the benchmark comparisons. The host is fixed.
-- **SEC EDGAR** — Fund facts (expense ratios and share classes) from public filings. SEC requires a contact in every request, so you enter an email address: it is sent to SEC with each request and identifies you to them. It is stored encrypted and never logged.
-- **Tax data updates** — Optional, off unless you turn it on (onboarding offers it). Once a week Ledgr checks this project's signed tax-data release on GitHub for new tax figures between Ledgr updates — one plain download from `github.com`, nothing about your household sent. A newer file is verified against a key built into Ledgr and checked, then waits in **Settings → Reference Data** for an admin to review and apply; figures you've changed are never touched. `LEDGR_TAX_DATA_SYNC=off` turns it off for the whole server. Behind a proxy, set `NODE_USE_ENV_PROXY=1`.
+- **YNAB (You Need A Budget):** generate a personal access token at [YNAB Developer Settings](https://app.ynab.com/settings/developer), paste it in, and pick a budget. It syncs accounts, categories, monthly summaries and transactions. Category targets and portfolio snapshots can be pushed back.
+- **Actual Budget:** syncs the same things. It needs a running [Actual Budget HTTP API](https://github.com/jhonderson/actual-http-api) wrapper in front of your Actual server.
+  - Enter the server URL, API key and budget sync ID. Any host you enter is used, LAN addresses and Docker service names (such as `http://actual-http-api:5007`) included. The URL must be `http` or `https` with no user name or password in it.
+  - Pin the wrapper to `jhonderson/actual-http-api` 26.10.0 (commit 8ef9a0ca), and move it together with `actual-server` to the same version.
+  - The wrapper checks its API key only when `NODE_ENV=production` (its Docker image sets it).
+  - Set the wrapper's `TZ` to the household's time zone: it reads the dates Ledgr sends as its own local dates.
+- **SimpleFIN Bridge:** read-only daily balances, holdings and investment transactions for each linked account. A SimpleFIN account linked to a mortgage feeds that loan's balance; while it does, budget pulls leave the loan alone.
+- **Tiingo:** an API key for end-of-day index prices, used for the benchmark comparisons.
+- **SEC EDGAR:** fund facts (expense ratios and share classes) from public filings. SEC requires a contact in every request, so the email address you enter is sent to SEC with each one. It is stored encrypted and never logged.
+- **Tax data updates:** optional, and off unless you turn it on (onboarding offers it). Once a week Ledgr checks this project's signed tax-data release on GitHub: one plain download, with nothing about your household sent. A newer file is verified against a key built into Ledgr and checked, then waits in **Settings → Reference Data** for an admin to apply. Figures you've changed are never touched. `LEDGR_TAX_DATA_SYNC=off` turns it off for the whole server. Behind a proxy, set `NODE_USE_ENV_PROXY=1`.
 
-The integration layer hardens every outbound call: typed error classification, exponential backoff with `Retry-After` support on rate limits, every response checked against its endpoint's schema before anything is written, duplicate guards on writes (each push's transactions carry an import id, so a push finds what it posted when a response was lost; a POST is resent only after a rate limit), and drift detection after every sync that surfaces broken account mappings in the UI.
+Every response is checked before anything is written. A rate-limited call waits and tries again. A push never posts a transaction twice, and after each sync Ledgr shows account links that no longer match.
 
 ## Security
 
-Sign-in runs on `next-auth` **5.0.0-beta.32**, a pre-release of Auth.js v5, pinned exactly so an update never arrives unreviewed. A beta gets fixes on its own schedule, and a security fix reaches Ledgr only when the pin is raised in a release. The plan is to move sign-in to [Better Auth](https://www.better-auth.com/), a stable release line, in a release of its own; until then the pin stays and its advisories are watched (`pnpm audit` runs in CI). Credential encryption, request-target checks and permissions are under **Features → Platform**.
+- **Credentials** are encrypted with AES-256-GCM before they are stored.
+- **Outgoing requests.** YNAB, SimpleFIN, Tiingo and SEC requests must be `https` to a public host, checked before sending and again at the address connected. Private, loopback, link-local and single-label hosts are refused. The Actual Budget server URL is used as entered, so only an admin can save or test a budget connection: it can point Ledgr's requests at a host on its network. Redirects stay on the same host for every service, so credentials never reach another one.
+- **Sign-in** runs on `next-auth` **5.0.0-beta.32**, a pre-release of Auth.js v5, pinned exactly so an update never arrives unreviewed. A beta gets fixes on its own schedule, and a security fix reaches Ledgr only when the pin is raised in a release. The plan is to move sign-in to [Better Auth](https://www.better-auth.com/), a stable release line, in a release of its own. Until then the pin stays and its advisories are watched (`pnpm audit` runs in CI).
 
-## Testing
+## Development
 
-Vitest unit and integration tests plus Playwright end-to-end specs cover the financial calculators, retirement benchmarks, server and router logic, UI components, database migrations and backup transforms, theme-token regressions, and full browser flows ([CONTRIBUTING § Tests](CONTRIBUTING.md#tests) says where each goes). CI enforces coverage thresholds on the calculation code (`src/lib/pure/`, the engine included) of 90% statements / 80% branches / 90% functions / 90% lines, and also runs the lint/type-check, a tax-parameter freshness check, a migration safety check, and a documentation-freshness check.
+Ledgr is TypeScript: [Next.js 16](https://nextjs.org/) and [React 19](https://react.dev/), [tRPC 11](https://trpc.io/), [Drizzle ORM](https://orm.drizzle.team/) over SQLite or PostgreSQL 16, [Tailwind CSS 4](https://tailwindcss.com/), [Recharts](https://recharts.org/) and [Zod 4](https://zod.dev/), tested with [Vitest 4](https://vitest.dev/) and [Playwright](https://playwright.dev/).
 
-```bash
-pnpm test          # Run once
-pnpm test:watch    # Watch mode
-pnpm test:e2e      # End-to-end browser tests (Playwright)
-pnpm test:coverage # Run with coverage thresholds
-```
-
-## Tech Stack
-
-- [Next.js 16](https://nextjs.org/) — App Router, Turbopack, standalone output
-- [React 19](https://react.dev/)
-- [TypeScript](https://www.typescriptlang.org/) — strict mode
-- [tRPC 11](https://trpc.io/) — end-to-end type-safe API
-- [Drizzle ORM](https://orm.drizzle.team/) + SQLite / PostgreSQL 16
-- [Tailwind CSS 4](https://tailwindcss.com/)
-- [Recharts](https://recharts.org/)
-- [NextAuth.js](https://next-auth.js.org/) (v5) — Authentik OIDC / local admin
-- [Zod 4](https://zod.dev/) — runtime validation
-- [Vitest 4](https://vitest.dev/) + [Playwright](https://playwright.dev/) — testing
+- [CONTRIBUTING](CONTRIBUTING.md): set up, commands, conventions and tests.
+- [RULES](docs/RULES.md): what Ledgr is, what it covers, and the rules every change follows.
+- [DESIGN](docs/DESIGN.md): how the app works, from a paycheck to the Retirement headline.
+- [DECISIONS](docs/DECISIONS.md): the choices already made.
+- [CALCULATIONS](docs/CALCULATIONS.md): every calculation, its source and its tests.
 
 ## Contributing
 

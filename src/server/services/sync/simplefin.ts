@@ -23,7 +23,7 @@ import type { PortfolioTaxType } from "@/lib/config/enum-values";
 type LinkSuggestionView = {
   performanceAccountId: number;
   subKey: string | null;
-  /** e.g. "IRA (Vanguard) — Alex — Roth" or "Alice 401k (Fidelity)". */
+  /** e.g. "IRA (Vanguard) — Alex — Roth" or "Alice 401(k) (Fidelity)". */
   label: string;
 };
 

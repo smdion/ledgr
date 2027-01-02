@@ -56,14 +56,14 @@ Each input was chosen so readings of an undefined rule agree. Feed the input as 
 | Birth years avoid 1959                                                                                                                                                       | UD-16                                          |
 | No dividends or interest on brokerage; growth is all price                                                                                                                   | UD-18                                          |
 | One account per waterfall step                                                                                                                                               | UD-27                                          |
-| `rothBracketTarget` unset, so the bracket target is disabled; H4 and H5 match only with it disabled. The payload sets 0.12 by default (engine-verdicts E2)                   | E2                                             |
+| `rothBracketTarget` unset, so the bracket target is disabled; H4 and H5 match only with it disabled. The app's payload sets 0.12 by default                                  | E2                                             |
 | Fixed contributions are flat dollars every year: the engine's `fixed_dollars` scaling (D11). Its "grows with limits" scaling (`fixed_amount`) would move H1 from 2027 and H5 | UD-32                                          |
 
 Four things are not avoidable. A row that depends on one is **conditional**: if the decision differs, that row changes and the ledger must be rebuilt, not read as a bug.
 
 | Assumption                                                                                                                                            | Rows                                                         |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| C1. Indexed tax figures grow at the plan's inflation from 2026, unrounded (allowed by annual-tax IX-2; UD-22)                                         | Every row after 2026 with tax                                |
+| C1. Indexed tax figures grow at the plan's inflation from 2026, unrounded (UD-22)                                                                     | Every row after 2026 with tax                                |
 | C2. Gap-year take-home = pay - employee contributions - FICA - federal tax on wages alone, by the annual method, and the draw stacks on wages (UD-11) | H2 2028-2032                                                 |
 | C3. Limits grow at `limitGrowth` from 2026, unrounded, with the catch-up (UD-12)                                                                      | H5 2027-2038: what the 401(k) takes, and every later balance |
 | C4. Average-cost basis (UD-17)                                                                                                                        | H4 2026-2046, H4 tax 2046                                    |

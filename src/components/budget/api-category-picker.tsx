@@ -116,7 +116,9 @@ export function ApiCategoryPicker({
 
       {filtered.length === 0 && (
         <p className="text-faint py-4 text-center text-xs">
-          No categories. Sync budget API first.
+          {groups.length > 0
+            ? "No categories match your search."
+            : "No categories. Sync budget API first."}
         </p>
       )}
 

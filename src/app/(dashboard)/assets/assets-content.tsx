@@ -10,6 +10,7 @@ import { AddToggle } from "@/components/ui/add-toggle";
 import { DeleteRowButton } from "@/components/ui/delete-row-button";
 import { FormInput } from "@/components/forms";
 import { useToday } from "@/lib/hooks/use-today";
+import { budgetApiServiceLabel } from "@/lib/config/display-labels";
 import { trpc } from "@/lib/trpc";
 import { isAdmin, useUser } from "@/lib/context/user-context";
 import { Card, Metric } from "@/components/ui/card";
@@ -110,6 +111,7 @@ export function AssetsContent() {
       {/* Summary cards — headline metrics only, no detail duplication */}
       <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
         <Card
+          titleAs="h2"
           title={
             <>
               Non-Investment Assets{" "}
@@ -123,6 +125,7 @@ export function AssetsContent() {
           />
         </Card>
         <Card
+          titleAs="h2"
           title={
             <>
               Cash <HelpTip text="Liquid cash across all on-budget accounts" />
@@ -133,7 +136,7 @@ export function AssetsContent() {
             value={currencyOrDash(enteredCash(current))}
             label={
               current.cashSource !== "manual"
-                ? `Synced from ${apiLabel.toUpperCase()}`
+                ? `Synced from ${budgetApiServiceLabel(apiLabel)}`
                 : current.cashEntered
                   ? "Manual entry"
                   : "Not entered"
@@ -142,6 +145,7 @@ export function AssetsContent() {
         </Card>
         {current.hasHouse ? (
           <Card
+            titleAs="h2"
             title={
               <>
                 House Equity{" "}
@@ -161,6 +165,7 @@ export function AssetsContent() {
           </Card>
         ) : (
           <Card
+            titleAs="h2"
             title={
               <>
                 Other Assets{" "}
@@ -178,6 +183,7 @@ export function AssetsContent() {
 
       {/* Unified Asset Breakdown — single card with all editable line items */}
       <Card
+        titleAs="h2"
         title={
           <>
             Asset Breakdown{" "}
@@ -189,7 +195,9 @@ export function AssetsContent() {
         <div className="space-y-4 text-sm">
           {/* Cash section */}
           <div>
-            <SectionHeading className="mb-1">Cash</SectionHeading>
+            <SectionHeading as="h3" className="mb-1">
+              Cash
+            </SectionHeading>
             <div className="border-subtle flex items-center justify-between border-b py-1.5">
               <span className="text-muted">
                 Liquid Cash
@@ -219,7 +227,7 @@ export function AssetsContent() {
           {/* Property section — only if house exists */}
           {current.hasHouse && (
             <div>
-              <SectionHeading className="mb-1">
+              <SectionHeading as="h3" className="mb-1">
                 Property
                 <ExternalLink href="/house" label="Manage on House page" />
               </SectionHeading>
@@ -276,7 +284,7 @@ export function AssetsContent() {
           {/* Other Assets section */}
           <div>
             <div className="mb-1 flex items-center justify-between">
-              <SectionHeading>Other Assets</SectionHeading>
+              <SectionHeading as="h3">Other Assets</SectionHeading>
               {canEdit && (
                 <AddToggle adding={addingAsset} setAdding={setAddingAsset} />
               )}

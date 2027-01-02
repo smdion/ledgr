@@ -9,7 +9,7 @@ import type { SoFarMarks } from "./money-so-far";
 import type { TaxSideMoney } from "./tax-side-money";
 
 export type AccountTypeSnapshot = {
-  accountType: string; // display label (e.g. '401k', 'ESPP', 'Long Term Brokerage')
+  accountType: string; // display label (e.g. '401(k)','ESPP', 'Long Term Brokerage')
   groupKey: string; // the group's identity (contributionGroup): one label under two parents is two groups
   categoryKey: string; // base config key for color and IRS limit (e.g. 'brokerage' for all brokerage sub-types, 'espp' for ESPP)
   parentCategory: string; // 'Retirement' or 'Portfolio' — from DB parentCategory column

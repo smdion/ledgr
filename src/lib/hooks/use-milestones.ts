@@ -6,6 +6,7 @@
  */
 import { useHighIncomeLine } from "@/lib/hooks/use-high-income-line";
 import { trpc, type RouterError } from "@/lib/trpc";
+import type { BoundaryQuery } from "@/components/ui/query-boundary";
 import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
 import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summary-input";
 import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
@@ -23,6 +24,8 @@ export function useMilestones(): {
   isLoading: boolean;
   /** Expected dates are still coming (the projection is computing). */
   projectionLoading: boolean;
+  /** The projection and what it waits for, so a page can say when it failed. */
+  projectionQueries: readonly BoundaryQuery[];
   /** The first of its queries' load errors. */
   error: RouterError | null;
   /** Fetches the failed queries again (a failed load's Retry). */
@@ -58,8 +61,9 @@ export function useMilestones(): {
     staleTime: 0,
   });
 
-  // The projection and holdings only add expected dates and the investing rows, and the amount
-  // left only the savings advice's note — the rest renders without them.
+  // The projection and holdings only add expected dates and the investing rows: the rest renders
+  // without them. The amount left decides a wealth level, so it is waited for, but a failed read
+  // only leaves that level and the savings advice's note out.
   const error =
     inputs.error ??
     contribs.error ??
@@ -76,8 +80,10 @@ export function useMilestones(): {
       fullYear.isLoading ||
       savings.isLoading ||
       mortgage.isLoading ||
+      budgetLeft.isLoading ||
       highIncomeThreshold === undefined);
   const projectionLoading = projection.isLoading;
+  const projectionQueries = [projection, ...projection.gate];
   const refetch = () => {
     for (const q of [inputs, contribs, fullYear, savings, mortgage])
       if (q.error) void q.refetch();
@@ -87,6 +93,7 @@ export function useMilestones(): {
     return {
       isLoading,
       projectionLoading,
+      projectionQueries,
       error,
       refetch,
       input: null,
@@ -119,6 +126,7 @@ export function useMilestones(): {
   return {
     isLoading,
     projectionLoading,
+    projectionQueries,
     error,
     refetch,
     input,

@@ -81,7 +81,7 @@ The check refuses a blank, so no figure or citation can carry over from last yea
 - **Withholding tables are derived, never keyed.** Ledgr builds Publication 15-T's _Percentage Method Tables for Automated Payroll Systems_ (annual) from `incomeTax` and the standard deduction when it reads the folder (`withholdingTablesFrom`). `standard` is the STANDARD schedule (a 2020-or-later Form W-4 with Step 2 not checked, or a 2019-or-earlier one): the rate table moved up by the deduction less the W-4 line 1g amount ($12,900 MFJ, $8,600 others). `checkbox` is the Step 2 Checkbox schedule: every figure halved, moved up by half the deduction. The published file carries the derived tables, so older Ledgr versions read them.
 - **`withholding.standardDeduction`** is the deduction the year's 15-T was built on. Set it only where that isn't the return's: 2025's 15-T predates OBBBA's higher deduction.
 - **Rounding:** the derived thresholds round to whole dollars (half up) and bases to cents, as every final 15-T prints them.
-- `tests/fixtures/irs-published/<year>.ts` keys the 15-T tables as printed, and CI compares the derived tables to them: a changed IRS method fails there.
+- The fixture keys the 15-T tables as printed, so a changed IRS method fails in CI.
 - **IRMAA** `annualSurcharge` is per person, a year: the Part B and Part D income-related adjustments, monthly × 12, above `magiThreshold`. `partB` and `partD` give each part the same way (from CMS's Part B and Part D tables); they sum to `annualSurcharge` to the cent. Older Ledgr versions ignore them.
 - **Poverty lines run a year behind**: a coverage year uses the previous year's HHS guidelines (2026 holds HHS 2025), the 48 contiguous states and DC.
 - **`revision` vs `dataVersion`.** Raise a year's `revision` when that year's figures change (a correction). Raise `dataVersion` in `index.json` by one on _every_ change to any file — installs take the higher `dataVersion` as newer, so two different versions must never share one.
@@ -100,7 +100,7 @@ The check refuses a blank, so no figure or citation can carry over from last yea
 - withholding tables add up; no blanks;
 - the generated schemas and the key table below are current.
 
-CI also compares every shipped table cell (brackets, standard deduction and add-ons, LTCG, withholding, IRMAA, poverty guidelines) to the hand-keyed published figures in `tests/fixtures/irs-published/<year>.ts` (`tests/tax-data/irs-published.test.ts`), and fails for a shipped year without them.
+CI also compares every shipped table cell (brackets, standard deduction and add-ons, LTCG, withholding, IRMAA, poverty guidelines) to the hand-keyed fixture ([Adding a year](#adding-a-year)).
 
 ## Keys
 
@@ -110,16 +110,16 @@ The `limits` keys, generated from `src/lib/config/tax-limit-keys.ts` (and each a
 
 | Key                                               | Name                                                         | Settings card                            | Kind              | Latest source                                                 |
 | ------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------- | ----------------- | ------------------------------------------------------------- |
-| `401k_employee_limit`                             | Annual limit                                                 | 401k                                     | inflation-indexed | IRS Notice 2026-66                                            |
-| `401k_catchup_limit`                              | Catch-up (50+)                                               | 401k                                     | inflation-indexed | IRS Notice 2026-66                                            |
-| `401k_super_catchup_limit`                        | Super catch-up (60–63)                                       | 401k                                     | inflation-indexed | IRS Notice 2026-66                                            |
-| `401k_total_additions_limit`                      | Total additions (employee + employer)                        | 401k                                     | inflation-indexed | IRS Notice 2026-66                                            |
+| `401k_employee_limit`                             | Annual limit                                                 | 401(k)                                   | inflation-indexed | IRS Notice 2026-66                                            |
+| `401k_catchup_limit`                              | Catch-up (50+)                                               | 401(k)                                   | inflation-indexed | IRS Notice 2026-66                                            |
+| `401k_super_catchup_limit`                        | Super catch-up (60–63)                                       | 401(k)                                   | inflation-indexed | IRS Notice 2026-66                                            |
+| `401k_total_additions_limit`                      | Total additions (employee + employer)                        | 401(k)                                   | inflation-indexed | IRS Notice 2026-66                                            |
 | `ira_limit`                                       | Annual limit                                                 | IRA                                      | inflation-indexed | IRS Notice 2026-66                                            |
 | `ira_catchup_limit`                               | Catch-up (50+)                                               | IRA                                      | inflation-indexed | IRS Notice 2026-66                                            |
 | `hsa_individual_limit`                            | Self-only                                                    | HSA                                      | inflation-indexed | IRS Rev. Proc. 2026-24                                        |
 | `hsa_family_limit`                                | Family                                                       | HSA                                      | inflation-indexed | IRS Rev. Proc. 2026-24                                        |
 | `hsa_catchup_limit`                               | Catch-up (55+)                                               | HSA                                      | fixed by law      | IRC 223(b)(3)                                                 |
-| `401k_compensation_limit`                         | Most pay a plan counts (401(a)(17))                          | 401k                                     | inflation-indexed | IRS Notice 2026-66                                            |
+| `401k_compensation_limit`                         | Most pay a plan counts (401(a)(17))                          | 401(k)                                   | inflation-indexed | IRS Notice 2026-66                                            |
 | `standard_deduction_mfj`                          | Married filing jointly                                       | Standard deduction                       | inflation-indexed | IRS Rev. Proc. 2026-35                                        |
 | `standard_deduction_single`                       | Single                                                       | Standard deduction                       | inflation-indexed | IRS Rev. Proc. 2026-35                                        |
 | `standard_deduction_hoh`                          | Head of household                                            | Standard deduction                       | inflation-indexed | IRS Rev. Proc. 2026-35                                        |

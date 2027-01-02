@@ -63,7 +63,7 @@ const EMPLOYER_PLAN_FIELDS = {
 
 export const ACCOUNT_TYPE_CONFIG = {
   "401k": {
-    displayLabel: "401k",
+    displayLabel: "401(k)",
     description:
       "Employer-sponsored retirement plan with pre-tax and Roth options",
     keywords: ["401k", "401(k)"],
@@ -87,7 +87,7 @@ export const ACCOUNT_TYPE_CONFIG = {
     subTypeDisplay: {},
   },
   "403b": {
-    displayLabel: "403b",
+    displayLabel: "403(b)",
     description: "Non-profit/government employer retirement plan",
     keywords: ["403b", "403(b)"],
     ...EMPLOYER_PLAN_FIELDS,

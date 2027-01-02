@@ -14,6 +14,7 @@ import { Button, IconButton } from "@/components/ui/button";
 import { CellButton } from "@/components/ui/cell-button";
 import { Callout } from "@/components/ui/callout";
 import { confirm } from "@/components/ui/confirm-dialog";
+import { FormError } from "@/components/ui/form-error";
 import { TextAction } from "@/components/ui/text-action";
 import { FormField, FormInput, FormSelect } from "@/components/forms";
 import {
@@ -212,9 +213,7 @@ export function DebtsCard() {
           one of those mapped cards — otherwise it&apos;s counted twice.
         </Callout>
       )}
-      {error && (
-        <p className="text-xs text-red-600 sm:col-span-3">{error.message}</p>
-      )}
+      <FormError error={error} className="sm:col-span-3" />
       <div className="flex gap-2 sm:col-span-3">
         <Button
           variant="primary"

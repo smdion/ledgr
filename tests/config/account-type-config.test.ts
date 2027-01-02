@@ -309,7 +309,7 @@ describe("parseColumnKey / getColumnLabel", () => {
     expect(parsed).not.toBeNull();
     expect(parsed!.category).toBe("401k");
     expect(parsed!.subKey).toBe("trad");
-    expect(getColumnLabel("401k_trad")).toBe("401k Trad");
+    expect(getColumnLabel("401k_trad")).toBe("401(k) Trad");
     expect(getColumnLabel("hsa")).toBe("HSA");
   });
 });

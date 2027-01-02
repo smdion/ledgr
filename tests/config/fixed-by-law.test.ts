@@ -76,6 +76,6 @@ describe("fixed by law", () => {
     const ages = fixedByLawGroups()
       .flatMap((g) => g.items)
       .find((i) => i.label === "Catch-up contributions from")!;
-    expect(ages.value).toBe("401k 50 · IRA 50 · HSA 55");
+    expect(ages.value).toBe("401(k) 50 · IRA 50 · HSA 55");
   });
 });

@@ -587,8 +587,8 @@ describe("contributionProfiles coverage", () => {
       const detail = await caller.contributionProfile.getById({ id });
       const compared = await caller.contributionProfile.getComparisonData();
       const names = [
-        expect.stringContaining("401k (Old Co)"),
-        expect.stringContaining("401k (New Co)"),
+        expect.stringContaining("401(k) (Old Co)"),
+        expect.stringContaining("401(k) (New Co)"),
       ];
       const shown = detail!.accountDetails.map((a) => a.liveAccountName);
       expect(shown).toEqual(names);
@@ -1196,7 +1196,7 @@ describe("contributionProfiles coverage", () => {
         // Unlinked, so it keeps its own label, not "Jordan Old 401k".
         expect(result!.accountDetails).toHaveLength(1);
         expect(result!.accountDetails[0]!.accountName).toBe(
-          "Jordan 401k (TestCo)",
+          "Jordan 401(k) (TestCo)",
         );
       });
     });

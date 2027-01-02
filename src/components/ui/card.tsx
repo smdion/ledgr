@@ -213,6 +213,10 @@ type ProgressBarProps = {
   inline?: boolean;
   /** Thinner bar (nested rows). */
   small?: boolean;
+  /** The bar alone: the text around it already gives the figure. */
+  bare?: boolean;
+  /** On a sunken surface: a darker track, and a percent that still reads. */
+  isOnSunken?: boolean;
 };
 
 export function ProgressBar({
@@ -224,7 +228,10 @@ export function ProgressBar({
   allowOver = false,
   inline = false,
   small = false,
+  bare = false,
+  isOnSunken = false,
 }: ProgressBarProps) {
+  const quietText = isOnSunken ? "text-secondary" : "text-muted";
   const isOver = allowOver && value > 1;
   const color = PROGRESS_BAR_VARIANT_COLORS[isOver ? "danger" : variant];
   const percent = Math.min(100, Math.max(0, value * 100));
@@ -235,7 +242,7 @@ export function ProgressBar({
   const height = small ? "h-1.5" : inline ? "h-2" : "h-2 sm:h-3";
   const bar = (
     <div
-      className={`bg-surface-sunken ${height} overflow-hidden rounded-full ${inline ? "min-w-[40px] flex-1" : ""}`}
+      className={`${isOnSunken ? "bg-surface-strong" : "bg-surface-sunken"} ${height} overflow-hidden rounded-full ${inline ? "min-w-[40px] flex-1" : ""}`}
     >
       <div
         className={`h-full ${color} rounded-full transition-all`}
@@ -249,13 +256,14 @@ export function ProgressBar({
       />
     </div>
   );
+  if (bare) return bar;
   if (inline)
     return (
       <div className="flex items-center gap-1.5" title={tooltip}>
         {bar}
         <span
           aria-hidden="true"
-          className={`text-caption w-8 text-right tabular-nums ${isOver ? "font-semibold text-red-600" : "text-muted"}`}
+          className={`text-caption w-8 text-right tabular-nums ${isOver ? "font-semibold text-red-600" : quietText}`}
         >
           {value >= 9.99 ? "—" : shown}
         </span>
@@ -274,7 +282,7 @@ export function ProgressBar({
         {/* Value is exposed via the progressbar role below — hide the
             visual copy from AT so it isn't announced twice. */}
         <span
-          className={`font-medium ${isOver ? "text-red-600" : "text-muted"}`}
+          className={`font-medium ${isOver ? "text-red-600" : quietText}`}
           aria-hidden="true"
         >
           {shown}

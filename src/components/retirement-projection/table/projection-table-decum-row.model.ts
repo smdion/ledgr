@@ -151,10 +151,13 @@ export function slotDebugLine(
   year: number,
 ): string {
   const money = (v: number) => formatCurrency(deflate(v, year));
-  const split = getAccountTypeConfig(slot.category).supportsRothSplit
+  const { displayLabel, supportsRothSplit } = getAccountTypeConfig(
+    slot.category,
+  );
+  const split = supportsRothSplit
     ? ` (trad ${money(slot.traditionalWithdrawal)}, roth ${money(slot.rothWithdrawal)})`
     : "";
-  return ` ${slot.category}: -${money(slot.withdrawal)}${split}`;
+  return ` ${displayLabel}: -${money(slot.withdrawal)}${split}`;
 }
 
 /** The withdrawal total's lines: each account drawn from (or, on a run with

@@ -129,14 +129,14 @@ export function DecumulationMethodologyContent() {
           </li>
           <li>
             <strong>Waterfall</strong> — drains accounts in a fixed priority
-            order (e.g. brokerage first, then 401k, then IRA, then HSA last).
+            order (e.g. brokerage first, then 401(k), then IRA, then HSA last).
             Each account is fully drawn down before moving to the next. Within
             each account, Traditional money is drawn before Roth.
           </li>
           <li>
             <strong>Percentage</strong> — splits withdrawals by fixed
             percentages across account types (e.g. 50% from brokerage, 30% from
-            401k, 20% from IRA). If an account has insufficient balance, the
+            401(k), 20% from IRA). If an account has insufficient balance, the
             shortfall redistributes proportionally to the others.
           </li>
         </ul>
@@ -673,7 +673,7 @@ export function DecumulationMethodologyContent() {
 
         <h4 className="text-secondary mt-4 font-semibold">Example</h4>
         <p className="bg-surface-sunken rounded border p-3 font-mono text-xs leading-relaxed">
-          Year 2048: withdrawalAccountCaps → {"{"}401k: 50000{"}"} (limit 401k
+          Year 2048: withdrawalAccountCaps → {"{"}401k: 50000{"}"} (limit 401(k)
           draws to $50k/year)
           <br />
           Year 2050: rothConversionTarget → 0 (stop Roth conversions —

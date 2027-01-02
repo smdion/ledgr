@@ -4,7 +4,7 @@ import { notClosedLines } from "@/lib/config/close-year-words";
 import type { PortfolioTaxType } from "@/lib/config/enum-values";
 import { formatDate } from "@/lib/utils/format";
 import { formatList } from "@/lib/utils/format-list";
-import { UNCOUNTED_ROW_HELP } from "./performance";
+import { performanceCategoryLabel, UNCOUNTED_ROW_HELP } from "./performance";
 import { RETURN_CAPITAL_NOTES } from "./performance-tips";
 import { taxTypeLabel } from "./tax-treatments";
 
@@ -89,7 +89,7 @@ export const NO_INVESTMENT_YEARS =
 
 /** Beside a year whose category row no account counts (`flagUncountedRows`). */
 export const uncountedSays = (year: number, category: string) =>
-  `${year}, ${category}: ${UNCOUNTED_ROW_HELP}`;
+  `${year}, ${performanceCategoryLabel(category)}: ${UNCOUNTED_ROW_HELP}`;
 
 export const returnSays = (
   year: number,

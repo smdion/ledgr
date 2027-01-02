@@ -154,7 +154,7 @@ describe("a retired year's withdrawal notes", () => {
       only401k,
     );
     expect(noteTexts(warnings)).toEqual([
-      "Traditional withdrawal cap hit — $10,000 unmet from 401k",
+      "Traditional withdrawal cap hit — $10,000 unmet from 401(k)",
     ]);
   });
 
@@ -168,7 +168,7 @@ describe("a retired year's withdrawal notes", () => {
       only401k,
     );
     expect(noteTexts(warnings)).toEqual([
-      "401k withdrawal capped at $5,000 — $1,000.5 shifts to next account",
+      "401(k) withdrawal capped at $5,000 — $1,000.5 shifts to next account",
     ]);
   });
 
@@ -216,12 +216,12 @@ describe("a retired year's withdrawal notes", () => {
   });
 
   it.each([
-    ["brokerage", { withdrawal: 500 }, "brokerage"],
-    ["401k", { withdrawal: 500, rothWithdrawal: 500 }, "401k Roth"],
+    ["brokerage", { withdrawal: 500 }, "Brokerage"],
+    ["401k", { withdrawal: 500, rothWithdrawal: 500 }, "401(k) Roth"],
     [
       "401k",
       { withdrawal: 500, traditionalWithdrawal: 500 },
-      "401k traditional",
+      "401(k) traditional",
     ],
   ] as const)(
     "a %s draw with no account to take it from",

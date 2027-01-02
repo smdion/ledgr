@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { FormError } from "@/components/ui/form-error";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { TextAction } from "@/components/ui/text-action";
 import { formatCurrency } from "@/lib/utils/format";
@@ -52,9 +53,7 @@ export function RuleFormActions({
         </Button>
       </div>
 
-      {saveMutation.error && (
-        <p className="text-xs text-red-600">{saveMutation.error.message}</p>
-      )}
+      <FormError error={saveMutation.error} />
     </>
   );
 }

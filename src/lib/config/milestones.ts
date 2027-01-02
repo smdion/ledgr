@@ -191,6 +191,23 @@ export const PAID_OFF_HOME_BY_AGE = 60;
 /** The FOO's last step: debt-free, the mortgage included (`foo9`). */
 export const FOO_LAST_STEP = 9;
 
+/** Money Guy's five levels of wealth, lowest first.
+ *  Source: https://moneyguy.com/guide/5-levels-of-wealth/ */
+export const WEALTH_LEVELS = [
+  { level: 1, name: "Stability" },
+  { level: 2, name: "Strategy" },
+  { level: 3, name: "Security" },
+  { level: 4, name: "Freedom" },
+  { level: 5, name: "Abundance" },
+] as const;
+export type WealthLevel = (typeof WEALTH_LEVELS)[number]["level"];
+
+/** The FOO steps level 2 asks for, as Money Guy's table has them (same source). */
+export const STRATEGY_STEPS: readonly number[] = [1, 2, 3, 4];
+
+/** Level 3's savings rate (of gross pay): Ledgr's choice, the low end of the rates Money Guy gives. */
+export const SECURITY_SAVINGS_RATE = 0.15;
+
 /** Bogleheads 5/25 rebalancing bands: rebalance when an asset class is off its target by more
  *  than 5 percentage points or 25% of the target. */
 export const REBALANCE_BANDS = {

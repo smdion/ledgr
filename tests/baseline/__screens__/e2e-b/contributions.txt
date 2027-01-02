@@ -31,11 +31,11 @@ Account
 Employee
 Match
 Total
-401k(Jordan)
+401(k)(Jordan)
 $16,000.00
 $8,000.00
 $24,000.00
-401k(Riley)
+401(k)(Riley)
 $4,200.00
 $2,100.00
 $6,300.00
@@ -46,7 +46,7 @@ Employee
 Match
 Limit
 Utilization
-401k
+401(k)
 $16,000.00
 $8,000.00
 $24,500.00
@@ -75,7 +75,7 @@ Employee
 Match
 Limit
 Utilization
-401k
+401(k)
 $4,200.00
 $2,100.00
 $24,500.00

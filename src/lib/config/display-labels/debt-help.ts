@@ -8,7 +8,7 @@ export const LOAN_TIPS = {
   totalInterest:
     "Total interest you'll pay over the full life of the loan, including the effect of extra payments",
   interestSaved:
-    "Interest you've avoided by making extra payments compared to the original schedule",
+    "Interest you'll avoid by making extra payments, compared to the original schedule",
   refinanceSavings:
     "Total interest saved (or added) after accounting for closing costs",
   refinanceChain:

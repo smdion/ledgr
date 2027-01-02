@@ -4,7 +4,10 @@
  * Account-order control for the saved `withdrawalOrder` the engine reads.
  */
 import { AccountBadge } from "@/components/ui/account-badge";
-import type { AccountCategory } from "@/lib/config/account-types";
+import {
+  getDisplayConfig,
+  type AccountCategory,
+} from "@/lib/config/account-types";
 
 export function WithdrawalOrderEditor({
   order,
@@ -34,7 +37,7 @@ export function WithdrawalOrderEditor({
               onClick={() => swapWithPrevious(index)}
               disabled={disabled}
               className="text-faint p-0.5 hover:text-blue-600 disabled:cursor-not-allowed disabled:opacity-40"
-              title={`Move ${cat} left`}
+              title={`Move ${getDisplayConfig(cat).displayLabel} left`}
             >
               <svg
                 className="h-3 w-3"

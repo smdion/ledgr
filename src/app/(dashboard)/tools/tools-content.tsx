@@ -12,6 +12,7 @@ import { planYear } from "@/lib/utils/plan-year";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
+import { confirm } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
 import { HelpTip } from "@/components/ui/help-tip";
 import { TextAction } from "@/components/ui/text-action";
@@ -251,9 +252,9 @@ export function ToolsContent() {
     setShowSaveDialog(true);
   }, []);
 
-  const handleDeleteClick = useCallback(() => {
+  const handleDeleteClick = useCallback(async () => {
     if (!selectedScenarioId) return;
-    if (confirm("Delete this saved scenario?")) {
+    if (await confirm("Delete this saved scenario?")) {
       deleteMutation.mutate({ id: selectedScenarioId });
     }
   }, [selectedScenarioId, deleteMutation]);

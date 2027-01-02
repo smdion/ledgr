@@ -11,7 +11,7 @@ export function AddAccountButton({ onClick }: { onClick: () => void }) {
         lines={[
           <>
             <strong>+ Add Account</strong> creates a new investment account
-            (e.g. a 401k at Fidelity).
+            (e.g. a 401(k) at Fidelity).
           </>,
           "",
           "Once created, expand the account to:",

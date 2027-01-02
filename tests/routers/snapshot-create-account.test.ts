@@ -281,7 +281,7 @@ describe("a tax type the row's account type doesn't hold", () => {
           snapshotId: snap,
         }),
       ).rejects.toThrow(
-        /401k balances can't be saved as After-tax\. Choose Traditional or Roth\./,
+        /401\(k\) balances can't be saved as After-tax\. Choose Traditional or Roth\./,
       );
       await expect(
         caller.netWorth.portfolioSnapshots.createAccount({

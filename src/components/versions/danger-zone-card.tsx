@@ -6,6 +6,7 @@ import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { FormError } from "@/components/ui/form-error";
 import { DATA_RESET_WARNING } from "@/lib/config/display-labels/data-reset";
 
 export function DangerZoneCard() {
@@ -56,11 +57,7 @@ export function DangerZoneCard() {
               Cancel
             </Button>
           </div>
-          {resetMutation.error && (
-            <p className="text-xs text-red-600">
-              {resetMutation.error.message}
-            </p>
-          )}
+          <FormError error={resetMutation.error} />
         </div>
       ) : (
         <div>

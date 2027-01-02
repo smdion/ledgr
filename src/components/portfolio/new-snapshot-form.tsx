@@ -19,6 +19,7 @@ import { snapshotRowLabel } from "@/lib/pure/accounts/snapshot-row-label";
 import { TrendingUp, TrendingDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
+import { FormError } from "@/components/ui/form-error";
 import { SettingsLink } from "@/components/ui/settings-link";
 import { TextAction } from "@/components/ui/text-action";
 import { PortfolioAccountsLink } from "@/components/portfolio/portfolio-accounts-link";
@@ -623,11 +624,7 @@ export function NewSnapshotForm({
         </Button>
       </div>
 
-      {(createMutation.error ?? form.error) && (
-        <p className="text-sm text-red-600">
-          Error: {(createMutation.error ?? form.error)?.message}
-        </p>
-      )}
+      <FormError error={createMutation.error ?? form.error} prefix="Error" />
     </div>
   );
 }

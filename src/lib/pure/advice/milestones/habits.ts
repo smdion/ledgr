@@ -56,7 +56,7 @@ export function savingsRate(input: MilestoneInput): MilestoneResult {
         : null,
       s.matchCounted
         ? "employer match counted"
-        : `employer match left out (pay over ${formatCurrency(s.highIncomeThreshold)})`,
+        : `employer match left out (pay over ${formatCurrency(s.highIncomeThreshold, 0)})`,
     ]
       .filter(Boolean)
       .join(" · "),
@@ -302,7 +302,7 @@ export function pfRetirementRate(input: MilestoneInput): MilestoneResult {
         : `${formatSavingsRate(PF_RETIREMENT_RATE.upper)} is the upper end`,
       s.matchCounted
         ? "employer match counted"
-        : `employer match left out (pay over ${formatCurrency(s.highIncomeThreshold)})`,
+        : `employer match left out (pay over ${formatCurrency(s.highIncomeThreshold, 0)})`,
     ].join(" · "),
     nextStep: met
       ? null
