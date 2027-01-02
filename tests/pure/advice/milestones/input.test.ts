@@ -713,6 +713,9 @@ describe("input builders", () => {
     expect(above.savings).toMatchObject({
       rate: 0.25,
       retirementRate: 0.15,
+      // The employers' $5,000 is known whether or not the rate counts it.
+      savedWithMatch: 30_000,
+      employerMatch: 5_000,
       matchCounted: false,
       highIncome: true,
     });

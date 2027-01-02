@@ -245,6 +245,8 @@ export type MilestoneInput = {
     retirementRate: number;
     saved: number;
     savedWithMatch: number;
+    /** The employers' part of `savedWithMatch`. */
+    employerMatch: number;
     compensation: number;
     matchCounted: boolean;
     /** At or above the household's high-income line. */

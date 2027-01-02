@@ -151,7 +151,7 @@ describe("the two cards", () => {
     expect(itemsOf("To level 3, Security").map((li) => li.textContent)).toEqual(
       [
         "Done: Save at least 15% of gross pay. You do.",
-        "Open: Have $350,000 in investments and cash: a year of saving, employer match included ($28,000), divided by 8% growth. You have $265,000.",
+        "Open: Have $350,000 in accounts and cash. You have $265,000. That's where your investments save harder than you: at Money Guy's 8% a year, they'd earn the $28,000 you and your employers put in.",
       ],
     );
     expect(

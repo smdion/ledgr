@@ -80,6 +80,7 @@ export function securityTest(
       investedToMatch(savings.savedWithMatch),
     ),
     saved: savings.savedWithMatch,
+    hasEmployerMoney: savings.employerMatch > 0,
     rate: savings.rate,
     savesEnough: meetsRateTarget(savings.rate, SECURITY_SAVINGS_RATE),
     monthlyGap:

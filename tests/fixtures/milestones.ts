@@ -55,6 +55,7 @@ export function makeSavings(
     retirementRate: 0.22,
     saved: 33_000,
     savedWithMatch: 38_000,
+    employerMatch: 5_000,
     compensation: 150_000,
     matchCounted: true,
     highIncome: false,

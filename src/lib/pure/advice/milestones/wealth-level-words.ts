@@ -277,11 +277,11 @@ function levelNeeds(level: WealthLevel, facts: CardFacts): Need[] {
         {
           met: test.growthBeatsSaving,
           isAmount: true,
-          text: `Have ${dollars(test.needed)} in investments and cash: a year of saving, employer match included (${dollars(test.saved)}), divided by ${formatPercent(MONEY_GUY_NAPKIN_RETURN)} growth. ${
+          text: `Have ${dollars(test.needed)} in accounts and cash. ${
             test.growthBeatsSaving
               ? "You do."
               : `You have ${dollars(now.liquid)}.`
-          }`,
+          } That's where your investments save harder than you: at Money Guy's ${formatPercent(MONEY_GUY_NAPKIN_RETURN)} a year, they'd earn the ${dollars(test.saved)} ${test.hasEmployerMoney ? "you and your employers" : "you"} put in.`,
         },
       ];
     }

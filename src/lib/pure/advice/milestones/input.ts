@@ -34,6 +34,7 @@ import { checkupMonthsOf } from "@/lib/pure/savings/efund";
 import { currentCards } from "@/lib/pure/contributions/ended-job-money";
 import {
   countedPeople,
+  employerMatchIn,
   householdSavings,
   householdTotalCompensation,
   isHighIncomeHousehold,
@@ -552,6 +553,7 @@ export function buildMilestoneInput(raw: {
       retirementRate: retirementOnly.rate,
       saved: breakdown.total,
       savedWithMatch: withMatch.total,
+      employerMatch: employerMatchIn(withMatch, saved(true, true)),
       compensation: breakdown.compensation,
       matchCounted: !highIncome,
       highIncome,

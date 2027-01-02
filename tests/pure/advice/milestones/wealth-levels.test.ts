@@ -131,8 +131,14 @@ describe("the approved mock-up's households", () => {
     });
     expect(needs(facts)).toEqual([
       "✓ Save at least 15% of gross pay. You do.",
-      "○ Have $350,000 in investments and cash: a year of saving, employer match included ($28,000), divided by 8% growth. You have $265,000.",
+      "○ Have $350,000 in accounts and cash. You have $265,000. That's where your investments save harder than you: at Money Guy's 8% a year, they'd earn the $28,000 you and your employers put in.",
     ]);
+    const alone = building({
+      savings: { ...input.savings!, employerMatch: 0 },
+    });
+    expect(needs(judged(alone))).toContain(
+      "○ Have $350,000 in accounts and cash. You have $265,000. That's where your investments save harder than you: at Money Guy's 8% a year, they'd earn the $28,000 you put in.",
+    );
     expect(steps(input)).toEqual([
       "✓ Covered",
       "✓ $5,600 a year",
@@ -363,7 +369,7 @@ describe("level 3: growth beats saving, and at least 15% is saved", () => {
     // $16,800 ÷ 8% = $210,000, which $350,000 passes.
     expect(needs(low)).toEqual([
       "○ Save at least 15% of gross pay. You save 12%.",
-      "✓ Have $210,000 in investments and cash: a year of saving, employer match included ($16,800), divided by 8% growth. You do.",
+      "✓ Have $210,000 in accounts and cash. You do. That's where your investments save harder than you: at Money Guy's 8% a year, they'd earn the $16,800 you and your employers put in.",
     ]);
   });
 
