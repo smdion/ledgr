@@ -237,7 +237,7 @@ function MovePeriod({ p, targets }: { p: Period; targets: Holder[] }) {
         ))}
       </select>
       {move.isError && (
-        <span className={STATUS_COLORS.red.text}>{move.error.message}</span>
+        <span className={STATUS_COLORS.red.text}>{errorText(move.error)}</span>
       )}
     </div>
   );
@@ -489,7 +489,7 @@ function PeriodForm({
         </p>
       )}
       {save.isError && (
-        <p className={STATUS_COLORS.red.text}>{save.error.message}</p>
+        <p className={STATUS_COLORS.red.text}>{errorText(save.error)}</p>
       )}
       <div className="flex gap-2">
         <Button

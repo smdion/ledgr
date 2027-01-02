@@ -7,6 +7,7 @@
  */
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { FormError } from "@/components/ui/form-error";
 import { HelpTip } from "@/components/ui/help-tip";
 import { PAYCHECK_TIPS } from "@/lib/config/display-labels/pay-help";
 import { InlineEdit } from "@/components/ui/inline-edit";
@@ -22,7 +23,6 @@ import { ADD_FORM_BOX, AddFormActions } from "./add-deduction-form";
 import { FormInput, FormSelect } from "@/components/forms";
 import { TextAction } from "@/components/ui/text-action";
 import type { EarningRow } from "./types";
-import { STATUS_COLORS } from "@/lib/utils/colors";
 
 export function OtherPaySection({
   jobId,
@@ -183,9 +183,7 @@ export function OtherPaySection({
                 Then set its amount per check here (it&apos;s saved with your
                 salary in the Salary Profile).
               </p>
-              {create.error && (
-                <p className={STATUS_COLORS.red.text}>{create.error.message}</p>
-              )}
+              <FormError error={create.error} />
               <AddFormActions onCancel={() => setAdding(false)} />
             </form>
           ) : (

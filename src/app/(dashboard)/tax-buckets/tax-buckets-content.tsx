@@ -118,7 +118,7 @@ export function TaxBucketsContent() {
           accounts={data.accounts}
           onSave={(entries) => batchUpdateRothBasis.mutate({ entries })}
           isSaving={batchUpdateRothBasis.isPending}
-          error={batchUpdateRothBasis.error?.message ?? null}
+          error={batchUpdateRothBasis.error}
         />
       </SlidePanel>
     </div>

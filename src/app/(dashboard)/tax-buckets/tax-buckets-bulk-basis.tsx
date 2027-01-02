@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { FormError } from "@/components/ui/form-error";
 import { useToday } from "@/lib/hooks/use-today";
 import { hasEditableRothBasis } from "./roth-basis-editable";
 import { AccountEntry, bucketTaxTypeLabel } from "./tax-buckets-account-row";
@@ -29,7 +30,7 @@ export function BulkRothBasisForm({
     } & ReturnType<typeof enteredBasis>)[],
   ) => void;
   isSaving: boolean;
-  error: string | null;
+  error: { message: string } | null;
 }) {
   const currentCalendarYear = useToday().getFullYear();
   const [rows, setRows] = useState<FormRow[]>(() =>
@@ -91,7 +92,7 @@ export function BulkRothBasisForm({
           {isSaving ? "Saving..." : "Save all"}
         </Button>
       </div>
-      {error && <p className="text-sm text-red-600">Error: {error}</p>}
+      <FormError error={error} prefix="Error" />
     </div>
   );
 }

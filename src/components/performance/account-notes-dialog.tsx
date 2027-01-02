@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
+import { FormError } from "@/components/ui/form-error";
 import { Modal } from "@/components/ui/modal";
 import { TextAction } from "@/components/ui/text-action";
 import { accountDisplayName } from "@/lib/utils/format";
@@ -185,9 +186,7 @@ export function AccountNotesDialog({
         />
       </section>
 
-      {annotate.isError && (
-        <p className="mt-2 text-sm text-red-600">{annotate.error.message}</p>
-      )}
+      <FormError error={annotate.error} />
 
       <div className="mt-4 flex justify-end gap-3">
         <Button type="button" variant="secondary" onClick={onClose}>

@@ -3,6 +3,7 @@
 import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { Callout } from "@/components/ui/callout";
+import { FormError } from "@/components/ui/form-error";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -100,11 +101,7 @@ function ProfileQuestion({
           onCancel={setUp.cancel}
         />
       )}
-      {writes.error && (
-        <p role="alert" className="text-red-600">
-          {writes.error.message}
-        </p>
-      )}
+      <FormError error={writes.error} />
     </li>
   );
 }

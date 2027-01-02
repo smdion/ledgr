@@ -15,6 +15,7 @@ import {
   combineCashBasisGainLoss,
 } from "@/lib/config/display-labels";
 import { Button } from "@/components/ui/button";
+import { FormError } from "@/components/ui/form-error";
 import { HelpTip } from "@/components/ui/help-tip";
 import { TextAction } from "@/components/ui/text-action";
 import {
@@ -503,11 +504,7 @@ export function UpdatePerformanceForm({
         </Button>
       </div>
 
-      {batchMutation.isError && (
-        <p className="text-sm text-red-600">
-          Error: {batchMutation.error.message}
-        </p>
-      )}
+      <FormError error={batchMutation.error} prefix="Error" />
     </div>
   );
 }

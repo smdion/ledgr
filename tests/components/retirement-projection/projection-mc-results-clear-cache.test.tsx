@@ -3,8 +3,8 @@
  * the server's cached projections; the page runs them again through the app's
  * refresh after a save (providers-refresh-after-save.test.tsx).
  */
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { act, render, screen, fireEvent } from "@testing-library/react";
 import { McResultsSection } from "@/components/retirement-projection/simulation/projection-mc-results";
 import type { ProjectionState } from "@/components/retirement-projection/projection-table-types";
 import { socialSecurityMark } from "@/lib/config/display-labels/retirement-projection";
@@ -32,6 +32,8 @@ vi.mock("@/lib/context/user-context", async (importOriginal) => ({
 }));
 
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
+const confirm = vi.hoisted(() => vi.fn<() => Promise<boolean>>());
+vi.mock("@/components/ui/confirm-dialog", () => ({ confirm }));
 
 function baseState(overrides: Partial<ProjectionState> = {}): ProjectionState {
   const clearProjectionCacheMutation = {
@@ -76,10 +78,6 @@ function baseState(overrides: Partial<ProjectionState> = {}): ProjectionState {
 }
 
 describe("McResultsSection", () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
   beforeEach(() => {
     user.current = { name: "Alex", role: "admin" };
     resetTrpcMock();
@@ -118,28 +116,27 @@ describe("McResultsSection", () => {
     expect(screen.queryByText(/Social Security not entered/)).toBeNull();
   });
 
-  it("clears the cached projections once the user confirms", () => {
-    vi.stubGlobal(
-      "confirm",
-      vi.fn(() => true),
-    );
+  const clearCache = () =>
+    act(async () => {
+      fireEvent.click(screen.getByText("Clear Cache"));
+    });
+
+  it("clears the cached projections once the user confirms", async () => {
+    confirm.mockResolvedValueOnce(true);
     const state = baseState();
     render(<McResultsSection state={state} />);
 
-    fireEvent.click(screen.getByText("Clear Cache"));
+    await clearCache();
 
     expect(state.clearProjectionCacheMutation.mutate).toHaveBeenCalledTimes(1);
   });
 
-  it("doesn't clear anything when the user cancels the confirm dialog", () => {
-    vi.stubGlobal(
-      "confirm",
-      vi.fn(() => false),
-    );
+  it("doesn't clear anything when the user cancels the confirm dialog", async () => {
+    confirm.mockResolvedValueOnce(false);
     const state = baseState();
     render(<McResultsSection state={state} />);
 
-    fireEvent.click(screen.getByText("Clear Cache"));
+    await clearCache();
 
     expect(state.clearProjectionCacheMutation.mutate).not.toHaveBeenCalled();
   });

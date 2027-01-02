@@ -2,7 +2,7 @@ import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
 import { Callout } from "@/components/ui/callout";
 import { TextAction } from "@/components/ui/text-action";
 import { StoredValuesNotice } from "@/components/ui/stored-values-notice";
-import { storedProblemsOf } from "@/lib/utils/mutation-error";
+import { errorText, storedProblemsOf } from "@/lib/utils/mutation-error";
 import type { ProjectionState } from "../projection-table-types";
 export function EngineNotices({
   engineQuery,
@@ -15,7 +15,7 @@ export function EngineNotices({
     <>
       {engineQuery.error && (
         <Callout tone="error">
-          Failed to run engine: {engineQuery.error.message}
+          Failed to run engine: {errorText(engineQuery.error)}
         </Callout>
       )}
       {engineQuery.data && "notConfigured" in engineQuery.data && (

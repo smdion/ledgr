@@ -1,5 +1,6 @@
 "use client";
 
+import { FormError } from "@/components/ui/form-error";
 import { TextAction } from "@/components/ui/text-action";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
@@ -53,9 +54,7 @@ export function CostBasisSuggestion({
           " — matches the institution's average cost."
         )}
       </p>
-      {save.isError && (
-        <p className="text-red-600">Couldn&apos;t save: {save.error.message}</p>
-      )}
+      <FormError error={save.error} prefix="Couldn't save" />
     </div>
   );
 }

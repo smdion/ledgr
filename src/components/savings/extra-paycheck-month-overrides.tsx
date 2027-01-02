@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from "react";
 import { Button } from "@/components/ui/button";
 import { confirm } from "@/components/ui/confirm-dialog";
+import { FormError } from "@/components/ui/form-error";
 import { TextAction } from "@/components/ui/text-action";
 import { formatCurrency } from "@/lib/utils/format";
 import type { ExtraPaycheckOverride } from "@/lib/db/schema-pg";
@@ -58,11 +59,7 @@ export function MonthOverrideActions({
           Cancel
         </Button>
       </div>
-      {saveOverrideMutation.error && (
-        <p className="text-xs text-red-600">
-          {saveOverrideMutation.error.message}
-        </p>
-      )}
+      <FormError error={saveOverrideMutation.error} />
     </>
   );
 }

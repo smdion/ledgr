@@ -10,6 +10,7 @@ import Link from "next/link";
 import { trpc } from "@/lib/trpc";
 import { WAITS_FOR_REFRESH } from "@/lib/refresh-after-save";
 import { useUser, isAdmin } from "@/lib/context/user-context";
+import { errorText } from "@/lib/utils/mutation-error";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { formatRelativeTime } from "@/lib/utils/format";
@@ -113,7 +114,7 @@ export function TaxDataSyncCard() {
           )}
         {checkNow.isError && (
           <ConnectionResultMessage tone="error">
-            {checkNow.error.message}
+            {errorText(checkNow.error)}
           </ConnectionResultMessage>
         )}
       </div>

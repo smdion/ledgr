@@ -138,6 +138,24 @@ describe("errorText", () => {
     ).toBe("Actual sent something Ledgr doesn't understand.");
   });
 
+  it("names the field at fault when the input was refused, never the Zod dump", () => {
+    expect(
+      errorText({
+        message: '[{"path":["name"]}]',
+        data: {
+          code: "BAD_REQUEST",
+          zodError: { fieldErrors: { name: ["Too long"] } },
+        },
+      }),
+    ).toBe("Invalid input: Too long");
+  });
+
+  it("keeps a sentence the server wrote for the user, whatever its code", () => {
+    const message =
+      "A snapshot already exists for 2026-03-01. Edit that one instead.";
+    expect(errorText({ message, data: { code: "CONFLICT" } })).toBe(message);
+  });
+
   it("falls back to the error's message, then to the fallback", () => {
     expect(errorText(new Error("Token expired"))).toBe("Token expired");
     expect(errorText({ message: "x", data: { userMessage: null } })).toBe("x");

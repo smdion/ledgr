@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
+import { FormError } from "@/components/ui/form-error";
 import { Modal } from "@/components/ui/modal";
 import {
   accountDisplayName,
@@ -96,9 +97,7 @@ export function PastYearEditDialog({
       {preview.isPending && !p && (
         <p className="text-muted mt-3 text-sm">Working out what changes…</p>
       )}
-      {preview.isError && (
-        <p className="mt-3 text-sm text-red-600">{preview.error.message}</p>
-      )}
+      <FormError error={preview.error} />
       {p && (
         <div className="mt-3 space-y-3 text-sm">
           {p.chainable && (
@@ -149,9 +148,7 @@ export function PastYearEditDialog({
           )}
         </div>
       )}
-      {save.isError && (
-        <p className="mt-2 text-sm text-red-600">{save.error.message}</p>
-      )}
+      <FormError error={save.error} />
       <div className="mt-4 flex justify-end gap-3">
         <Button type="button" variant="secondary" onClick={onClose}>
           Cancel
